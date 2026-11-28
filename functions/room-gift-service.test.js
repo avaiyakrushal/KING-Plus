@@ -84,4 +84,7 @@ test('trusted Super Admin unlimited gift does not debit the finite wallet balanc
  assert.equal(db.data.get('wallets/receiver').giftScore,160);
  assert.equal(db.data.get('wallet_ledger/'+result.giftId).cost,150);
  assert.equal(db.data.get('wallet_operations/'+result.giftId).unlimitedSender,true);
+ const retry=await send({...request,unlimitedSender:false});
+ assert.equal(retry.idempotent,true);assert.equal(retry.unlimited,true);assert.equal(retry.balance,null);
+ assert.equal(db.data.get('wallets/receiver').giftScore,160);
 });

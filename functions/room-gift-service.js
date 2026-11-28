@@ -23,7 +23,7 @@ function createGiftService({db,timestamp}) {
         if(p.targetUid!==targetUid||p.giftName!==gift.giftName||p.quantity!==gift.quantity||
            p.cost!==gift.total||p.roomId!==roomId)
           throw new GiftError('already-exists','This gift request belongs to another purchase.');
-        return {ok:true,idempotent:true,balance:p.balance,giftId,message:'Gift already sent.'};
+        return {ok:true,idempotent:true,balance:p.balance,unlimited:p.unlimitedSender===true,giftId,message:'Gift already sent.'};
       }
       // All authority reads precede all writes, including on Firestore retries.
       const refs=[sender,recipient,db.collection('public_profiles').doc(senderUid),
