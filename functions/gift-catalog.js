@@ -24,7 +24,7 @@ const MAX_VALUE=1000000;
 function priceFor(nameAndQuantity){
   if(typeof nameAndQuantity!=='string'||nameAndQuantity.length>100)return null;
   // Client must always specify quantity to prevent ambiguity.
-  const match=/^(.+?) x([1-9])$/.exec(nameAndQuantity);
+  const match=/^(.+?) x([1-9]|49|99|499)$/.exec(nameAndQuantity);
   if(!match||!Object.hasOwn(prices,match[1]))return null;
   const qty=Number(match[2]), unit=prices[match[1]], total=qty*unit;
   if(!Number.isSafeInteger(total)||total<1||total>MAX_VALUE)return null;

@@ -2,6 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createGiftService}=require('./room-gift-service');
+const {priceFor}=require('./gift-catalog');
 // Transaction harness: isolate writes until commit, serialize contenders and
 // deliberately rerun the callback once to model Firestore optimistic retries.
 class Database {
@@ -56,7 +57,7 @@ for(const change of [{targetUid:'other'},{cost:50,giftName:'Gold Rose x1'},{room
   const {db,send,request}=setup();await send(request);
   await assert.rejects(send({...request,...change}),{code:'already-exists'});assert.equal(db.data.get('wallets/sender').coins,850);
  });
-for(const change of [{cost:1},{cost:'150'},{giftName:'Unknown x3'},{giftName:'Gold Rose x99'},{requestId:''},{roomId:""},{targetUid:'sender'}])
+for(const change of [{cost:1},{cost:'150'},{giftName:'Unknown x3'},{giftName:'Gold Rose x10',cost:500},{requestId:''},{roomId:""},{targetUid:'sender'}])
  test('invalid catalog, price or identity rejected '+JSON.stringify(change),async()=>{
   const {db,send,request}=setup();await assert.rejects(send({...request,...change}));assert.equal(db.data.get('wallets/sender').coins,1000);
  });
@@ -71,6 +72,20 @@ for(const scenario of ['closed','left','blocked','banned','insufficient','overfl
   if(scenario==='overflow')db.data.set('wallets/receiver',{giftScore:1000000000});
   const before=JSON.stringify([...db.data]);await assert.rejects(send(request));assert.equal(JSON.stringify([...db.data]),before);
  });
+for(const qty of [49,99,499]) test('bulk gift '+qty+' charges exact catalog price once',async()=>{
+ const {db,send,request}=setup();db.data.set('wallets/sender',{coins:50000});
+ const cost=50*qty;const bulk={...request,giftName:'Gold Rose x'+qty,cost};
+ const a=await send(bulk),b=await send(bulk);
+ assert.equal(a.giftId,b.giftId);assert.equal(b.idempotent,true);
+ assert.equal(db.data.get('wallets/sender').coins,50000-cost);
+ assert.equal(db.data.get('wallets/receiver').giftScore,10+cost);
+ assert.equal(db.data.get('live_rooms/room/events/'+a.giftId).giftQty,qty);
+});
+test('bulk catalog keeps transaction ceiling and rejects arbitrary quantities',()=>{
+ for(const qty of [0,10,48,100,498,500])assert.equal(priceFor('Gold Rose x'+qty),null);
+ assert.equal(priceFor('KING Throne x499'),null);
+ assert.equal(priceFor('Gold Rose x499').total,24950);
+});
 test('direct profile gift shares the same catalog and history without room event',async()=>{
  const {db,send,request}=setup();const result=await send({...request,roomId:null});
  assert.equal(result.ok,true);assert.equal(db.data.get('wallets/sender').coins,850);

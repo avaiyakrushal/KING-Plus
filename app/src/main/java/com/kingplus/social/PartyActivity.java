@@ -3632,7 +3632,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         HorizontalScrollView catScroll=new HorizontalScrollView(this);catScroll.setHorizontalScrollBarEnabled(false);giftCategoryBar867=new LinearLayout(this);giftCategoryBar867.setGravity(Gravity.CENTER_VERTICAL);catScroll.addView(giftCategoryBar867);root.addView(catScroll,new LinearLayout.LayoutParams(-1,dp(40)));rebuildGiftCategories867();
         ScrollView giftsScroll=new ScrollView(this);giftGridBox=new LinearLayout(this);giftGridBox.setOrientation(LinearLayout.VERTICAL);giftsScroll.addView(giftGridBox);root.addView(giftsScroll,new LinearLayout.LayoutParams(-1,0,1));rebuildGiftGrid();
         root.addView(giftSelectionLabel,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout qty=new LinearLayout(this);qty.setGravity(Gravity.CENTER);int[] qs={1,3,9};for(int q:qs){TextView b=pill(String.valueOf(q),q==1?0xff776a00:0xff343143,()->{giftQuantity=q;refreshGiftSelection867();});LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(44),1);qp.setMargins(dp(3),0,dp(3),0);qty.addView(b,qp);}TextView send=pill("SEND",0xffffd92e,()->KingSafe.run(this,"gift-send",()->{if(giftSelectedIndex>=64&&giftVipRequired[giftSelectedIndex]>0){
+        LinearLayout qty=new LinearLayout(this);qty.setGravity(Gravity.CENTER);TextView quantityPicker=pill("Quantity  ×1  ▾",0xff343143,()->{});quantityPicker.setOnClickListener(v->{boolean paid=giftSelectedIndex<64;String[] labels=paid?KingGiftCatalog10064.QUANTITY_LABELS:new String[]{"1","3","9"};new AlertDialog.Builder(this).setTitle("Gift quantity").setItems(labels,(d,w)->{giftQuantity=Integer.parseInt(labels[w]);quantityPicker.setText("Quantity  ×"+giftQuantity+"  ▾");refreshGiftSelection867();}).setNegativeButton("Cancel",null).show();});LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(44),1);qp.setMargins(dp(3),0,dp(3),0);qty.addView(quantityPicker,qp);TextView send=pill("SEND",0xffffd92e,()->KingSafe.run(this,"gift-send",()->{if(giftSelectedIndex>=64&&giftVipRequired[giftSelectedIndex]>0){
                     toast("VIP gift locked • Payments and verified entitlements are OFF");
                     return;
                 }
@@ -3705,7 +3705,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean paidGiftEvent10064(DocumentSnapshot event){
         if(event==null||!event.exists()||!event.getId().startsWith("gift_"))return false;
         Long quantity=event.getLong("giftQty"),value=event.getLong("giftValue");
-        if(quantity==null||quantity<1||quantity>9||value==null||value<=0||value>1000000)return false;
+        if(quantity==null||!KingGiftCatalog10064.validQuantity(quantity)||value==null||value<=0||value>1000000)return false;
         String name=event.getString("giftName");
         for(int i=0;i<KingGiftCatalog10064.NAMES.length;i++)
             if(KingGiftCatalog10064.NAMES[i].equals(name))return value==quantity*KingGiftCatalog10064.COSTS[i];
@@ -3725,7 +3725,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(giftSendPending971){toast("Your gift is still being confirmed.");return;}
         final int index=giftSelectedIndex,quantity=giftQuantity;
         long total=(long)giftCosts[index]*quantity;
-        if(index<0||index>=64||total<1||total>1000000){toast("Choose a smaller gift quantity.");return;}
+        if(index<0||index>=64||!KingGiftCatalog10064.validQuantity(quantity)||total<1||total>1000000){toast("Choose a smaller gift quantity.");return;}
         final String sendingRoom=roomId,uid=user.getUid(),targetName10064=giftTargetName;final int visit=presenceGeneration967;
         giftSendPending971=true;
         KingGiftPurchase10064.send(this,sendingRoom,giftTargetUid,giftNames[index],quantity,(int)total,(ok,message)->{
