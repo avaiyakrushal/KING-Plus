@@ -23,6 +23,16 @@ async function move(db,uid,want){
    else tx.set(seat(db,want),seatRecord(uid));
  });
 }
+async function changeGuestCapacity(db,capacity){
+ return runTransaction(db,async tx=>{
+   const latest=await tx.get(room(db));
+   if(!latest.exists()||latest.get('closed'))throw Error('room unavailable');
+   for(let number=capacity+1;number<=12;number++){
+     if((await tx.get(seat(db,number))).exists())throw Error(`mic seat ${number} is occupied`);
+   }
+   tx.update(room(db),{maxSeats:capacity,updatedAt:serverTimestamp()});
+ });
+}
 try{
  await env.clearFirestore();
  await assertSucceeds(setDoc(room(H),{ownerUid:'host',name:'Eight-seat Party',maxSeats:8,locked:false,muteAll:false,entranceMode:'free',isPrivate:false,closed:false,hasPassword:false}));
@@ -56,6 +66,15 @@ try{
  await assertSucceeds(updateDoc(seat(H,13),{micOn:true}));
  await assertFails(updateDoc(seat(B,13),{micOn:false}));
  await assertFails(deleteDoc(seat(B,13)));
+ await assertFails(changeGuestCapacity(H,8));
+ if((await getDoc(room(B))).get('maxSeats')!==12)throw Error('occupied guest seat was removed by resize');
+ await assertSucceeds(deleteDoc(seat(B,9)));
+ await assertFails(changeGuestCapacity(B,8));
+ await assertSucceeds(changeGuestCapacity(H,8));
+ if((await getDoc(room(B))).get('maxSeats')!==8||(await getDoc(seat(B,13))).get('uid')!=='host')
+   throw Error('resize did not sync or removed the reserved Console');
+ await assertFails(setDoc(seat(B,9),seatRecord('bob')));
+ await assertSucceeds(changeGuestCapacity(H,12));
  await assertSucceeds(move(H,'host',12));
  if((await getDoc(seat(B,13))).exists())throw Error('leaving Console left a second seat behind');
  await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg'}));

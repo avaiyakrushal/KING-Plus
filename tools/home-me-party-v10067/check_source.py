@@ -197,3 +197,9 @@ assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,phot
 assert 'liveChatRows.get(message.getId())' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
 assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party
 print('PASS live Party cover and atmosphere, stable account-bound chat, and mic indicator wiring')
+
+seat_layout = party.split('private void saveLiveSeatLayout(',1)[1].split('private void giftSendingCounterDialog(',1)[0]
+assert 'db.runTransaction' in seat_layout and 'seat<KingPartyLiveSeats9970.CONSOLE_SEAT' in seat_layout
+assert seat_layout.index('if(occupant.exists())') < seat_layout.index('transaction.update')
+assert 'ownerUid' in seat_layout and 'isActivePresence967(room,uid,visit)' in seat_layout
+print('PASS Party layout validates occupied guest seats on the server and keeps the Host Console')

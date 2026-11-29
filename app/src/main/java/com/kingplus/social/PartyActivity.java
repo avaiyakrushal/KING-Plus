@@ -113,7 +113,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private String pendingCreateName953="";
     private boolean pendingCreatePrivate = false;
     private Uri pendingCreateCoverUri = null;
-    private boolean hostSeatMode = false;
     private boolean hostConsoleEnabled;
     private String roomCoverUrl="";
     private TextView hostConsoleView;
@@ -2011,7 +2010,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void openLocalRoom(String name,String hostName) { openLocalRoom(name,hostName,"Chat"); }
     private void openLocalRoom(String name,String hostName,String category) {
         roomName=name; roomCategory=category; roomTheme=prefs.getString("theme_"+name,"Classic"); maxSeats=prefs.getInt("maxSeats_"+name,8); roomId="local_"+Math.abs(name.hashCode()); ownerName=hostName; ownerUid=null; cloudRoom=false; localRemovedSeats.clear();
-        hostSeatMode=prefs.getBoolean("hostSeatMode_"+roomId,false);
         loadRoomPersonalSettings();
         processedEventIds.clear(); eventSnapshotReady=false;
         mySeat=prefs.getInt("seat_"+roomId,-1); micOn=prefs.getBoolean("mic_"+roomId,false); roomLocked=prefs.getBoolean("locked_"+roomId,false);
@@ -5751,21 +5749,57 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void seatLayoutPanel(){
         if(!isOwner()){roomSeatPanel();return;}
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(18));root.setBackgroundColor(0xff242333);
-        TextView title=tv("Room seat layout",22,Color.WHITE,true);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,dp(48)));
-        LinearLayout tabs=new LinearLayout(this);
-        TextView noHost=pill("No host",!hostSeatMode?0xffffd21c:0xff353444,()->{hostSeatMode=false;persistSeatLayout();seatLayoutPanel();});noHost.setTextColor(!hostSeatMode?Color.BLACK:Color.WHITE);tabs.addView(noHost,new LinearLayout.LayoutParams(0,dp(46),1));
-        TextView hasHost=pill("Has a host",hostSeatMode?0xffffd21c:0xff353444,()->{hostSeatMode=true;if(maxSeats<10)maxSeats=10;persistSeatLayout();seatLayoutPanel();});hasHost.setTextColor(hostSeatMode?Color.BLACK:Color.WHITE);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(46),1);hp.setMargins(dp(5),0,0,0);tabs.addView(hasHost,hp);root.addView(tabs,new LinearLayout.LayoutParams(-1,dp(50)));
-        LinearLayout choices=new LinearLayout(this);choices.setGravity(Gravity.CENTER);int[] nums=hostSeatMode?new int[]{10,12}:new int[]{8,10,12};
-        for(int n:nums){TextView card=tv("● ● ● ●\n● ● ● ●\n"+n+" people",13,n==maxSeats?0xffffd21c:Color.WHITE,true);card.setGravity(Gravity.CENTER);card.setBackground(bg(n==maxSeats?0xff484215:0xff17171f,12));card.setOnClickListener(v->{for(Integer occupied:seatNames.keySet())if(occupied>n){toast("Move members out of seats above "+n+" first");return;}maxSeats=n;persistSeatLayout();rebuildSeats();toast("Seat layout: "+n);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(124),1);lp.setMargins(dp(4),dp(8),dp(4),dp(8));choices.addView(card,lp);}
-        root.addView(choices,new LinearLayout.LayoutParams(-1,dp(142)));
-        TextView confirm=pill("Confirm",0xffffeb11,()->{persistSeatLayout();toast("Seat layout saved");renderParty();});confirm.setTextColor(Color.BLACK);root.addView(confirm,new LinearLayout.LayoutParams(-1,dp(58)));
-        AlertDialog d=new AlertDialog.Builder(this).setView(root).create();d.setOnShowListener(v->{android.view.Window w=d.getWindow();if(w!=null){w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xff242333,22));}});d.show();
+        final String expectedRoom=roomId;
+        final String expectedUid=user==null?null:user.getUid();
+        final int visit=presenceGeneration967;
+        final boolean live=cloudRoom;
+        String[] options=hostConsoleEnabled
+            ? new String[]{"8 mic seats + Host Console","10 mic seats + Host Console","12 mic seats + Host Console"}
+            : new String[]{"8 mic seats","10 mic seats","12 mic seats"};
+        int[] capacities={8,10,12};
+        int[] selected={maxSeats==12?2:maxSeats==10?1:0};
+        new AlertDialog.Builder(this).setTitle("Room seat layout")
+            .setSingleChoiceItems(options,selected[0],(dialog,which)->selected[0]=which)
+            .setPositiveButton("Save",(dialog,which)->{
+                if(live){
+                    if(!isActivePresence967(expectedRoom,expectedUid,visit)||!isOwner()){
+                        toast("Room changed. Open seat layout again.");
+                        return;
+                    }
+                    saveLiveSeatLayout(expectedRoom,expectedUid,visit,capacities[selected[0]]);
+                    return;
+                }
+                if(cloudRoom||!java.util.Objects.equals(expectedRoom,roomId)||!isOwner())return;
+                int capacity=capacities[selected[0]];
+                if(seatNames.keySet().stream().anyMatch(seat->seat>capacity)){
+                    toast("Move members out of the seats above "+capacity+" first.");
+                    return;
+                }
+                maxSeats=capacity;
+                prefs.edit().putInt("maxSeats_"+roomName,capacity).apply();
+                rebuildSeats();
+            }).setNegativeButton("Cancel",null).show();
     }
 
-    private void persistSeatLayout(){
-        if(cloudRoom&&isOwner()&&db!=null){Map<String,Object> u=new HashMap<>();u.put("maxSeats",maxSeats);u.put("hostSeatMode",hostSeatMode);u.put("updatedAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).update(u).addOnFailureListener(e->toast(msg(e)));}
-        else prefs.edit().putInt("maxSeats_"+roomName,maxSeats).putBoolean("hostSeatMode_"+roomId,hostSeatMode).apply();
+    private void saveLiveSeatLayout(String room,String uid,int visit,int capacity){
+        DocumentReference ref=db.collection("live_rooms").document(room);
+        db.runTransaction(transaction->{
+            DocumentSnapshot latest=transaction.get(ref);
+            if(!latest.exists()||Boolean.TRUE.equals(latest.getBoolean("closed"))
+                ||!uid.equals(latest.getString("ownerUid")))
+                throw new IllegalStateException("Room or Host access changed.");
+            // The reserved Console is independent of the guest mic seat count.
+            for(int seat=capacity+1;seat<KingPartyLiveSeats9970.CONSOLE_SEAT;seat++){
+                DocumentSnapshot occupant=transaction.get(ref.collection("seats").document(String.valueOf(seat)));
+                if(occupant.exists())throw new IllegalStateException("Move the member out of mic seat "+seat+" first.");
+            }
+            transaction.update(ref,"maxSeats",capacity,"updatedAt",FieldValue.serverTimestamp());
+            return null;
+        }).addOnSuccessListener(saved->{
+            if(isActivePresence967(room,uid,visit))toast("Room seat layout saved.");
+        }).addOnFailureListener(error->{
+            if(isActivePresence967(room,uid,visit))toast("Could not change seat layout. "+msg(error));
+        });
     }
 
     private void giftSendingCounterDialog(){
@@ -8437,7 +8471,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             hostConsoleEnabled=Boolean.TRUE.equals(doc.getBoolean("hostConsoleEnabled"));
             roomCoverUrl=str(doc,"coverUrl",str(doc,"roomPhotoUrl",""));
             refreshRoomHeader();
-            announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=(int)Math.max(8,Math.min(12,ms));}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));hostSeatMode=Boolean.TRUE.equals(doc.getBoolean("hostSeatMode"));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");
+            announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=(int)Math.max(8,Math.min(12,ms));}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");
             if(mySeat>0&&!KingPartyLiveSeats9970.canOccupy(maxSeats,mySeat,hostConsoleEnabled,isOwner())){
                 micOn=false;revokeMicConsent9956();muteOwnedSeat9920("seat-layout-changed");refreshMicControl();
             }
