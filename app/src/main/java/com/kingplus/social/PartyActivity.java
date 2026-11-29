@@ -203,6 +203,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean eventSnapshotReady;
     private String giftTargetUid = "";
     private String giftTargetName = "";
+    private TextView giftRecipientLabel;
+    private TextView giftQuantityPicker;
+    private static final int ROOM_PROFILE_GIFT_REQUEST=11029;
+    private int roomProfileVisit;
+    private String roomProfileTarget;
     private String giftCategory = "All";
     private int giftQuantity = 1;
     private int giftSelectedIndex = 0;
@@ -792,6 +797,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         mySeat=-1;micOn=false;liveMemberCount=0;pendingSeatRequests=0;
         pendingReplyName620="";pendingReplyText620="";
         roomVisitStarted10026=0L;
+        if(giftShopDialog!=null)giftShopDialog.dismiss();
+        giftTargetUid="";
+        giftTargetName="";
         roomId = null; cloudRoom = false; memberSeen=false;
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -3298,6 +3306,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==ROOM_PROFILE_GIFT_REQUEST){
+            String target=roomProfileTarget;
+            roomProfileTarget=null;
+            if(resultCode==RESULT_OK&&data!=null&&target!=null&&target.equals(data.getStringExtra("targetUid"))
+                &&roomProfileVisit==presenceGeneration967&&cloudRoom&&memberSeen){
+                openGiftShop(target);
+                if(giftTargetUid.isEmpty())toast("Choose a member who is still in this Party.");
+            }
+            return;
+        }
         try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onActivityResult(this,requestCode,resultCode,data);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-result",e);}
         if(requestCode==ROOM_COVER_PICK_REQUEST){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){pendingCreateCoverUri=data.getData();try{getContentResolver().takePersistableUriPermission(pendingCreateCoverUri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}renderCreateRoomPage();}return;}
         if(requestCode!=MUSIC_PICK_REQUEST||resultCode!=RESULT_OK||data==null)return;
@@ -3595,56 +3613,158 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void giftRecipientDialog(){ giftShopPanel(); }
     private void giftDialog(){ giftShopPanel(); }
-    private void giftDialogFor(String targetUid,String targetLabel) {
-        giftTargetUid=targetUid==null?"":targetUid; giftTargetName=targetLabel==null?"Host":targetLabel; giftShopPanel();
+    private void giftDialogFor(String targetUid,String targetLabel){
+        openGiftShop(targetUid==null?"":targetUid);
     }
-    private KingGiftArtView giftHero994;
     private String giftSelectionText867(){
-        int i=Math.max(0,Math.min(giftNames.length-1,giftSelectedIndex));
-        long total=(long)giftCosts[i]*Math.max(1,giftQuantity);
-        String tier994=i>=64&&giftVipRequired[i]>0
-            ?" • VIP "+giftVipRequired[i]+" PREVIEW ONLY"
-            :(i<64?" • 💎 "+total:" • FREE (no coins)");
-        return giftIcons[i]+"  "+giftNames[i]+"  • x"+Math.max(1,giftQuantity)
-            +tier994+"\nTo: "+giftTargetName;
+        int i=giftSelectedIndex;
+        long total=(long)giftCosts[i]*giftQuantity;
+        String price=i<64?"💎 "+total:giftVipRequired[i]>0?"VIP "+giftVipRequired[i]+" preview":"Free";
+        return giftNames[i]+"  ×"+giftQuantity+"  ·  "+price;
     }
     private void refreshGiftSelection867(){
         if(giftSelectionLabel!=null)giftSelectionLabel.setText(giftSelectionText867());
-        if(giftHero994!=null&&giftSelectedIndex>=0&&giftSelectedIndex<giftNames.length)
-            giftHero994.setGift(giftSelectedIndex,giftNames[giftSelectedIndex],
-                                 giftIcons[giftSelectedIndex]);
+        if(giftRecipientLabel!=null)giftRecipientLabel.setText(
+            giftTargetUid.isEmpty()?"Choose recipient":"To "+giftTargetName+"  ▾");
+        if(giftQuantityPicker!=null)giftQuantityPicker.setText("Quantity  ×"+giftQuantity+"  ▾");
     }
-    private void giftShopPanel(){
-        if(ownerName==null)ownerName="KING Host";
-        if(giftTargetName==null||giftTargetName.isEmpty()){giftTargetName="👑 "+ownerName;giftTargetUid=ownerUid==null?"":ownerUid;}
-        giftQuantity=1; giftCategory="Activity"; giftSelectedIndex=0;giftHero994=null;
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(10),dp(8),dp(10),dp(10));root.setBackgroundColor(0xff181824);
+
+    private Map<String,String> giftRecipients(){
+        Map<String,String> recipients=new java.util.LinkedHashMap<>();
+        if(!cloudRoom||user==null)return recipients;
+        for(String name:memberNames){
+            String uid=memberUids.get(name);
+            if(uid!=null&&!uid.isEmpty()&&!uid.equals(user.getUid()))recipients.put(uid,name);
+        }
+        return recipients;
+    }
+
+    private void pickGiftRecipient(){
+        Map<String,String> recipients=giftRecipients();
+        if(recipients.isEmpty()){toast("No other confirmed members are in this room.");return;}
+        List<String> uids=new ArrayList<>(recipients.keySet());
+        String[] names=recipients.values().toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("Send a gift to")
+            .setSingleChoiceItems(names,uids.indexOf(giftTargetUid),(dialog,which)->{
+                giftTargetUid=uids.get(which);
+                giftTargetName=names[which];
+                refreshGiftSelection867();
+                dialog.dismiss();
+            }).setNegativeButton("Cancel",null).show();
+    }
+
+    private void giftShopPanel(){openGiftShop(null);}
+    private void openGiftShop(String preferredUid){
+        if(giftShopDialog!=null&&giftShopDialog.isShowing())giftShopDialog.dismiss();
+        Map<String,String> recipients=giftRecipients();
+        String defaultUid=ownerUid!=null&&recipients.containsKey(ownerUid)?ownerUid:
+            recipients.size()==1?recipients.keySet().iterator().next():"";
+        giftTargetUid=preferredUid==null?defaultUid:preferredUid;
+        giftTargetName=recipients.get(giftTargetUid);
+        if(giftTargetName==null){giftTargetUid="";giftTargetName="";}
+        giftQuantity=1;giftCategory="Activity";giftSelectedIndex=0;
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(10),dp(8),dp(10),dp(10));
+        root.setBackgroundColor(0xff181824);
         LinearLayout top=(LinearLayout)getLayoutInflater().inflate(R.layout.king_party_gift_header_10064,root,false);
         TextView title=top.findViewById(R.id.party_gift_title_10064);title.setText("Gifts");
         giftBalanceLabel=top.findViewById(R.id.party_gift_balance_10064);giftBalanceLabel.setText("💎 checking…");
         TextView more=tv("⋯",24,Color.WHITE,true);more.setGravity(Gravity.CENTER);more.setContentDescription("Gift tools");
         more.setOnClickListener(v->showCompactGiftTools());top.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(top);refreshPartyGiftBalance10064();
-        giftSelectionLabel=tv(giftSelectionText867(),12,0xffffe38a,true);giftSelectionLabel.setMaxLines(2);giftSelectionLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        HorizontalScrollView peopleScroll=new HorizontalScrollView(this);peopleScroll.setHorizontalScrollBarEnabled(false);LinearLayout people=new LinearLayout(this);people.setGravity(Gravity.CENTER_VERTICAL);people.setPadding(0,dp(3),0,dp(5));addGiftRecipientChip(people,"🙋 ME • "+safeName(),
-            user==null?"":user.getUid());
-        addGiftRecipientChip(people,"👑 "+ownerName,ownerUid==null?"":ownerUid);for(int no=1;no<=maxSeats;no++){String n=seatNames.get(no);if(n==null||n.equals(displayName))continue;addGiftRecipientChip(people,no+" • "+n,seatUids.get(no)==null?"":seatUids.get(no));}peopleScroll.addView(people);root.addView(peopleScroll,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout recipientBar=new LinearLayout(this);
+        giftRecipientLabel=pill("",0xff343143,this::pickGiftRecipient);
+        giftRecipientLabel.setSingleLine(true);
+        giftRecipientLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        recipientBar.addView(giftRecipientLabel,new LinearLayout.LayoutParams(0,dp(44),1));
+        TextView preview=pill("Preview",0xff343143,()->previewGift(giftSelectedIndex));
+        LinearLayout.LayoutParams previewParams=new LinearLayout.LayoutParams(dp(92),dp(44));
+        previewParams.setMarginStart(dp(6));
+        recipientBar.addView(preview,previewParams);
+        root.addView(recipientBar);
+        giftSelectionLabel=tv("",13,0xffffe38a,true);
+        giftSelectionLabel.setMaxLines(2);
         HorizontalScrollView catScroll=new HorizontalScrollView(this);catScroll.setHorizontalScrollBarEnabled(false);giftCategoryBar867=new LinearLayout(this);giftCategoryBar867.setGravity(Gravity.CENTER_VERTICAL);catScroll.addView(giftCategoryBar867);root.addView(catScroll,new LinearLayout.LayoutParams(-1,dp(40)));rebuildGiftCategories867();
         ScrollView giftsScroll=new ScrollView(this);giftGridBox=new LinearLayout(this);giftGridBox.setOrientation(LinearLayout.VERTICAL);giftsScroll.addView(giftGridBox);root.addView(giftsScroll,new LinearLayout.LayoutParams(-1,0,1));rebuildGiftGrid();
         root.addView(giftSelectionLabel,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout qty=new LinearLayout(this);qty.setGravity(Gravity.CENTER);TextView quantityPicker=pill("Quantity  ×1  ▾",0xff343143,()->{});quantityPicker.setOnClickListener(v->{boolean paid=giftSelectedIndex<64;String[] labels=paid?KingGiftCatalog10064.QUANTITY_LABELS:new String[]{"1","3","9"};new AlertDialog.Builder(this).setTitle("Gift quantity").setItems(labels,(d,w)->{giftQuantity=Integer.parseInt(labels[w]);quantityPicker.setText("Quantity  ×"+giftQuantity+"  ▾");refreshGiftSelection867();}).setNegativeButton("Cancel",null).show();});LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(44),1);qp.setMargins(dp(3),0,dp(3),0);qty.addView(quantityPicker,qp);TextView send=pill("SEND",0xffffd92e,()->KingSafe.run(this,"gift-send",()->{if(giftSelectedIndex>=64&&giftVipRequired[giftSelectedIndex]>0){
-                    toast("VIP gift locked • Payments and verified entitlements are OFF");
-                    return;
-                }
-                if(giftSelectedIndex<64)sendPaidPartyGift10064();
-                else sendGiftQuantity(giftTargetUid,giftTargetName,giftNames[giftSelectedIndex],giftIcons[giftSelectedIndex],0,giftQuantity,0);}));send.setTextColor(Color.BLACK);send.setTextSize(13);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(78),dp(44));sp.setMargins(dp(5),0,0,0);qty.addView(send,sp);root.addView(qty);
-        giftShopDialog=new AlertDialog.Builder(this).setView(root).create();
-        giftShopDialog.setOnDismissListener(d->{if(giftHero994!=null){
-            giftHero994.setShowcaseMode(false);
-            giftHero994=null;
-        }});
-        giftShopDialog.setOnShowListener(v->{android.view.Window w=giftShopDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setGravity(Gravity.BOTTOM);int h950=Math.min(dp(540),(int)(getResources().getDisplayMetrics().heightPixels*.56f));w.setLayout(-1,h950);root.setTranslationY(dp(42));root.setAlpha(.88f);root.animate().translationY(0).alpha(1f).setDuration(190).start();}});giftShopDialog.show();
+        LinearLayout qty=new LinearLayout(this);qty.setGravity(Gravity.CENTER);
+        giftQuantityPicker=pill("",0xff343143,this::pickGiftQuantity);
+        LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(48),1);
+        qp.setMargins(dp(3),0,dp(3),0);qty.addView(giftQuantityPicker,qp);
+        TextView send=pill("Send",0xffffd92e,()->KingSafe.run(this,"gift-send",this::sendSelectedGift));
+        send.setTextColor(Color.BLACK);send.setTextSize(14);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(86),dp(48));
+        sp.setMarginStart(dp(5));qty.addView(send,sp);root.addView(qty);
+        refreshGiftSelection867();
+
+        AlertDialog sheet=new AlertDialog.Builder(this).setView(root).create();
+        giftShopDialog=sheet;
+        sheet.setOnDismissListener(d->{
+            if(giftShopDialog!=sheet)return;
+            giftShopDialog=null;
+            giftRecipientLabel=null;
+            giftQuantityPicker=null;
+            giftSelectionLabel=null;
+            giftGridBox=null;
+            giftCategoryBar867=null;
+            giftBalanceLabel=null;
+        });
+        sheet.setOnShowListener(v->{
+            android.view.Window window=sheet.getWindow();
+            if(window==null)return;
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setGravity(Gravity.BOTTOM);
+            window.setLayout(-1,Math.min(dp(540),(int)(getResources().getDisplayMetrics().heightPixels*.62f)));
+            root.setTranslationY(dp(42));root.setAlpha(.88f);
+            root.animate().translationY(0).alpha(1f).setDuration(190).start();
+        });
+        sheet.show();
     }
+
+    private void pickGiftQuantity(){
+        int index=giftSelectedIndex;
+        List<String> labels=new ArrayList<>();
+        List<Integer> quantities=new ArrayList<>();
+        for(int quantity:KingGiftCatalog10064.QUANTITIES){
+            long total=(long)giftCosts[index]*quantity;
+            if(index>=64&&quantity>KingFreeGift973.MAX_QTY)continue;
+            if(index<64&&total>KingGiftCatalog10064.MAX_TOTAL)continue;
+            quantities.add(quantity);
+            labels.add("×"+quantity+(index<64?"  ·  💎 "+total:""));
+        }
+        new AlertDialog.Builder(this).setTitle("Gift quantity")
+            .setSingleChoiceItems(labels.toArray(new String[0]),quantities.indexOf(giftQuantity),(dialog,which)->{
+                giftQuantity=quantities.get(which);
+                refreshGiftSelection867();
+                dialog.dismiss();
+            }).setNegativeButton("Cancel",null).show();
+    }
+
+    private void previewGift(int index){
+        KingGiftArtView art=new KingGiftArtView(this,index,giftNames[index],giftIcons[index]);
+        art.setShowcaseMode(true);
+        FrameLayout stage=new FrameLayout(this);
+        stage.setBackground(bg(0xff211633,14));
+        stage.addView(art,new FrameLayout.LayoutParams(-1,dp(230),Gravity.CENTER));
+        AlertDialog preview=new AlertDialog.Builder(this).setTitle(giftNames[index]).setView(stage)
+            .setNeutralButton("Play sound",null).setPositiveButton("Close",null).show();
+        preview.getButton(AlertDialog.BUTTON_NEUTRAL)
+            .setOnClickListener(v->KingGiftSound993.play(this,giftNames[index]));
+    }
+
+    private void sendSelectedGift(){
+        int index=giftSelectedIndex;
+        if(index>=64&&giftVipRequired[index]>0){previewGift(index);return;}
+        if(!cloudRoom){previewGift(index);return;}
+        if(!giftRecipients().containsKey(giftTargetUid)){pickGiftRecipient();return;}
+        if(index<64){sendPaidPartyGift10064();return;}
+        AlertDialog sheet=giftShopDialog;
+        sendGiftQuantityVerified9950(giftTargetUid,giftTargetName,giftNames[index],giftIcons[index],0,giftQuantity,0,
+            ()->{if(sheet!=null&&sheet==giftShopDialog)sheet.dismiss();});
+    }
+
     private void showCompactGiftTools(){
         new AlertDialog.Builder(this).setTitle("Gift tools")
             .setItems(new String[]{"Gift Wall","Gift Ranking","Backpack","Weekly Gift Card","Toggle Gift Sound","Preview selected gift sound"},(d,w)->{
@@ -3658,15 +3778,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","All","Voice","VIP Night"};
         for(String c:cs){boolean selected=c.equals(giftCategory);TextView t=tv(c,12,selected?Color.BLACK:0xffd0cad8,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(selected?0xffffd92e:0xff2a2938,12));t.setOnClickListener(v->{giftCategory=c;rebuildGiftCategories867();rebuildGiftGrid();});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(36));cp.setMargins(dp(2),dp(2),dp(2),dp(2));giftCategoryBar867.addView(t,cp);}
     }
-    private void addGiftRecipientChip(LinearLayout row,String label,String uid){
-        TextView chip=pill(label,0xff343143,()->{giftTargetName=label;giftTargetUid=uid==null?"":uid;refreshGiftSelection867();});
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(132),dp(42));p.setMargins(dp(2),0,dp(2),0);row.addView(chip,p);
-    }
     private void rebuildGiftGrid(){
         if(giftGridBox==null)return;giftGridBox.removeAllViews();
         int first=-1;boolean selectedVisible=false;for(int i=0;i<giftNames.length;i++){if("All".equals(giftCategory)||giftCategory.equals(giftCategories[i])){if(first<0)first=i;if(i==giftSelectedIndex)selectedVisible=true;}}
-        if(first<0){giftGridBox.addView(tv("No gifts in this category yet",13,MUTED,false));return;}if(!selectedVisible)giftSelectedIndex=first;refreshGiftSelection867();
-        LinearLayout row=null;int col=0;int myVip=LevelSystem.read(this).vipLevel;
+        if(first<0){giftGridBox.addView(tv("No gifts in this category yet",13,MUTED,false));return;}if(!selectedVisible){giftSelectedIndex=first;giftQuantity=1;}refreshGiftSelection867();
+        LinearLayout row=null;int col=0;
         for(int i=0;i<giftNames.length;i++){
             if(!"All".equals(giftCategory)&&!giftCategory.equals(giftCategories[i]))continue;
             if(row==null||col==4){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);giftGridBox.addView(row,new LinearLayout.LayoutParams(-1,dp(112)));col=0;}
@@ -3690,11 +3806,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             card.setOnClickListener(v->{
                 if(!unlocked){
-                    showGiftEffect("VIP PREVIEW",safeName(),giftNames[idx],giftIcons[idx],1,0);
-                    toast("VIP "+vipNeed+" preview only • Verified recharge is OFF");
+                    previewGift(idx);
                     return;
                 }
-                giftSelectedIndex=idx;refreshGiftSelection867();rebuildGiftGrid();
+                if(idx!=giftSelectedIndex){giftSelectedIndex=idx;giftQuantity=1;rebuildGiftGrid();}
             });LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(106),1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(card,cp);col++;
         }
         // Keep incomplete rows at four equal columns so cards never stretch larger than the others.
@@ -3705,7 +3820,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean paidGiftEvent10064(DocumentSnapshot event){
         if(event==null||!event.exists()||!event.getId().startsWith("gift_"))return false;
         Long quantity=event.getLong("giftQty"),value=event.getLong("giftValue");
-        if(quantity==null||!KingGiftCatalog10064.validQuantity(quantity)||value==null||value<=0||value>1000000)return false;
+        if(quantity==null||!KingGiftCatalog10064.validQuantity(quantity)||value==null||value<=0||value>KingGiftCatalog10064.MAX_TOTAL)return false;
         String name=event.getString("giftName");
         for(int i=0;i<KingGiftCatalog10064.NAMES.length;i++)
             if(KingGiftCatalog10064.NAMES[i].equals(name))return value==quantity*KingGiftCatalog10064.COSTS[i];
@@ -3724,15 +3839,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!cloudRoom||roomId==null||user==null||!memberSeen){toast("Join a live Party to send Diamond gifts.");return;}
         if(giftSendPending971){toast("Your gift is still being confirmed.");return;}
         final int index=giftSelectedIndex,quantity=giftQuantity;
+        if(index<0||index>=64)return;
         long total=(long)giftCosts[index]*quantity;
-        if(index<0||index>=64||!KingGiftCatalog10064.validQuantity(quantity)||total<1||total>1000000){toast("Choose a smaller gift quantity.");return;}
+        if(!KingGiftCatalog10064.validQuantity(quantity)||total<1||total>KingGiftCatalog10064.MAX_TOTAL){toast("Choose a smaller gift quantity.");return;}
+        final AlertDialog sheet=giftShopDialog;
         final String sendingRoom=roomId,uid=user.getUid(),targetName10064=giftTargetName;final int visit=presenceGeneration967;
         giftSendPending971=true;
         KingGiftPurchase10064.send(this,sendingRoom,giftTargetUid,giftNames[index],quantity,(int)total,(ok,message)->{
-            giftSendPending971=false;
             if(!isActivePresence967(sendingRoom,uid,visit))return;
+            giftSendPending971=false;
             // Remote members animate from the event; sender is excluded by the replay guard.
-            if(ok)showGiftEffect(safeName(),targetName10064,giftNames[index],giftIcons[index],quantity,total);
+            if(ok){
+                if(sheet!=null&&sheet==giftShopDialog)sheet.dismiss();
+                showGiftEffect(safeName(),targetName10064,giftNames[index],giftIcons[index],quantity,total);
+            }
             toast(message);refreshPartyGiftBalance10064();
         });
     }
@@ -6667,7 +6787,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             page.putExtra("name",name==null||name.trim().isEmpty()?"KING User":name.trim());
             page.putExtra("roomId",roomId);
             page.putExtra("roomRole",host?"HOST":"MEMBER");
-            startActivity(page);
+            if(cloudRoom&&memberSeen){
+                roomProfileVisit=presenceGeneration967;
+                roomProfileTarget=uid;
+                page.putExtra("returnRoomGift",true);
+                startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST);
+            }else startActivity(page);
             return;
         }
         if(uid==null||uid.isEmpty())return;

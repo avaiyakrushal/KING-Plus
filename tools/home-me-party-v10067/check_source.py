@@ -137,12 +137,20 @@ print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live 
 
 # Reference-video-inspired compact Party sheets preserve the existing real send methods.
 emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
-gift_sheet=party.split("private void giftShopPanel()",1)[1].split("private void rebuildGiftCategories867()",1)[0]
+gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
 assert 'group==2||group==3?6:4' in emoji_sheet and 'sheet.setBackgroundColor(0xfffffdf8)' in emoji_sheet
 assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
 assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
 assert 'giftCategory="Activity"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
-assert 'giftVipRequired[giftSelectedIndex]>0' in gift_sheet
+assert 'giftVipRequired[index]>0' in gift_sheet
+assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
+assert 'uid.equals(user.getUid())' in gift_sheet and 'memberUids.get(name)' in gift_sheet
+assert 'quantity>KingFreeGift973.MAX_QTY' in gift_sheet and 'total>KingGiftCatalog10064.MAX_TOTAL' in gift_sheet
+assert 'setShowcaseMode(true)' in gift_sheet
+profile=(java/'KingPublicProfileActivity.java').read_text()
+assert 'setResult(RESULT_OK,new Intent().putExtra("targetUid",uid))' in profile
+assert 'roomProfileVisit==presenceGeneration967' in party and 'openGiftShop(target)' in party
+assert 'intent.getBooleanExtra("focusLiveRooms",false))openPartyLobby()' in hub
 print("PASS compact Party emoji and gifting sheets, existing server send and locked-gift guards")
 
 # Party controls and today's bounded server statistics must not overwrite entitlements or stack template sheets.

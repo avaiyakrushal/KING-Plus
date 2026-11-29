@@ -333,7 +333,19 @@ public class KingPublicProfileActivity extends Activity {
         });
     }
     private void openChat(){if(me==null){toast("Sign in first");return;}Intent i=new Intent(this,ChatActivity.class);i.putExtra("peerUid",uid);i.putExtra("peerName",name);startActivity(i);}    
-    private void openGift(){Intent i=new Intent(this,KingGiftCenterActivity.class);i.putExtra("targetUid",uid);i.putExtra("targetName",name);startActivity(i);}    
+    private void openGift(){
+        if(me==null){toast("Sign in first");return;}
+        if(uid.equals(me.getUid())){toast("Choose another member to send a gift.");return;}
+        if(getIntent().getBooleanExtra("returnRoomGift",false)&&!activeRoomId997.isEmpty()){
+            setResult(RESULT_OK,new Intent().putExtra("targetUid",uid));
+            finish();
+            return;
+        }
+        Intent gift=new Intent(this,KingGiftCenterActivity.class);
+        gift.putExtra("targetUid",uid);
+        gift.putExtra("targetName",name);
+        startActivity(gift);
+    }
     private void openCommunity(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);startActivity(i);}    
     private void openDeep(String route){Intent i=new Intent(this,KingDeepFlowActivity.class);i.putExtra("route",route);startActivity(i);}    
     private void share(){

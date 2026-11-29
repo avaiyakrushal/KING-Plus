@@ -80,7 +80,7 @@ public class KingParityHubActivity extends Activity {
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();}
     private String name(){if(me!=null&&me.getDisplayName()!=null&&!me.getDisplayName().trim().isEmpty())return me.getDisplayName().trim();return prefs.getString("name","KING User");}
 
-    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("MainActivity",MODE_PRIVATE);route=safe(getIntent().getStringExtra("route"),"home");roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Party");try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}shell();show(route);}
+    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("MainActivity",MODE_PRIVATE);route=safe(getIntent().getStringExtra("route"),"home");roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Party");try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}shell();showIntentRoute(getIntent());}
 
     private void shell(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfffffaf0);
@@ -150,7 +150,13 @@ public class KingParityHubActivity extends Activity {
         setIntent(intent);
         roomId=safe(intent.getStringExtra("roomId"),"");
         roomName=safe(intent.getStringExtra("roomName"),"KING Party");
-        show(safe(intent.getStringExtra("route"),"home"));
+        showIntentRoute(intent);
+    }
+
+    private void showIntentRoute(Intent intent){
+        String page=safe(intent.getStringExtra("route"),"home");
+        if("home".equals(page)&&intent.getBooleanExtra("focusLiveRooms",false))openPartyLobby();
+        else show(page);
     }
 
     private void show(String r){++routeGeneration;++homeRoomRequest;stopHomeRoomListener();activeHomeRoomRows=null;route=r;body.removeAllViews();if(sectionTabs!=null)sectionTabs.setVisibility("home".equals(r)?View.GONE:View.VISIBLE);if(backButton!=null)backButton.setVisibility("home".equals(r)?View.GONE:View.VISIBLE);if(homeScroll!=null)homeScroll.scrollTo(0,0);if(title!=null)title.setText(titleFor(r));if("ktv".equals(r))ktv();else if("pk".equals(r))pk();else if("match".equals(r))match();else if("stage".equals(r))stage();else if("family".equals(r))openFamily();else if("vip".equals(r))vip();else home();}
@@ -544,7 +550,9 @@ public class KingParityHubActivity extends Activity {
         String name=roomText(doc,"name","Live Party");
         String host=roomText(doc,"ownerName","KING Host");
         String category=roomText(doc,"category","Hot");
-        boolean locked=Boolean.TRUE.equals(doc.get("isPrivate"))||Boolean.TRUE.equals(doc.get("hasPassword"));
+        String entrance=roomText(doc,"entranceMode","legacy");
+        boolean locked=Boolean.TRUE.equals(doc.get("isPrivate"))||Boolean.TRUE.equals(doc.get("hasPassword"))
+            ||(!"legacy".equals(entrance)&&!"free".equals(entrance));
         LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);
         item.setPadding(dp(8),dp(8),dp(8),dp(8));
         int[][] palettes={{0xffffead7,0xffffd17c},{0xffe7e0ff,0xffc5b2ff},{0xffd7f4e9,0xff9ce1cf},{0xffffdce9,0xffffb6cd}};
@@ -567,7 +575,7 @@ public class KingParityHubActivity extends Activity {
         item.addView(label,new LinearLayout.LayoutParams(-1,-2));
         TextView meta=tv(host,12,INK,false);meta.setPadding(dp(2),dp(2),dp(2),dp(4));meta.setSingleLine(true);meta.setEllipsize(TextUtils.TruncateAt.END);
         item.addView(meta,new LinearLayout.LayoutParams(-1,-2));
-        TextView entry=tv(locked?"🔒 Join":activity.isEmpty()?"Join room":activity+" · Join",12,INK,true);
+        TextView entry=tv(locked?"🔒 Restricted":activity.isEmpty()?"Join room":activity+" · Join",13,INK,true);
         entry.setSingleLine(true);entry.setEllipsize(TextUtils.TruncateAt.END);entry.setGravity(Gravity.CENTER);entry.setPadding(dp(4),dp(5),dp(4),dp(5));entry.setBackground(bg(0xfffff5d7,10));
         item.addView(entry,new LinearLayout.LayoutParams(-1,-2));
         item.setMinimumHeight(dp(210));
