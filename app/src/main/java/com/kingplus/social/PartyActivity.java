@@ -799,6 +799,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomVisitStarted10026=0L;
         if(giftShopDialog!=null)giftShopDialog.dismiss();
         if(liveEmojiSheet!=null)liveEmojiSheet.dismiss();
+        if(channelZoneSheet!=null)channelZoneSheet.dismiss();
         giftTargetUid="";
         giftTargetName="";
         roomId = null; cloudRoom = false; memberSeen=false;
@@ -3951,6 +3952,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private int giftFxActive971;
     private long lastLiveEmojiSend971;
     private AlertDialog liveEmojiSheet;
+    private AlertDialog channelZoneSheet;
 
     private long lastFreeGift973;
     private void sendGiftQuantity(String targetUid,String targetName,String gift,
@@ -5592,24 +5594,148 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void channelPanel(){
         if(roomId==null){toast("Join a room first");return;}
-        String[] items={"👥 Members ("+(cloudRoom?liveMemberCount:Math.max(1,seatNames.size()))+")","＋ Invite members","🟢 Party & Live in the channel","▣ Billboard","🎨 Channel theme","👤 Channel profile","🤖 Robot","🛡 Administrator","⚙ Room settings","📊 Party Data","👑 My Privilege Pack","🛍 Privilege Shop","⚑ Report the group"};
-        new AlertDialog.Builder(this).setTitle("From the channel • "+roomName).setItems(items,(d,w)->{
-            switch(w){
-                case 0:membersDialog();break;
-                case 1:inviteDialog();break;
-                case 2:roomInfoDialog();break;
-                case 3:roomBillboardDialog();break;
-                case 4:themeRoomPanel();break;
-                case 5:channelProfile940();break;
-                case 6:roomRobotDialog();break;
-                case 7:administratorDialog();break;
-                case 8:roomSettingsPanel();break;
-                case 9:partyDataPanel();break;
-                case 10:openDeepFlow810("privilege_pack");break;
-                case 11:startActivity(new Intent(this,KingWardrobeActivity.class));break;
-                default:reportHost();
-            }
-        }).setNegativeButton("Close",null).show();
+        String[] items={"Members ("+liveMemberCount+")","Invite members","Channel Zone","Post permission",
+            "Channel type","Channel theme","Channel profile","Channel management","Robot","Administrator",
+            "Billboard","Party data","My Privilege Pack","Privilege Shop","Report the channel"};
+        Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone,
+            ()->channelPermission("postMode","Channel post permission"),this::channelEntranceSettings9931,
+            this::themeRoomPanel,this::channelProfile940,this::channelManagement,this::roomRobotDialog,
+            this::administratorDialog,this::roomBillboardDialog,this::partyDataPanel,
+            ()->openDeepFlow810("privilege_pack"),()->startActivity(new Intent(this,KingWardrobeActivity.class)),
+            this::reportHost};
+        new AlertDialog.Builder(this).setTitle(roomName).setItems(items,(d,w)->actions[w].run())
+            .setNegativeButton("Close",null).show();
+    }
+
+    private void channelManagement(){
+        String[] labels={"Post permission","Text restrictions","Administrator background music",
+            "Room entrance","Room settings","Administrators"};
+        Runnable[] actions={()->channelPermission("postMode","Channel post permission"),
+            ()->channelPermission("chatMode","Party chat permission"),
+            ()->channelPermission("adminMusic","Administrator background music"),
+            this::channelEntranceSettings9931,this::roomSettingsPanel,this::administratorDialog};
+        new AlertDialog.Builder(this).setTitle("Channel management").setItems(labels,(d,w)->actions[w].run())
+            .setNegativeButton("Close",null).show();
+    }
+
+    private void channelPermission(String key,String title){
+        if(!cloudRoom||db==null||user==null||roomId==null||!memberSeen){toast("Join a live room first.");return;}
+        final String room=roomId,uid=user.getUid();
+        final int visit=presenceGeneration967;
+        DocumentReference settings=db.collection("live_rooms").document(room).collection("room_settings").document("channel_access");
+        settings.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(current->{
+            if(!isActivePresence967(room,uid,visit)||!partyVisualForeground995)return;
+            boolean isMusic="adminMusic".equals(key);
+            boolean isWelcome="welcomeBot".equals(key);
+            String[] choices=isMusic?new String[]{"Allow host and administrators","Host only"}:
+                isWelcome?new String[]{"On","Off"}:new String[]{"All room members","Host and administrators"};
+            boolean first=isMusic?!Boolean.FALSE.equals(current.getBoolean(key)):
+                isWelcome?Boolean.TRUE.equals(current.getBoolean(key)):!"moderators".equals(current.getString(key));
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(title).setNegativeButton("Close",null);
+            if(!isOwner()){dialog.setMessage(choices[first?0:1]).show();return;}
+            dialog.setSingleChoiceItems(choices,first?0:1,(menu,which)->{
+                menu.dismiss();
+                if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+                Object value=(isMusic||isWelcome)?(which==0):(which==0?"members":"moderators");
+                db.runTransaction(transaction->{
+                    DocumentSnapshot snapshot=transaction.get(settings);
+                    Map<String,Object> change=new HashMap<>();
+                    change.put("postMode",str(snapshot,"postMode","members"));
+                    change.put("chatMode",str(snapshot,"chatMode","members"));
+                    change.put("adminMusic",!Boolean.FALSE.equals(snapshot.getBoolean("adminMusic")));
+                    change.put("welcomeBot",Boolean.TRUE.equals(snapshot.getBoolean("welcomeBot")));
+                    change.put(key,value);
+                    change.put("updatedAt",FieldValue.serverTimestamp());
+                    transaction.set(settings,change);
+                    return null;
+                }).addOnCompleteListener(result->{
+                    if(isActivePresence967(room,uid,visit))toast(result.isSuccessful()?"Channel setting updated.":"Could not update channel setting.");
+                });
+            }).show();
+        }).addOnFailureListener(error->{
+            if(isActivePresence967(room,uid,visit))toast("Channel settings unavailable.");
+        });
+    }
+
+    private void openChannelZone(){
+        if(!cloudRoom||db==null||user==null||roomId==null||!memberSeen){toast("Join a live room first.");return;}
+        if(channelZoneSheet!=null&&channelZoneSheet.isShowing())return;
+        final String room=roomId,uid=user.getUid();
+        final int visit=presenceGeneration967;
+        DocumentReference channel=db.collection("live_rooms").document(room);
+        com.google.firebase.firestore.CollectionReference posts=channel.collection("channel_posts");
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(12),dp(8),dp(12),dp(10));
+        TextView state=tv("Loading channel posts…",14,0xff655a66,false);content.addView(state);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout feed=new LinearLayout(this);feed.setOrientation(LinearLayout.VERTICAL);scroll.addView(feed);
+        content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        EditText input=new EditText(this);input.setHint("Write a channel post");input.setMaxLines(3);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
+        content.addView(input,new LinearLayout.LayoutParams(-1,-2));
+        AlertDialog zone=new AlertDialog.Builder(this).setTitle("Channel Zone").setView(content)
+            .setPositiveButton("Post",null).setNegativeButton("Close",null).create();
+        channelZoneSheet=zone;
+        zone.show();
+        android.view.Window window=zone.getWindow();
+        if(window!=null)window.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.8f));
+        android.widget.Button publish=zone.getButton(AlertDialog.BUTTON_POSITIVE);
+        publish.setEnabled(false);
+        final boolean[] canPost={false},sending={false};
+        ListenerRegistration access=channel.collection("room_settings").document("channel_access")
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(settings,error)->{
+                if(!zone.isShowing()||!isActivePresence967(room,uid,visit))return;
+                canPost[0]=error==null&&settings!=null&&!settings.getMetadata().isFromCache()
+                    &&(!"moderators".equals(settings.getString("postMode"))||isModerator());
+                input.setVisibility(canPost[0]?View.VISIBLE:View.GONE);
+                publish.setEnabled(canPost[0]&&!sending[0]);
+            });
+        ListenerRegistration feedListener=posts.orderBy("createdAt",Query.Direction.DESCENDING).limit(60)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot,error)->{
+                if(!zone.isShowing()||!isActivePresence967(room,uid,visit))return;
+                if(error!=null||snapshot==null){state.setText("Channel posts unavailable.");return;}
+                if(snapshot.getMetadata().isFromCache()){state.setText("Waiting for channel connection…");return;}
+                feed.removeAllViews();
+                int count=0;
+                for(DocumentSnapshot post:snapshot.getDocuments()){
+                    if(post.getMetadata().hasPendingWrites())continue;
+                    count++;
+                    TextView line=tv(str(post,"name","Member")+"\n"+str(post,"text",""),15,0xff332638,false);
+                    line.setPadding(dp(10),dp(9),dp(10),dp(9));line.setBackground(bg(0xfffff3cf,10));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(6);
+                    feed.addView(line,lp);
+                    if(uid.equals(post.getString("uid"))||isModerator())line.setOnLongClickListener(v->{
+                        new AlertDialog.Builder(this).setTitle("Remove channel post?")
+                            .setPositiveButton("Remove",(d,w)->post.getReference().delete().addOnFailureListener(
+                                failure->{if(zone.isShowing())toast("Post could not be removed.");}))
+                            .setNegativeButton("Cancel",null).show();
+                        return true;
+                    });
+                }
+                state.setText(count==0?"No posts in this channel yet.":count+" recent posts");
+            });
+        publish.setOnClickListener(v->{
+            if(!isActivePresence967(room,uid,visit)||!canPost[0]||sending[0])return;
+            String text=input.getText().toString().trim();
+            if(text.isEmpty()){input.setError("Write a post first.");return;}
+            if(!KingNetwork.online(this)){toast("Connect to publish your post.");return;}
+            sending[0]=true;publish.setEnabled(false);
+            String name=safeName();
+            Map<String,Object> data=new HashMap<>();
+            data.put("uid",uid);data.put("name",name.substring(0,Math.min(name.length(),60)));
+            data.put("text",text);data.put("createdAt",FieldValue.serverTimestamp());
+            posts.add(data).addOnCompleteListener(result->{
+                if(!zone.isShowing()||!isActivePresence967(room,uid,visit))return;
+                sending[0]=false;publish.setEnabled(canPost[0]);
+                if(result.isSuccessful()&&text.equals(input.getText().toString().trim()))input.setText("");
+                if(!result.isSuccessful())toast("Post could not be saved. Check channel permission.");
+            });
+        });
+        zone.setOnDismissListener(d->{
+            feedListener.remove();access.remove();
+            if(channelZoneSheet==zone)channelZoneSheet=null;
+        });
     }
 
     private void channelProfile940(){
@@ -5642,8 +5768,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void roomRobotDialog(){
-        String[] cmds={"Welcome new members","Post safety reminder","Start a room vote","Open Templates & Events"};
-        new AlertDialog.Builder(this).setTitle("🤖 KING Room Robot").setItems(cmds,(d,w)->{if(w==0)addEvent("robot","🤖 Welcome to "+roomName+"! Be kind and enjoy the party.");else if(w==1)addEvent("robot","🤖 Safety reminder: keep the room respectful and report prohibited content.");else if(w==2)votePanel();else activityCenterPanel();}).setNegativeButton("Close",null).show();
+        if(!cloudRoom||db==null||user==null||roomId==null||!memberSeen){toast("Join a live room first.");return;}
+        if(!isModerator()){channelPermission("welcomeBot","Automatic welcome");return;}
+        String[] commands={"Automatic welcome","Post welcome now","Post safety reminder","Start a room vote"};
+        new AlertDialog.Builder(this).setTitle("KING Room Robot").setItems(commands,(d,w)->{
+            if(w==0)channelPermission("welcomeBot","Automatic welcome");
+            else if(w==1)postRobotMessage("Welcome to "+roomName+"!");
+            else if(w==2)postRobotMessage("Keep the room respectful and report prohibited content.");
+            else votePanel();
+        }).setNegativeButton("Close",null).show();
+    }
+
+    private void postRobotMessage(String message){
+        if(!cloudRoom||db==null||user==null||roomId==null||!memberSeen||!isModerator())return;
+        String room=roomId,uid=user.getUid();
+        int visit=presenceGeneration967;
+        Map<String,Object> event=new HashMap<>();
+        event.put("actorUid",uid);event.put("actorName","KING Robot");event.put("type","robot");
+        event.put("text","🤖 "+message);event.put("createdAt",FieldValue.serverTimestamp());
+        db.collection("live_rooms").document(room).collection("events").add(event).addOnCompleteListener(result->{
+            if(isActivePresence967(room,uid,visit))toast(result.isSuccessful()?"Robot message posted.":"Robot message could not be posted.");
+        });
     }
 
     private GradientDrawable premiumRoomBackground(){
@@ -8472,6 +8617,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         // Explicitly finishing a Party Activity must free its membership before
         // Android eventually invokes onDestroy (which can be delayed or skipped).
         if(isFinishing()){
+            if(giftShopDialog!=null)giftShopDialog.dismiss();
+            if(liveEmojiSheet!=null)liveEmojiSheet.dismiss();
+            if(channelZoneSheet!=null)channelZoneSheet.dismiss();
             // A finishing Activity must not retain microphone consent or a pending
             // reconnect, even when the room was already cleared by a callback.
             clearVoiceRejoin9957();

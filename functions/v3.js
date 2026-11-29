@@ -293,6 +293,16 @@ const requestAccountDeletion = onCall(async request => {
   return { ok: true, message: 'Account deletion request recorded. Sign out after saving anything you need.' };
 });
 
+const {createChannelWelcomeService} = require('./channel-welcome-service');
+const sendChannelWelcome = createChannelWelcomeService({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onChannelMemberJoined = onDocumentCreated('live_rooms/{roomId}/members/{uid}', async event => {
+  if (!event.data) return;
+  await sendChannelWelcome({
+    roomId: event.params.roomId, uid: event.params.uid,
+    sessionId: event.data.get('sessionId'), eventId: event.id
+  });
+});
+
 const onDirectMessageCreated = onDocumentCreated('direct_threads/{threadId}/messages/{messageId}', async event => {
   if (!event.data) return;
   const message = event.data.data();
@@ -396,4 +406,5 @@ module.exports = {
   requestAccountDeletion,
   onDirectMessageCreated,
   onFollowCreated,
+  onChannelMemberJoined,
 };

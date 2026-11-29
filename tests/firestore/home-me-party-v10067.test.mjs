@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -143,5 +143,43 @@ try{
  await assertSucceeds(setDoc(worn(A),equip('')));
  assert.equal((await assertSucceeds(getDoc(worn(secondPhone)))).get('medal'),'');
  console.log('PASS verified medals: same-account wear and remove, public display, unearned and cross-user writes denied');
+ const channel='channel-zone';
+ await assertSucceeds(setDoc(doc(A,'live_rooms',channel),{
+  ownerUid:'alice',name:'Channel Zone',isPrivate:false,closed:false,entranceMode:'free'
+ }));
+ const outsider=env.authenticatedContext('guest').firestore();
+ const admin=env.authenticatedContext('helper').firestore();
+ for(const [client,uid] of [[A,'alice'],[B,'bob'],[admin,'helper']]){
+  await assertSucceeds(setDoc(doc(client,'live_rooms',channel,'members',uid),{uid,name:uid}));
+ }
+ await assertSucceeds(setDoc(doc(A,'live_rooms',channel,'roles','helper'),{uid:'helper',role:'cohost'}));
+ const channelDoc=(db,path,id)=>doc(db,'live_rooms',channel,path,id);
+ const note=uid=>({uid,name:uid,text:'Welcome to the channel',createdAt:serverTimestamp()});
+ await assertSucceeds(setDoc(channelDoc(B,'channel_posts','bob-1'),note('bob')));
+ await assertSucceeds(getDoc(channelDoc(A,'channel_posts','bob-1')));
+ await assertFails(getDoc(channelDoc(outsider,'channel_posts','bob-1')));
+ await assertFails(setDoc(channelDoc(B,'channel_posts','spoof-host'),note('alice')));
+ const access=db=>channelDoc(db,'room_settings','channel_access');
+ const restricted={postMode:'moderators',chatMode:'moderators',adminMusic:false,welcomeBot:true,updatedAt:serverTimestamp()};
+ await assertFails(setDoc(access(admin),restricted));
+ await assertSucceeds(setDoc(access(A),restricted));
+ await assertFails(setDoc(channelDoc(B,'channel_posts','bob-2'),note('bob')));
+ await assertSucceeds(setDoc(channelDoc(admin,'channel_posts','helper-1'),note('helper')));
+ await assertFails(setDoc(channelDoc(B,'messages','member-chat'),{senderUid:'bob',text:'Hello'}));
+ await assertSucceeds(setDoc(channelDoc(admin,'messages','admin-chat'),{senderUid:'helper',text:'Hello'}));
+ await assertFails(setDoc(channelDoc(B,'events','member-emoji'),{
+  actorUid:'bob',type:'live_emoji',text:'[king:666]',emoji:'[king:666]',createdAt:serverTimestamp()
+ }));
+ await assertFails(setDoc(channelDoc(B,'events','fake-robot'),{actorUid:'bob',type:'robot',text:'Welcome!'}));
+ await assertSucceeds(setDoc(channelDoc(admin,'events','admin-robot'),{actorUid:'helper',type:'robot',text:'Welcome!'}));
+ const music=(client,uid)=>setDoc(channelDoc(client,'music_state','playing'),{actorUid:uid});
+ await assertFails(music(admin,'helper'));
+ await assertFails(updateDoc(doc(admin,'live_rooms',channel),{currentSong:'Unauthorised'}));
+ await assertSucceeds(music(A,'alice'));
+ await assertSucceeds(updateDoc(access(A),{adminMusic:true,updatedAt:serverTimestamp()}));
+ await assertSucceeds(music(admin,'helper'));
+ await assertFails(deleteDoc(channelDoc(B,'channel_posts','helper-1')));
+ await assertSucceeds(deleteDoc(channelDoc(admin,'channel_posts','bob-1')));
+ console.log('PASS Channel Zone: member access, post/chat restriction, administrator music and robot permissions');
  console.log('PASS Home realtime room listener, 8-room category paging, 24-room Popular paging, legacy pagination, distinct wallet fields, cross-account live photo and atomic profile-write rejection');
 }finally{await env.cleanup();}

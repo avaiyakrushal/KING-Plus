@@ -85,6 +85,17 @@ service cloud.firestore {
         || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
         || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
     }
+    function channelSetting(roomId,key,fallback) {
+      let settings = /databases/$(database)/documents/live_rooms/$(roomId)/room_settings/channel_access;
+      return exists(settings) ? get(settings).data.get(key,fallback) : fallback;
+    }
+    function canPostInChannel(roomId,key) {
+      return channelSetting(roomId,key,'members') == 'members' || roomModerator(roomId);
+    }
+    function canManageRoomMusic(roomId) {
+      return roomOwner(roomId) || (roomCoHost(roomId)
+        && channelSetting(roomId,'adminMusic',true) == true);
+    }
     // Mic seats must exist in the room's published 8, 10 or 12-stage
     // layout. Forged seat documents for 13, 99 or seat 9 in an 8-seat
     // Party cannot bypass the Android UI via direct Firestore writes.
@@ -135,7 +146,8 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['locked', 'muteAll', 'announcement', 'currentSong', 'updatedAt'])
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentSong'])
-                || (request.resource.data.currentSong is string
+                || (channelSetting(roomId,'adminMusic',true) == true
+                    && request.resource.data.currentSong is string
                     && request.resource.data.currentSong.size() <= 200)))
       );
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
@@ -198,6 +210,7 @@ service cloud.firestore {
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500
           && partyEmojiAllowed(request.resource.data.text)
+          && (request.resource.data.get('type','') == 'gift' || canPostInChannel(roomId,'chatMode'))
           && (request.resource.data.get('type','') != 'gift'
               || (request.resource.data.get('giftId','') == messageId
                   && request.resource.data.get('giftValue',-1) == 0
@@ -244,8 +257,10 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 300
+          && (request.resource.data.type != 'robot' || roomModerator(roomId))
           && (request.resource.data.type != 'live_emoji'
               || (roomMember(roomId) && roomData(roomId).get('closed',false) != true
+                  && canPostInChannel(roomId,'chatMode')
                   && request.resource.data.get('emoji','') == request.resource.data.text
                   && request.resource.data.text.size() <= 200
                   && request.resource.data.get('createdAt',null) == request.time
@@ -1046,9 +1061,39 @@ service cloud.firestore {
               || resource.data.recipientUid == request.auth.uid);
       }
 
+      match /room_settings/channel_access {
+        allow read: if roomAccess(roomId);
+        allow create, update: if roomOwner(roomId) && roomData(roomId).get('closed',false) != true
+          && request.resource.data.keys().hasOnly(['postMode','chatMode','adminMusic','welcomeBot','updatedAt'])
+          && request.resource.data.postMode in ['members','moderators']
+          && request.resource.data.chatMode in ['members','moderators']
+          && request.resource.data.adminMusic is bool
+          && request.resource.data.welcomeBot is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if roomOwner(roomId);
+      }
+
+      match /channel_posts/{postId} {
+        allow read: if roomAccess(roomId) && roomMember(roomId);
+        allow create: if roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true
+          && canPostInChannel(roomId,'postMode')
+          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if roomAccess(roomId)
+          && (roomModerator(roomId) || resource.data.uid == request.auth.uid);
+      }
+
       match /room_settings/{settingId} {
         allow read: if roomAccess(roomId);
-        allow create, update, delete: if roomModerator(roomId);
+        allow create, update, delete: if settingId != 'channel_access' && roomModerator(roomId);
       }
 
       match /room_templates/{templateId} {
@@ -1060,18 +1105,18 @@ service cloud.firestore {
 
       match /music_playlist/{songId} {
         allow read: if roomAccess(roomId);
-        allow create: if roomModerator(roomId)
+        allow create: if canManageRoomMusic(roomId)
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.url is string
           && request.resource.data.name is string;
-        allow update, delete: if roomModerator(roomId);
+        allow update, delete: if canManageRoomMusic(roomId);
       }
 
       match /music_state/{stateId} {
         allow read: if roomAccess(roomId);
-        allow create, update: if roomModerator(roomId)
+        allow create, update: if canManageRoomMusic(roomId)
           && request.resource.data.actorUid == request.auth.uid;
-        allow delete: if roomModerator(roomId);
+        allow delete: if canManageRoomMusic(roomId);
       }
 
       match /access/{accessUid} {

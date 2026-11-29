@@ -162,7 +162,8 @@ assert 'if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab)' in party
 assert '"Treasure Hunt","Chicken Run"' in party
 assert 'if(name.contains("(external)"))' in party
 assert 'labels.add("⚙ Room management");actions.add(this::moderationPanel)' in party
-assert 'case 1:inviteDialog();break;' in party
+assert 'Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone' in party
+assert '.collection("channel_posts")' in party and '.document("channel_access")' in party
 assert 'whereGreaterThanOrEqualTo("createdAt",since)' in party and 'Unique gift senders' in party
 assert 'Latest 200 events only' in party and 'Recorded paid gift value' in party
 wardrobe=(java/'KingWardrobeActivity.java').read_text()
