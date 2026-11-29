@@ -35,6 +35,8 @@ public class KingPublicProfileActivity extends Activity {
     private com.google.firebase.firestore.ListenerRegistration profileLive10068;
     private int profileEpoch10068;
     private boolean profileVisible10068;
+    private com.google.firebase.firestore.ListenerRegistration publicMedalListener;
+    private TextView publicMedalLabel;
     private java.util.Map<String,Object> profileData10068;
     private TextView profileState10068;
     private ScrollView profileScroll10068;
@@ -49,18 +51,17 @@ public class KingPublicProfileActivity extends Activity {
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(12),dp(5),dp(12),dp(5));t.setGravity(Gravity.CENTER_VERTICAL);return t;}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     @Override public void onCreate(Bundle b){super.onCreate(b);uid=getIntent().getStringExtra("uid");name=getIntent().getStringExtra("name");if(uid==null)uid="";if(name==null||name.trim().isEmpty())name="KING User";try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}activeRoomId997=getIntent().getStringExtra("roomId");if(activeRoomId997==null)activeRoomId997="";render();logProfileVisit940();}
-    private void render(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",38,INK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(50),dp(56)));TextView title=tv("Profile",20,INK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));root.addView(head);profileState10068=tv("Loading online profile…",12,MUTED,false);root.addView(profileState10068);ScrollView sv=new ScrollView(this);profileScroll10068=sv;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(8),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));root.addView(rootNav10068(),new LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);}
+    private void render(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",38,INK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(50),dp(56)));TextView title=tv("Profile",20,INK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));root.addView(head);profileState10068=tv("Loading online profile…",12,MUTED,false);root.addView(profileState10068);ScrollView sv=new ScrollView(this);profileScroll10068=sv;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(8),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));if(activeRoomId997.isEmpty())root.addView(rootNav10068(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(root);
+    }
     private LinearLayout rootNav10068(){
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackground(KingRoyalTheme10021.bottomNav(this));
-        String[] labels={"⌂\nHome","🎤\nParty","🎮\nGames","◉\nDiscover","▢\nMessages","♙\nMe"};
-        for(int tab=0;tab<labels.length;tab++){
-            final int destination=tab;TextView item=tv(labels[tab],10,destination==5?PURPLE:INK,destination==5);item.setGravity(Gravity.CENTER);item.setPadding(0,dp(4),0,dp(4));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);
-            item.setOnClickListener(v->KingSafe.run(this,"profile-root-nav-"+destination,()->{
-                KingNav.openRoot(this,destination);
-            }));
-        }
-        return nav;
+        return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
     private void logProfileVisit940(){
@@ -82,7 +83,8 @@ public class KingPublicProfileActivity extends Activity {
                 profileState10068.setText(doc.getMetadata().isFromCache()?"Cached profile • waiting for server":"Live profile");
                 if(!doc.exists()){
                     if(doc.getMetadata().isFromCache())return;
-                    removePublicFollowListeners965();profileData10068=null;body.removeAllViews();
+                    removePublicFollowListeners965();detachWornMedal();publicMedalLabel=null;
+                    profileData10068=null;body.removeAllViews();
                     body.addView(tv("This profile is no longer available",16,MUTED,true));return;
                 }
                 if(doc.getMetadata().hasPendingWrites())return;
@@ -182,20 +184,52 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);followBtn=action("＋ Follow");followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));actions.addView(followBtn,new LinearLayout.LayoutParams(0,dp(50),1));TextView msg=action("✉ Message");msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));actions.addView(msg,new LinearLayout.LayoutParams(0,dp(50),1));TextView gift=action("🎁 Gift");gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));actions.addView(gift,new LinearLayout.LayoutParams(0,dp(50),1));body.addView(actions);addPublicCounts940();
 
         section("Profile & Collection");
+        addWornMedal();
         row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
-        row("🎭 Collection & cosmetics","Frame, entrance, chat bubble and medals",()->showPublicCollection953(p));
+        row("🎭 Collection & cosmetics","Frame, entrance and chat bubble",()->showPublicCollection953(p));
         row("🎁 Send a gift","Open gifting for this profile",this::openGift);
         row("💞 Relationship","CP / relationship center",()->openCommunity("Relationship"));
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
         section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);row("⚑ Report","Report this user",this::report);row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);checkFollow();
     }
+    private void addWornMedal(){
+        publicMedalLabel=tv("",14,INK,true);
+        publicMedalLabel.setVisibility(View.GONE);
+        publicMedalLabel.setBackground(bg(0xffffedb6,12));
+        body.addView(publicMedalLabel,new LinearLayout.LayoutParams(-1,dp(48)));
+        attachWornMedal();
+        if(me!=null&&uid.equals(me.getUid())){
+            row("🏅 Medal Wall","View achievements and choose a medal",()->openDeep("medal_center"));
+        }
+    }
+
+    private void detachWornMedal(){
+        if(publicMedalListener!=null)publicMedalListener.remove();
+        publicMedalListener=null;
+    }
+
+    private void attachWornMedal(){
+        detachWornMedal();
+        final TextView label=publicMedalLabel;
+        if(label==null||label.getParent()!=body)return;
+        final int generation=profileEpoch10068;
+        publicMedalListener=db.collection("king_worn_medals").document(uid)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot,error)->{
+                if(!profileCurrent10068(generation)||label!=publicMedalLabel||label.getParent()!=body)return;
+                if(snapshot!=null&&(snapshot.getMetadata().isFromCache()||snapshot.getMetadata().hasPendingWrites()))return;
+                KingMedals medal=error==null&&snapshot!=null?KingMedals.find(snapshot.getString("medal")):null;
+                label.setVisibility(medal==null?View.GONE:View.VISIBLE);
+                if(medal!=null)label.setText(medal.icon+"  "+medal.label);
+            });
+    }
+
     private void showPublicCollection953(DocumentSnapshot p){
         String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"None"),bubble=safe(p.getString("chatBubble"),"Classic Purple"),badge=safe(p.getString("nameBadge"),"None");
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));
         TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title);
         TextView progress=tv("Checking verified prestige…",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));root.addView(progress,new LinearLayout.LayoutParams(-1,-2));
         TextView cosmetic=tv("🖼 "+frame+"\n✨ "+effect+"\n💬 "+bubble+"\n🏷 "+badge,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(tv("Public cosmetic selections are profile data. Public medals and purchase ownership are not verified here.",12,MUTED,false));
+        root.addView(tv("Frame, entrance, badge and chat bubble reflect this member’s profile selections.",12,MUTED,false));
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Collection").setView(root).setPositiveButton("Send Gift",(di,which)->openGift()).setNegativeButton("Close",null);
         FirebaseUser viewer=FirebaseAuth.getInstance().getCurrentUser();
         if(viewer!=null&&uid.equals(viewer.getUid()))builder.setNeutralButton("My Medals",(di,which)->openDeep("medal_center"));
@@ -373,16 +407,19 @@ public class KingPublicProfileActivity extends Activity {
         FirebaseUser signed=FirebaseAuth.getInstance().getCurrentUser();
         if(me==null||signed==null||!me.getUid().equals(signed.getUid())){finish();return;}
         profileVisible10068=true;load();
+        attachWornMedal();
         if(publicFollowers940!=null && incoming965==null && outgoing965==null)loadPublicCounts940();
         if(followBtn!=null && followDoc965==null)checkFollow();
     }
     @Override protected void onStop(){
         profileVisible10068=false;++profileEpoch10068;
+        detachWornMedal();
         if(profileLive10068!=null){profileLive10068.remove();profileLive10068=null;}
         removePublicFollowListeners965();
         super.onStop();
     }
     @Override protected void onDestroy(){
+        detachWornMedal();
         if(profileLive10068!=null){profileLive10068.remove();profileLive10068=null;}
         removePublicFollowListeners965();
         super.onDestroy();

@@ -138,7 +138,11 @@ print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live 
 # Reference-video-inspired compact Party sheets preserve the existing real send methods.
 emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
 gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
-assert 'group==2||group==3?6:4' in emoji_sheet and 'sheet.setBackgroundColor(0xfffffdf8)' in emoji_sheet
+assert 'group==4?6:4' in emoji_sheet and 'sheet.setBackgroundColor(0xfffffdf8)' in emoji_sheet
+assert 'KingPartyStickerView.DICE' in emoji_sheet and 'KingPartyStickerView.COIN' in emoji_sheet
+assert '"VIP 1","VIP 21"' in emoji_sheet and 'partyEmojiFavorites' in emoji_sheet
+assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityXp")' in emoji_sheet
+assert 'ReferenceEmojiView' not in party
 assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
 assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
 assert 'giftCategory="Activity"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
@@ -170,6 +174,11 @@ assert 'getHttpsCallable("getDailyCheckinStatus").call()' in wardrobe
 assert 'm.put(field,name)' in wardrobe and 'obtainedOnly&&!unlocked' in wardrobe
 assert 'progress=new LevelSystem.Snapshot(Math.max(1,Math.min(99,level)),xp,0,0)' in wardrobe
 public=(java/'KingPublicProfileActivity.java').read_text()
-assert 'Public medals and purchase ownership are not verified here.' in public
+assert 'db.collection("king_worn_medals").document(uid)' in public
+assert 'if(activeRoomId997.isEmpty())root.addView(rootNav10068()' in public
+assert 'return KingNav.bottomBar(this,5' in public
+gifting=(java/'KingGiftCenterActivity.java').read_text()
+assert 'return KingNav.bottomBar(this,5' in gifting
+assert 'mayWearMedal' in (root/'firestore.rules').read_text()
 assert 'No verified public prestige record' in public
 print('PASS account-backed privilege browsing, guarded equip and truthful public collection')

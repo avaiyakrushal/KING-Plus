@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -80,5 +80,68 @@ try{
  assert.equal((await getDoc(doc(A,'users','alice'))).data().photoUrl,'https://example.com/avatar.jpg');
  await assertFails(setDoc(doc(A,'public_profiles','alice'),{uid:'alice',vipLevel:0}));
  assert.equal((await getDoc(doc(A,'public_profiles','alice'))).data().vipLevel,3);
+ const reactionRoom='emoji-party';
+ await assertSucceeds(setDoc(doc(A,'live_rooms',reactionRoom),{
+  ownerUid:'alice',name:'Emojis',isPrivate:false,closed:false,entranceMode:'free'
+ }));
+ for(const [client,uid] of [[A,'alice'],[B,'bob']]){
+  await assertSucceeds(setDoc(doc(client,'live_rooms',reactionRoom,'members',uid),{uid,name:uid}));
+ }
+ const event=(client,id)=>doc(client,'live_rooms',reactionRoom,'events',id);
+ const chat=(client,id)=>doc(client,'live_rooms',reactionRoom,'messages',id);
+ const reaction=(id,token)=>{
+  const batch=writeBatch(A);
+  batch.set(event(A,id),{actorUid:'alice',actorName:'Alice',type:'live_emoji',emoji:token,text:token,createdAt:serverTimestamp()});
+  batch.set(chat(A,id),{senderUid:'alice',senderName:'Alice',text:token,createdAt:serverTimestamp()});
+  return batch.commit();
+ };
+ await assertSucceeds(reaction('dice','[king:dice:6]'));
+ assert.equal((await assertSucceeds(getDoc(event(B,'dice')))).get('emoji'),'[king:dice:6]');
+ assert.equal((await assertSucceeds(getDoc(chat(B,'dice')))).get('text'),'[king:dice:6]');
+ await assertFails(reaction('bad-dice','[king:dice:9]'));
+ // Check-in XP and settled recharge totals are authoritative. Public VIP is not.
+ await assertFails(reaction('locked-level','[live:100]'));
+ await assertFails(reaction('unverified-vip','[live:110]'));
+ await assertFails(setDoc(chat(A,'chat-only'),{senderUid:'alice',text:'[live:119]'}));
+ await assertFails(reaction('ambiguous','[live:011]'));
+ const setEntitlements=(xp,recharged)=>env.withSecurityRulesDisabled(async context=>{
+  const backend=context.firestore();
+  await setDoc(doc(backend,'king_daily_checkins','alice'),{uid:'alice',activityXp:xp});
+  await setDoc(doc(backend,'wallets','alice'),{rechargeDiamondsTotal:recharged},{merge:true});
+ });
+ await setEntitlements(1299,499);
+ await assertFails(reaction('below-level','[live:100]'));
+ await assertFails(reaction('below-vip','[live:110]'));
+ await setEntitlements(1300,500);
+ await assertSucceeds(reaction('level-three','[live:100]'));
+ await assertSucceeds(reaction('vip-one','[live:110]'));
+ await assertFails(reaction('still-locked','[live:119]'));
+ await setEntitlements(1300,10690000);
+ await assertSucceeds(reaction('vip-twenty-one','[live:119]'));
+ await assertSucceeds(setDoc(doc(A,'users','alice'),{partyEmojiFavorites:['[king:666]']},{merge:true}));
+ const secondPhone=env.authenticatedContext('alice').firestore();
+ assert.deepEqual((await assertSucceeds(getDoc(doc(secondPhone,'users','alice')))).get('partyEmojiFavorites'),['[king:666]']);
+ await assertFails(getDoc(doc(B,'users','alice')));
+ await assertSucceeds(setDoc(doc(A,'live_rooms',reactionRoom),{closed:true},{merge:true}));
+ await assertFails(reaction('closed','[king:666]'));
+ console.log('PASS Party reactions: cross-account delivery, verified Level/VIP 1/VIP 21, malformed token rejection and same-account favorites');
+ const worn=(db,uid='alice')=>doc(db,'king_worn_medals',uid);
+ const equip=medal=>({uid:'alice',medal,updatedAt:serverTimestamp()});
+ await assertFails(setDoc(worn(A),equip('first_checkin')));
+ await env.withSecurityRulesDisabled(async context=>{
+  await setDoc(doc(context.firestore(),'king_daily_checkins','alice'),{
+   totalClaims:7,streak:1,bestStreak:7
+  },{merge:true});
+ });
+ await assertFails(setDoc(worn(A),equip('custom_vip')));
+ await assertFails(setDoc(worn(A),equip('thirty_checkins')));
+ await assertSucceeds(setDoc(worn(A),equip('seven_day_streak')));
+ assert.equal((await assertSucceeds(getDoc(worn(secondPhone)))).get('medal'),'seven_day_streak');
+ assert.equal((await assertSucceeds(getDoc(worn(B)))).get('medal'),'seven_day_streak');
+ await assertFails(setDoc(worn(B),equip('seven_checkins')));
+ await assertFails(getDoc(doc(B,'king_daily_checkins','alice')));
+ await assertSucceeds(setDoc(worn(A),equip('')));
+ assert.equal((await assertSucceeds(getDoc(worn(secondPhone)))).get('medal'),'');
+ console.log('PASS verified medals: same-account wear and remove, public display, unearned and cross-user writes denied');
  console.log('PASS Home realtime room listener, 8-room category paging, 24-room Popular paging, legacy pagination, distinct wallet fields, cross-account live photo and atomic profile-write rejection');
 }finally{await env.cleanup();}

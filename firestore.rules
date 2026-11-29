@@ -64,6 +64,27 @@ service cloud.firestore {
       return signedIn()
         && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid));
     }
+    function hasPartyEmojiLevel(token) {
+      let xp = {'[live:100]':1300, '[live:101]':3800, '[live:102]':7500,
+        '[live:103]':15300, '[live:104]':22000, '[live:105]':34300,
+        '[live:106]':49300, '[live:107]':60800, '[live:108]':94800, '[live:109]':136300};
+      let checkin = /databases/$(database)/documents/king_daily_checkins/$(request.auth.uid);
+      return exists(checkin) && get(checkin).data.get('activityXp',0) >= xp[token];
+    }
+    function hasPartyEmojiVip(token) {
+      let required = {'[live:110]':500, '[live:111]':500, '[live:112]':1500,
+        '[live:113]':3500, '[live:114]':7000, '[live:115]':13000,
+        '[live:116]':22000, '[live:117]':36000, '[live:118]':56000, '[live:119]':10690000};
+      let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
+      return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
+    }
+    function partyEmojiAllowed(token) {
+      return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
+        || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
+        || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
+        || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
+        || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
+    }
     // Mic seats must exist in the room's published 8, 10 or 12-stage
     // layout. Forged seat documents for 13, 99 or seat 9 in an 8-seat
     // Party cannot bypass the Android UI via direct Firestore writes.
@@ -176,6 +197,7 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500
+          && partyEmojiAllowed(request.resource.data.text)
           && (request.resource.data.get('type','') != 'gift'
               || (request.resource.data.get('giftId','') == messageId
                   && request.resource.data.get('giftValue',-1) == 0
@@ -222,6 +244,12 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 300
+          && (request.resource.data.type != 'live_emoji'
+              || (roomMember(roomId) && roomData(roomId).get('closed',false) != true
+                  && request.resource.data.get('emoji','') == request.resource.data.text
+                  && request.resource.data.text.size() <= 200
+                  && request.resource.data.get('createdAt',null) == request.time
+                  && partyEmojiAllowed(request.resource.data.text)))
           // Free gifting must target an actual live member, not any guessed UID.
           && (request.resource.data.type != 'gift'
               || (request.resource.data.get('freeGift',false) == true
@@ -1828,6 +1856,26 @@ service cloud.firestore {
     match /account_deletion_requests/{uid} {
       allow read: if owner(uid) || admin();
       allow write: if false;
+    }
+
+    // A public medal is a checked account selection, never a client-issued award.
+    match /king_worn_medals/{uid} {
+      function mayWearMedal(id) {
+        let progress = get(/databases/$(database)/documents/king_daily_checkins/$(uid)).data;
+        let claims = progress.get('totalClaims',0);
+        return (id == 'first_checkin' && claims >= 1)
+          || (id == 'seven_checkins' && claims >= 7)
+          || (id == 'thirty_checkins' && claims >= 30)
+          || (id == 'seven_day_streak'
+              && (progress.get('bestStreak',0) >= 7 || progress.get('streak',0) >= 7));
+      }
+      allow read: if activeUser();
+      allow create, update: if activeUser() && owner(uid)
+        && request.resource.data.keys().hasOnly(['uid','medal','updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.medal == '' || mayWearMedal(request.resource.data.medal));
+      allow delete: if owner(uid);
     }
 
     match /king_daily_checkins/{uid} {

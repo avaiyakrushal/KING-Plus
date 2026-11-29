@@ -17,7 +17,7 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
-        versionCode 402; versionName '10.0.123-room-gift-flow'
+        versionCode 403; versionName '10.0.124-reactions-medals'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

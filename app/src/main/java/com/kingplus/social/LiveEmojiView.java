@@ -44,7 +44,7 @@ public final class LiveEmojiView extends View {
     }
     public static int parse(String token){
         if(token==null||!token.startsWith("[live:")||!token.endsWith("]")||token.length()>11)return -1;
-        try{int n=Integer.parseInt(token.substring(6,token.length()-1));return n>=0&&n<LABELS.length?n:-1;}catch(NumberFormatException e){return -1;}
+        try{int n=Integer.parseInt(token.substring(6,token.length()-1));return n>=0&&n<LABELS.length&&token.equals(token(n))?n:-1;}catch(NumberFormatException e){return -1;}
     }
     public static String token(int id){return "[live:"+Math.max(0,Math.min(LABELS.length-1,id))+"]";}
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;started=SystemClock.uptimeMillis();invalidate();}

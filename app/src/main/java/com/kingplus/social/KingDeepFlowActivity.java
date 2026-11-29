@@ -43,6 +43,7 @@ public class KingDeepFlowActivity extends Activity {
     private final ArrayDeque<String> stack=new ArrayDeque<>();
     private String route="profile_menu", roomId="", roomName="KING Room";
     private LinearLayout body;
+    private boolean showLockedMedals;
     private SharedPreferences prefs, mainPrefs;
     private FirebaseFirestore db; private FirebaseUser me;
 
@@ -847,20 +848,108 @@ public class KingDeepFlowActivity extends Activity {
         hero("🏆 Account Activity Level","Account-synced level from verified Daily Check-ins only. XP is nonredeemable and never changes Diamonds, Wallet or VIP.");
         TextView progress=tv("Loading verified account progress…",14,sub(),false);
         progress.setBackground(bg(card(),14));body.addView(progress,new LinearLayout.LayoutParams(-1,dp(96)));
-        loadAccountProgress10095(progress,"level_center",false);
+        loadAccountProgress10095(progress,"level_center");
         row("✅","Daily Check-in","Claim once per Kolkata day and build account XP","task_center");
         row("🏅","Check-in Medals","Milestones earned only from server-confirmed check-ins","medal_center");
         row("🎮","Game Master","Game results do not grant verified Activity XP yet","game_center");
         row("🎤","Voice Explorer","Party and voice participation do not grant verified Activity XP yet",()->KingNav.openRoot(this,1));
     }
     private void medalCenter(){
-        hero("🏅 Account Medals","Only account-synced, server-confirmed Daily Check-in milestones appear here. Game and paid VIP medals are not granted from device activity.");
-        TextView milestones=tv("Loading verified medal progress…",14,sub(),false);
-        milestones.setBackground(bg(card(),14));body.addView(milestones,new LinearLayout.LayoutParams(-1,dp(154)));
-        loadAccountProgress10095(milestones,"medal_center",true);
-        row("✅","Daily Check-in","Open your server-synced streak and Activity XP","task_center");
+        TextView title=tv("Medal Wall",23,INK,true);
+        title.setBackground(bg(0xffffedb6,16));
+        body.addView(title,new LinearLayout.LayoutParams(-1,dp(54)));
+        LinearLayout filters=new LinearLayout(this);
+        TextView earned=tv("Lighted Up",14,INK,true),locked=tv("Unlighted",14,INK,true);
+        earned.setGravity(Gravity.CENTER);locked.setGravity(Gravity.CENTER);
+        filters.addView(earned,new LinearLayout.LayoutParams(0,dp(48),1));
+        filters.addView(locked,new LinearLayout.LayoutParams(0,dp(48),1));
+        body.addView(filters);
+        LinearLayout medals=new LinearLayout(this);
+        medals.setOrientation(LinearLayout.VERTICAL);
+        body.addView(medals);
+        Runnable load=()->{
+            earned.setBackground(bg(showLockedMedals?Color.TRANSPARENT:0xffffdf80,12));
+            locked.setBackground(bg(showLockedMedals?0xffffdf80:Color.TRANSPARENT,12));
+            loadMedals(medals);
+        };
+        earned.setOnClickListener(v->{showLockedMedals=false;load.run();});
+        locked.setOnClickListener(v->{showLockedMedals=true;load.run();});
+        load.run();
+        row("✅","Daily Check-in","View your account's check-ins","task_center");
     }
-    private void loadAccountProgress10095(TextView view,String expectedRoute,boolean showMilestones){
+
+    private int medalLoadGeneration;
+    private void loadMedals(LinearLayout medals){
+        medals.removeAllViews();
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        if(db==null||current==null||current.isAnonymous()){
+            medals.addView(tv("Sign in to view medals.",14,MUTED,false));return;
+        }
+        final String uid=current.getUid();
+        final int load=++medalLoadGeneration;
+        com.google.firebase.firestore.Source server=com.google.firebase.firestore.Source.SERVER;
+        com.google.android.gms.tasks.Task<DocumentSnapshot> progress=db.collection("king_daily_checkins").document(uid).get(server);
+        com.google.android.gms.tasks.Task<DocumentSnapshot> worn=db.collection("king_worn_medals").document(uid).get(server);
+        medals.addView(tv("Loading account medals…",14,MUTED,false));
+        com.google.android.gms.tasks.Tasks.whenAll(progress,worn)
+            .addOnSuccessListener(ready->{
+                if(!medalViewCurrent(medals,uid,load))return;
+                Long total=progress.getResult().getLong("totalClaims");
+                Long currentStreak=progress.getResult().getLong("streak");
+                Long bestStreak=progress.getResult().getLong("bestStreak");
+                long claims=total==null?0:total;
+                long streak=Math.max(currentStreak==null?0:currentStreak,bestStreak==null?0:bestStreak);
+                String equipped=worn.getResult().getString("medal");
+                medals.removeAllViews();
+                medals.addView(tv("Achievement medals",16,INK,true));
+                int visible=0;
+                for(KingMedals medal:KingMedals.values()){
+                    boolean unlocked=medal.earned(claims,streak);
+                    if(unlocked==showLockedMedals)continue;
+                    visible++;
+                    long progressCount=medal.streak?streak:claims;
+                    boolean wearing=unlocked&&medal.id.equals(equipped);
+                    String action=unlocked?(wearing?"Wearing · tap to remove":"Tap to wear"):
+                        "🔒 "+progressCount+" / "+medal.threshold;
+                    TextView card=tv(medal.icon+"  "+medal.label+"\n"+action,15,unlocked?INK:MUTED,true);
+                    card.setBackground(bg(unlocked?0xfffff0bc:0xffeeeeee,12));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(70));
+                    lp.bottomMargin=dp(6);medals.addView(card,lp);
+                    if(unlocked)card.setOnClickListener(v->wearMedal(medals,uid,load,card,wearing?"":medal.id));
+                }
+                if(visible==0)medals.addView(tv(showLockedMedals?"All achievement medals earned.":"No medals earned yet.",14,MUTED,false));
+            }).addOnFailureListener(error->{
+                if(!medalViewCurrent(medals,uid,load))return;
+                medals.removeAllViews();
+                TextView retry=tv("Medals unavailable. Tap to retry.",14,INK,true);
+                retry.setOnClickListener(v->loadMedals(medals));
+                medals.addView(retry);
+            });
+    }
+
+    private boolean medalViewCurrent(LinearLayout medals,String uid,int generation){
+        FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+        return generation==medalLoadGeneration&&!isFinishing()&&!isDestroyed()
+            &&"medal_center".equals(route)&&medals.getParent()==body&&active!=null&&uid.equals(active.getUid());
+    }
+
+    private boolean medalSavePending;
+    private void wearMedal(LinearLayout medals,String uid,int generation,TextView card,String id){
+        if(medalSavePending||!medalViewCurrent(medals,uid,generation))return;
+        if(!KingNetwork.online(this)){toast("Connect to change the medal on your profile.");return;}
+        medalSavePending=true;
+        card.setEnabled(false);
+        Map<String,Object> choice=new HashMap<>();
+        choice.put("uid",uid);choice.put("medal",id);choice.put("updatedAt",FieldValue.serverTimestamp());
+        db.collection("king_worn_medals").document(uid).set(choice).addOnCompleteListener(result->{
+            medalSavePending=false;
+            if(!medalViewCurrent(medals,uid,generation))return;
+            if(result.isSuccessful())loadMedals(medals);
+            else{card.setEnabled(true);toast("Medal could not be saved.");}
+        });
+    }
+
+    private void loadAccountProgress10095(TextView view,String expectedRoute){
         FirebaseUser owner=FirebaseAuth.getInstance().getCurrentUser();
         if(owner==null||owner.isAnonymous()){view.setText("Sign in to a permanent KING account to load verified progress.");return;}
         final String uid=owner.getUid();
@@ -873,17 +962,10 @@ public class KingDeepFlowActivity extends Activity {
                 int level=number10095(data.get("activityLevel"),1), streak=number10095(data.get("streak"),0);
                 int claims=number10095(data.get("totalClaims"),0), xp=number10095(data.get("activityXp"),0);
         int next=number10095(data.get("nextLevelXp"),500), current=number10095(data.get("currentLevelXp"),0);
-                if(showMilestones){
-                    view.setText((claims>=1?"✅":"🔒")+" First check-in  •  "+claims+" total\n\n"+
-                        (claims>=7?"✅":"🔒")+" 7 check-ins  •  "+Math.min(claims,7)+" / 7\n\n"+
-                        (streak>=7?"✅":"🔒")+" 7-day streak  •  "+Math.min(streak,7)+" / 7\n\n"+
-                        (claims>=30?"✅":"🔒")+" 30 check-ins  •  "+Math.min(claims,30)+" / 30");
-                }else{
-                    String nextText=level>=99?"Maximum level reached":"Next level at "+next+" XP  •  "+Math.max(0,next-xp)+" XP to go";
-                    view.setText("KING Account Level "+level+" / 99\n"+xp+" verified Activity XP  •  "+
-                        (level>=99?"":"Level progress "+Math.max(0,xp-current)+" / "+Math.max(1,next-current)+" XP\n")+nextText+
-                        "\n🔥 "+streak+" day streak  •  "+claims+" total check-ins\nXP is nonredeemable; no local or game XP is counted.");
-                }
+                String nextText=level>=99?"Maximum level reached":"Next level at "+next+" XP  •  "+Math.max(0,next-xp)+" XP to go";
+                view.setText("KING Account Level "+level+" / 99\n"+xp+" verified Activity XP  •  "+
+                    (level>=99?"":"Level progress "+Math.max(0,xp-current)+" / "+Math.max(1,next-current)+" XP\n")+nextText+
+                    "\n🔥 "+streak+" day streak  •  "+claims+" total check-ins\nXP is nonredeemable; no local or game XP is counted.");
             }).addOnFailureListener(error->{
                 FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
                 if(!isFinishing()&&!isDestroyed()&&expectedRoute.equals(route)&&view.getParent()==body

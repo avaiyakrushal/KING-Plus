@@ -48,23 +48,14 @@ public class KingGiftCenterActivity extends Activity {
         retryPending.setOnClickListener(v->KingGiftPurchase10064.retryPending(this,(ok,message)->{
             sending=false;Toast.makeText(this,message,Toast.LENGTH_LONG).show();
         }));body.addView(retryPending);
-        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);
+        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;
         });
     }
     private LinearLayout rootNav10064(){
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(android.view.Gravity.CENTER);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackground(KingRoyalTheme10021.bottomNav(this));
-        String[] labels={"⌂\nHome","🎤\nParty","🎮\nGames","◉\nDiscover","▢\nMessages","♙\nMe"};
-        for(int tab=0;tab<labels.length;tab++){
-            final int destination=tab;TextView item=text(labels[tab]);item.setTextSize(10);item.setTextColor(destination==4?0xff7555b7:0xff766a80);item.setGravity(android.view.Gravity.CENTER);item.setPadding(0,dp(4),0,dp(4));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);
-            item.setOnClickListener(v->KingSafe.run(this,"gift-root-nav-"+destination,()->{
-                KingNav.openRoot(this,destination);
-            }));
-        }
-        return nav;
+        return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
     @Override protected void onStart(){
