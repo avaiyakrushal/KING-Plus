@@ -74,6 +74,7 @@ public class KingParityHubActivity extends Activity {
     private final ArrayList<DocumentSnapshot> homeRoomPrevious=new ArrayList<>();
 
     private TextView floatingParty;
+    private boolean openingParty;
     private PartyActivity minimizedParty(){
         return PartyActivity.activeMinimizedParty(getIntent().getStringExtra("minimizedPartyToken"));
     }
@@ -123,6 +124,7 @@ public class KingParityHubActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();
         homeForeground=true;
+        openingParty=false;
         updateFloatingParty();
         FirebaseUser current=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
         me=current;
@@ -333,6 +335,8 @@ public class KingParityHubActivity extends Activity {
         launchParty(room);
     }
     private void launchParty(Intent room){
+        if(openingParty||!homeForeground||isFinishing()||isDestroyed())return;
+        openingParty=true;
         if(minimizedParty()!=null)room.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(room);
     }
@@ -419,7 +423,17 @@ public class KingParityHubActivity extends Activity {
             return;
         }
         if(!homeRoomSearch.isEmpty()){
-            searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3);
+            String directId=KingRoomInvite959.parse(homeRoomSearch);
+            if(!directId.isEmpty()&&homeRoomCursor==null){
+                db.collection("live_rooms").document(directId).get(Source.SERVER).addOnCompleteListener(task->{
+                    if(!canShowHomeRooms(roomRows,request,uid))return;
+                    DocumentSnapshot room=task.isSuccessful()?task.getResult():null;
+                    if(room!=null&&room.exists()&&!Boolean.TRUE.equals(room.get("closed"))){
+                        roomRows.removeAllViews();
+                        addHomeRoomCard(roomRows,room);
+                    }else searchHomeRooms(roomRows,request,uid,null,new ArrayList<>(),3);
+                });
+            }else searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3);
             return;
         }
         Query query=db.collection("live_rooms").whereEqualTo("closed",false);

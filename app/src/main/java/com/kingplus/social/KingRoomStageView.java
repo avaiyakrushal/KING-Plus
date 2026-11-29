@@ -12,7 +12,7 @@ public final class KingRoomStageView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float[] stars=new float[144];
     private final float[] velocity=new float[48];
-    private final String theme;
+    private String theme;
     private final long started=android.os.SystemClock.uptimeMillis();
     public KingRoomStageView(Context c,String theme){
         super(c);this.theme=(theme==null||theme.isEmpty())?"Classic":theme;
@@ -23,6 +23,12 @@ public final class KingRoomStageView extends View {
             stars[i*3+2]=.45f+r.nextFloat()*1.2f;
             velocity[i]=.02f+r.nextFloat()*.04f;
         }
+    }
+    public void setTheme(String theme){
+        String value=theme==null||theme.isEmpty()?"Classic":theme;
+        if(value.equals(this.theme))return;
+        this.theme=value;
+        invalidate();
     }
     private int[] colors(){
         switch(theme){

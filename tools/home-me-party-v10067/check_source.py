@@ -191,3 +191,9 @@ assert 'finishJoinWrite' in party and 'unregisterPartySession(room,uid,session,d
 assert 'if(roomPrivate&&!isOwner()) tryPrivateEntry();' not in party
 assert 'roomHeaderCover' in party and 'openHostConsole()' in party
 print('PASS Home multi-page search, shared Party admission, Host Console and minimized microphone guards')
+
+assert 'applyRoomTheme(str(doc,"theme",roomTheme))' in party
+assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,photo)' in party
+assert 'liveChatRows.get(message.getId())' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
+assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party
+print('PASS live Party cover and atmosphere, stable account-bound chat, and mic indicator wiring')

@@ -58,6 +58,11 @@ try{
  await assertFails(deleteDoc(seat(B,13)));
  await assertSucceeds(move(H,'host',12));
  if((await getDoc(seat(B,13))).exists())throw Error('leaving Console left a second seat behind');
+ await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg'}));
+ const roomForMember=await assertSucceeds(getDoc(room(B)));
+ if(roomForMember.get('theme')!=='Royal'||!roomForMember.get('coverUrl'))throw Error('Room presentation did not sync');
+ await assertFails(updateDoc(room(B),{theme:'KTV'}));
+ await assertFails(updateDoc(room(B),{coverUrl:'https://example.com/changed-cover.jpg'}));
  await assertSucceeds(updateDoc(room(H),{closed:true}));
  await assertFails(setDoc(member(A,'alice'),{uid:'alice',name:'Alice'}));
  await assertFails(setDoc(seat(H,13),seatRecord('host')));
