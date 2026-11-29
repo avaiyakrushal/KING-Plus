@@ -17,7 +17,7 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
-        versionCode 404; versionName '10.0.125-channel-zone'
+        versionCode 405; versionName '10.0.126-profile-gallery'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

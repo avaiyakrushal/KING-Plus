@@ -180,12 +180,28 @@ public class KingPublicProfileActivity extends Activity {
                     wishBadge9983.setText("🎁 Gift Wish unavailable online");
             });
         TextView cosmetics=tv("🖼 "+frame+"     ✨ "+effect+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge+"     💬 "+bubble),12,PURPLE,true);cosmetics.setGravity(Gravity.CENTER_VERTICAL);cosmetics.setBackground(bg(0xfff7f3fb,13));LinearLayout.LayoutParams c953=new LinearLayout.LayoutParams(-1,dp(badge.equals("None")?48:62));c953.setMargins(0,dp(5),0,0);body.addView(cosmetics,c953);
-        TextView about=tv(bio+(tags.isEmpty()?"":"\n# "+tags),14,INK,false);about.setBackground(bg(Color.WHITE,14));about.setPadding(dp(12),dp(8),dp(12),dp(8));body.addView(about,new LinearLayout.LayoutParams(-1,dp(88)));
+        section("About me");
+        StringBuilder aboutText=new StringBuilder(bio);
+        String hometown=profileText(p,"hometown");
+        String birthday=profileText(p,"birthday");
+        String gender=profileText(p,"gender");
+        if(!hometown.isEmpty())aboutText.append("\nHometown · ").append(hometown);
+        if(!birthday.isEmpty())aboutText.append("\nBirthday · ").append(birthday);
+        if(!gender.isEmpty()&&!"Not specified".equals(gender))aboutText.append("\nGender · ").append(gender);
+        if(!tags.isEmpty())aboutText.append("\nLabels · ").append(tags);
+        TextView about=tv(aboutText.toString(),14,INK,false);
+        about.setBackground(bg(Color.WHITE,14));about.setPadding(dp(12),dp(8),dp(12),dp(8));
+        body.addView(about,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);followBtn=action("＋ Follow");followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));actions.addView(followBtn,new LinearLayout.LayoutParams(0,dp(50),1));TextView msg=action("✉ Message");msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));actions.addView(msg,new LinearLayout.LayoutParams(0,dp(50),1));TextView gift=action("🎁 Gift");gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));actions.addView(gift,new LinearLayout.LayoutParams(0,dp(50),1));body.addView(actions);addPublicCounts940();
 
         section("Profile & Collection");
         addWornMedal();
+        row("📷 Profile photos","Open this account’s photo gallery",()->{
+            Intent gallery=new Intent(this,KingProfileGalleryActivity.class);
+            gallery.putExtra("uid",uid);
+            startActivity(gallery);
+        });
         row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
         row("🎭 Collection & cosmetics","Frame, entrance and chat bubble",()->showPublicCollection953(p));
         row("🎁 Send a gift","Open gifting for this profile",this::openGift);
@@ -193,6 +209,11 @@ public class KingPublicProfileActivity extends Activity {
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
         section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);row("⚑ Report","Report this user",this::report);row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);checkFollow();
     }
+    private String profileText(DocumentSnapshot document,String field){
+        Object value=document.get(field);
+        return value instanceof String?((String)value).trim():"";
+    }
+
     private void addWornMedal(){
         publicMedalLabel=tv("",14,INK,true);
         publicMedalLabel.setVisibility(View.GONE);

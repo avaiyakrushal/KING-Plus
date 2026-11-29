@@ -75,5 +75,11 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "profile_slots",
+      "fieldPath": "jpeg",
+      "indexes": []
+    }
+  ]
 }

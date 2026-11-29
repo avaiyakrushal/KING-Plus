@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -181,5 +181,34 @@ try{
  await assertFails(deleteDoc(channelDoc(B,'channel_posts','helper-1')));
  await assertSucceeds(deleteDoc(channelDoc(admin,'channel_posts','bob-1')));
  console.log('PASS Channel Zone: member access, post/chat restriction, administrator music and robot permissions');
+ const album=db=>collection(db,'king_profile_galleries','alice','profile_slots');
+ const galleryPhoto=(slot,visibility,tag)=>({
+  ref:doc(album(A),String(slot)),data:{
+   photoId:tag+'51db28c-5c4e-49d4-89fb-c466133ea989',visibility,
+   jpeg:Bytes.fromUint8Array(new Uint8Array([0xff,0xd8,0xff,0xd9])),updatedAt:serverTimestamp()
+  }
+ });
+ const firstPhoto=galleryPhoto(0,'private','e');
+ const secondPhoto=galleryPhoto(1,'public','a');
+ const thirdPhoto=galleryPhoto(9,'private','b');
+ await assertSucceeds(setDoc(firstPhoto.ref,firstPhoto.data));
+ await assertSucceeds(setDoc(secondPhoto.ref,secondPhoto.data));
+ await assertFails(setDoc(thirdPhoto.ref,thirdPhoto.data));
+ await assertFails(setDoc(doc(album(B),'2'),secondPhoto.data));
+ await assertFails(setDoc(doc(album(A),'2'),{...secondPhoto.data,jpeg:Bytes.fromUint8Array(new Uint8Array(200001))}));
+ await assertFails(getDoc(doc(album(B),'0')));
+ await assertFails(getDocs(album(B)));
+ const publicGallery=query(album(B),where('visibility','==','public'));
+ assert.deepEqual((await assertSucceeds(getDocs(publicGallery))).docs.map(d=>d.id),['1']);
+ assert.equal((await assertSucceeds(getDocs(album(secondPhone)))).size,2);
+ const reorder=writeBatch(A);
+ reorder.set(firstPhoto.ref,secondPhoto.data);
+ reorder.set(secondPhoto.ref,firstPhoto.data);
+ await assertSucceeds(reorder.commit());
+ assert.deepEqual((await assertSucceeds(getDocs(publicGallery))).docs.map(d=>d.id),['0']);
+ await assertSucceeds(updateDoc(firstPhoto.ref,{visibility:'private',updatedAt:serverTimestamp()}));
+ assert.equal((await assertSucceeds(getDocs(publicGallery))).size,0);
+ await assertFails(getDoc(doc(album(B),'0')));
+ console.log('PASS profile gallery: 9 bounded slots, account sync, atomic reorder and private image visibility');
  console.log('PASS Home realtime room listener, 8-room category paging, 24-room Popular paging, legacy pagination, distinct wallet fields, cross-account live photo and atomic profile-write rejection');
 }finally{await env.cleanup();}

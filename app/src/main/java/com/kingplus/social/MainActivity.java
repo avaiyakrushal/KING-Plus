@@ -1592,6 +1592,14 @@ public class MainActivity extends Activity {
         photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Tap your photo to update it online");
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
         TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));galleryLink.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Open Gallery?").setMessage("Unsaved profile text edits will not be saved.").setPositiveButton("Open",(di,which)->galleryPage()).setNegativeButton("Stay",null).show());
+        TextView slotsLink=new TextView(this);
+        slotsLink.setText("Profile photos · 9 slots  ›");
+        slotsLink.setTextSize(14);slotsLink.setTextColor(0xff725d00);
+        slotsLink.setGravity(Gravity.CENTER_VERTICAL);slotsLink.setPadding(dp(10),0,dp(10),0);
+        slotsLink.setBackground(background(0xfffff3bf,10));
+        LinearLayout.LayoutParams slotsParams=new LinearLayout.LayoutParams(-1,dp(48));
+        slotsParams.topMargin=dp(6);body.addView(slotsLink,slotsParams);
+        slotsLink.setOnClickListener(v->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         final EditText name=profileInputV600(body,"Nickname",displayName);final EditText bio=profileInputV600(body,"Bio",profileField10043("bio",""));final EditText birthday=profileInputV600(body,"Birthday",profileField10043("birthday",""));final EditText hometown=profileInputV600(body,"Hometown",profileField10043("hometown",""));final EditText tags=profileInputV600(body,"Labels",profileField10043("tags",""));
         TextView gender=new TextView(this);gender.setText("Gender                         Not specified  ›");gender.setTextSize(13);gender.setTextColor(0xff555555);gender.setGravity(Gravity.CENTER_VERTICAL);gender.setPadding(dp(4),0,dp(4),0);body.addView(gender,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView tip=new TextView(this);tip.setText("Tip: a complete profile helps other people discover and follow you.");tip.setTextSize(11);tip.setTextColor(0xff999999);tip.setPadding(dp(4),dp(8),dp(4),dp(10));body.addView(tip,new LinearLayout.LayoutParams(-1,dp(48)));

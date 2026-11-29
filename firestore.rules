@@ -1154,6 +1154,21 @@ service cloud.firestore {
       }
     }
 
+    match /king_profile_galleries/{uid}/profile_slots/{slot} {
+      allow read: if activeUser()
+        && (owner(uid) || resource.data.visibility == 'public');
+      allow create, update: if activeUser() && owner(uid) && slot.matches('^[0-8]$')
+        && request.resource.data.keys().hasOnly(['photoId','visibility','jpeg','updatedAt'])
+        && request.resource.data.photoId is string
+        && request.resource.data.photoId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.visibility in ['private','public']
+        && request.resource.data.jpeg is bytes
+        && request.resource.data.jpeg.size() > 0
+        && request.resource.data.jpeg.size() <= 200000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
+    }
+
     match /public_profiles/{uid} {
       allow read: if signedIn();
       allow create: if owner(uid)
