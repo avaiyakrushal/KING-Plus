@@ -107,6 +107,11 @@ service cloud.firestore {
         || (cap >= 12 && seatId in ['11','12'])
       );
     }
+    function hostConsoleSeat(roomId, seatId) {
+      return seatId == '13'
+        && roomData(roomId).get('hostConsoleEnabled',false) == true
+        && roomOwner(roomId) && roomMember(roomId);
+    }
     function seatLocked(roomId, seatId) {
       return exists(/databases/$(database)/documents/live_rooms/$(roomId)/seat_locks/$(seatId))
         && get(/databases/$(database)/documents/live_rooms/$(roomId)/seat_locks/$(seatId)).data.locked == true;
@@ -154,10 +159,10 @@ service cloud.firestore {
 
       match /members/{memberUid} {
         allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId)
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
           && request.resource.data.uid == request.auth.uid;
-        allow update: if roomAccess(roomId)
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
           && resource.data.uid == request.auth.uid
           && request.resource.data.uid == request.auth.uid;
@@ -169,9 +174,11 @@ service cloud.firestore {
 
       match /seats/{seatId} {
         allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId) && validStageSeat9970(roomId,seatId)
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && request.resource.data.name is string
-          && request.resource.data.get('micOn',false) != true && (
+          && request.resource.data.get('micOn',false) != true
+          && ((hostConsoleSeat(roomId,seatId) && request.resource.data.uid == request.auth.uid)
+              || (validStageSeat9970(roomId,seatId) && (
           (roomMember(roomId)
             && request.resource.data.uid == request.auth.uid
             && roomData(roomId).locked != true
@@ -179,8 +186,9 @@ service cloud.firestore {
           || (roomModerator(roomId)
             && request.resource.data.uid is string
             && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.resource.data.uid)))
-        );
-        allow update: if roomAccess(roomId) && validStageSeat9970(roomId,seatId) && (
+        )));
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && (validStageSeat9970(roomId,seatId) || hostConsoleSeat(roomId,seatId)) && (
           (resource.data.uid == request.auth.uid
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn'])
@@ -197,6 +205,7 @@ service cloud.firestore {
           resource.data.uid == request.auth.uid
           || roomOwner(roomId)
           || (roomCoHost(roomId)
+            && resource.data.uid != roomData(roomId).ownerUid
             && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/roles/$(resource.data.uid)))
         );
       }

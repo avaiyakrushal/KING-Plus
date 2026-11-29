@@ -73,6 +73,17 @@ public class KingParityHubActivity extends Activity {
     private DocumentSnapshot homeRoomCursor;
     private final ArrayList<DocumentSnapshot> homeRoomPrevious=new ArrayList<>();
 
+    private TextView floatingParty;
+    private PartyActivity minimizedParty(){
+        return PartyActivity.activeMinimizedParty(getIntent().getStringExtra("minimizedPartyToken"));
+    }
+    private void updateFloatingParty(){
+        if(floatingParty==null)return;
+        PartyActivity party=minimizedParty();
+        floatingParty.setVisibility(party==null?View.GONE:View.VISIBLE);
+        if(party!=null)floatingParty.setText("↥  Return to Party  ·  "+party.minimizedRoomName());
+    }
+
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(12),dp(7),dp(12),dp(7));return t;}
@@ -94,7 +105,12 @@ public class KingParityHubActivity extends Activity {
         HorizontalScrollView hsv=new HorizontalScrollView(this);sectionTabs=hsv;hsv.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(8),0,dp(8),dp(8));
         String[][] all={{"✨","Home","home"},{"🎤","KTV","ktv"},{"⚔️","PK","pk"},{"🎲","Match","match"},{"🏰","Stage","stage"},{"👑","Family","family"},{"💎","VIP/Rank","vip"}};
         for(String[] x:all){TextView t=tv(x[0]+" "+x[1],12,INK,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(CARD2,16));String r=x[2];t.setOnClickListener(v->KingSafe.run(this,"parity-tab:"+r,()->show(r)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(84),dp(38));lp.setMargins(dp(4),0,dp(4),0);tabs.addView(t,lp);}hsv.addView(tabs);root.addView(hsv,new LinearLayout.LayoutParams(-1,dp(46)));
-        ScrollView sv=new ScrollView(this);homeScroll=sv;sv.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));root.addView(rootNav(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
+        ScrollView sv=new ScrollView(this);homeScroll=sv;sv.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        floatingParty=homeAction("",()->{if(minimizedParty()!=null)finish();else updateFloatingParty();});
+        floatingParty.setSingleLine(true);floatingParty.setEllipsize(TextUtils.TruncateAt.END);
+        root.addView(floatingParty,new LinearLayout.LayoutParams(-1,dp(52)));
+        updateFloatingParty();
+        root.addView(rootNav(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             Insets safeArea=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout());
@@ -107,6 +123,7 @@ public class KingParityHubActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();
         homeForeground=true;
+        updateFloatingParty();
         FirebaseUser current=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
         me=current;
         String uid=current==null?"":current.getUid();
@@ -148,6 +165,7 @@ public class KingParityHubActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        updateFloatingParty();
         roomId=safe(intent.getStringExtra("roomId"),"");
         roomName=safe(intent.getStringExtra("roomName"),"KING Party");
         showIntentRoute(intent);
@@ -290,13 +308,15 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void addHomeWelcomeBanner(){
-        LinearLayout banner=new LinearLayout(this);banner.setGravity(Gravity.CENTER_VERTICAL);banner.setPadding(dp(14),dp(10),dp(14),dp(10));
+        LinearLayout banner=new LinearLayout(this);banner.setGravity(Gravity.CENTER_VERTICAL);banner.setPadding(dp(14),dp(12),dp(14),dp(12));
         banner.setBackground(homeGoldCard(18));
-        TextView crown=tv("👑",34,INK,true);crown.setGravity(Gravity.CENTER);
-        banner.addView(crown,new LinearLayout.LayoutParams(dp(56),-2));
+        ImageView crown=new ImageView(this);
+        crown.setImageResource(R.drawable.king_logo_royal10021);
+        crown.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        banner.addView(crown,new LinearLayout.LayoutParams(dp(62),dp(58)));
         LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
-        TextView headline=tv("Your KING Plus world",18,INK,true);headline.setPadding(0,0,0,0);
-        TextView subtitle=tv("Find rooms · Talk · Play together",12,INK,false);subtitle.setPadding(0,dp(4),0,0);
+        TextView headline=tv("Find a Party",19,INK,true);headline.setPadding(dp(12),0,0,0);
+        TextView subtitle=tv("Browse Parties  ›",14,INK,false);subtitle.setPadding(dp(12),dp(4),0,0);
         copy.addView(headline);copy.addView(subtitle);banner.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         banner.setOnClickListener(v->openPartyLobby());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(10));body.addView(banner,p);
@@ -308,7 +328,14 @@ public class KingParityHubActivity extends Activity {
             if(activeHomeRoomRows!=null&&"home".equals(route))activeHomeRoomRows.requestRectangleOnScreen(new android.graphics.Rect(0,0,activeHomeRoomRows.getWidth(),dp(100)));
         });
     }
-    private void openPartyCreate(){Intent i=new Intent(this,PartyActivity.class);i.putExtra("openCreateRoom",true);startActivity(i);}
+    private void openPartyCreate(){
+        Intent room=new Intent(this,PartyActivity.class).putExtra("openCreateRoom",true);
+        launchParty(room);
+    }
+    private void launchParty(Intent room){
+        if(minimizedParty()!=null)room.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(room);
+    }
 
     private void showHomeRoomSearch(){
         EditText query=new EditText(this);query.setSingleLine(true);query.setText(homeRoomSearch);query.setHint("Room name, host, room ID or invite link");
@@ -336,7 +363,8 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void openHomeRoom(String invite){
-        Intent i=new Intent(this,PartyActivity.class);i.putExtra("directRoomId",invite);startActivity(i);
+        if(!cloud()||!homeForeground||isFinishing()||isDestroyed())return;
+        Intent i=new Intent(this,PartyActivity.class);i.putExtra("directRoomId",invite);launchParty(i);
     }
 
     private void joinHomeCode(String code){
@@ -388,6 +416,10 @@ public class KingParityHubActivity extends Activity {
         roomRows.addView(tv("Loading live rooms…",13,MUTED,false));
         if(homeRoomSearch.isEmpty()&&"Popular".equals(homeRoomCategory)){
             loadPopularHomeRooms(roomRows,request,uid);
+            return;
+        }
+        if(!homeRoomSearch.isEmpty()){
+            searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3);
             return;
         }
         Query query=db.collection("live_rooms").whereEqualTo("closed",false);
@@ -442,6 +474,51 @@ public class KingParityHubActivity extends Activity {
                 new LinearLayout.LayoutParams(-1,dp(48)));
             roomRows.addView(action("All live rooms",this::openPartyLobby),
                 new LinearLayout.LayoutParams(-1,dp(48)));
+        });
+    }
+
+    private void searchHomeRooms(LinearLayout rows,int request,String uid,DocumentSnapshot cursor,
+                                 List<DocumentSnapshot> found,int pagesRemaining){
+        Query query=db.collection("live_rooms").whereEqualTo("closed",false);
+        if(cursor!=null)query=query.startAfter(cursor);
+        final int scanLimit=40;
+        query.limit(scanLimit).get(Source.SERVER).addOnSuccessListener(result->{
+            if(!canShowHomeRooms(rows,request,uid))return;
+            List<DocumentSnapshot> scanned=result.getDocuments();
+            DocumentSnapshot last=cursor;
+            int examined=0;
+            for(DocumentSnapshot room:scanned){
+                last=room;
+                examined++;
+                if(matchesHomeRoom(room))found.add(room);
+                if(found.size()==HOME_ROOM_PAGE_SIZE)break;
+            }
+            boolean more=examined<scanned.size()||scanned.size()==scanLimit;
+            if(more&&pagesRemaining>1&&found.size()<HOME_ROOM_PAGE_SIZE){
+                searchHomeRooms(rows,request,uid,last,found,pagesRemaining-1);
+                return;
+            }
+            rows.removeAllViews();
+            for(DocumentSnapshot match:found)addHomeRoomCard(rows,match);
+            if(found.isEmpty())rows.addView(tv(more?"No matches in these rooms. Continue searching below.":"No more matching rooms.",14,MUTED,false));
+            LinearLayout buttons=new LinearLayout(this);
+            if(!homeRoomPrevious.isEmpty()){
+                buttons.addView(homeAction("‹ Previous",()->{
+                    homeRoomCursor=homeRoomPrevious.remove(homeRoomPrevious.size()-1);
+                    loadHomeLiveRooms(rows);
+                }),new LinearLayout.LayoutParams(0,dp(48),1));
+            }
+            if(more&&last!=null){
+                DocumentSnapshot next=last;
+                buttons.addView(homeAction("Continue search ›",()->{
+                    homeRoomPrevious.add(homeRoomCursor);homeRoomCursor=next;loadHomeLiveRooms(rows);
+                }),new LinearLayout.LayoutParams(0,dp(48),1));
+            }
+            if(buttons.getChildCount()>0)rows.addView(buttons,new LinearLayout.LayoutParams(-1,dp(52)));
+        }).addOnFailureListener(error->{
+            if(!canShowHomeRooms(rows,request,uid))return;
+            rows.removeAllViews();
+            rows.addView(homeAction("Search unavailable. Tap to retry.",()->loadHomeLiveRooms(rows)));
         });
     }
 
@@ -597,7 +674,7 @@ public class KingParityHubActivity extends Activity {
         LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.setMargins(dp(3),0,dp(3),0);row.addView(item,cell);
         if(first){View empty=new View(this);empty.setTag("empty");LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,dp(1),1);ep.setMargins(dp(3),0,dp(3),0);row.addView(empty,ep);}
         KingProfileImages10068.load(this,image,fallback,
-            roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl","")));
+            roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",roomText(doc,"photoUrl",""))));
     }
 
     private boolean isCurrentRoute(int generation){

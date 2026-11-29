@@ -210,7 +210,7 @@ function voiceModeration10066(document, byUser=false, fields=[]) {
     return byUser?voice.reconcileUser(event.params.uid):voice.reconcileRoom(event.params.roomId);
   });
 }
-const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats']);
+const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats','hostConsoleEnabled']);
 const voiceSeatChanged10066=voiceModeration10066('live_rooms/{roomId}/seats/{seatId}',false,['uid','micOn']);
 const voiceMemberChanged10066=voiceModeration10066('live_rooms/{roomId}/members/{uid}',true,['uid','sessionId']);
 const voiceRoomBanChanged10066=voiceModeration10066('live_rooms/{roomId}/room_bans/{uid}',true,['active']);

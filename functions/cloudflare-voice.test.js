@@ -150,3 +150,12 @@ test('API constructs fixed server URL, times out, and does not return provider e
   const broken = createCloudflareApi({appId:'app', secret:'private-secret', fetchImpl:async()=>{throw Error('private-secret');}});
   await assert.rejects(broken(null,'new',null,'POST'), e => e.code==='unavailable'&&!e.message.includes('private-secret'));
 });
+
+test('Voice Console requires an open Console for the room host and a confirmed live microphone',()=>{
+  const {maySpeak}=require('./cloudflare-voice');
+  const base={hostConsoleEnabled:true,ownerUid:'host',maxSeats:8,muteAll:true,seats:[{id:'13',uid:'host',micOn:true}]};
+  assert.equal(maySpeak(base,'host',13),true);
+  assert.equal(maySpeak({...base,hostConsoleEnabled:false},'host',13),false);
+  assert.equal(maySpeak({...base,seats:[{id:'13',uid:'alice',micOn:true}]},'alice',13),false);
+  assert.equal(maySpeak({...base,seats:[{id:'13',uid:'host',micOn:false}]},'host',13),false);
+});

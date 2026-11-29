@@ -47,6 +47,7 @@ function createFirebaseVoice({db, config}) {
       memberUid: m.get('uid'), visit: m.get('sessionId'),
       ownerUid: r.get('ownerUid'), coHost: role.get('role') === 'cohost',
       maxSeats: [8,10,12].includes(r.get('maxSeats')) ? r.get('maxSeats') : 8,
+      hostConsoleEnabled: r.get('hostConsoleEnabled') === true,
       muteAll: r.get('muteAll') === true,
       seats: seats.docs.map(d => ({...d.data(), id:d.id}))};
   }

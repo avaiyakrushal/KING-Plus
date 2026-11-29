@@ -19,7 +19,7 @@ assert 'Family & VIP' not in home
 assert 'addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));' in discover
 assert 'KingNav.bottomBar(this,3' in discover
 assert 'str(doc,"coverUrl",str(doc,"roomPhotoUrl",str(doc,"photoUrl","")))' in party
-assert 'roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",""))' in hub
+assert 'roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",roomText(doc,"photoUrl","")))' in hub
 assert 'roomText(doc,"coverUrl",roomText(doc,"ownerPhoto",""))' not in hub
 create=party[party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'):party.index('    private void finishRoomCreate921',party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'))]
 assert 'String entranceMode=priv?"invite":"free";' in create
@@ -183,3 +183,11 @@ assert 'return KingNav.bottomBar(this,5' in gifting
 assert 'mayWearMedal' in (root/'firestore.rules').read_text()
 assert 'No verified public prestige record' in public
 print('PASS account-backed privilege browsing, guarded equip and truthful public collection')
+
+assert 'searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3)' in hub
+assert 'PartyActivity.activeMinimizedParty' in hub
+assert 'revokeMicConsent9956();\n        muteOwnedSeat9920("party-minimized");' in party
+assert 'finishJoinWrite' in party and 'unregisterPartySession(room,uid,session,device)' in party
+assert 'if(roomPrivate&&!isOwner()) tryPrivateEntry();' not in party
+assert 'roomHeaderCover' in party and 'openHostConsole()' in party
+print('PASS Home multi-page search, shared Party admission, Host Console and minimized microphone guards')
