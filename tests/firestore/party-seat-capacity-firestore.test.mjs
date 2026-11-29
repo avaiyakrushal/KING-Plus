@@ -1,3 +1,4 @@
+import {rejects} from 'node:assert/strict';
 import fs from 'node:fs';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {doc,setDoc,updateDoc,deleteDoc,getDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
@@ -66,7 +67,7 @@ try{
  await assertSucceeds(updateDoc(seat(H,13),{micOn:true}));
  await assertFails(updateDoc(seat(B,13),{micOn:false}));
  await assertFails(deleteDoc(seat(B,13)));
- await assertFails(changeGuestCapacity(H,8));
+ await rejects(changeGuestCapacity(H,8),/mic seat 9 is occupied/);
  if((await getDoc(room(B))).get('maxSeats')!==12)throw Error('occupied guest seat was removed by resize');
  await assertSucceeds(deleteDoc(seat(B,9)));
  await assertFails(changeGuestCapacity(B,8));
