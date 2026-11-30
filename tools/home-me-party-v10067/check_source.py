@@ -203,3 +203,11 @@ assert 'db.runTransaction' in seat_layout and 'seat<KingPartyLiveSeats9970.CONSO
 assert seat_layout.index('if(occupant.exists())') < seat_layout.index('transaction.update')
 assert 'ownerUid' in seat_layout and 'isActivePresence967(room,uid,visit)' in seat_layout
 print('PASS Party layout validates occupied guest seats on the server and keeps the Host Console')
+
+access_listener = party.split('roomChannelAccessListener=room.collection',1)[1].split('selfMemberListener=',1)[0]
+assert 'activeRoomCallback982' in access_listener and 'hasPendingWrites()' in access_listener
+assert 'chatMode' in access_listener and 'adminMusic' in access_listener
+assert 'roomChannelAccessListener};' in party and 'if(!canSendRoomChat())' in party
+music_upload = party.split('private void uploadRoomPlaylistSong',1)[1].split('private void attachCloudMusicPlaylist',1)[0]
+assert 'isActivePresence967(room,uid,visit)' in music_upload and '!canControlRoomMusic()' in music_upload
+print('PASS Party chat and music controls follow live, account-bound room permissions')

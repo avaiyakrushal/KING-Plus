@@ -122,6 +122,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private KingRoomStageView roomStageArt;
     private TextView roomThemeIndicator;
     private TextView roomSendAction;
+    private View roomQuickChat;
+    private ListenerRegistration roomChannelAccessListener;
+    private boolean moderatorsOnlyChat;
+    private boolean administratorMusicAllowed=true;
     private final Map<String,View> liveChatRows=new HashMap<>();
     private String displayedRoomCover="";
     private AlertDialog passwordJoinDialog;
@@ -192,6 +196,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private TextView roomLevelLabel;
     private TextView heartLevelLabel;
     private MediaPlayer roomMusicPlayer;
+    private AlertDialog roomMusicPlaylistSheet;
+    private String musicPickerRoom;
+    private String musicPickerUid;
+    private int musicPickerVisit;
     private final ArrayList<String> musicUris = new ArrayList<>();
     private final ArrayList<String> musicNames = new ArrayList<>();
     private int currentSongIndex = -1;
@@ -713,7 +721,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(ListenerRegistration l940:new ArrayList<>(lobbyMemberCountListeners940)){try{if(l940!=null)l940.remove();}catch(Exception ignored){}}
         lobbyMemberCountListeners940.clear();
         clearPartyVisuals995();
-        ListenerRegistration[] ls = {roomsListener,roomListener,seatsListener,membersListener,messagesListener,eventsListener,roleListener,selfMemberListener,roomBanListener,seatLocksListener,seatRequestsListener,musicStateListener,musicPlaylistListener,gameStateListener};
+        ListenerRegistration[] ls = {roomsListener,roomListener,seatsListener,membersListener,messagesListener,eventsListener,roleListener,selfMemberListener,roomBanListener,seatLocksListener,seatRequestsListener,musicStateListener,musicPlaylistListener,gameStateListener,roomChannelAccessListener};
         for (ListenerRegistration l : ls) if (l != null) l.remove();
         if (liveEmojiListenerV530 != null) liveEmojiListenerV530.remove();
         if (seatInviteListenerV530 != null) seatInviteListenerV530.remove();
@@ -725,6 +733,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomsListener = roomListener = seatsListener = membersListener = messagesListener = eventsListener = null;
         roleListener = selfMemberListener = roomBanListener = null;
         seatLocksListener = seatRequestsListener = musicStateListener = musicPlaylistListener = gameStateListener = null;
+        roomChannelAccessListener=null;
         gameSnapshotReady=false; activeGameRound=0L; activeGameType=""; activeGamePrompt=""; activeGameResult="";
     }
 
@@ -808,7 +817,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         clearMinimizedParty();
         if(passwordJoinDialog!=null){passwordJoinDialog.dismiss();passwordJoinDialog=null;}
         roomHeaderTitle=null;roomHeaderCover=null;roomCoverFallback=null;hostConsoleView=null;
-        roomStageControls=null;roomStageArt=null;roomThemeIndicator=null;roomSendAction=null;
+        roomStageControls=null;roomStageArt=null;roomThemeIndicator=null;roomSendAction=null;roomQuickChat=null;
+        moderatorsOnlyChat=false;administratorMusicAllowed=true;
         liveChatRows.clear();
         displayedRoomCover="";
         roomCoverUrl="";
@@ -832,6 +842,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         // after Leaving or switching into the Home/Party lobby.
         releaseMusicPlayer();sharedMusicUrl="";currentSong="";
         currentSongIndex=-1;applyingSharedMusic=false;musicStatusLabel=null;
+        loadMusicPlaylist();
+        if(roomMusicPlaylistSheet!=null)roomMusicPlaylistSheet.dismiss();
         unregisterMember(); // Capture old room + session for guarded server release first.
         if(chatBox!=null)chatBox.removeAllViews();
         if(feedBox!=null)feedBox.removeAllViews();
@@ -1273,6 +1285,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomId=id.trim(); micTogglePending968=false; roomName=name; ownerUid=hostUid; ownerName=hostName; cloudRoom=true; mySeat=-1; micOn=false; coHost=false; roomPrivate=priv; roomHasPassword=password;roomEntranceMode9931=entranceMode;roomEntryEpoch9936=entryEpoch; memberSeen=false; localRemovedSeats.clear(); lockedSeats.clear();
         passwordGrantAccepted=false;
         roomCoverUrl=cover;roomTheme=theme;
+        moderatorsOnlyChat=false;administratorMusicAllowed=true;
+        musicUris.clear();musicNames.clear();musicRemoteUrls.clear();musicCloudIds.clear();
         processedEventIds.clear(); eventSnapshotReady=false;
         showJoiningRoom964();
         joinMemberThenOpen891();
@@ -2286,6 +2300,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         addQuickChipV532(quick,"Hi",composerBox);
         addQuickChipV532(quick,"Nice",composerBox);
         quickScroll.addView(quick,new HorizontalScrollView.LayoutParams(-2,dp(34)));
+        roomQuickChat=quickScroll;
         chatSection.addView(quickScroll,new LinearLayout.LayoutParams(-1,dp(38)));
         roomRoot.addView(chatSection,new LinearLayout.LayoutParams(-1,0,1));
 
@@ -2301,6 +2316,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         TextView gift=pill("🎁",0x00ffffff,this::giftShopPanel); gift.setTextColor(0xffaf3583); gift.setTextSize(24); gift.setContentDescription("Animated cinematic Gift Shop"); composer.addView(gift,new LinearLayout.LayoutParams(dp(38),dp(46)));
         TextView send=pill("➤",0x00ffffff,()->sendMessage(composerBox));roomSendAction=send;send.setTextColor(themeAccent954()); send.setTextSize(24); send.setGravity(Gravity.CENTER); composer.addView(send,new LinearLayout.LayoutParams(dp(40),dp(48)));
         refreshMicControl();
+        refreshRoomChatAccess();
         plus.setContentDescription("Open Play Center"); emoji.setContentDescription("Emoji and reactions"); gift.setContentDescription("Send a gift"); send.setContentDescription("Send message");
         FrameLayout.LayoutParams composerLp=new FrameLayout.LayoutParams(-1,dp(82)); composerLp.gravity=Gravity.BOTTOM; shell.addView(composer,composerLp);
 
@@ -2327,7 +2343,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void addQuickChipV532(LinearLayout row, String text, EditText ignored) {
         TextView chip = tv(text,11,0xffefdefd,false); chip.setGravity(Gravity.CENTER);
         chip.setBackground(royalNeon9924(0xff45265f,0xff281941,0x88c992e4,14)); chip.setPadding(dp(12),dp(4),dp(12),dp(4));
-        chip.setOnClickListener(v->{ if(composerBox!=null){ composerBox.setText(text); composerBox.setSelection(composerBox.getText().length()); } });
+        chip.setOnClickListener(v->{ if(composerBox!=null&&canSendRoomChat()){ composerBox.setText(text); composerBox.setSelection(composerBox.getText().length()); } });
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(30)); lp.setMargins(0,dp(2),dp(6),dp(2)); row.addView(chip,lp);
     }
 
@@ -2834,15 +2850,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             chip.setOnClickListener(v->{dialog.dismiss();if(composerBox!=null){composerBox.setText(phrase);composerBox.setSelection(composerBox.length());sendMessage(composerBox);}});
         }
         quickScroll.addView(quick);sheet.addView(quickScroll,new LinearLayout.LayoutParams(-1,dp(46)));
+        quickScroll.setVisibility(canSendRoomChat()?View.VISIBLE:View.GONE);
 
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
         EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(14);input.setHint("Send a message...");input.setPadding(dp(12),0,dp(12),0);
         input.setBackground(bg(0xfff1eff4,18));bar.addView(input,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView send=tv("➤",22,0xff9c6b00,true);send.setGravity(Gravity.CENTER);
         bar.addView(send,new LinearLayout.LayoutParams(dp(48),dp(48)));send.setContentDescription("Send chat message");
-        send.setOnClickListener(v->{String text=input.getText().toString().trim();if(text.isEmpty())return;dialog.dismiss();if(composerBox!=null){composerBox.setText(text);sendMessage(composerBox);}});
+        send.setOnClickListener(v->{String text=input.getText().toString().trim();if(text.isEmpty()||!canSendRoomChat())return;dialog.dismiss();if(composerBox!=null){composerBox.setText(text);sendMessage(composerBox);}});
         TextView close=tv("×",24,0xff3b2b45,true);close.setGravity(Gravity.CENTER);close.setContentDescription("Close emoji");close.setOnClickListener(v->dialog.dismiss());
         bar.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));sheet.addView(bar,new LinearLayout.LayoutParams(-1,dp(48)));
+        if(!canSendRoomChat()){
+            input.setEnabled(false);send.setEnabled(false);input.setHint("Host and admins only");
+        }
 
         ScrollView scroll=new ScrollView(this);
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(6),dp(4),dp(6),dp(4));
@@ -3014,6 +3034,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             appendLocalChat(displayName,visual); // clearly local/test effect.
             return;
         }
+        if(!canSendRoomChat()){toast("Only the Host and administrators can send room reactions.");return;}
         if(!KingNetwork.online(this)){toast("Connect to send the reaction.");return;}
         if(user==null||db==null||roomId==null||!KingGiftSafety971.validLiveEmoji(
                 visual,memberSeen)){
@@ -3526,6 +3547,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("broadcast".equals(panel))friendBroadcast610();
     }
 
+    private boolean canControlRoomMusic(){
+        return !cloudRoom||isOwner()||(coHost&&administratorMusicAllowed);
+    }
+
+    private boolean requireRoomMusicControl(){
+        if(canControlRoomMusic())return true;
+        toast(administratorMusicAllowed?"The Host or an administrator controls room music.":"Only the Host controls room music.");
+        return false;
+    }
+
     private void musicPanel(){
         final AlertDialog[] holder=new AlertDialog[1];
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,dp(8),0,dp(10));root.setBackgroundColor(0xff18a88b);
@@ -3541,11 +3572,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         TextView add=pill("ADD MUSIC",0xfff7f7f7,this::openMusicPicker);add.setTextColor(0xff46a991);add.setTextSize(16);LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(58));alp.setMargins(dp(42),dp(10),dp(42),0);root.addView(add,alp);
+        edit.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
+        add.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
 
         Runnable refresh=()->{title.setText("Playlist ("+musicNames.size()+")");renderMusicPlaylistRows(list,search.getText().toString(),editMode[0],holder[0]);};
         go.setOnClickListener(v->refresh.run());
-        edit.setOnClickListener(v->{editMode[0]=!editMode[0];edit.setText(editMode[0]?"Done":"Edit");refresh.run();});
+        edit.setOnClickListener(v->{if(!requireRoomMusicControl())return;editMode[0]=!editMode[0];edit.setText(editMode[0]?"Done":"Edit");refresh.run();});
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();holder[0]=dialog;back.setOnClickListener(v->dialog.dismiss());
+        if(roomMusicPlaylistSheet!=null)roomMusicPlaylistSheet.dismiss();
+        roomMusicPlaylistSheet=dialog;
+        dialog.setOnDismissListener(v->{if(roomMusicPlaylistSheet==dialog)roomMusicPlaylistSheet=null;});
         dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-1);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xff18a88b,0));}});
         refresh.run();dialog.show();
     }
@@ -3556,7 +3592,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(28),dp(10),dp(18),dp(10));row.setBackgroundColor(0x10000000);
             LinearLayout text=new LinearLayout(this);text.setOrientation(LinearLayout.VERTICAL);TextView n=tv(name,17,Color.WHITE,true);n.setSingleLine(true);text.addView(n,new LinearLayout.LayoutParams(-1,dp(34)));TextView sub=tv("<unknown>",12,0x99ffffff,true);text.addView(sub,new LinearLayout.LayoutParams(-1,dp(26)));row.addView(text,new LinearLayout.LayoutParams(0,dp(68),1));
             if(editMode){TextView del=pill("✕",0x33ffffff,()->{removeMusicAt(index);renderMusicPlaylistRows(list,query,true,dialog);});row.addView(del,new LinearLayout.LayoutParams(dp(46),dp(42)));}
-            row.setOnClickListener(v->{if(editMode)return;playSong(index);if(dialog!=null)dialog.dismiss();showRoomMusicPlayer();});
+            row.setOnClickListener(v->{if(editMode||!requireRoomMusicControl())return;playSong(index);if(dialog!=null)dialog.dismiss();showRoomMusicPlayer();});
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(86));rp.setMargins(0,0,0,dp(1));list.addView(row,rp);
         }
         if(shown==0){TextView empty=tv(musicNames.isEmpty()?"No songs added yet":"No matching songs",16,0xddffffff,true);empty.setGravity(Gravity.CENTER);list.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));}
@@ -3564,13 +3600,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void removeMusicAt(int index){
         if(index<0||index>=musicUris.size())return;
         if(cloudRoom){
-            if(!isModerator()){toast("Host/co-host only");return;}
+            if(!requireRoomMusicControl())return;
             String cloudId=index<musicCloudIds.size()?musicCloudIds.get(index):"";
             if(cloudId!=null&&!cloudId.isEmpty()&&db!=null&&roomId!=null){
                 boolean playing=index==currentSongIndex;
-                db.collection("live_rooms").document(roomId).collection("music_playlist").document(cloudId).delete()
-                    .addOnSuccessListener(v->{if(playing)stopRoomMusic();toast("Song removed from room playlist");})
-                    .addOnFailureListener(e->toast("Could not remove song: "+msg(e)));
+                String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
+                db.collection("live_rooms").document(room).collection("music_playlist").document(cloudId).delete()
+                    .addOnSuccessListener(v->{
+                        if(!isActivePresence967(room,uid,visit))return;
+                        if(playing&&canControlRoomMusic())stopRoomMusic();
+                        toast("Song removed from room playlist");
+                    }).addOnFailureListener(e->{
+                        if(isActivePresence967(room,uid,visit))toast("Could not remove song: "+msg(e));
+                    });
                 return;
             }
         }
@@ -3579,7 +3621,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         saveMusicPlaylist();toast("Song removed");
     }
     private void openMusicPicker(){
-        if(!isModerator()){toast("Host/co-host only");return;}
+        if(!requireRoomMusicControl()||(!cloudRoom&&!isOwner()))return;
+        if(cloudRoom&&(roomId==null||user==null||!memberSeen))return;
+        musicPickerRoom=roomId;
+        musicPickerUid=cloudRoom?user.getUid():null;
+        musicPickerVisit=presenceGeneration967;
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(i,MUSIC_PICK_REQUEST);
     }
@@ -3605,13 +3651,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return;
         }
         if(requestCode==ROOM_COVER_PICK_REQUEST){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){pendingCreateCoverUri=data.getData();try{getContentResolver().takePersistableUriPermission(pendingCreateCoverUri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}renderCreateRoomPage();}return;}
-        if(requestCode!=MUSIC_PICK_REQUEST||resultCode!=RESULT_OK||data==null)return;
+        if(requestCode!=MUSIC_PICK_REQUEST)return;
+        String pickedRoom=musicPickerRoom,pickedUid=musicPickerUid;int pickedVisit=musicPickerVisit;
+        musicPickerRoom=null;musicPickerUid=null;
+        if(resultCode!=RESULT_OK||data==null)return;
+        boolean originalRoom=cloudRoom?isActivePresence967(pickedRoom,pickedUid,pickedVisit):
+            pickedUid==null&&pickedRoom!=null&&pickedRoom.equals(roomId)&&pickedVisit==presenceGeneration967;
+        if(!originalRoom){toast("Room changed. Open the music picker again.");return;}
         ArrayList<Uri> picked=new ArrayList<>();
         if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++){Uri u=data.getClipData().getItemAt(i).getUri();if(u!=null)picked.add(u);}}
         else if(data.getData()!=null)picked.add(data.getData());
         int added=0;
         if(cloudRoom){
-            if(!isModerator()){toast("Host/co-host only");return;}
+            if(!requireRoomMusicControl())return;
             for(Uri uri:picked){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}uploadRoomPlaylistSong(uri,songName(uri));added++;}
             if(added>0)toast("Uploading "+added+" song"+(added==1?"":"s")+" to the room playlist…");else toast("No new songs added");
         }else{
@@ -3626,15 +3678,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void uploadRoomPlaylistSong(Uri local,String name){
         if(local==null||storage==null||db==null||user==null||roomId==null){toast("Room playlist upload unavailable");return;}
         long bytes=audioSize(local);if(bytes>=12L*1024L*1024L){toast(name+" is over the 12 MB room-music limit");return;}
-        String path="chat_media/"+user.getUid()+"/room_music_"+roomId+"/playlist_"+System.currentTimeMillis()+"_"+safeStorageName(name);
+        String room=roomId,uid=user.getUid(),addedBy=safeName();int visit=presenceGeneration967;
+        String path="chat_media/"+uid+"/room_music_"+room+"/playlist_"+java.util.UUID.randomUUID()+"_"+safeStorageName(name);
         StorageReference ref=storage.getReference().child(path);
         ref.putFile(local).continueWithTask(task->{if(!task.isSuccessful()){Exception ex=task.getException();if(ex!=null)throw ex;throw new RuntimeException("upload failed");}return ref.getDownloadUrl();})
-            .addOnSuccessListener(uri->{Map<String,Object>d=new HashMap<>();d.put("name",name);d.put("url",uri.toString());d.put("ownerUid",user.getUid());d.put("addedBy",safeName());d.put("addedAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("music_playlist").add(d).addOnFailureListener(e->toast("Playlist save failed: "+msg(e)));})
-            .addOnFailureListener(e->toast("Music upload failed: "+msg(e)));
+            .addOnSuccessListener(uri->{
+                if(!isActivePresence967(room,uid,visit)||!canControlRoomMusic()){ref.delete();return;}
+                Map<String,Object> song=new HashMap<>();
+                song.put("name",name);song.put("url",uri.toString());song.put("ownerUid",uid);
+                song.put("addedBy",addedBy);song.put("addedAt",FieldValue.serverTimestamp());
+                db.collection("live_rooms").document(room).collection("music_playlist").add(song)
+                    .addOnFailureListener(error->{
+                        if(isActivePresence967(room,uid,visit))toast("Playlist save failed: "+msg(error));
+                    });
+            }).addOnFailureListener(error->{
+                if(isActivePresence967(room,uid,visit))toast("Music upload failed: "+msg(error));
+            });
     }
     private void attachCloudMusicPlaylist(DocumentReference room){
+        String roomKey=room.getId(),uid=user.getUid();
+        int visit=presenceGeneration967,binding=roomListenerGeneration982;
         musicPlaylistListener=room.collection("music_playlist").orderBy("addedAt",Query.Direction.ASCENDING).limit(100).addSnapshotListener((snap,e)->{
-            if(e!=null||snap==null)return;
+            if(!activeRoomCallback982(roomKey,uid,visit,binding)||e!=null||snap==null)return;
             musicUris.clear();musicNames.clear();musicRemoteUrls.clear();musicCloudIds.clear();
             for(DocumentSnapshot d:snap.getDocuments()){String url=str(d,"url","");if(url.isEmpty())continue;musicUris.add(url);musicRemoteUrls.add(url);musicNames.add(str(d,"name","Unknown song"));musicCloudIds.add(d.getId());}
             if(currentSongIndex>=musicUris.size())currentSongIndex=-1;updateMusicStatus();
@@ -3643,11 +3708,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void playSong(int index){
         if(index<0||index>=musicUris.size())return;
-        if(cloudRoom&&isModerator()){shareSongAndPlay(index);return;}
-        // A listener is not allowed to start a private, out-of-sync copy
-        // of room music and mistake it for synchronized Party playback.
-        if(cloudRoom){toast("Only the host or co-host can control shared room music");return;}
-        playLocalSong(index);
+        if(!requireRoomMusicControl())return;
+        if(cloudRoom)shareSongAndPlay(index);
+        else playLocalSong(index);
     }
     private void playLocalSong(int index){
         if(index<0||index>=musicUris.size())return;releaseMusicPlayer();applyingSharedMusic=false;
@@ -3655,7 +3718,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Uri uri=Uri.parse(musicUris.get(index));roomMusicPlayer=MediaPlayer.create(this,uri);
             if(roomMusicPlayer==null){toast("Could not open this audio file");return;}
             currentSongIndex=index;currentSong=musicNames.get(index);roomMusicPlayer.setLooping(false);roomMusicPlayer.setVolume(roomMusicVolume,roomMusicVolume);
-            roomMusicPlayer.setOnCompletionListener(mp->{if(cloudRoom&&isModerator())playNextSong();else if(!cloudRoom)playNextSong();});
+            roomMusicPlayer.setOnCompletionListener(mp->{if(canControlRoomMusic())playNextSong();});
             roomMusicPlayer.start();updateMusicStatus();addEvent("music",safeName()+" played 🎵 "+currentSong);
         }catch(Exception e){releaseMusicPlayer();toast("Music failed: "+msg(e));}
     }
@@ -3666,7 +3729,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         Cursor c=null;try{c=getContentResolver().query(uri,new String[]{OpenableColumns.SIZE},null,null,null);if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.SIZE);if(col>=0&&!c.isNull(col))return c.getLong(col);}}catch(Exception ignored){}finally{if(c!=null)c.close();}return -1;
     }
     private void shareSongAndPlay(int index){
-        if(index<0||index>=musicUris.size())return;if(!isModerator()){toast("Host/co-host controls room music");return;}
+        if(index<0||index>=musicUris.size()||!requireRoomMusicControl())return;
         while(musicRemoteUrls.size()<musicUris.size())musicRemoteUrls.add("");
         String known=musicRemoteUrls.get(index);
         if(known!=null&&!known.isEmpty()){
@@ -3674,17 +3737,30 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         if(storage==null||user==null||roomId==null){toast("Shared upload unavailable • playing on this phone only");playLocalSong(index);return;}
         playLocalSong(index);
-        Uri local=Uri.parse(musicUris.get(index));long bytes=audioSize(local);if(bytes>=12L*1024L*1024L){toast("Song is over the 12 MB shared-music limit • local playback continues");return;}
+        String source=musicUris.get(index),name=musicNames.get(index);
+        String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
+        Uri local=Uri.parse(source);long bytes=audioSize(local);if(bytes>=12L*1024L*1024L){toast("Song is over the 12 MB shared-music limit • local playback continues");return;}
         toast("Uploading room music…");
-        String path="chat_media/"+user.getUid()+"/room_music_"+roomId+"/"+System.currentTimeMillis()+"_"+safeStorageName(musicNames.get(index));
+        String path="chat_media/"+uid+"/room_music_"+room+"/"+java.util.UUID.randomUUID()+"_"+safeStorageName(name);
         StorageReference ref=storage.getReference().child(path);
         ref.putFile(local).continueWithTask(task->{if(!task.isSuccessful()){Exception ex=task.getException();if(ex!=null)throw ex;throw new RuntimeException("upload failed");}return ref.getDownloadUrl();})
-            .addOnSuccessListener(uri->{if(index>=musicRemoteUrls.size())return;String url=uri.toString();musicRemoteUrls.set(index,url);saveMusicPlaylist();if(currentSongIndex==index){sharedMusicUrl=url;boolean nowPlaying=false;try{nowPlaying=roomMusicPlayer!=null&&roomMusicPlayer.isPlaying();}catch(Exception ignored){}publishMusicSync(url,musicNames.get(index),safePlayerPosition(),nowPlaying);toast("Room music shared");}})
-            .addOnFailureListener(e->toast("Shared upload failed • local playback continues: "+msg(e)));
+            .addOnSuccessListener(uri->{
+                if(!isActivePresence967(room,uid,visit)||!canControlRoomMusic()
+                    ||index>=musicUris.size()||!source.equals(musicUris.get(index))){ref.delete();return;}
+                String url=uri.toString();musicRemoteUrls.set(index,url);
+                if(currentSongIndex==index){
+                    sharedMusicUrl=url;
+                    boolean playing=false;
+                    try{playing=roomMusicPlayer!=null&&roomMusicPlayer.isPlaying();}catch(IllegalStateException ignored){}
+                    publishMusicSync(url,name,safePlayerPosition(),playing);toast("Room music shared");
+                }
+            }).addOnFailureListener(error->{
+                if(isActivePresence967(room,uid,visit))toast("Shared upload failed • local playback continues: "+msg(error));
+            });
     }
     private int safePlayerPosition(){try{return roomMusicPlayer==null?0:Math.max(0,roomMusicPlayer.getCurrentPosition());}catch(Exception ignored){return 0;}}
     private void publishMusicSync(String url,String name,long positionMs,boolean playing){
-        if(!cloudRoom||!isModerator()||db==null||user==null||roomId==null)return;
+        if(!cloudRoom||!canControlRoomMusic()||db==null||user==null||roomId==null)return;
         Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("musicUrl",url==null?"":url);d.put("musicName",name==null?"":name);d.put("musicPlaying",playing);d.put("musicPositionMs",Math.max(0,positionMs));d.put("updatedAt",FieldValue.serverTimestamp());
         db.collection("live_rooms").document(roomId).collection("music_state").document("current").set(d).addOnFailureListener(e->toast("Music sync failed: "+msg(e)));
     }
@@ -3720,10 +3796,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }catch(Exception e){releaseMusicPlayer();toast("Shared music failed: "+msg(e));}
     }
     private void releaseMusicPlayer(){try{if(roomMusicPlayer!=null){roomMusicPlayer.stop();roomMusicPlayer.release();}}catch(Exception ignored){}roomMusicPlayer=null;}
-    private void playNextSong(){if(cloudRoom&&!isModerator()){toast("Host/co-host controls room music");return;}if(musicUris.isEmpty()){stopRoomMusic();return;}int n=currentSongIndex<0?0:(currentSongIndex+1)%musicUris.size();playSong(n);}
-    private void playPreviousSong(){if(cloudRoom&&!isModerator()){toast("Host/co-host controls room music");return;}if(musicUris.isEmpty()){toast("Playlist is empty");return;}int n=currentSongIndex<0?0:(currentSongIndex-1+musicUris.size())%musicUris.size();playSong(n);}
+    private void playNextSong(){if(!requireRoomMusicControl())return;if(musicUris.isEmpty()){stopRoomMusic();return;}int n=currentSongIndex<0?0:(currentSongIndex+1)%musicUris.size();playSong(n);}
+    private void playPreviousSong(){if(!requireRoomMusicControl())return;if(musicUris.isEmpty()){toast("Playlist is empty");return;}int n=currentSongIndex<0?0:(currentSongIndex-1+musicUris.size())%musicUris.size();playSong(n);}
     private void toggleRoomMusic(){
-        if(cloudRoom&&!isModerator()){toast("Host/co-host controls room music");return;}
+        if(!requireRoomMusicControl())return;
         if(roomMusicPlayer==null){if(musicUris.isEmpty()){toast("Add music first");return;}playSong(currentSongIndex>=0?currentSongIndex:0);return;}
         try{if(roomMusicPlayer.isPlaying()){int p=safePlayerPosition();roomMusicPlayer.pause();if(cloudRoom)publishMusicSync(sharedMusicUrl,currentSong,p,false);}else{int p=safePlayerPosition();roomMusicPlayer.start();if(cloudRoom)publishMusicSync(sharedMusicUrl,currentSong,p,true);}}catch(Exception e){toast("Music control failed");}
         updateMusicStatus();
@@ -3734,18 +3810,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(14),dp(18),dp(18));root.setBackgroundColor(0xee202734);
         TextView title=tv(currentSongIndex>=0&&currentSongIndex<musicNames.size()?musicNames.get(currentSongIndex):(currentSong.isEmpty()?"Room Music":currentSong),19,Color.WHITE,true);title.setSingleLine(true);root.addView(title,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout vol=new LinearLayout(this);vol.setGravity(Gravity.CENTER_VERTICAL);TextView speaker=tv("🔊",24,Color.WHITE,true);vol.addView(speaker,new LinearLayout.LayoutParams(dp(48),dp(48)));SeekBar seek=new SeekBar(this);seek.setMax(100);seek.setProgress(Math.round(roomMusicVolume*100));vol.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));TextView pct=tv(Math.round(roomMusicVolume*100)+"%",13,Color.WHITE,true);pct.setGravity(Gravity.CENTER);vol.addView(pct,new LinearLayout.LayoutParams(dp(58),dp(48)));root.addView(vol,new LinearLayout.LayoutParams(-1,dp(56)));
-        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);TextView prev=pill("|◀",0x00302a3a,this::playPreviousSong);controls.addView(prev,new LinearLayout.LayoutParams(0,dp(62),1));TextView play=pill(roomMusicPlayer!=null&&roomMusicPlayer.isPlaying()?"Ⅱ":"▶",0xfff7f7f7,null);play.setTextColor(0xff202734);play.setTextSize(26);controls.addView(play,new LinearLayout.LayoutParams(dp(74),dp(66)));TextView next=pill("▶|",0x00302a3a,this::playNextSong);controls.addView(next,new LinearLayout.LayoutParams(0,dp(62),1));TextView list=pill("☷",0x00302a3a,cloudRoom&&!isModerator()?()->toast("Host/co-host controls the room playlist"):this::musicPanel);list.setTextSize(26);controls.addView(list,new LinearLayout.LayoutParams(0,dp(62),1));root.addView(controls,new LinearLayout.LayoutParams(-1,dp(78)));
+        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);TextView prev=pill("|◀",0x00302a3a,this::playPreviousSong);controls.addView(prev,new LinearLayout.LayoutParams(0,dp(62),1));TextView play=pill(roomMusicPlayer!=null&&roomMusicPlayer.isPlaying()?"Ⅱ":"▶",0xfff7f7f7,null);play.setTextColor(0xff202734);play.setTextSize(26);controls.addView(play,new LinearLayout.LayoutParams(dp(74),dp(66)));TextView next=pill("▶|",0x00302a3a,this::playNextSong);controls.addView(next,new LinearLayout.LayoutParams(0,dp(62),1));TextView list=pill("☷",0x00302a3a,this::musicPanel);list.setTextSize(26);controls.addView(list,new LinearLayout.LayoutParams(0,dp(62),1));root.addView(controls,new LinearLayout.LayoutParams(-1,dp(78)));
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();
         play.setOnClickListener(v->{toggleRoomMusic();dialog.dismiss();showRoomMusicPlayer();});
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean from){roomMusicVolume=p/100f;pct.setText(p+"%");if(roomMusicPlayer!=null)roomMusicPlayer.setVolume(roomMusicVolume,roomMusicVolume);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
         dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xee202734,22));}});dialog.show();
     }
     private void stopRoomMusic(){
-        if(cloudRoom&&!isModerator()){releaseMusicPlayer();sharedMusicUrl="";currentSongIndex=-1;currentSong="";updateMusicStatus();return;}
-        releaseMusicPlayer();currentSongIndex=-1;currentSong="";sharedMusicUrl="";updateMusicStatus();if(cloudRoom&&isModerator())publishMusicSync("","",0,false);
+        if(cloudRoom&&!canControlRoomMusic()){releaseMusicPlayer();sharedMusicUrl="";currentSongIndex=-1;currentSong="";updateMusicStatus();return;}
+        releaseMusicPlayer();currentSongIndex=-1;currentSong="";sharedMusicUrl="";updateMusicStatus();if(cloudRoom&&canControlRoomMusic())publishMusicSync("","",0,false);
     }
     private void updateMusicStatus(){
-        if(musicStatusLabel==null)return;String state=currentSong.isEmpty()?"":"🎵 "+currentSong+(roomMusicPlayer!=null&&roomMusicPlayer.isPlaying()?" • Playing":" • Paused")+(cloudRoom&&!isModerator()?" • Room sync":"");
+        if(musicStatusLabel==null)return;String state=currentSong.isEmpty()?"":"🎵 "+currentSong+(roomMusicPlayer!=null&&roomMusicPlayer.isPlaying()?" • Playing":" • Paused")+(cloudRoom&&!canControlRoomMusic()?" • Room sync":"");
         runOnUiThread(()->{musicStatusLabel.setText(state);musicStatusLabel.setVisibility(state.isEmpty()?View.GONE:View.VISIBLE);});
     }
 
@@ -3760,12 +3836,31 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         Intent i=new Intent(this,KingMultiVideoActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);i.putExtra("displayName",safeName());startActivity(i);
     }
 
+    private boolean canSendRoomChat(){
+        return !cloudRoom||!moderatorsOnlyChat||isModerator();
+    }
+
+    private void refreshRoomChatAccess(){
+        boolean allowed=canSendRoomChat();
+        if(composerBox!=null){
+            if(!allowed&&composerBox.hasFocus())hideRoomKeyboard(composerBox);
+            composerBox.setEnabled(allowed);
+            composerBox.setHint(allowed?"Type message...":"Host and admins only");
+        }
+        if(roomSendAction!=null){
+            roomSendAction.setEnabled(allowed);
+            roomSendAction.setAlpha(allowed?1f:.4f);
+        }
+        if(roomQuickChat!=null)roomQuickChat.setVisibility(allowed?View.VISIBLE:View.GONE);
+    }
+
     private void sendMessage(EditText box) {
         if(box==null)return;
         if(!cloudRoom||!memberSeen||user==null||db==null||roomId==null||
             roomId.trim().isEmpty()){
             toast("Join a live KING Party before sending messages");return;
         }
+        if(!canSendRoomChat()){toast("Only the Host and administrators can send room chat.");return;}
         final String chatRoom9918=roomId, chatUid9918=user.getUid();
         final int chatGeneration9918=presenceGeneration967;
         String text=box.getText()==null?"":box.getText().toString().trim();
@@ -3791,7 +3886,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 .addOnFailureListener(e->{
                     if(partyUiDead()||!isActivePresence967(chatRoom9918,chatUid9918,chatGeneration9918))return;
                     if(box.getText()==null||box.getText().length()==0){box.setText(originalText);box.setSelection(box.length());}
-                    box.requestFocus();keepRoomKeyboard881(box);toast("Message failed: "+msg(e));
+                    if(canSendRoomChat()){
+                        box.requestFocus();keepRoomKeyboard881(box);toast("Message failed: "+msg(e));
+                    }else toast("Only the Host and administrators can send room chat.");
                 });
         }else{
             appendLocalChat(displayName,finalOutgoing);
@@ -8494,8 +8591,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982))return;
             if(e!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
             boolean old=coHost;coHost=doc.exists()&&"cohost".equals(doc.getString("role"));refreshRoomState();
-            if(old!=coHost&&!isOwner()&&page!=null)page.post(()->renderParty());
+            refreshRoomChatAccess();
+            if(old!=coHost&&!isOwner()){
+                if(liveEmojiSheet!=null)liveEmojiSheet.dismiss();
+                if(roomMusicPlaylistSheet!=null)roomMusicPlaylistSheet.dismiss();
+                if(page!=null)page.post(()->{
+                    if(activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982))renderParty();
+                });
+            }
         });
+        roomChannelAccessListener=room.collection("room_settings").document("channel_access")
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(settings,error)->{
+                if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)
+                    ||error!=null||settings==null||settings.getMetadata().isFromCache()
+                    ||settings.getMetadata().hasPendingWrites())return;
+                boolean previousChatAccess=canSendRoomChat(),previousMusicAccess=canControlRoomMusic();
+                moderatorsOnlyChat="moderators".equals(settings.getString("chatMode"));
+                administratorMusicAllowed=!Boolean.FALSE.equals(settings.getBoolean("adminMusic"));
+                refreshRoomChatAccess();
+                if(previousChatAccess!=canSendRoomChat()&&liveEmojiSheet!=null)liveEmojiSheet.dismiss();
+                if(previousMusicAccess!=canControlRoomMusic()&&roomMusicPlaylistSheet!=null)roomMusicPlaylistSheet.dismiss();
+            });
         selfMemberListener=room.collection("members").document(expectedUid982).addSnapshotListener((doc,e)->{
             if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982))return;
             if(e!=null||doc==null)return;

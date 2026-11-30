@@ -163,6 +163,9 @@ try{
  const restricted={postMode:'moderators',chatMode:'moderators',adminMusic:false,welcomeBot:true,updatedAt:serverTimestamp()};
  await assertFails(setDoc(access(admin),restricted));
  await assertSucceeds(setDoc(access(A),restricted));
+ const guestSettings=await assertSucceeds(getDoc(access(B)));
+ if(guestSettings.get('chatMode')!=='moderators'||guestSettings.get('adminMusic')!==false)
+   throw Error('Members could not read the changed Party permissions');
  await assertFails(setDoc(channelDoc(B,'channel_posts','bob-2'),note('bob')));
  await assertSucceeds(setDoc(channelDoc(admin,'channel_posts','helper-1'),note('helper')));
  await assertFails(setDoc(channelDoc(B,'messages','member-chat'),{senderUid:'bob',text:'Hello'}));
@@ -178,6 +181,9 @@ try{
  await assertSucceeds(music(A,'alice'));
  await assertSucceeds(updateDoc(access(A),{adminMusic:true,updatedAt:serverTimestamp()}));
  await assertSucceeds(music(admin,'helper'));
+ await assertSucceeds(updateDoc(access(A),{chatMode:'members',adminMusic:false,updatedAt:serverTimestamp()}));
+ await assertFails(music(admin,'helper'));
+ await assertSucceeds(setDoc(channelDoc(B,'messages','after-unmute'),{senderUid:'bob',text:'Chat enabled again'}));
  await assertFails(deleteDoc(channelDoc(B,'channel_posts','helper-1')));
  await assertSucceeds(deleteDoc(channelDoc(admin,'channel_posts','bob-1')));
  console.log('PASS Channel Zone: member access, post/chat restriction, administrator music and robot permissions');
