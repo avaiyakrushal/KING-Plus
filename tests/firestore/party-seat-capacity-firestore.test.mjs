@@ -57,7 +57,16 @@ try{
    if(d.exists()&&d.data().uid==='alice')count++;
  }
  if(count!==1)throw Error('A signed-in user occupied '+count+' mic seats after simultaneous phone moves');
- await assertSucceeds(updateDoc(room(H),{hostConsoleEnabled:true}));
+ await assertSucceeds(updateDoc(room(H),{hostConsoleEnabled:true,autoSeatInviteEnabled:true}));
+ await assertFails(updateDoc(room(B),{autoSeatInviteEnabled:false}));
+ const invite=(db,uid)=>doc(db,base,'seat_invites',uid);
+ const automatic={targetUid:'alice',invitedByUid:'host',seatId:'7',automatic:true,createdAt:serverTimestamp()};
+ await assertFails(setDoc(invite(H,'alice'),automatic));
+ const {automatic:unused,...manual}=automatic;
+ await assertSucceeds(setDoc(invite(H,'alice'),manual));
+ await assertFails(getDoc(invite(B,'alice')));
+ await assertSucceeds(getDoc(invite(A,'alice')));
+ await assertSucceeds(deleteDoc(invite(A,'alice')));
  await assertSucceeds(setDoc(doc(H,base,'roles','bob'),{uid:'bob',role:'cohost'}));
  await assertFails(setDoc(seat(B,13),seatRecord('bob')));
  await assertFails(setDoc(seat(B,13),seatRecord('host')));

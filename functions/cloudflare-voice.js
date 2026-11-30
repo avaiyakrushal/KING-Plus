@@ -144,6 +144,7 @@ function createVoiceService({config, authority, store, api, now = Date.now, rand
       if ((session.sources || []).length + data.sources.length > 32)
         fail('resource-exhausted', 'Reconnect voice before adding more microphones.');
       const tracks = [];
+      const speakers = new Map();
       for (const handle of data.sources) {
         const p = await store.get(handle);
         if (!p || p.retiring || p.roomId !== roomId || p.uid === uid || !p.published ||
@@ -153,6 +154,7 @@ function createVoiceService({config, authority, store, api, now = Date.now, rand
         if (!admitted(speaker, p.uid, p.visit) || !maySpeak(speaker, p.uid, p.seat))
           fail('permission-denied', 'Microphone is no longer available.');
         tracks.push({location: 'remote', sessionId: p.sessionId, trackName: 'mic'});
+        speakers.set(p.sessionId, p);
       }
       const result = await api(session.sessionId, 'tracks/new', {tracks}, 'POST');
       const allocated = (result.tracks || []).filter(t => typeof t.mid === 'string' && !t.errorCode);
@@ -160,7 +162,19 @@ function createVoiceService({config, authority, store, api, now = Date.now, rand
         sources: [...(session.sources || []), ...data.sources], pending: !!result.sessionDescription});
       if (result.errorCode || allocated.length !== tracks.length)
         fail('unavailable', 'Some room microphones could not connect. Reconnect voice.');
-      return {ok: true, result};
+      const bindings = [];
+      const uniqueMids = new Set(allocated.map(t => t.mid));
+      const latestListener = await authority(roomId, uid);
+      if (uniqueMids.size === allocated.length && admitted(latestListener, uid, visit)) {
+        for (const track of allocated) {
+          const speaker = speakers.get(track.sessionId);
+          if (!speaker || track.trackName !== 'mic') continue;
+          const current = await authority(roomId, speaker.uid);
+          if (admitted(current, speaker.uid, speaker.visit) && maySpeak(current, speaker.uid, speaker.seat))
+            bindings.push({mid: track.mid, uid: speaker.uid, handle: speaker.handle});
+        }
+      }
+      return {ok: true, result, bindings};
     } finally { await store.unlock(data.handle); }
   };
 }

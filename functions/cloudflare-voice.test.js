@@ -113,9 +113,23 @@ test('cross-room or retired sources cannot be subscribed', async () => {
 test('subscription needs answer before next mutation and rejects unsolicited answer', async () => {
   const f = fixture(), h = await f.join(); await f.publish(h); const listener = await f.join('bob');
   await assert.rejects(f.invoke('answer', {handle:listener, description:answer}, 'bob'), {code:'failed-precondition'});
-  await f.invoke('listen', {handle:listener, sources:[h]}, 'bob');
+  const subscription = await f.invoke('listen', {handle:listener, sources:[h]}, 'bob');
+  assert.deepEqual(subscription.bindings, [{mid:'1', uid:'alice', handle:h}]);
   await assert.rejects(f.invoke('listen', {handle:listener, sources:[h]}, 'bob'), {code:'failed-precondition'});
   assert.equal((await f.invoke('answer', {handle:listener, description:answer}, 'bob')).ok, true);
+});
+test('provider allocations without a verified current speaker do not get a level binding', async () => {
+  for (const change of ['unknown provider source', 'muted during negotiation', 'room closed during negotiation']) {
+    const f = fixture(), source = await f.join(); await f.publish(source);
+    const listener = await f.join('bob');
+    f.response(() => {
+      if (change === 'muted during negotiation') f.state.seats[0].micOn = false;
+      if (change === 'room closed during negotiation') f.state.closed = true;
+      const sessionId = change === 'unknown provider source' ? 'other' : f.sessions.get(source).sessionId;
+      return {tracks:[{sessionId, trackName:'mic', mid:'7'}], sessionDescription:offer};
+    });
+    assert.deepEqual((await f.invoke('listen', {handle:listener,sources:[source]}, 'bob')).bindings, []);
+  }
 });
 test('per-track errors are not treated as microphone success', async () => {
   const f = fixture(), h = await f.join(); f.response(() => ({tracks:[{mid:'0',errorCode:'denied'}]}));

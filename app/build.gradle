@@ -17,7 +17,7 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
-        versionCode 409; versionName '10.0.130-live-room-permissions'
+        versionCode 410; versionName '10.0.131-party-live-controls'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

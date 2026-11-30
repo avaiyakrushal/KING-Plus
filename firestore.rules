@@ -475,7 +475,8 @@ service cloud.firestore {
           && (targetUid == request.auth.uid || roomModerator(roomId));
         allow create, update: if roomModerator(roomId)
           && request.resource.data.targetUid == targetUid
-          && request.resource.data.invitedByUid == request.auth.uid;
+          && request.resource.data.invitedByUid == request.auth.uid
+          && request.resource.data.get('automatic', false) == false;
         allow delete: if signedIn()
           && (targetUid == request.auth.uid || roomModerator(roomId));
       }

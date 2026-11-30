@@ -303,6 +303,14 @@ const onChannelMemberJoined = onDocumentCreated('live_rooms/{roomId}/members/{ui
   });
 });
 
+const {createAutoSeatInvite} = require('./room-seat-invite');
+const inviteNewPartyMember = createAutoSeatInvite({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onPartySeatInvite = onDocumentCreated({document:'live_rooms/{roomId}/members/{uid}', retry:true}, async event => {
+  if (!event.data) return;
+  await inviteNewPartyMember({roomId:event.params.roomId, uid:event.params.uid,
+    sessionId:event.data.get('sessionId'), joinedAtMs:event.data.createTime?.toMillis()});
+});
+
 const onDirectMessageCreated = onDocumentCreated('direct_threads/{threadId}/messages/{messageId}', async event => {
   if (!event.data) return;
   const message = event.data.data();
@@ -407,4 +415,5 @@ module.exports = {
   onDirectMessageCreated,
   onFollowCreated,
   onChannelMemberJoined,
+  onPartySeatInvite,
 };

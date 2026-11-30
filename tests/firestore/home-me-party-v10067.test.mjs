@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,getDocsFromServer,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -187,6 +187,37 @@ try{
  await assertFails(deleteDoc(channelDoc(B,'channel_posts','helper-1')));
  await assertSucceeds(deleteDoc(channelDoc(admin,'channel_posts','bob-1')));
  console.log('PASS Channel Zone: member access, post/chat restriction, administrator music and robot permissions');
+ // Paid Party Data reads use the same immutable server events and cursor on each page.
+ const paidPartyId=i=>'backend-gift-'+String(i).padStart(3,'0');
+ const giftDay=Timestamp.fromMillis(1700000000000);
+ const dayBefore=Timestamp.fromMillis(giftDay.toMillis()-1000);
+ const paidGift=(i,actorUid='alice')=>({ giftId:paidPartyId(i),type:'gift',freeGift:false,
+  giftValue:50,actorUid,targetUid:actorUid==='alice'?'bob':'alice',text:'Paid test gift',
+  createdAt:i<205?giftDay:dayBefore });
+ await assertFails(setDoc(channelDoc(A,'events',paidPartyId(0)),paidGift(0)));
+ await env.withSecurityRulesDisabled(async context=>{
+  const server=context.firestore(), batch=writeBatch(server);
+  for(let i=0;i<207;i++)batch.set(channelDoc(server,'events',paidPartyId(i)),paidGift(i,i%2?'alice':'bob'));
+  batch.set(channelDoc(server,'events','free-gift'),{...paidGift(300),freeGift:true,giftValue:0});
+  batch.set(channelDoc(server,'events','other'),{...paidGift(301),type:'join'});
+  await batch.commit();
+ });
+ const paidEvents=collection(B,'live_rooms',channel,'events');
+ const paidFilter=[where('freeGift','==',false),where('type','==','gift'),orderBy('createdAt','desc')];
+ const giftPage=await assertSucceeds(getDocsFromServer(query(paidEvents,...paidFilter,limit(200))));
+ const giftNext=await assertSucceeds(getDocsFromServer(query(paidEvents,...paidFilter,startAfter(giftPage.docs.at(-1)),limit(200))));
+ const giftRows=[...giftPage.docs,...giftNext.docs];
+ assert.equal(giftPage.size,200);
+ assert.equal(giftNext.size,7);
+ assert.equal(new Set(giftRows.map(gift=>gift.id)).size,207);
+ assert.equal(giftRows.filter(gift=>gift.get('createdAt').isEqual(giftDay)).length,205);
+ assert.equal(new Set(giftRows.map(gift=>gift.get('actorUid'))).size,2);
+ assert.equal(giftRows.filter(gift=>gift.get('targetUid')==='bob').reduce((sum,gift)=>sum+gift.get('giftValue'),0),5150);
+ const giftFallback=await assertSucceeds(getDocsFromServer(query(paidEvents,where('freeGift','==',false),limit(500))));
+ assert.deepEqual(new Set(giftFallback.docs.filter(gift=>gift.get('type')==='gift').map(gift=>gift.id)),
+  new Set(giftRows.map(gift=>gift.id)));
+ console.log('PASS Party Data: paid events are backend-only, date and fallback queries agree across cursor pages');
+
  const album=db=>collection(db,'king_profile_galleries','alice','profile_slots');
  const galleryPhoto=(slot,visibility,tag)=>({
   ref:doc(album(A),String(slot)),data:{

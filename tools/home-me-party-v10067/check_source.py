@@ -37,7 +37,7 @@ for name in ('MainActivity.java','PartyActivity.java','KingParityHubActivity.jav
     source=(java/name).read_text()
     assert 'KingNav.bottomBar(' in source and 'KingNav.NAV_HEIGHT_DP' in source
 assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
-assert 'whereEqualTo("joinCode",code).limit(10).get(Source.SERVER)' in hub
+assert 'whereEqualTo("joinCode",code)' in hub and 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub
 assert 'private void openPartyLobby(){\n        homeRoomSearch=' in hub
 assert 'else if (tab == 2)' in nav
 assert 'i.putExtra("openTab", 1);' in nav
@@ -195,7 +195,7 @@ print('PASS Home multi-page search, shared Party admission, Host Console and min
 assert 'applyRoomTheme(str(doc,"theme",roomTheme))' in party
 assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,photo)' in party
 assert 'liveChatRows.get(message.getId())' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
-assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party
+assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party and 'meter.setVoiceLevel(' in party
 print('PASS live Party cover and atmosphere, stable account-bound chat, and mic indicator wiring')
 
 seat_layout = party.split('private void saveLiveSeatLayout(',1)[1].split('private void giftSendingCounterDialog(',1)[0]
@@ -211,3 +211,9 @@ assert 'roomChannelAccessListener};' in party and 'if(!canSendRoomChat())' in pa
 music_upload = party.split('private void uploadRoomPlaylistSong',1)[1].split('private void attachCloudMusicPlaylist',1)[0]
 assert 'isActivePresence967(room,uid,visit)' in music_upload and '!canControlRoomMusic()' in music_upload
 print('PASS Party chat and music controls follow live, account-bound room permissions')
+
+assert 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub and 'currentHomeJoin(uid,generation)' in hub
+assert 'autoSeatInviteEnabled' in party and 'targetSessionId' in party and 'expiresAtMs' in party
+assert 'KingPartyGiftData.load' in party and 'report.lifetimeComplete' in party
+assert 'seatVoiceMeters.get(speaker)' in party and 'meterGeneration!=cloudflareMeterGeneration' in party
+print('PASS Home room-code routing and live Party invitations, gift data, and measured seat voice wiring')

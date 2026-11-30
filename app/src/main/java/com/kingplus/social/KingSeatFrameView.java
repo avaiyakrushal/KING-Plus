@@ -6,13 +6,16 @@ import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.View;
 
-/** Lightweight animated frame and an indicator for a server-confirmed open mic. */
+/** Animated avatar border, open microphone marker and measured voice level. */
 final class KingSeatFrameView extends View {
+    private static final long VOICE_LEVEL_TIMEOUT_MS=480;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean micOn;
     private final boolean customFrame;
     private final int color;
     private final float dp;
+    private float voiceLevel;
+    private long voiceLevelAt;
 
     KingSeatFrameView(Context context, boolean micOn, boolean customFrame, int color) {
         super(context);
@@ -26,11 +29,19 @@ final class KingSeatFrameView extends View {
         paint.setStrokeCap(Paint.Cap.ROUND);
     }
 
+    void setVoiceLevel(float level) {
+        if (!micOn) return;
+        voiceLevel=Float.isFinite(level)&&level>=0.008f?Math.min(1f,level):0f;
+        voiceLevelAt=SystemClock.uptimeMillis();
+        invalidate();
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         float x = getWidth() * .5f, y = getHeight() * .5f;
         float radius = Math.min(x, y) - 2f * dp;
         if (radius <= 0) return;
-        float phase = (SystemClock.uptimeMillis() % 2_400L) / 2_400f;
+        long now=SystemClock.uptimeMillis();
+        float phase=(now%2_400L)/2_400f;
         paint.setColor(color);
         paint.setStrokeWidth(1.6f * dp);
         if (customFrame) {
@@ -41,15 +52,27 @@ final class KingSeatFrameView extends View {
         }
         if (micOn) {
             paint.setColor(0xff8bffcb);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(255);
+            canvas.drawCircle(x+radius*.70f,y+radius*.70f,2f*dp,paint);
+            paint.setStyle(Paint.Style.STROKE);
+        }
+        long voiceRemaining=VOICE_LEVEL_TIMEOUT_MS-(now-voiceLevelAt);
+        if (micOn && voiceLevel>0 && voiceRemaining>0) {
+            float strength=(float)Math.sqrt(voiceLevel);
             for (int i=0; i<3; i++) {
-                float r= radius - i * (2.6f * dp);
-                float wave=(float)Math.sin((phase*6.28f + i*.9f)*2f)*.5f+.5f;
-                paint.setAlpha(75+(int)(130*wave));
-                canvas.drawArc(x-r, y-r, x+r, y+r, 22, 48, false, paint);
-                canvas.drawArc(x-r, y-r, x+r, y+r, 110, 48, false, paint);
+                float r=radius-i*2.6f*dp;
+                if(r<=0)break;
+                paint.setAlpha((int)(82+173*strength));
+                float arc=30+80*strength;
+                canvas.drawArc(x-r,y-r,x+r,y+r,-arc*.5f,arc,false,paint);
+                canvas.drawArc(x-r,y-r,x+r,y+r,180-arc*.5f,arc,false,paint);
             }
         }
-        if (isShown() && getWindowVisibility()==VISIBLE) postInvalidateDelayed(80);
+        if (isShown() && getWindowVisibility()==VISIBLE) {
+            if(customFrame)postInvalidateDelayed(80);
+            else if(micOn&&voiceLevel>0&&voiceRemaining>0)postInvalidateDelayed(voiceRemaining);
+        }
     }
 
     @Override protected void onWindowVisibilityChanged(int visibility) {

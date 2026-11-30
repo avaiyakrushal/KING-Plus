@@ -331,6 +331,7 @@ public class KingParityHubActivity extends Activity {
         });
     }
     private void openPartyCreate(){
+        if(!cloud())return;
         Intent room=new Intent(this,PartyActivity.class).putExtra("openCreateRoom",true);
         launchParty(room);
     }
@@ -375,18 +376,43 @@ public class KingParityHubActivity extends Activity {
         if(!cloud())return;
         final String uid=me.getUid();
         final int generation=routeGeneration;
-        db.collection("live_rooms").whereEqualTo("joinCode",code).limit(10).get(Source.SERVER)
-            .addOnSuccessListener(result->{
-                FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-                if(!homeForeground||isFinishing()||isDestroyed()||generation!=routeGeneration||current==null||!uid.equals(current.getUid()))return;
-                List<DocumentSnapshot> matches=new ArrayList<>();
-                for(DocumentSnapshot doc:result.getDocuments())if(code.equals(doc.getString("joinCode"))&&!Boolean.TRUE.equals(doc.get("closed")))matches.add(doc);
-                if(matches.isEmpty()){toast("No active room matches this code");return;}
-                if(matches.size()==1){openHomeRoom(matches.get(0).getId());return;}
-                String[] labels=new String[matches.size()];
-                for(int i=0;i<matches.size();i++)labels[i]=roomText(matches.get(i),"name","Live room")+" • "+roomText(matches.get(i),"ownerName","Host");
-                new AlertDialog.Builder(this).setTitle("Choose matching room").setItems(labels,(d,w)->openHomeRoom(matches.get(w).getId())).setNegativeButton("Cancel",null).show();
-            }).addOnFailureListener(error->{if(homeForeground&&generation==routeGeneration)toast("Room lookup failed. Check connection.");});
+        Query rooms=db.collection("live_rooms").whereEqualTo("joinCode",code);
+        rooms.whereEqualTo("closed",false).limit(10).get(Source.SERVER).addOnCompleteListener(live->{
+            if(!currentHomeJoin(uid,generation))return;
+            if(live.isSuccessful()&&!live.getResult().isEmpty()){
+                chooseHomeCodeRoom(code,uid,generation,live.getResult().getDocuments());
+                return;
+            }
+            // Older rooms may lack the closed field or an existing project may need the newer query index.
+            rooms.limit(30).get(Source.SERVER).addOnSuccessListener(result->
+                chooseHomeCodeRoom(code,uid,generation,result.getDocuments()))
+                .addOnFailureListener(error->{if(currentHomeJoin(uid,generation))toast("Room lookup failed. Check connection.");});
+        });
+    }
+
+    private boolean currentHomeJoin(String uid,int generation){
+        if(!homeForeground||isFinishing()||isDestroyed()||generation!=routeGeneration||!"home".equals(route))return false;
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return current!=null&&uid.equals(current.getUid());
+    }
+
+    private void chooseHomeCodeRoom(String code,String uid,int generation,List<DocumentSnapshot> records){
+        if(!currentHomeJoin(uid,generation))return;
+        List<DocumentSnapshot> matches=new ArrayList<>();
+        for(DocumentSnapshot room:records){
+            if(code.equals(room.getString("joinCode"))&&!Boolean.TRUE.equals(room.get("closed")))matches.add(room);
+        }
+        if(matches.isEmpty()){toast("No active room matches this code. Try the Host's full invite link.");return;}
+        if(matches.size()==1){openHomeRoom(matches.get(0).getId());return;}
+        String[] labels=new String[matches.size()];
+        for(int i=0;i<labels.length;i++){
+            DocumentSnapshot room=matches.get(i);String id=room.getId();
+            labels[i]=roomText(room,"name","Live room")+" • "+roomText(room,"ownerName","Host")
+                +" • "+id.substring(0,Math.min(id.length(),8));
+        }
+        new AlertDialog.Builder(this).setTitle("Choose matching room").setItems(labels,(d,which)->{
+            if(currentHomeJoin(uid,generation))openHomeRoom(matches.get(which).getId());
+        }).setNegativeButton("Cancel",null).show();
     }
 
     private boolean matchesHomeRoom(DocumentSnapshot doc){
