@@ -5,7 +5,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.IntConsumer;
@@ -16,6 +18,7 @@ public final class KingNav {
 
     public static void openRoot(Activity activity, int tab) {
         if (activity == null) return;
+        boolean partyKept=PartyActivity.activeMinimizedParty(activity)!=null;
         Intent i;
         if (tab == 0 || tab == 1) {
             // A hub instance may currently show KTV, PK, Match or Stage rather than Home.
@@ -23,7 +26,7 @@ public final class KingNav {
             i.putExtra("route", "home");
         } else if (tab == 2) {
             // The Games tab always opens the same playable-games destination.
-            i = new Intent(activity, MainActivity.class);
+            i = new Intent(activity, partyKept?KingPartyBrowseActivity.class:MainActivity.class);
             i.putExtra("openTab", 1);
         } else if (tab == 3) {
             if (activity instanceof DiscoverActivity) return;
@@ -32,10 +35,12 @@ public final class KingNav {
             if (activity instanceof InboxActivity) return;
             i = new Intent(activity, InboxActivity.class);
         } else {
-            i = new Intent(activity, MainActivity.class);
+            i = new Intent(activity, partyKept?KingPartyBrowseActivity.class:MainActivity.class);
             i.putExtra("openTab", 4);
         }
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // CLEAR_TOP to an older root would finish every Activity above it, including the Party.
+        i.addFlags((partyKept?Intent.FLAG_ACTIVITY_REORDER_TO_FRONT:Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         final Intent target = i;
         KingSafe.run(activity,"root-nav-"+tab,()->activity.startActivity(target));
     }
@@ -85,7 +90,103 @@ public final class KingNav {
         return bar;
     }
 
+    public static LinearLayout bottomArea(Activity activity,int selected,IntConsumer onSelect){
+        LinearLayout area=new LinearLayout(activity);
+        area.setOrientation(LinearLayout.VERTICAL);
+        area.addView(new MinimizedPartyBar(activity),new LinearLayout.LayoutParams(-1,dp(activity,48)));
+        area.addView(bottomBar(activity,selected,onSelect),new LinearLayout.LayoutParams(-1,dp(activity,NAV_HEIGHT_DP)));
+        return area;
+    }
+
+    private static final java.util.Set<MinimizedPartyBar> roomBars=
+        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    static void refreshMinimizedRoom(){
+        for(MinimizedPartyBar bar:new java.util.ArrayList<>(roomBars))bar.refresh();
+    }
+
+    private static final class MinimizedPartyBar extends LinearLayout {
+        private final Activity host;
+        private final TextView resume;
+
+        MinimizedPartyBar(Activity activity){
+            super(activity);
+            host=activity;
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(dp(host,8),0,dp(host,4),0);
+            setBackgroundColor(0xffffe8ad);
+            resume=new TextView(host);
+            resume.setTextColor(0xff342143);
+            resume.setTextSize(14);
+            resume.setTypeface(null,Typeface.BOLD);
+            resume.setGravity(Gravity.CENTER_VERTICAL);
+            resume.setSingleLine(true);
+            resume.setEllipsize(TextUtils.TruncateAt.END);
+            resume.setPadding(dp(host,10),0,dp(host,2),0);
+            resume.setOnClickListener(v->PartyActivity.restoreMinimizedParty(host));
+            addView(resume,new LinearLayout.LayoutParams(0,-1,1));
+            TextView leave=new TextView(host);
+            leave.setText("×");
+            leave.setTextSize(24);
+            leave.setTextColor(0xff342143);
+            leave.setGravity(Gravity.CENTER);
+            leave.setContentDescription("Leave minimized Party");
+            leave.setOnClickListener(v->PartyActivity.confirmLeaveMinimizedParty(host));
+            addView(leave,new LinearLayout.LayoutParams(dp(host,48),-1));
+            refresh();
+        }
+
+        void refresh(){
+            PartyActivity party=PartyActivity.activeMinimizedParty(host);
+            setVisibility(party==null?View.GONE:View.VISIBLE);
+            if(party!=null)resume.setText("↥  Return to Party  ·  "+party.minimizedRoomName());
+        }
+
+        @Override protected void onAttachedToWindow(){
+            super.onAttachedToWindow();
+            roomBars.add(this);
+            refresh();
+        }
+
+        @Override protected void onDetachedFromWindow(){
+            roomBars.remove(this);
+            super.onDetachedFromWindow();
+        }
+    }
+
+    public static void openParty(Activity activity,Intent intent){
+        if(PartyActivity.activeMinimizedParty(activity)!=null)
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        activity.startActivity(intent);
+    }
+
+    public static void openHome(Activity activity,boolean focusRooms){
+        Intent intent=new Intent(activity,KingParityHubActivity.class);
+        intent.putExtra("route","home");
+        intent.putExtra("focusLiveRooms",focusRooms);
+        startBrowseTarget(activity,intent);
+    }
+
+    static void startBrowseTarget(Activity activity,Intent intent){
+        boolean partyKept=PartyActivity.activeMinimizedParty(activity)!=null;
+        intent.addFlags((partyKept?Intent.FLAG_ACTIVITY_REORDER_TO_FRONT:Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        activity.startActivity(intent);
+    }
+
+    public static void openMeAction(Activity activity,String action){
+        boolean partyKept=PartyActivity.activeMinimizedParty(activity)!=null;
+        Intent intent=new Intent(activity,partyKept?KingPartyBrowseActivity.class:MainActivity.class);
+        intent.putExtra("openTab",4);
+        intent.putExtra("meAction9981",action);
+        startBrowseTarget(activity,intent);
+    }
+
     public static void openMainTab(Activity activity, int tab) {
+        if(PartyActivity.activeMinimizedParty(activity)!=null&&tab>=0&&tab<=4){
+            openRoot(activity,tab==0?0:tab+1);return;
+        }
         Intent i = new Intent(activity, MainActivity.class);
         i.putExtra("openTab", tab);
         i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

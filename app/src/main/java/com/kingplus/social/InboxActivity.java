@@ -355,7 +355,7 @@ public class InboxActivity extends Activity {
             String rid=data.get("roomId")==null?"":String.valueOf(data.get("roomId"));if(!KingDocumentId10036.valid(rid)){Toast.makeText(this,"Room invite is missing its room ID",Toast.LENGTH_SHORT).show();return;}
             final String invitingAccount10024=FirebaseAuth.getInstance().getCurrentUser()==null?"":FirebaseAuth.getInstance().getCurrentUser().getUid();
             db.collection("live_rooms").document(rid).get(com.google.firebase.firestore.Source.SERVER)
-                .addOnSuccessListener(room->{if(!noticeAccountCurrent10010(invitingAccount10024))return;if(room==null||!room.exists()||Boolean.TRUE.equals(room.getBoolean("closed"))){Toast.makeText(this,"This Party room is no longer available",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(this,PartyActivity.class);i.putExtra("directRoomId",rid);i.putExtra("directRoomName",room.getString("name"));i.putExtra("directOwnerUid",room.getString("ownerUid"));i.putExtra("directOwnerName",room.getString("ownerName"));i.putExtra("directPrivate",Boolean.TRUE.equals(room.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(room.getBoolean("hasPassword")));startActivity(i);markNotificationRead10036(n,noticeOwner10033);})
+                .addOnSuccessListener(room->{if(!noticeAccountCurrent10010(invitingAccount10024))return;if(room==null||!room.exists()||Boolean.TRUE.equals(room.getBoolean("closed"))){Toast.makeText(this,"This Party room is no longer available",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(this,PartyActivity.class);i.putExtra("directRoomId",rid);i.putExtra("directRoomName",room.getString("name"));i.putExtra("directOwnerUid",room.getString("ownerUid"));i.putExtra("directOwnerName",room.getString("ownerName"));i.putExtra("directPrivate",Boolean.TRUE.equals(room.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(room.getBoolean("hasPassword")));KingNav.openParty(this,i);markNotificationRead10036(n,noticeOwner10033);})
                 .addOnFailureListener(error->{if(!noticeAccountCurrent10010(invitingAccount10024))return;
                     new AlertDialog.Builder(this).setTitle("Room unavailable")
                         .setMessage("Could not check this invitation. It remains unread; try again online.")
@@ -451,7 +451,7 @@ public class InboxActivity extends Activity {
         Intent i=new Intent(this,ChatActivity.class);i.putExtra("peerName",name);i.putExtra("peerUid",peerUid);startActivity(i);}
 
     private void addBottomNav(LinearLayout root,int selected){
-        root.addView(KingNav.bottomBar(this,selected,tab->{if(tab!=4)KingNav.openRoot(this,tab);}),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));
+        root.addView(KingNav.bottomArea(this,selected,tab->{if(tab!=4)KingNav.openRoot(this,tab);}),new LinearLayout.LayoutParams(-1,-2));
     }
 
     @Override public void onBackPressed(){if(isTaskRoot())KingNav.confirmExit(this);else finish();}

@@ -17,7 +17,7 @@ assert '"New People","discover"' in home
 assert '"Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3)' in home
 assert 'Family & VIP' not in home
 assert 'addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));' in discover
-assert 'KingNav.bottomBar(this,3' in discover
+assert 'KingNav.bottomArea(this,3' in discover
 assert 'str(doc,"coverUrl",str(doc,"roomPhotoUrl",str(doc,"photoUrl","")))' in party
 assert 'roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",roomText(doc,"photoUrl","")))' in hub
 assert 'roomText(doc,"coverUrl",roomText(doc,"ownerPhoto",""))' not in hub
@@ -35,7 +35,7 @@ assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
 assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
 for name in ('MainActivity.java','PartyActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
     source=(java/name).read_text()
-    assert 'KingNav.bottomBar(' in source and 'KingNav.NAV_HEIGHT_DP' in source
+    assert 'KingNav.bottomArea(' in source or 'KingNav.bottomBar(' in source
 assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
 assert 'whereEqualTo("joinCode",code)' in hub and 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub
 assert 'private void openPartyLobby(){\n        homeRoomSearch=' in hub
@@ -185,8 +185,8 @@ assert 'No verified public prestige record' in public
 print('PASS account-backed privilege browsing, guarded equip and truthful public collection')
 
 assert 'searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3)' in hub
-assert 'PartyActivity.activeMinimizedParty' in hub
-assert 'revokeMicConsent9956();\n        muteOwnedSeat9920("party-minimized");' in party
+assert 'PartyActivity.activeMinimizedParty(activity)' in nav and 'KingNav.openParty(this,room)' in hub
+assert "suspendPartyMicrophone();\n        stopInRoomVoice940(true);" in party
 assert 'finishJoinWrite' in party and 'unregisterPartySession(room,uid,session,device)' in party
 assert 'if(roomPrivate&&!isOwner()) tryPrivateEntry();' not in party
 assert 'roomHeaderCover' in party and 'openHostConsole()' in party
@@ -223,3 +223,13 @@ assert 'homeFavoriteButtons.put(roomKey,favorite)' in hub and 'KingRoomFrame.fro
 assert 'roomStageArt.setFrame(roomFrame)' in party and 'transaction.update(ref,"roomFrame"' in party
 assert 'report.todaySendersComplete' in party and 'report.lifetimeSendersComplete' in party
 print('PASS Home quick Favorites, live room frames, and independent gift total and sender coverage')
+
+assert 'partyKept?KingPartyBrowseActivity.class:MainActivity.class' in nav
+assert 'partyKept?Intent.FLAG_ACTIVITY_REORDER_TO_FRONT:Intent.FLAG_ACTIVITY_CLEAR_TOP' in nav
+assert 'room.getTaskId()!=viewer.getTaskId()' in party and 'restoreMinimizedParty' in party
+assert 'KingPartyMicConsent9956.canActivate(request,micRequestGeneration,partyVisualForeground995,partyMinimized)' in party
+assert 'session.equals(currentMember.getString("sessionId"))' in party
+entrance=party.split('private void saveRoomEntrance(',1)[1].split('private void setPrivateRoom(',1)[0]
+assert 'change.put("entryPolicyVersion",1)' in entrance and 'db.runTransaction' in entrance
+assert 'transaction.set(passwordRef,secret)' in entrance and 'transaction.delete(passwordRef)' in entrance
+print('PASS floating Party root navigation, session-bound mic cancellation and atomic room entrance wiring')

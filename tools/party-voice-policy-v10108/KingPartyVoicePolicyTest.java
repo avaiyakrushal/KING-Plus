@@ -29,6 +29,11 @@ public final class KingPartyVoicePolicyTest {
     }
 
     public static void main(String[] args) {
+        expect("current foreground microphone tap applies", KingPartyMicConsent9956.canActivate(4,4,true,false), true);
+        expect("minimized Party cannot apply a microphone tap", KingPartyMicConsent9956.canActivate(4,4,true,true), false);
+        expect("background Party cannot apply a microphone tap", KingPartyMicConsent9956.canActivate(4,4,false,false), false);
+        expect("restoring Party cannot revive a prior microphone tap", KingPartyMicConsent9956.canActivate(4,5,true,false), false);
+        expect("new microphone tap works after restore", KingPartyMicConsent9956.canActivate(5,5,true,false), true);
         expect("valid mic consent", transmit(true,true,"r1","r1",2,2,"u1","u1",true,false,false), true);
         expect("consent required", transmit(false,true,"r1","r1",2,2,"u1","u1",true,false,false), false);
         expect("cloud room required", transmit(true,false,"r1","r1",2,2,"u1","u1",true,false,false), false);

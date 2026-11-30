@@ -83,6 +83,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private int mySeat = -1;
     private boolean micOn;
     private boolean micTogglePending968;
+    private long micRequestGeneration;
     private boolean localMicConsent9956=false;
     private String consentRoom9956="";
     private int consentSeat9956=-1;
@@ -91,6 +92,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         setInlineAudioMuted940(true);
     }
     private boolean canTransmitMic9956(){
+        if(!partyVisualForeground995||partyMinimized)return false;
         FirebaseUser signed10065=FirebaseAuth.getInstance().getCurrentUser();
         if(user==null||signed10065==null||!user.getUid().equals(signed10065.getUid()))return false;
         return KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
@@ -137,7 +139,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private String displayedRoomCover="";
     private AlertDialog passwordJoinDialog;
     private boolean passwordGrantAccepted;
-    private String minimizedPartyToken="";
+    private boolean partyMinimized;
     private static java.lang.ref.WeakReference<PartyActivity> minimizedParty=new java.lang.ref.WeakReference<>(null);
     private boolean skipEntranceVisuals = false;
     private boolean skipEntranceSound = false;
@@ -530,7 +532,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     @Override protected void onResume(){
         super.onResume();
         partyVisualForeground995=true;
-        boolean restoredParty=!minimizedPartyToken.isEmpty();
+        boolean restoredParty=partyMinimized;
         clearMinimizedParty();
         listenSavedRooms9990();
         FirebaseUser signed9989=FirebaseAuth.getInstance().getCurrentUser();
@@ -3456,7 +3458,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         });
     }
 
-        private void toggleMic() {
+    private void toggleMic() {
+        if(!partyVisualForeground995||partyMinimized)return;
         if(mySeat<1){
             if(cloudRoom){requestMicSeat940();return;}
             toast("Take a Mic seat first");return;
@@ -3496,20 +3499,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             toast("Your Mic seat is not ready. Wait for the room to sync.");return;
         }
         micTogglePending968=true;
-        // Privacy: on an OFF request mute native audio immediately, even if offline.
+        final long request=++micRequestGeneration;
+        final String session=presenceSession967;
+        // An OFF request mutes native audio immediately, even if offline.
         if(!desiredMic968)setInlineAudioMuted940(true);
-        final DocumentReference seatRef968=db.collection("live_rooms").document(expectedRoom968)
-            .collection("seats").document(String.valueOf(expectedSeat968));
+        final DocumentReference liveRoom=db.collection("live_rooms").document(expectedRoom968);
+        final DocumentReference seatRef968=liveRoom.collection("seats").document(String.valueOf(expectedSeat968));
         db.runTransaction(transaction968->{
+            DocumentSnapshot member=transaction968.get(liveRoom.collection("members").document(expectedUid968));
             DocumentSnapshot occupied968=transaction968.get(seatRef968);
-            if(!occupied968.exists()||!expectedUid968.equals(occupied968.getString("uid")))
+            if(!session.equals(member.getString("sessionId"))
+                ||!occupied968.exists()||!expectedUid968.equals(occupied968.getString("uid")))
                 throw new IllegalStateException("Mic seat is no longer assigned to this account");
             transaction968.update(seatRef968,"micOn",desiredMic968);
             return null;
         }).addOnSuccessListener(v->{
             if(!isActivePresence967(expectedRoom968,expectedUid968,expectedGeneration968))return;
-            micTogglePending968=false;
-            if(mySeat!=expectedSeat968)return;
+            if(desiredMic968&&(mySeat!=expectedSeat968
+                ||!KingPartyMicConsent9956.canActivate(request,micRequestGeneration,partyVisualForeground995,partyMinimized))){
+                rollbackMicRequest(expectedRoom968,expectedUid968,session,expectedGeneration968,expectedSeat968);
+                return;
+            }
+            if(mySeat!=expectedSeat968){micTogglePending968=false;return;}
             if(desiredMic968){
                 localMicConsent9956=true;
                 consentRoom9956=expectedRoom968;
@@ -3528,52 +3539,72 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     seatMics.put(expectedSeat968,false);
                     setVoicePresence900(false);
                     refreshMicControl();
-                    db.runTransaction(revert9918->{
-                        DocumentSnapshot current9918=revert9918.get(seatRef968);
-                        if(current9918.exists()&&expectedUid968.equals(current9918.getString("uid")))
-                            revert9918.update(seatRef968,"micOn",false);
-                        return null;
-                    }).addOnFailureListener(err9918->
-                        android.util.Log.w("KINGPlusParty","Voice failure mic rollback failed",err9918));
+                    rollbackMicRequest(expectedRoom968,expectedUid968,session,expectedGeneration968,expectedSeat968);
                     toast("Voice unavailable • Mic OFF (retry in room)");
                     return;
                 }
             }
+            micTogglePending968=false;
             setInlineAudioMuted940(!desiredMic968);
             setVoicePresence900(voiceConferenceConnected10065);
             refreshMicControl();
             if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065("Mic waiting • tap Voice connection");
             // Jitsi native view created. Conference connection still needs a
             // real two-phone network test before it is called LIVE.
-            toast(desiredMic968?"Mic ON requested • connecting voice":"Mic OFF");
+            if(partyVisualForeground995)toast(desiredMic968?"Mic ON requested • connecting voice":"Mic OFF");
         }).addOnFailureListener(e->{
             if(!isActivePresence967(expectedRoom968,expectedUid968,expectedGeneration968))return;
             micTogglePending968=false;
-            if(!desiredMic968)revokeMicConsent9956();
+            if(!desiredMic968){
+                revokeMicConsent9956();
+                if(!partyVisualForeground995||partyMinimized){
+                    micTogglePending968=true;
+                    rollbackMicRequest(expectedRoom968,expectedUid968,session,expectedGeneration968,expectedSeat968);
+                    return;
+                }
+            }
             refreshMicControl();
-            toast("Mic sync failed: "+msg(e));
+            if(partyVisualForeground995)toast("Mic sync failed: "+msg(e));
         });
     }
-    /**
-     * Privacy guard: turn OFF this account's current live mic only if Firestore
-     * still says the same UID owns that seat. Local UI numbers may be stale
-     * after a multi-phone room switch or moderator's seat reassignment.
-     */
+    private com.google.android.gms.tasks.Task<Void> muteSeatForVisit(String room,String uid,String session,int seat){
+        final DocumentReference liveRoom=db.collection("live_rooms").document(room);
+        final DocumentReference member=liveRoom.collection("members").document(uid);
+        final DocumentReference occupied=liveRoom.collection("seats").document(String.valueOf(seat));
+        return db.runTransaction(transaction->{
+            DocumentSnapshot currentMember=transaction.get(member);
+            DocumentSnapshot currentSeat=transaction.get(occupied);
+            if(session.equals(currentMember.getString("sessionId"))&&uid.equals(currentSeat.getString("uid"))
+                &&Boolean.TRUE.equals(currentSeat.getBoolean("micOn")))transaction.update(occupied,"micOn",false);
+            return null;
+        });
+    }
+
+    private void rollbackMicRequest(String room,String uid,String session,int visit,int seat){
+        muteSeatForVisit(room,uid,session,seat).addOnCompleteListener(result->{
+            if(!isActivePresence967(room,uid,visit))return;
+            micTogglePending968=false;
+            if(!result.isSuccessful())KingStability.nonFatal(this,"mic-rollback",result.getException());
+            refreshMicControl();
+        });
+    }
+
     private void muteOwnedSeat9920(String cause9920){
         if(db==null||user==null||!cloudRoom||roomId==null||mySeat<1)return;
-        final String uid9920=user.getUid();
-        final String room9920=roomId;
-        final int seat9920=mySeat;
-        final DocumentReference ref9920=db.collection("live_rooms").document(room9920)
-            .collection("seats").document(String.valueOf(seat9920));
-        db.runTransaction(tx9920->{
-            DocumentSnapshot doc9920=tx9920.get(ref9920);
-            if(doc9920.exists()&&uid9920.equals(doc9920.getString("uid"))
-                &&Boolean.TRUE.equals(doc9920.getBoolean("micOn")))
-                tx9920.update(ref9920,"micOn",false);
-            return null;
-        }).addOnFailureListener(error9920->
-            KingStability.nonFatal(this,"mic-owner-guard-9920:"+cause9920,error9920));
+        muteSeatForVisit(roomId,user.getUid(),presenceSession967,mySeat).addOnFailureListener(error->
+            KingStability.nonFatal(this,"mic-owner-guard-9920:"+cause9920,error));
+    }
+
+    private void suspendPartyMicrophone(){
+        ++micRequestGeneration;
+        boolean wasOpen=micOn||localMicConsent9956;
+        micOn=false;
+        revokeMicConsent9956();
+        if(wasOpen&&!micTogglePending968&&cloudRoom&&db!=null&&user!=null&&roomId!=null&&mySeat>0){
+            micTogglePending968=true;
+            rollbackMicRequest(roomId,user.getUid(),presenceSession967,presenceGeneration967,mySeat);
+        }
+        refreshMicControl();
     }
 
     private void refreshMicControl(){
@@ -3866,7 +3897,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!cloudRoom||roomId==null||!expectedRoom9996.equals(roomId)
                 ||generation9996!=roomListenerGeneration982||user==null
                 ||expectedAccount9996==null||!expectedAccount9996.equals(user.getUid()))return;
-            if(!minimizedPartyToken.isEmpty()||e!=null||d==null||!d.exists())return;
+            if(partyMinimized||e!=null||d==null||!d.exists())return;
             String actor=d.getString("actorUid");if(user.getUid().equals(actor))return;
             applyMusicSync(d);
         });
@@ -8126,86 +8157,117 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void channelEntranceSettings9931(){
-        if(!isOwner()||!cloudRoom||db==null||user==null){toast("Live room Host only");return;}
-        String[] items={"🌐 Free entry","👪 Verified KING Family members","🔑 Password required","💜 Following / followed by HOST","🔐 Invite by UID only"};
+        if(!isOwner()||!cloudRoom||db==null||user==null||roomId==null){toast("Live room Host only");return;}
+        String room=roomId,uid=user.getUid(),epoch=roomEntryEpoch9936;int visit=presenceGeneration967;
+        String[] items={"🌐 Free entry","👪 KING Family members","🔑 Password required","💜 Host follow connections","🔐 Invite by UID"};
         int checked="family".equals(roomEntranceMode9931)?1:"password".equals(roomEntranceMode9931)?2:"follow".equals(roomEntranceMode9931)?3:roomPrivate?4:0;
-        new AlertDialog.Builder(this).setTitle("🚪 Channel Entrance Settings")
-        .setSingleChoiceItems(items,checked,(dialog,choice)->{
-            dialog.dismiss();
-            if(choice==0)updateEntrance9931("free","");
-            else if(choice==1)familyEntrance9931();
-            else if(choice==2)setRoomPasswordDialog();
-            else if(choice==3)new AlertDialog.Builder(this).setTitle("Host Follow Connections")
-                 .setMessage("Only signed-in accounts following the Host or followed by the Host can enter. This does NOT yet include all room members' followers. Existing visitors may lose access.")
-                 .setNegativeButton("Cancel",null)
-                 .setPositiveButton("Enable",(d,w)->updateEntrance9931("follow","")).show();
-            else updateEntrance9931("invite","");
-        }).setNegativeButton("Cancel",null).show();
+        new AlertDialog.Builder(this).setTitle("Room entrance")
+            .setSingleChoiceItems(items,checked,(dialog,choice)->{
+                dialog.dismiss();
+                if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+                if(choice==1){familyEntrance9931(room,uid,visit,epoch);return;}
+                if(choice==2){setRoomPasswordDialog();return;}
+                if(choice==3){
+                    new AlertDialog.Builder(this).setTitle("Host follow connections")
+                        .setMessage("Signed-in accounts that follow the Host or are followed by the Host can enter.")
+                        .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->
+                            saveRoomEntrance(room,uid,visit,epoch,"follow","","","Room entrance updated.")).show();
+                    return;
+                }
+                saveRoomEntrance(room,uid,visit,epoch,choice==0?"free":"invite","","","Room entrance updated.");
+            }).setNegativeButton("Cancel",null).show();
     }
-    private void familyEntrance9931(){
-        db.collection("users").document(user.getUid()).get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(x->{
-            String code=x==null?"":str(x,"familyCode","");
-            if(code.isEmpty()){toast("Create or join a KING Family first");return;}
-            db.collection("families").document(code).collection("members").document(user.getUid())
-              .get(com.google.firebase.firestore.Source.SERVER)
-              .addOnSuccessListener(m->{
-                if(!m.exists()){toast("Family membership not verified");return;}
-                new AlertDialog.Builder(this).setTitle("Family Only")
-                  .setMessage("Only members of Family "+code+" may join. Nonmembers lose access, even if they were already seated. Requires Firestore rules deployment.")
-                  .setNegativeButton("Cancel",null)
-                  .setPositiveButton("Enable",(d,w)->updateEntrance9931("family",code)).show();
-              }).addOnFailureListener(e->toast("Family membership check failed"));
-          }).addOnFailureListener(e->toast("Family lookup failed"));
+    private void familyEntrance9931(String room,String uid,int visit,String epoch){
+        db.collection("users").document(uid).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(profile->{
+                if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+                String code=str(profile,"familyCode","");
+                if(code.isEmpty()){toast("Create or join a KING Family first");return;}
+                db.collection("families").document(code).collection("members").document(uid)
+                    .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(member->{
+                        if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+                        if(!member.exists()){toast("Family membership could not be verified");return;}
+                        new AlertDialog.Builder(this).setTitle("Family entry")
+                            .setMessage("Only members of Family "+code+" may join this Party.")
+                            .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->
+                                saveRoomEntrance(room,uid,visit,epoch,"family",code,"","Room entrance updated.")).show();
+                    }).addOnFailureListener(error->{if(isActivePresence967(room,uid,visit))toast("Family membership check failed");});
+            }).addOnFailureListener(error->{if(isActivePresence967(room,uid,visit))toast("Family lookup failed");});
     }
     private void updateEntrance9931(String mode,String code){
-        if(!isOwner()||!cloudRoom||db==null||roomId==null)return;
-        if(!java.util.Arrays.asList("free","family","follow","invite").contains(mode))return;
-        Map<String,Object> change=new HashMap<>();
-        change.put("isPrivate",!"free".equals(mode));
-        change.put("hasPassword",false);
-        change.put("entranceMode",mode);
-        final String freshEpoch9936=java.util.UUID.randomUUID().toString();
-        change.put("entryEpoch",freshEpoch9936);
-        change.put("familyCode","family".equals(mode)?code:"");
-        change.put("updatedAt",FieldValue.serverTimestamp());
-        db.collection("live_rooms").document(roomId).update(change)
-          .addOnSuccessListener(v->{roomPrivate=!"free".equals(mode);roomHasPassword=false;roomEntranceMode9931=mode;roomEntryEpoch9936=freshEpoch9936;
-            refreshRoomState();toast("Entrance mode: "+mode+" • server rules required");})
-          .addOnFailureListener(e->toast("Entrance settings failed: "+msg(e)));
+        if(!isOwner()||!cloudRoom||db==null||roomId==null||user==null)return;
+        saveRoomEntrance(roomId,user.getUid(),presenceGeneration967,roomEntryEpoch9936,mode,code,"", "Room entrance updated.");
     }
+
+    private void saveRoomEntrance(String room,String uid,int visit,String expectedEpoch,
+            String mode,String familyCode,String passwordHash,String success){
+        if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+        DocumentReference roomRef=db.collection("live_rooms").document(room);
+        DocumentReference passwordRef=roomRef.collection("secrets").document("password");
+        String epoch=java.util.UUID.randomUUID().toString();
+        boolean hasPassword="password".equals(mode);
+        Map<String,Object> change=new HashMap<>();
+        change.put("entryPolicyVersion",1);
+        change.put("isPrivate",!"free".equals(mode));
+        change.put("hasPassword",hasPassword);
+        change.put("entranceMode",mode);
+        change.put("entryEpoch",epoch);
+        change.put("familyCode","family".equals(mode)?familyCode:"");
+        change.put("updatedAt",FieldValue.serverTimestamp());
+        db.runTransaction(transaction->{
+            DocumentSnapshot current=transaction.get(roomRef);
+            if(!current.exists()||Boolean.TRUE.equals(current.getBoolean("closed"))
+                ||!uid.equals(current.getString("ownerUid")))throw new IllegalStateException("Host access changed.");
+            if(!java.util.Objects.equals(expectedEpoch,str(current,"entryEpoch","")))
+                throw new IllegalStateException("Entrance settings changed. Reopen settings and try again.");
+            transaction.update(roomRef,change);
+            if(hasPassword){
+                Map<String,Object> secret=new HashMap<>();
+                secret.put("ownerUid",uid);
+                secret.put("passwordHash",passwordHash);
+                secret.put("entryEpoch",epoch);
+                secret.put("updatedAt",FieldValue.serverTimestamp());
+                transaction.set(passwordRef,secret);
+            }else transaction.delete(passwordRef);
+            return null;
+        }).addOnSuccessListener(saved->{
+            if(!isActivePresence967(room,uid,visit))return;
+            roomPrivate=!"free".equals(mode);roomHasPassword=hasPassword;
+            roomEntranceMode9931=mode;roomEntryEpoch9936=epoch;refreshRoomState();
+            toast(success);
+        }).addOnFailureListener(error->{
+            if(isActivePresence967(room,uid,visit))toast("Entrance settings could not be saved. "+msg(error));
+        });
+    }
+
     private void setPrivateRoom(boolean value){
         if(!isOwner()){toast("Host only");return;}
         if(!cloudRoom){roomPrivate=value;toast(value?"Private room enabled":"Room is public");refreshRoomState();return;}
-        if(!value){
-            updateEntrance9931("free","");return;
-        }
-        updateEntrance9931("invite","");
+        updateEntrance9931(value?"invite":"free","");
     }
 
     private void setRoomPasswordDialog(){
-        if(!isOwner()||!cloudRoom||db==null){toast("Live host room required");return;}
-        final EditText e=new EditText(this);e.setHint("At least 4 characters");e.setSingleLine(true);
-        new AlertDialog.Builder(this).setTitle(roomHasPassword?"Change room password":"Set room password").setView(e)
-            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{
-                String password=e.getText().toString();if(password.length()<4){toast("Password must be at least 4 characters");return;}
-                String hash=passwordProof(roomId,password);if(hash.isEmpty()){toast("Could not secure password");return;}
-                final String passwordEpoch9936=java.util.UUID.randomUUID().toString();
-                Map<String,Object> secret=new HashMap<>();secret.put("passwordHash",hash);secret.put("ownerUid",user.getUid());secret.put("updatedAt",FieldValue.serverTimestamp());
-                db.collection("live_rooms").document(roomId).collection("secrets").document("password").set(secret)
-                    .addOnSuccessListener(v->db.collection("live_rooms").document(roomId).update("isPrivate",true,"hasPassword",true,"entranceMode","password","familyCode","","entryEpoch",passwordEpoch9936,"updatedAt",FieldValue.serverTimestamp())
-                        .addOnSuccessListener(x->{roomPrivate=true;roomHasPassword=true;roomEntranceMode9931="password";roomEntryEpoch9936=passwordEpoch9936;toast("Password updated • previous grants revoked; members must rejoin");refreshRoomState();})
-                        .addOnFailureListener(x->toast(msg(x))))
-                    .addOnFailureListener(x->toast("Password save failed: "+msg(x)));
-            }).show();
+        if(!isOwner()||!cloudRoom||db==null||roomId==null||user==null){toast("Live Host room required");return;}
+        String room=roomId,uid=user.getUid(),epoch=roomEntryEpoch9936;int visit=presenceGeneration967;
+        EditText input=new EditText(this);input.setHint("At least 4 characters");input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(roomHasPassword?"Change room password":"Set room password")
+            .setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save",null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(!isActivePresence967(room,uid,visit)||!isOwner()){dialog.dismiss();return;}
+            String password=input.getText().toString();
+            if(password.length()<4){input.setError("Enter at least 4 characters");return;}
+            String hash=passwordProof(room,password);
+            if(hash.isEmpty()){toast("Could not secure password");return;}
+            dialog.dismiss();
+            saveRoomEntrance(room,uid,visit,epoch,"password","",hash,"Password updated. Guests need the new password.");
+        });
     }
+
     private void removeRoomPassword(){
-        if(!isOwner()||!cloudRoom||db==null)return;
-        final String removeEpoch9936=java.util.UUID.randomUUID().toString();
-        db.collection("live_rooms").document(roomId).collection("secrets").document("password").delete()
-            .addOnSuccessListener(v->db.collection("live_rooms").document(roomId).update("hasPassword",false,"entranceMode","invite","entryEpoch",removeEpoch9936,"updatedAt",FieldValue.serverTimestamp())
-                .addOnSuccessListener(x->{roomHasPassword=false;roomEntranceMode9931="invite";roomEntryEpoch9936=removeEpoch9936;toast("Password removed • fresh invites required");}))
-            .addOnFailureListener(e->toast(msg(e)));
+        if(!isOwner()||!cloudRoom||db==null||user==null||roomId==null)return;
+        saveRoomEntrance(roomId,user.getUid(),presenceGeneration967,roomEntryEpoch9936,
+            "invite","","","Password removed. Invite-only entry is active.");
     }
 
     private void blockUserLocally(String uid,String name){
@@ -8781,7 +8843,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(Boolean.TRUE.equals(doc.getBoolean("closed"))){
                 toast("Room closed • leaving");leaveRoom();return;
             }
-            roomName=str(doc,"name",roomName);
+            String latestRoomName=str(doc,"name",roomName);
+            if(!latestRoomName.equals(roomName)){
+                roomName=latestRoomName;
+                if(partyMinimized)KingNav.refreshMinimizedRoom();
+            }
             hostConsoleEnabled=Boolean.TRUE.equals(doc.getBoolean("hostConsoleEnabled"));
             roomFrame=KingRoomFrame.from(doc.get("roomFrame"));
             if(roomStageArt!=null)roomStageArt.setFrame(roomFrame);
@@ -9353,38 +9419,55 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private String msg(Exception e){return e==null||e.getLocalizedMessage()==null?"unknown error":e.getLocalizedMessage();}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 
-    static PartyActivity activeMinimizedParty(String token){
+    static PartyActivity activeMinimizedParty(Activity viewer){
         PartyActivity room=minimizedParty.get();
+        if(room==null||room==viewer||viewer.isFinishing()||viewer.isDestroyed()
+            ||room.getTaskId()!=viewer.getTaskId()||!room.partyMinimized
+            ||room.partyUiDead()||!room.cloudRoom||!room.memberSeen||room.user==null)return null;
         FirebaseUser signed=FirebaseAuth.getInstance().getCurrentUser();
-        if(room==null||signed==null||token==null||token.isEmpty()||!token.equals(room.minimizedPartyToken)
-            ||room.partyUiDead()||!room.cloudRoom||!room.memberSeen||room.user==null
-            ||!signed.getUid().equals(room.user.getUid()))return null;
-        return room;
+        return signed!=null&&signed.getUid().equals(room.user.getUid())?room:null;
     }
     String minimizedRoomName(){return roomName;}
 
+    static void restoreMinimizedParty(Activity viewer){
+        if(activeMinimizedParty(viewer)==null){KingNav.refreshMinimizedRoom();return;}
+        Intent restore=new Intent(viewer,PartyActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        viewer.startActivity(restore);
+    }
+
+    static void confirmLeaveMinimizedParty(Activity viewer){
+        PartyActivity room=activeMinimizedParty(viewer);
+        if(room==null)return;
+        new AlertDialog.Builder(viewer).setTitle("Leave Party?")
+            .setMessage("Leave "+room.minimizedRoomName()+" and release your mic seat?")
+            .setNegativeButton("Stay",null).setPositiveButton("Leave",(dialog,which)->{
+                if(activeMinimizedParty(viewer)!=room)return;
+                room.leaveRoom();
+                room.finish();
+            }).show();
+    }
+
     private void clearMinimizedParty(){
-        minimizedPartyToken="";
-        if(minimizedParty.get()==this)minimizedParty.clear();
+        partyMinimized=false;
+        if(minimizedParty.get()==this){minimizedParty.clear();KingNav.refreshMinimizedRoom();}
     }
 
     private void minimizeParty(){
-        if(!cloudRoom||!memberSeen||roomId==null||user==null||!minimizedPartyToken.isEmpty())return;
+        if(!cloudRoom||!memberSeen||roomId==null||user==null||partyMinimized)return;
         // Preserve the verified room visit and its seat, with all audio stopped.
         // Voice reconnect remains an explicit action after restoration.
         clearVoiceRejoin9957();
         roomVoiceOptedIn957=false;
-        micOn=false;
-        revokeMicConsent9956();
-        muteOwnedSeat9920("party-minimized");
+        suspendPartyMicrophone();
         stopInRoomVoice940(true);
         releaseMusicPlayer();
         refreshMicControl();
-        minimizedPartyToken=java.util.UUID.randomUUID().toString();
+        partyMinimized=true;
         minimizedParty=new java.lang.ref.WeakReference<>(this);
+        KingNav.refreshMinimizedRoom();
         Intent home=new Intent(this,KingParityHubActivity.class);
         home.putExtra("route","home");
-        home.putExtra("minimizedPartyToken",minimizedPartyToken);
         startActivity(home);
     }
 
@@ -9459,6 +9542,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         stopSavedRooms9990();
         partyVisualForeground995=false;
+        if(!isFinishing())suspendPartyMicrophone();
         pauseVoiceRejoin9957();
         pauseDisplayedGiftReceipts9955();
         KingGiftSound993.stopRoomAudio();
@@ -9483,6 +9567,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 .setPositiveButton("Create room",(d,w)->{leaveRoom();createRoomDialog();})
                 .setNegativeButton("Stay in Party",null).show();
             return;
+        }
+        String game=safe(intent.getStringExtra("requestedGame"),"");
+        if(!game.isEmpty()&&intent.getStringExtra("directRoomId")==null&&!KingMeRoomHistory9981.validId(KingRoomInvite959.parse(intent.getDataString()))){
+            intent.removeExtra("requestedGame");
+            if(cloudRoom&&memberSeen){openRoomGames740(game);return;}
         }
         handlePartyIntent9989(intent);
         try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onNewIntent(intent);}

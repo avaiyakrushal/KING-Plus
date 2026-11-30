@@ -912,24 +912,16 @@ public class MainActivity extends Activity {
         KingCrashWatch958.mark(this,"main-open-party-invite-959");
         Intent party959=new Intent(this,PartyActivity.class);
         party959.putExtra("directRoomId",id959);
-        startActivity(party959);
+        KingNav.openParty(this,party959);
         return true;
     }
 
     private void openPartyActivity() {
-        Intent intent=new Intent(this,KingParityHubActivity.class);
-        intent.putExtra("route","home");
-        intent.putExtra("focusLiveRooms",true);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        KingSafe.run(this,"open-live-rooms",()->startActivity(intent));
+        KingSafe.run(this,"open-live-rooms",()->KingNav.openHome(this,true));
     }
 
     private void home() {
-        // Keep the Bolo Hi-style Home hub separate from the live Party room.
-        Intent homeIntent = new Intent(this, KingParityHubActivity.class);
-        homeIntent.putExtra("route", "home");
-        homeIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        KingSafe.run(this, "open-home", () -> startActivity(homeIntent));
+        KingSafe.run(this,"open-home",()->KingNav.openHome(this,false));
     }
 
     private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("પાછા Party પર જાઓ",PURPLE,this::home); }
@@ -1326,7 +1318,7 @@ public class MainActivity extends Activity {
     }
 
     private void addBottomNav(LinearLayout root,int selected){
-        root.addView(KingNav.bottomBar(this,selected,tab->KingNav.openRoot(this,tab)),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));
+        root.addView(KingNav.bottomArea(this,selected,tab->KingNav.openRoot(this,tab)),new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void games(){
@@ -1431,7 +1423,7 @@ public class MainActivity extends Activity {
         Intent i=new Intent(this,PartyActivity.class);
         i.putExtra("requestedGame",game);
         i.putExtra("displayName",displayName==null||displayName.trim().isEmpty()?"KING User":displayName);
-        startActivity(i);
+        KingNav.openParty(this,i);
     }
     private void kingGameModes(String game){openPlayableGame(game);}
 
@@ -1442,8 +1434,7 @@ public class MainActivity extends Activity {
         int eventScore=Math.max(0,getMissionValue("mission_room")*25+getMissionValue("mission_profile")*5+giftCount*10+receivedGiftCount*10);
         Intent i=new Intent(this,DiscoverActivity.class);
         i.putExtra("displayName",displayName);i.putExtra("gameScore",gameScore);i.putExtra("chatScore",chatScore);i.putExtra("eventScore",eventScore);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i); finish();
+        KingNav.startBrowseTarget(this,i);finish();
     }
     private void conversation(String who){
         Intent i = new Intent(this, ChatActivity.class);
@@ -2089,7 +2080,7 @@ public class MainActivity extends Activity {
                 }
                 Intent intent=new Intent(this,PartyActivity.class);
                 intent.putExtra("directRoomId",roomId9981);
-                startActivity(intent); // PartyActivity still checks privacy/password and membership.
+                KingNav.openParty(this,intent);
             }).addOnFailureListener(e->{
                 if(!isFinishing()&&!isDestroyed()&&firebaseAuth!=null
                     &&firebaseAuth.getCurrentUser()!=null
@@ -3089,6 +3080,7 @@ public class MainActivity extends Activity {
                 || "production_readiness".equals(screen) || "notifications".equals(screen)) { profile(); return; }
         if ("sub".equals(screen) || "compose".equals(screen)) { profile(); return; }
         if ("room".equals(screen)) { home(); return; }
+        if(this instanceof KingPartyBrowseActivity){finish();return;}
         KingNav.confirmExit(this);
     }
     private long lastProfileAttempt996;

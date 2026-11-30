@@ -138,7 +138,7 @@ public class DiscoverActivity extends Activity {
         loadActivityRecommendations();
         sectionTitle("Game Master","More",()->showRankingPage("Game Master","gameScore"));
         loadTalentGrid("gameScore",false);
-        root.addView(bottomNav(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));
+        root.addView(bottomNav(),new LinearLayout.LayoutParams(-1,-2));
         setSafe(root);
     }
 
@@ -151,8 +151,8 @@ public class DiscoverActivity extends Activity {
 
     private void addDiscoverEntrances940(){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        addDiscoverEntrance940(row,"🎤","Party","Live voice rooms",()->startActivity(new Intent(this,PartyActivity.class)));
-        addDiscoverEntrance940(row,"🎵","KTV","Sing & queue",()->startActivity(new Intent(this,PartyActivity.class)));
+        addDiscoverEntrance940(row,"🎤","Party","Live voice rooms",()->KingNav.openParty(this,new Intent(this,PartyActivity.class)));
+        addDiscoverEntrance940(row,"🎵","KTV","Sing & queue",()->KingNav.openParty(this,new Intent(this,PartyActivity.class)));
         addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));
         addDiscoverEntrance940(row,"👑","Family","Family center",()->{Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab","Family");startActivity(i);});
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(false);strip.addView(row);
@@ -507,8 +507,8 @@ public class DiscoverActivity extends Activity {
     }
     private int activityColor(String c){int[] x={0xff8a5cf6,0xffef7d52,0xff3ba8e8,0xffe15d8f,0xff4bbd8a};return x[Math.abs(c.hashCode())%x.length];}
     private String activityEmoji(String c){if(c.toLowerCase(Locale.US).contains("music")||c.toLowerCase(Locale.US).contains("sing"))return "🎵";if(c.toLowerCase(Locale.US).contains("game"))return "🎮";if(c.toLowerCase(Locale.US).contains("event"))return "🎉";return "💬";}
-    private void openDirectRoom(DocumentSnapshot d){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);i.putExtra("directRoomId",d.getId());i.putExtra("directRoomName",safe(d.getString("name"),"Live Party"));i.putExtra("directOwnerUid",safe(d.getString("ownerUid"),""));i.putExtra("directOwnerName",safe(d.getString("ownerName"),"KING Host"));i.putExtra("directPrivate",Boolean.TRUE.equals(d.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(d.getBoolean("hasPassword")));startActivity(i);}
-    private void openActivityHall(){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);startActivity(i);}
+    private void openDirectRoom(DocumentSnapshot d){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);i.putExtra("directRoomId",d.getId());i.putExtra("directRoomName",safe(d.getString("name"),"Live Party"));i.putExtra("directOwnerUid",safe(d.getString("ownerUid"),""));i.putExtra("directOwnerName",safe(d.getString("ownerName"),"KING Host"));i.putExtra("directPrivate",Boolean.TRUE.equals(d.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(d.getBoolean("hasPassword")));KingNav.openParty(this,i);}
+    private void openActivityHall(){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);KingNav.openParty(this,i);}
 
     private void loadTalentGrid(String field,boolean chatMode){
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);content.addView(grid);
@@ -810,7 +810,7 @@ public class DiscoverActivity extends Activity {
     private String issued10039(DocumentSnapshot d){String x=KingPublicId9996.verified(d.getString("publicId"));return x==null?"Not issued":x;}
     private String followId(String a,String b){return a+"__"+b;}
 
-    private View bottomNav(){return KingNav.bottomBar(this,3,tab->{if(tab!=3)KingNav.openRoot(this,tab);});}
+    private View bottomNav(){return KingNav.bottomArea(this,3,tab->{if(tab!=3)KingNav.openRoot(this,tab);});}
     @Override protected void onResume(){
         super.onResume();
         FirebaseUser current10024=FirebaseAuth.getInstance().getCurrentUser();

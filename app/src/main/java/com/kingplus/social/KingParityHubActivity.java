@@ -78,17 +78,7 @@ public class KingParityHubActivity extends Activity {
     private DocumentSnapshot homeRoomCursor;
     private final ArrayList<DocumentSnapshot> homeRoomPrevious=new ArrayList<>();
 
-    private TextView floatingParty;
     private boolean openingParty;
-    private PartyActivity minimizedParty(){
-        return PartyActivity.activeMinimizedParty(getIntent().getStringExtra("minimizedPartyToken"));
-    }
-    private void updateFloatingParty(){
-        if(floatingParty==null)return;
-        PartyActivity party=minimizedParty();
-        floatingParty.setVisibility(party==null?View.GONE:View.VISIBLE);
-        if(party!=null)floatingParty.setText("↥  Return to Party  ·  "+party.minimizedRoomName());
-    }
 
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
@@ -112,11 +102,7 @@ public class KingParityHubActivity extends Activity {
         String[][] all={{"✨","Home","home"},{"🎤","KTV","ktv"},{"⚔️","PK","pk"},{"🎲","Match","match"},{"🏰","Stage","stage"},{"👑","Family","family"},{"💎","VIP/Rank","vip"}};
         for(String[] x:all){TextView t=tv(x[0]+" "+x[1],12,INK,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(CARD2,16));String r=x[2];t.setOnClickListener(v->KingSafe.run(this,"parity-tab:"+r,()->show(r)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(84),dp(38));lp.setMargins(dp(4),0,dp(4),0);tabs.addView(t,lp);}hsv.addView(tabs);root.addView(hsv,new LinearLayout.LayoutParams(-1,dp(46)));
         ScrollView sv=new ScrollView(this);homeScroll=sv;sv.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        floatingParty=homeAction("",()->{if(minimizedParty()!=null)finish();else updateFloatingParty();});
-        floatingParty.setSingleLine(true);floatingParty.setEllipsize(TextUtils.TruncateAt.END);
-        root.addView(floatingParty,new LinearLayout.LayoutParams(-1,dp(52)));
-        updateFloatingParty();
-        root.addView(rootNav(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
+        root.addView(rootNav(),new LinearLayout.LayoutParams(-1,-2));setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             Insets safeArea=insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout());
@@ -130,7 +116,6 @@ public class KingParityHubActivity extends Activity {
         super.onStart();
         homeForeground=true;
         openingParty=false;
-        updateFloatingParty();
         FirebaseUser current=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
         me=current;
         String uid=current==null?"":current.getUid();
@@ -166,7 +151,7 @@ public class KingParityHubActivity extends Activity {
 
     /** Shared five-tab navigation. Voice rooms belong to Home. */
     private LinearLayout rootNav(){
-        return KingNav.bottomBar(this,0,destination->{
+        return KingNav.bottomArea(this,0,destination->{
             if(destination==0){if(!"home".equals(route))show("home");}
             else KingNav.openRoot(this,destination);
         });
@@ -175,7 +160,6 @@ public class KingParityHubActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        updateFloatingParty();
         roomId=safe(intent.getStringExtra("roomId"),"");
         roomName=safe(intent.getStringExtra("roomName"),"KING Party");
         showIntentRoute(intent);
@@ -402,8 +386,7 @@ public class KingParityHubActivity extends Activity {
     private void launchParty(Intent room){
         if(openingParty||!homeForeground||isFinishing()||isDestroyed())return;
         openingParty=true;
-        if(minimizedParty()!=null)room.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(room);
+        KingNav.openParty(this,room);
     }
 
     private void showHomeRoomSearch(){

@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,getDocsFromServer,getAggregateFromServer,count,sum,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,getDocsFromServer,getAggregateFromServer,count,sum,writeBatch,runTransaction,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -187,6 +187,67 @@ try{
  await assertFails(deleteDoc(channelDoc(B,'channel_posts','helper-1')));
  await assertSucceeds(deleteDoc(channelDoc(admin,'channel_posts','bob-1')));
  console.log('PASS Channel Zone: member access, post/chat restriction, administrator music and robot permissions');
+ // An opted-in Host commits credentials and admission policy together. The
+ // guest contract stays the same, including clients from before adoption.
+ const admissionRoomId='atomic-admission';
+ const admissionRoom=db=>doc(db,'live_rooms',admissionRoomId);
+ const admissionSecret=db=>doc(db,'live_rooms',admissionRoomId,'secrets','password');
+ const admissionMember=(db,uid)=>doc(db,'live_rooms',admissionRoomId,'members',uid);
+ const admissionGrant=(db,uid)=>doc(db,'live_rooms',admissionRoomId,'access',uid);
+ const admissionPolicy=(mode,entryEpoch)=>({
+  entryPolicyVersion:1, entranceMode:mode,isPrivate:mode!=='free',hasPassword:mode==='password',
+  familyCode:'',entryEpoch,updatedAt:serverTimestamp()
+ });
+ const admissionPassword=(passwordHash,entryEpoch)=>({passwordHash,entryEpoch,ownerUid:'alice',updatedAt:serverTimestamp()});
+ const passwordProof=(db,uid,passwordHash,entryEpoch)=>setDoc(admissionGrant(db,uid),
+  {uid,passwordHash,entryEpoch,createdAt:serverTimestamp()});
+ const epoch=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+ const oldPassword='a'.repeat(64), freshPassword='b'.repeat(64);
+ const publishAdmission=(db,expected,shown,nextEpoch,passwordHash,secretEpoch=nextEpoch)=>runTransaction(db,async tx=>{
+  const current=await tx.get(admissionRoom(db));
+  if((current.get('entryEpoch')||'')!==expected)throw new Error('Admission settings changed');
+  tx.update(admissionRoom(db),admissionPolicy(shown,nextEpoch));
+  if(shown==='password')tx.set(admissionSecret(db),admissionPassword(passwordHash,secretEpoch));
+  else tx.delete(admissionSecret(db));
+ });
+ await assertSucceeds(setDoc(admissionRoom(A),{ownerUid:'alice',name:'Atomic admission',isPrivate:true,
+  hasPassword:true,entranceMode:'password',entryEpoch:epoch(1),closed:false,locked:false}));
+ await assertSucceeds(setDoc(admissionSecret(A),{ownerUid:'alice',passwordHash:oldPassword}));
+ await assertFails(getDoc(admissionSecret(A)));
+ await assertSucceeds(passwordProof(B,'bob',oldPassword,epoch(1)));
+ await assertSucceeds(setDoc(admissionMember(B,'bob'),{uid:'bob',name:'Bob'}));
+ await assertFails(updateDoc(admissionRoom(A),admissionPolicy('password',epoch(2))));
+ await assertFails(publishAdmission(A,epoch(1),'password',epoch(2),freshPassword,epoch(3)));
+ assert.equal((await getDoc(admissionRoom(B))).get('entryEpoch'),epoch(1));
+ await assertSucceeds(publishAdmission(A,epoch(1),'password',epoch(2),freshPassword));
+ await assertFails(updateDoc(admissionRoom(A),admissionPolicy('password',epoch(3))));
+ await assertFails(setDoc(admissionSecret(A),admissionPassword(oldPassword,epoch(2))));
+ await assertFails(deleteDoc(admissionSecret(A)));
+ await assertFails(publishAdmission(B,epoch(2),'password',epoch(3),oldPassword));
+ await assertFails(getDoc(admissionMember(B,'bob')));
+ await assertFails(passwordProof(B,'bob',oldPassword,epoch(2)));
+ await assertSucceeds(passwordProof(B,'bob',freshPassword,epoch(2)));
+ await assertSucceeds(getDoc(admissionMember(B,'bob')));
+ await assertFails(updateDoc(admissionRoom(A),admissionPolicy('invite',epoch(3))));
+ await assertFails(updateDoc(admissionRoom(A),{entryPolicyVersion:0}));
+ await assertSucceeds(updateDoc(admissionRoom(A),{name:'Room renamed'}));
+ await assertSucceeds(setDoc(doc(A,'live_rooms',admissionRoomId,'secrets','other'),{ownerUid:'alice'}));
+ const concurrent=await Promise.allSettled([
+  publishAdmission(A,epoch(2),'invite',epoch(3)),
+  publishAdmission(secondPhone,epoch(2),'invite',epoch(4))
+ ]);
+ assert.equal(concurrent.filter(result=>result.status==='fulfilled').length,1);
+ assert.equal(concurrent.find(result=>result.status==='rejected').reason.message,'Admission settings changed');
+ const inviteEpoch=(await getDoc(admissionRoom(B))).get('entryEpoch');
+ assert([epoch(3),epoch(4)].includes(inviteEpoch));
+ await assertFails(passwordProof(B,'bob',freshPassword,inviteEpoch));
+ await assertFails(getDoc(admissionMember(B,'bob')));
+ await assertSucceeds(setDoc(admissionGrant(A,'bob'),{uid:'bob',grantedBy:'alice',entryEpoch:inviteEpoch,createdAt:serverTimestamp()}));
+ await assertSucceeds(getDoc(admissionMember(B,'bob')));
+ await assertSucceeds(publishAdmission(A,inviteEpoch,'free',epoch(5)));
+ await assertSucceeds(setDoc(admissionMember(outsider,'guest'),{uid:'guest',name:'Guest'}));
+ console.log('PASS Party admission: atomic Host password rotation/removal, concurrent updates, and legacy guest proof');
+
  // Paid Party Data reads use the same immutable server events and cursor on each page.
  const paidPartyId=i=>'backend-gift-'+String(i).padStart(3,'0');
  const giftDay=Timestamp.fromMillis(1700000000000);

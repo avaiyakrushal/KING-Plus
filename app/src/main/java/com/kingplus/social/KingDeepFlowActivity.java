@@ -692,7 +692,7 @@ public class KingDeepFlowActivity extends Activity {
         if(roomId!=null&&!roomId.trim().isEmpty()){
             Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));i.putExtra("requestedGame",code);startActivity(i);return;
         }
-        Intent i=new Intent(this,PartyActivity.class);i.putExtra("requestedGame",code);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));startActivity(i);
+        Intent i=new Intent(this,PartyActivity.class);i.putExtra("requestedGame",code);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));KingNav.openParty(this,i);
     }
     private void openRoomGame(){if(roomId.isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
 
@@ -1007,9 +1007,7 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void openMeAction9981(String action){
         if(me==null){toast("Sign in for your Me account options");return;}
-        Intent i=new Intent(this,MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        i.putExtra("meAction9981",action);startActivity(i);
+        KingNav.openMeAction(this,action);
     }
     private void language9981(){
         hero("🌍 Language & Region","Open Android language settings; a full KING translation pack is not available yet.");

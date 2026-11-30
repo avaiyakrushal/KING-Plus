@@ -140,6 +140,50 @@ service cloud.firestore {
       function validRoomFrame() {
         return request.resource.data.get('roomFrame', 'none') in ['none','royal','aurora','crystal'];
       }
+      function passwordSecretPath() {
+        return /databases/$(database)/documents/live_rooms/$(roomId)/secrets/password;
+      }
+      function validAtomicPasswordSecret(secret, room) {
+        return secret.keys().hasOnly(['ownerUid', 'passwordHash', 'entryEpoch', 'updatedAt'])
+          && secret.ownerUid == room.ownerUid
+          && secret.passwordHash is string
+          && secret.passwordHash.matches('^[0-9a-f]{64}$')
+          && secret.entryEpoch == room.entryEpoch
+          && secret.updatedAt == request.time;
+      }
+      function validAtomicAdmission(before, next) {
+        let mode = next.entranceMode;
+        return before.get('closed', false) != true
+          && next.get('closed', false) != true
+          && before.ownerUid == next.ownerUid
+          && mode in ['free', 'invite', 'family', 'follow', 'password']
+          && next.isPrivate == (mode != 'free')
+          && next.hasPassword == (mode == 'password')
+          && next.familyCode is string
+          && (mode == 'family' ? next.familyCode.size() > 0 : next.familyCode == '')
+          && next.entryEpoch is string
+          && next.entryEpoch.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          && next.entryEpoch != before.get('entryEpoch', '')
+          && next.updatedAt == request.time
+          && (mode == 'password'
+              ? (existsAfter(passwordSecretPath())
+                 && validAtomicPasswordSecret(getAfter(passwordSecretPath()).data, next))
+              : !existsAfter(passwordSecretPath()));
+      }
+      function roomAdmissionUpdateAllowed() {
+        let before = resource.data;
+        let next = request.resource.data;
+        let beforeVersion = before.get('entryPolicyVersion', 0);
+        let nextVersion = next.get('entryPolicyVersion', 0);
+        // Existing rooms retain the legacy contract until a Host migrates that room.
+        // Once opted in, neither older Host clients nor partial writes can lower it.
+        return nextVersion is int && nextVersion in [0, 1] && nextVersion >= beforeVersion
+          && (nextVersion == 0
+              || !next.diff(before).affectedKeys().hasAny([
+                  'entryPolicyVersion', 'entranceMode', 'isPrivate', 'hasPassword',
+                  'familyCode', 'entryEpoch', 'ownerUid'])
+              || validAtomicAdmission(before, next));
+      }
       // Room cards/metadata remain discoverable to signed-in users. Never store a room password here.
       allow read: if signedIn();
       allow create: if activeUser()
@@ -147,9 +191,11 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 120
+        && request.resource.data.get('entryPolicyVersion', 0) == 0
         && validRoomFrame();
       allow update: if activeUser() && (
         (resource.data.ownerUid == request.auth.uid
+            && roomAdmissionUpdateAllowed()
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roomFrame'])
                 || (resource.data.get('closed', false) != true && validRoomFrame())))
         || (roomCoHost(roomId)
@@ -334,7 +380,21 @@ service cloud.firestore {
       match /secrets/{secretId} {
         // Password hashes are write-only from the client perspective.
         allow read: if false;
-        allow create, update, delete: if roomOwner(roomId);
+        function passwordMutationAllowed(removing) {
+          let before = roomData(roomId);
+          let next = getAfter(/databases/$(database)/documents/live_rooms/$(roomId)).data;
+          return (before.get('entryPolicyVersion', 0) == 0 && next.get('entryPolicyVersion', 0) == 0)
+            || (next.get('entryPolicyVersion', 0) == 1
+                && next.entryEpoch != before.get('entryEpoch', '')
+                && next.updatedAt == request.time
+                && (removing ? next.entranceMode != 'password'
+                    : (next.entranceMode == 'password'
+                       && validAtomicPasswordSecret(request.resource.data, next))));
+        }
+        allow create, update: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(false));
+        allow delete: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(true));
       }
 
       match /seat_locks/{seatId} {
