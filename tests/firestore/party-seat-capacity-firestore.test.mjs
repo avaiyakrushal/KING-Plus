@@ -87,12 +87,18 @@ try{
  await assertSucceeds(changeGuestCapacity(H,12));
  await assertSucceeds(move(H,'host',12));
  if((await getDoc(seat(B,13))).exists())throw Error('leaving Console left a second seat behind');
- await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg'}));
+ await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg',roomFrame:'crystal'}));
  const roomForMember=await assertSucceeds(getDoc(room(B)));
- if(roomForMember.get('theme')!=='Royal'||!roomForMember.get('coverUrl'))throw Error('Room presentation did not sync');
+ if(roomForMember.get('theme')!=='Royal'||!roomForMember.get('coverUrl')||roomForMember.get('roomFrame')!=='crystal')
+   throw Error('Room presentation did not sync');
  await assertFails(updateDoc(room(B),{theme:'KTV'}));
  await assertFails(updateDoc(room(B),{coverUrl:'https://example.com/changed-cover.jpg'}));
+ await assertFails(updateDoc(room(B),{roomFrame:'aurora'}));
+ await assertFails(updateDoc(room(A),{roomFrame:'royal'}));
+ await assertFails(updateDoc(room(H),{roomFrame:'unknown'}));
+ await assertSucceeds(updateDoc(room(H),{roomFrame:'none'}));
  await assertSucceeds(updateDoc(room(H),{closed:true}));
+ await assertFails(updateDoc(room(H),{roomFrame:'royal'}));
  await assertFails(setDoc(member(A,'alice'),{uid:'alice',name:'Alice'}));
  await assertFails(setDoc(seat(H,13),seatRecord('host')));
  await assertSucceeds(deleteDoc(seat(H,12)));

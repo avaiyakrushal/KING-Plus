@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.functions.FirebaseFunctionsException;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.util.HashMap;
@@ -28,6 +29,7 @@ import java.util.regex.Pattern;
 final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
     private static final String ORIGIN="https://king-voice.invalid/";
     private static final Pattern MEMBER_ID=Pattern.compile("[A-Za-z0-9_-]{1,128}");
+    private static final int[] LEAVE_RETRY_DELAYS_MS={250,500,1000,2000,4000,5000};
     private final Activity activity;
     private final FrameLayout parent;
     private final String room, uid, visit;
@@ -35,6 +37,8 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
     private final LevelListener levelListener;
     private final Set<String> speaking=new HashSet<>();
     private final Handler handler=new Handler(Looper.getMainLooper());
+    // Cleanup must outlive removal of the WebView's callbacks.
+    private final Handler leaveHandler=new Handler(Looper.getMainLooper());
     private WebView web;
     private boolean closed, ready, connected, micAllowed;
     private int seat=-1;
@@ -80,7 +84,7 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                     return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
                 }
                 @Override public void onPageFinished(WebView v,String url){
-                    if(!active()||!ORIGIN.equals(url))return;
+                    if(ready||!active()||!ORIGIN.equals(url))return;
                     ready=true;evaluate("KingRtc.start("+JSONObject.quote(uid)+")");microphone(micAllowed,seat);
                 }
             });
@@ -119,19 +123,35 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
     }
     @Override public void close(){
         if(closed)return;
-        if(active()&&handle!=null){
-            Map<String,Object> data=new HashMap<>();data.put("action","leave");data.put("handle",handle);
-            data.put("roomId",room);data.put("visit",visit);
-            FirebaseFunctions.getInstance().getHttpsCallable("partyVoice").call(data);
-        }
+        String leavingHandle=handle;
+        handle=null;
         // JS closes media locally before the view is destroyed. The broker also validates every operation.
         if(web!=null)web.evaluateJavascript("KingRtc.close()",null);
         closed=true;connected=false;micAllowed=false;handler.removeCallbacksAndMessages(null);clearLevels();
         if(web!=null){web.removeJavascriptInterface("KingVoice");parent.removeView(web);web.destroy();web=null;}
+        leaveWithRetry(leavingHandle,0);
+    }
+    private void leaveWithRetry(String leavingHandle,int attempt){
+        if(leavingHandle==null)return;
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        if(current==null||!uid.equals(current.getUid()))return;
+        Map<String,Object> data=new HashMap<>();data.put("action","leave");data.put("handle",leavingHandle);
+        data.put("roomId",room);data.put("visit",visit);
+        FirebaseFunctions.getInstance().getHttpsCallable("partyVoice").call(data)
+            .addOnFailureListener(error->{
+                if(attempt>=LEAVE_RETRY_DELAYS_MS.length||!(error instanceof FirebaseFunctionsException))return;
+                FirebaseFunctionsException.Code code=((FirebaseFunctionsException)error).getCode();
+                if(code==FirebaseFunctionsException.Code.ABORTED||code==FirebaseFunctionsException.Code.UNAVAILABLE)
+                    leaveHandler.postDelayed(()->leaveWithRetry(leavingHandle,attempt+1),LEAVE_RETRY_DELAYS_MS[attempt]);
+            });
     }
     private final class Bridge {
         @JavascriptInterface public void state(boolean connected,String message){
-            handler.post(()->report(connected,message==null?"Voice unavailable":message.substring(0,Math.min(160,message.length()))));
+            handler.post(()->{
+                if(!active())return;
+                report(connected,message==null?"Voice unavailable":message.substring(0,Math.min(160,message.length())));
+                if(!connected)close();
+            });
         }
         @JavascriptInterface public void levels(String raw){
             if(raw==null||raw.length()>8192)return;
@@ -175,27 +195,32 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                     .addOnSuccessListener(result->{
                         if("join".equals(data.get("action"))&&result.getData() instanceof Map){
                             Object value=((Map<?,?>)result.getData()).get("handle");
-                            if(value instanceof String)handle=(String)value;
+                            if(value instanceof String){
+                                if(!active()){leaveWithRetry((String)value,0);return;}
+                                handle=(String)value;
+                            }
                             handler.removeCallbacks(timeout);
                         }
                         if(active())reply(id,result.getData(),null);
-                        else if("join".equals(data.get("action"))&&handle!=null){
-                            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-                            if(current!=null&&uid.equals(current.getUid())){
-                                Map<String,Object> cleanup=new HashMap<>();cleanup.put("action","leave");cleanup.put("handle",handle);
-                                cleanup.put("roomId",room);cleanup.put("visit",visit);
-                                FirebaseFunctions.getInstance().getHttpsCallable("partyVoice").call(cleanup);
-                            }
-                        }
                     })
-                    .addOnFailureListener(error->{if(active())reply(id,null,"Cloudflare voice setup or connection is unavailable.");});
+                    .addOnFailureListener(error->{
+                        if(!active())return;
+                        if("join".equals(data.get("action"))&&error instanceof FirebaseFunctionsException&&
+                            ((FirebaseFunctionsException)error).getCode()==FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED){
+                            reply(id,null,"Previous room voice connection is still closing • tap to retry","resource-exhausted");
+                        }else reply(id,null,"Cloudflare voice setup or connection is unavailable.");
+                    });
             }catch(Exception error){reply(id,null,"Voice request is invalid.");}
         });}
     }
     private void reply(String id,Object result,String error){
+        reply(id,result,error,null);
+    }
+    private void reply(String id,Object result,String error,String code){
         if(!active())return;
         String json="null";
         if(result instanceof Map)json=new JSONObject((Map<?,?>)result).toString();
-        evaluate("KingRtc.reply("+JSONObject.quote(id)+","+json+","+(error==null?"null":JSONObject.quote(error))+")");
+        evaluate("KingRtc.reply("+JSONObject.quote(id)+","+json+","+(error==null?"null":JSONObject.quote(error))+
+            ","+(code==null?"null":JSONObject.quote(code))+")");
     }
 }

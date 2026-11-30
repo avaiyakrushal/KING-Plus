@@ -6,6 +6,7 @@ const KingRtc = (() => {
   let micGeneration=0, sampling=false, published=false, localUid;
   const pending=new Map(), sources=new Set(), audio=new Map();
   const remoteBindings=new Map();
+  const JOIN_RETRY_DELAYS_MS=[250,500,1000,2000,3000,4000,5000];
   let availableSources=new Set(), lastLevels=new Map(), lastSamples=new Map();
 
   function sendLevels(levels) {
@@ -60,7 +61,7 @@ const KingRtc = (() => {
     } finally {sampling=false;}
   }
   function call(action, data={}) {
-    if(stopped && action!=='leave') return Promise.reject(Error('Voice closed'));
+    if(stopped) return Promise.reject(Error('Voice closed'));
     return new Promise((resolve,reject)=>{
       const id=String(++serial);
       const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Voice server timed out'));},18000);
@@ -68,9 +69,9 @@ const KingRtc = (() => {
       KingVoice.call(id,JSON.stringify({action,handle,...data}));
     });
   }
-  function reply(id,result,error) {
+  function reply(id,result,error,code) {
     const item=pending.get(id);if(!item)return;pending.delete(id);clearTimeout(item.timeout);
-    if(error)item.reject(Error(error));else item.resolve(result);
+    if(error)item.reject(Object.assign(Error(error),{code}));else item.resolve(result);
   }
   function enqueue(fn) {
     queue=queue.then(()=>stopped?undefined:fn()).catch(error=>{
@@ -86,12 +87,21 @@ const KingRtc = (() => {
       pc.addEventListener('icegatheringstatechange',changed);changed();
     });
   }
+  async function joinVisit(){
+    for(let attempt=0;;attempt++){
+      try{return await call('join');}
+      catch(error){
+        if(stopped||error.code!=='resource-exhausted'||attempt>=JOIN_RETRY_DELAYS_MS.length)throw error;
+        await new Promise(resolve=>setTimeout(resolve,JOIN_RETRY_DELAYS_MS[attempt]));
+      }
+    }
+  }
   async function start(uid) {
     localUid=uid;
     enqueue(async()=>{
       const config=await call('config');
       if(!config.enabled)throw Error(config.message||'Cloudflare setup is pending');
-      handle=(await call('join')).handle;
+      handle=(await joinVisit()).handle;
       if(stopped)return;
       pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
       pc.onconnectionstatechange=()=>{
@@ -166,7 +176,7 @@ const KingRtc = (() => {
     if(pc){pc.ontrack=null;pc.onconnectionstatechange=null;pc.close();}
     audio.forEach(element=>{element.pause();element.srcObject=null;element.remove();});audio.clear();
     pending.forEach(item=>{clearTimeout(item.timeout);item.reject(Error('Voice closed'));});pending.clear();
-    if(handle)call('leave').catch(()=>{});
+    // The Android bridge owns the server leave request and can retry after this WebView is destroyed.
   }
   return {start,reply,microphone,close};
 })();

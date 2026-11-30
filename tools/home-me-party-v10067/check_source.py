@@ -217,3 +217,9 @@ assert 'autoSeatInviteEnabled' in party and 'targetSessionId' in party and 'expi
 assert 'KingPartyGiftData.load' in party and 'report.lifetimeComplete' in party
 assert 'seatVoiceMeters.get(speaker)' in party and 'meterGeneration!=cloudflareMeterGeneration' in party
 print('PASS Home room-code routing and live Party invitations, gift data, and measured seat voice wiring')
+
+assert 'KingSavedRoomsCloud9990.setFavorite(' in hub and 'stopHomeFavorites()' in hub
+assert 'homeFavoriteButtons.put(roomKey,favorite)' in hub and 'KingRoomFrame.from(doc.get("roomFrame"))' in hub
+assert 'roomStageArt.setFrame(roomFrame)' in party and 'transaction.update(ref,"roomFrame"' in party
+assert 'report.todaySendersComplete' in party and 'report.lifetimeSendersComplete' in party
+print('PASS Home quick Favorites, live room frames, and independent gift total and sender coverage')

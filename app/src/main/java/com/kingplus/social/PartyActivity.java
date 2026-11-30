@@ -24,6 +24,8 @@ import android.widget.ImageView;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -124,6 +126,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private ImageView roomHeaderCover;
     private TextView roomCoverFallback;
     private KingRoomStageView roomStageArt;
+    private KingRoomFrame roomFrame=KingRoomFrame.NONE;
     private TextView roomThemeIndicator;
     private TextView roomSendAction;
     private View roomQuickChat;
@@ -826,6 +829,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomHeaderTitle=null;roomHeaderCover=null;roomCoverFallback=null;hostConsoleView=null;
         hostConsoleContainer=null;hostConsoleMeter=null;seatVoiceMeters.clear();
         roomStageControls=null;roomStageArt=null;roomThemeIndicator=null;roomSendAction=null;roomQuickChat=null;
+        roomFrame=KingRoomFrame.NONE;
         moderatorsOnlyChat=false;administratorMusicAllowed=true;
         liveChatRows.clear();
         displayedRoomCover="";
@@ -1293,6 +1297,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomId=id.trim(); micTogglePending968=false; roomName=name; ownerUid=hostUid; ownerName=hostName; cloudRoom=true; mySeat=-1; micOn=false; coHost=false; roomPrivate=priv; roomHasPassword=password;roomEntranceMode9931=entranceMode;roomEntryEpoch9936=entryEpoch; memberSeen=false; localRemovedSeats.clear(); lockedSeats.clear();
         passwordGrantAccepted=false;
         roomCoverUrl=cover;roomTheme=theme;
+        roomFrame=KingRoomFrame.NONE;
         moderatorsOnlyChat=false;administratorMusicAllowed=true;
         musicUris.clear();musicNames.clear();musicRemoteUrls.clear();musicCloudIds.clear();
         processedEventIds.clear(); eventSnapshotReady=false;
@@ -2147,6 +2152,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         shell.setBackground(premiumRoomBackground());
         addRoomBackgroundGlow(shell);
         roomStageArt=new KingRoomStageView(this,roomTheme);
+        roomStageArt.setFrame(roomFrame);
         shell.addView(roomStageArt,new FrameLayout.LayoutParams(-1,-1));
 
         LinearLayout roomRoot = new LinearLayout(this);
@@ -6081,6 +6087,51 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         });
     }
 
+    private void chooseRoomFrame(){
+        if(!cloudRoom||!memberSeen||!isOwner()||db==null||user==null||roomId==null)return;
+        String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
+        KingRoomFrame[] styles=KingRoomFrame.values();
+        KingRoomFrame[] selected={roomFrame};
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16),dp(8),dp(16),0);
+        FrameLayout preview=new FrameLayout(this);
+        KingRoomStageView stage=new KingRoomStageView(this,roomTheme);
+        stage.setFrame(selected[0]);
+        preview.addView(stage,new FrameLayout.LayoutParams(-1,-1));
+        TextView sample=tv("KING Plus",21,Color.WHITE,true);
+        sample.setGravity(Gravity.CENTER);
+        preview.addView(sample,new FrameLayout.LayoutParams(-1,-1));
+        content.addView(preview,new LinearLayout.LayoutParams(-1,dp(140)));
+        RadioGroup options=new RadioGroup(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        for(KingRoomFrame style:styles){
+            RadioButton option=new RadioButton(this);
+            option.setId(View.generateViewId());option.setText(style.label);
+            option.setMinHeight(dp(48));
+            options.addView(option,new RadioGroup.LayoutParams(-1,-2));
+            if(style==selected[0])options.check(option.getId());
+            option.setOnClickListener(v->{selected[0]=style;stage.setFrame(style);});
+        }
+        content.addView(options);
+        ScrollView scroll=new ScrollView(this);scroll.addView(content);
+        new AlertDialog.Builder(this).setTitle("Room frame").setView(scroll)
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Apply",(d,w)->{
+                if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+                DocumentReference ref=db.collection("live_rooms").document(room);
+                KingRoomFrame choice=selected[0];
+                db.runTransaction(transaction->{
+                    DocumentSnapshot latest=transaction.get(ref);
+                    if(!latest.exists()||!uid.equals(latest.getString("ownerUid"))
+                        ||Boolean.TRUE.equals(latest.getBoolean("closed")))throw new IllegalStateException("Room or Host changed.");
+                    transaction.update(ref,"roomFrame",choice.key,"updatedAt",FieldValue.serverTimestamp());
+                    return null;
+                }).addOnSuccessListener(saved->{if(isActivePresence967(room,uid,visit))toast("Room frame saved.");})
+                  .addOnFailureListener(error->{if(isActivePresence967(room,uid,visit))toast("Could not save room frame.");});
+            }).show();
+    }
+
     private void roomControlCenter(){
         if(roomId==null)return;
         if(!isModerator()){roomBillboardDialog();return;}
@@ -6096,6 +6147,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         labels.add("⚙ Room management");actions.add(this::moderationPanel);
         if(isOwner()){
             labels.add("▣ Change room cover");actions.add(this::pickLiveRoomCover);
+            labels.add("Room frame");actions.add(this::chooseRoomFrame);
             labels.add("Automatic seat invitations");actions.add(this::automaticSeatInvitations);
             labels.add("✎ Change room name");actions.add(this::renameRoomDialog);
             labels.add("🏷 Change room category");actions.add(this::changeCategoryDialog);
@@ -6897,10 +6949,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 int occupied=seatNames.size()-(seatNames.containsKey(KingPartyLiveSeats9970.CONSOLE_SEAT)?1:0);
                 addPartyStat954(root,"👥","Online members",String.valueOf(liveMemberCount));
                 addPartyStat954(root,"🎙","Occupied guest seats",occupied+" / "+maxSeats);
-                addPartyGiftPeriod(root,"Today • "+java.text.DateFormat.getDateInstance().format(midnight.getTime()),report.today,report.todayComplete);
-                addPartyGiftPeriod(root,"Room lifetime",report.lifetime,report.lifetimeComplete);
+                addPartyGiftPeriod(root,"Today • "+java.text.DateFormat.getDateInstance().format(midnight.getTime()),
+                    report.today,report.todayComplete,report.todaySendersComplete);
+                addPartyGiftPeriod(root,"Room lifetime",report.lifetime,report.lifetimeComplete,report.lifetimeSendersComplete);
                 if(!report.todayComplete||!report.lifetimeComplete){
-                    root.addView(tv("Read "+report.recordsScanned+" records. Sections marked partial cover only the records checked.",12,0xff77707f,false));
+                    root.addView(tv("Totals marked partial cover only the "+report.recordsScanned+" records checked.",12,0xff77707f,false));
+                }
+                if(!report.todaySendersComplete||!report.lifetimeSendersComplete){
+                    root.addView(tv("Sampled sender counts and rankings use only the records checked.",12,0xff77707f,false));
                 }
                 root.addView(tv("Gift score measures recognition from paid gifts. Free gifts are excluded. Day boundaries use your device time zone.",12,0xff77707f,false));
                 ScrollView scroll=new ScrollView(this);scroll.addView(root);
@@ -6914,17 +6970,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
     }
 
-    private void addPartyGiftPeriod(LinearLayout root,String title,KingPartyGiftData.Period period,boolean complete){
-        TextView label=tv(title+(complete?"":"  •  Partial"),15,0xff332344,true);
+    private void addPartyGiftPeriod(LinearLayout root,String title,KingPartyGiftData.Period period,
+            boolean totalsComplete,boolean sendersComplete){
+        TextView label=tv(title+(totalsComplete?"":"  •  Partial totals"),15,0xff332344,true);
         label.setPadding(0,dp(10),0,dp(5));root.addView(label);
         java.text.NumberFormat number=java.text.NumberFormat.getIntegerInstance();
         addPartyStat954(root,"🎁","Paid gifts sent",number.format(period.giftEvents));
-        addPartyStat954(root,"👤","Unique gift senders",number.format(period.uniqueSenders));
+        addPartyStat954(root,"👤",sendersComplete?"Unique gift senders":"Unique gift senders • sampled",number.format(period.uniqueSenders));
         addPartyStat954(root,"💎","Recorded paid gift value",number.format(period.giftValue));
         addPartyStat954(root,"↑","Your gifts sent • value",number.format(period.sentValue));
         addPartyStat954(root,"♥","Your received gift score",number.format(period.receivedValue));
         if(!period.topSenders.isEmpty()){
-            TextView heading=tv(complete?"Top gift senders":"Top senders in records checked",13,0xff655a66,true);
+            TextView heading=tv(sendersComplete?"Top gift senders":"Top senders • sampled",13,0xff655a66,true);
             root.addView(heading);
             for(KingPartyGiftData.Sender sender:period.topSenders)
                 addPartyStat954(root,"✦",sender.name,number.format(sender.value));
@@ -8726,6 +8783,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             roomName=str(doc,"name",roomName);
             hostConsoleEnabled=Boolean.TRUE.equals(doc.getBoolean("hostConsoleEnabled"));
+            roomFrame=KingRoomFrame.from(doc.get("roomFrame"));
+            if(roomStageArt!=null)roomStageArt.setFrame(roomFrame);
             roomCoverUrl=str(doc,"coverUrl",str(doc,"roomPhotoUrl",""));
             refreshRoomHeader();
             announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=(int)Math.max(8,Math.min(12,ms));}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");

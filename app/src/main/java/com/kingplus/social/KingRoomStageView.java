@@ -13,6 +13,8 @@ public final class KingRoomStageView extends View {
     private final float[] stars=new float[144];
     private final float[] velocity=new float[48];
     private String theme;
+    private KingRoomFrame frame=KingRoomFrame.NONE;
+    private final Path frameGem=new Path();
     private final long started=android.os.SystemClock.uptimeMillis();
     public KingRoomStageView(Context c,String theme){
         super(c);this.theme=(theme==null||theme.isEmpty())?"Classic":theme;
@@ -29,6 +31,39 @@ public final class KingRoomStageView extends View {
         if(value.equals(this.theme))return;
         this.theme=value;
         invalidate();
+    }
+    void setFrame(KingRoomFrame frame){
+        if(this.frame==frame)return;
+        this.frame=frame;
+        invalidate();
+    }
+    private void drawFrame(Canvas canvas,float w,float h,float t){
+        if(frame==KingRoomFrame.NONE)return;
+        float density=getResources().getDisplayMetrics().density;
+        float inset=4*density;
+        float r=17*density;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.6f*density);
+        p.setColor(frame.edge);
+        p.setAlpha(174);
+        canvas.drawRoundRect(inset,inset,w-inset,h-inset,r,r,p);
+        p.setStrokeWidth(density);
+        p.setAlpha(87);
+        canvas.drawRoundRect(inset*2,inset*2,w-inset*2,h-inset*2,r,r,p);
+        p.setStyle(Paint.Style.FILL);
+        float radius=4*density;
+        for(int corner=0;corner<4;corner++){
+            float x=(corner%2==0?inset+r:w-inset-r),y=corner<2?inset:h-inset;
+            frameGem.rewind();
+            frameGem.moveTo(x,y-radius);
+            frameGem.lineTo(x+radius,y);
+            frameGem.lineTo(x,y+radius);
+            frameGem.lineTo(x-radius,y);
+            frameGem.close();
+            p.setColor(frame.highlight);
+            p.setAlpha((int)(205+40*Math.sin(t*2+corner*.85f)));
+            canvas.drawPath(frameGem,p);
+        }
     }
     private int[] colors(){
         switch(theme){
@@ -96,6 +131,8 @@ public final class KingRoomStageView extends View {
         if(w<=0||h<=0)return;
         float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
         int[] cl=colors();
+        p.setStyle(Paint.Style.FILL);
+        p.setAlpha(255);
         p.setShader(new LinearGradient(0,0,w*.7f,h,
           new int[]{cl[0],cl[1],cl[2]},null,Shader.TileMode.CLAMP));
         c.drawRect(0,0,w,h,p);p.setShader(null);
@@ -155,6 +192,7 @@ public final class KingRoomStageView extends View {
             }
             p.setStyle(Paint.Style.FILL);
         }
+        drawFrame(c,w,h,t);
         if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(110);
     }
 }

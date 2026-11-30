@@ -2,6 +2,10 @@ package com.kingplus.social;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.TaskCompletionSource;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.AggregateField;
+import com.google.firebase.firestore.AggregateQuerySnapshot;
+import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -23,15 +27,17 @@ final class KingPartyGiftData {
     private static final int PAGE_SIZE = 200;
     private static final int RECORD_LIMIT = 5000;
     private static final int TOP_SENDERS = 5;
+    private static final Timestamp EARLIEST_TIMESTAMP = new Timestamp(-62_135_596_800L, 0);
+    private static final Timestamp LATEST_TIMESTAMP = new Timestamp(253_402_300_799L, 999_999_999);
+    private static final AggregateField COUNT = AggregateField.count();
+    private static final AggregateField VALUE = AggregateField.sum("giftValue");
 
     private KingPartyGiftData() {}
 
     static Task<Report> load(DocumentReference room, String accountUid, Timestamp midnight,
                              BooleanSupplier active) {
-        Load load = new Load(room, accountUid, midnight, active);
-        load.read(load.paidGifts.whereEqualTo("type", "gift")
-            .orderBy("createdAt", Query.Direction.DESCENDING), null, true);
-        return load.result.getTask();
+        if (!active.getAsBoolean()) return Tasks.forException(new CancellationException());
+        return new Load(room, accountUid, midnight, active).start();
     }
 
     static final class Report {
@@ -39,14 +45,18 @@ final class KingPartyGiftData {
         final Period lifetime;
         final boolean todayComplete;
         final boolean lifetimeComplete;
+        final boolean todaySendersComplete;
+        final boolean lifetimeSendersComplete;
         final int recordsScanned;
 
         Report(Period today, Period lifetime, boolean todayComplete, boolean lifetimeComplete,
-               int recordsScanned) {
+               boolean todaySendersComplete, boolean lifetimeSendersComplete, int recordsScanned) {
             this.today = today;
             this.lifetime = lifetime;
             this.todayComplete = todayComplete;
             this.lifetimeComplete = lifetimeComplete;
+            this.todaySendersComplete = todaySendersComplete;
+            this.lifetimeSendersComplete = lifetimeSendersComplete;
             this.recordsScanned = recordsScanned;
         }
     }
@@ -59,11 +69,11 @@ final class KingPartyGiftData {
         final int uniqueSenders;
         final List<Sender> topSenders;
 
-        Period(Totals totals) {
-            giftEvents = totals.giftEvents;
-            giftValue = totals.giftValue;
-            sentValue = totals.sentValue;
-            receivedValue = totals.receivedValue;
+        Period(Totals totals, Values server) {
+            giftEvents = server == null ? totals.giftEvents : server.giftEvents;
+            giftValue = server == null ? totals.giftValue : server.giftValue;
+            sentValue = server == null ? totals.sentValue : server.sentValue;
+            receivedValue = server == null ? totals.receivedValue : server.receivedValue;
             uniqueSenders = totals.senders.size();
             List<Sender> ranked = new ArrayList<>(totals.senders.size());
             totals.senders.forEach((uid, sender) ->
@@ -118,17 +128,32 @@ final class KingPartyGiftData {
         }
     }
 
+    private static final class Values {
+        final long giftEvents;
+        final long giftValue;
+        final long sentValue;
+        final long receivedValue;
+
+        Values(long giftEvents, long giftValue, long sentValue, long receivedValue) {
+            this.giftEvents = giftEvents;
+            this.giftValue = giftValue;
+            this.sentValue = sentValue;
+            this.receivedValue = receivedValue;
+        }
+    }
+
     private static final class Load {
         final Query paidGifts;
         final String accountUid;
         final Timestamp midnight;
         final Timestamp tomorrow;
         final BooleanSupplier active;
-        final TaskCompletionSource<Report> result = new TaskCompletionSource<>();
+        final TaskCompletionSource<Boolean> scan = new TaskCompletionSource<>();
         final Totals today = new Totals();
         final Totals lifetime = new Totals();
         int scanned;
         boolean passedMidnight;
+        boolean todaySendersComplete;
 
         Load(DocumentReference room, String accountUid, Timestamp midnight, BooleanSupplier active) {
             this.paidGifts = room.collection("events").whereEqualTo("freeGift", false);
@@ -141,16 +166,82 @@ final class KingPartyGiftData {
             this.active = active;
         }
 
+        Task<Report> start() {
+            Query validPaid = paidGifts.whereEqualTo("type", "gift")
+                .whereGreaterThan("giftValue", 0L)
+                .whereLessThanOrEqualTo("giftValue", KingGiftCatalog10064.MAX_TOTAL);
+            Query lifetimeRange = validPaid.whereGreaterThanOrEqualTo("createdAt", EARLIEST_TIMESTAMP)
+                .whereLessThanOrEqualTo("createdAt", LATEST_TIMESTAMP);
+            Query todayRange = validPaid.whereGreaterThanOrEqualTo("createdAt", midnight)
+                .whereLessThan("createdAt", tomorrow);
+            Task<Values> todayServer = aggregate(todayRange);
+            Task<Values> lifetimeServer = aggregate(lifetimeRange);
+            Task<Boolean> senderCoverage = scan.getTask();
+            read(paidGifts.whereEqualTo("type", "gift")
+                .orderBy("createdAt", Query.Direction.DESCENDING), null, true);
+
+            return Tasks.whenAllComplete(todayServer, lifetimeServer, senderCoverage).continueWith(done -> {
+                if (!active.getAsBoolean()) throw new CancellationException();
+                Values serverToday = todayServer.isSuccessful() ? todayServer.getResult() : null;
+                Values serverLifetime = lifetimeServer.isSuccessful() ? lifetimeServer.getResult() : null;
+                if (!senderCoverage.isSuccessful() && serverToday == null && serverLifetime == null) {
+                    Exception error = senderCoverage.getException();
+                    throw error == null ? new IllegalStateException("Could not read Party Data") : error;
+                }
+                boolean lifetimeSendersComplete = senderCoverage.isSuccessful()
+                    && Boolean.TRUE.equals(senderCoverage.getResult());
+                return new Report(new Period(today, serverToday), new Period(lifetime, serverLifetime),
+                    serverToday != null || todaySendersComplete,
+                    serverLifetime != null || lifetimeSendersComplete,
+                    todaySendersComplete, lifetimeSendersComplete, scanned);
+            });
+        }
+
+        private Task<Values> aggregate(Query range) {
+            Task<AggregateQuerySnapshot> room = aggregateOrder(range)
+                .aggregate(COUNT, VALUE).get(AggregateSource.SERVER);
+            Task<AggregateQuerySnapshot> sent = aggregateOrder(range.whereEqualTo("actorUid", accountUid))
+                .aggregate(VALUE).get(AggregateSource.SERVER);
+            Task<AggregateQuerySnapshot> received = aggregateOrder(range.whereEqualTo("targetUid", accountUid))
+                .aggregate(VALUE).get(AggregateSource.SERVER);
+
+            return Tasks.whenAll(room, sent, received).continueWith(done -> {
+                if (!done.isSuccessful()) {
+                    Exception error = done.getException();
+                    throw error == null ? new IllegalStateException("Could not aggregate Party gifts") : error;
+                }
+                return new Values(wholeScore(room.getResult(), COUNT), wholeScore(room.getResult(), VALUE),
+                    wholeScore(sent.getResult(), VALUE), wholeScore(received.getResult(), VALUE));
+            });
+        }
+
+        private Query aggregateOrder(Query range) {
+            return range.orderBy("createdAt", Query.Direction.ASCENDING)
+                .orderBy("giftValue", Query.Direction.ASCENDING);
+        }
+
+        private long wholeScore(AggregateQuerySnapshot snapshot, AggregateField field) {
+            Object value = snapshot.get(field);
+            if (value instanceof Long && (Long) value >= 0) return (Long) value;
+            if (value instanceof Double) {
+                double number = (Double) value;
+                if (number >= 0 && number <= 9_007_199_254_740_991d && number == Math.rint(number)) {
+                    return (long) number;
+                }
+            }
+            throw new IllegalStateException("Invalid Party gift total");
+        }
+
         void read(Query query, DocumentSnapshot after, boolean orderedByDate) {
             if (!active.getAsBoolean()) {
-                result.trySetException(new CancellationException());
+                scan.trySetException(new CancellationException());
                 return;
             }
             Query page = after == null ? query : query.startAfter(after);
             int pageSize = Math.min(PAGE_SIZE, RECORD_LIMIT - scanned + 1);
             page.limit(pageSize).get(Source.SERVER).addOnSuccessListener(snapshot -> {
                 if (!active.getAsBoolean()) {
-                    result.trySetException(new CancellationException());
+                    scan.trySetException(new CancellationException());
                     return;
                 }
                 DocumentSnapshot cursor = after;
@@ -172,7 +263,7 @@ final class KingPartyGiftData {
                             == FirebaseFirestoreException.Code.FAILED_PRECONDITION) {
                     read(paidGifts, null, false);
                 } else {
-                    result.trySetException(error);
+                    scan.trySetException(error);
                 }
             });
         }
@@ -208,8 +299,8 @@ final class KingPartyGiftData {
         }
 
         void finish(boolean complete, boolean orderedByDate) {
-            result.trySetResult(new Report(new Period(today), new Period(lifetime),
-                complete || (orderedByDate && passedMidnight), complete, scanned));
+            todaySendersComplete = complete || (orderedByDate && passedMidnight);
+            scan.trySetResult(complete);
         }
 
         private static String text(Object value) {

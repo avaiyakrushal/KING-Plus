@@ -67,6 +67,11 @@ public class KingParityHubActivity extends Activity {
     private int homeRoomRequest;
     private int routeGeneration;
     private ListenerRegistration homeRoomsListener;
+    private ListenerRegistration homeFavoritesListener;
+    private final java.util.Set<String> homeFavorites=new java.util.HashSet<>();
+    private final java.util.Set<String> homeFavoriteChanges=new java.util.HashSet<>();
+    private final Map<String,TextView> homeFavoriteButtons=new HashMap<>();
+    private int homeFavoritesGeneration;
     private LinearLayout activeHomeRoomRows;
     private boolean homeForeground;
     private String homeRoomAccount = "";
@@ -136,6 +141,7 @@ public class KingParityHubActivity extends Activity {
             homeRoomCursor=null;
             homeRoomPrevious.clear();
         }
+        listenHomeFavorites(uid);
         if("home".equals(route)&&activeHomeRoomRows!=null)
             loadHomeLiveRooms(activeHomeRoomRows);
     }
@@ -144,6 +150,7 @@ public class KingParityHubActivity extends Activity {
         homeForeground=false;
         ++homeRoomRequest;
         stopHomeRoomListener();
+        stopHomeFavorites();
         super.onStop();
     }
 
@@ -152,6 +159,7 @@ public class KingParityHubActivity extends Activity {
         ++homeRoomRequest;
         ++routeGeneration;
         stopHomeRoomListener();
+        stopHomeFavorites();
         activeHomeRoomRows=null;
         super.onDestroy();
     }
@@ -309,6 +317,62 @@ public class KingParityHubActivity extends Activity {
         startActivity(new Intent(this,KingSavedRooms9990Activity.class));
     }
 
+    private void listenHomeFavorites(String uid){
+        stopHomeFavorites();
+        if(db==null||uid.isEmpty())return;
+        updateHomeFavorites(KingSavedRoomsCloud9990.local(this,uid));
+        final int generation=homeFavoritesGeneration;
+        homeFavoritesListener=db.collection("users").document(uid).addSnapshotListener(MetadataChanges.INCLUDE,(profile,error)->{
+            if(generation!=homeFavoritesGeneration||!homeForeground||isFinishing()||isDestroyed()
+                ||!KingSavedRoomsCloud9990.account(uid)||error!=null||profile==null
+                ||profile.getMetadata().hasPendingWrites()||profile.getMetadata().isFromCache())return;
+            if(profile.contains(KingSavedRoomsPolicy9990.FIELD)){
+                Object raw=profile.get(KingSavedRoomsPolicy9990.FIELD);
+                KingSavedRoomsCloud9990.cache(this,uid,raw);
+                updateHomeFavorites(raw);
+            }
+        });
+    }
+
+    private void stopHomeFavorites(){
+        ++homeFavoritesGeneration;
+        if(homeFavoritesListener!=null){homeFavoritesListener.remove();homeFavoritesListener=null;}
+        homeFavorites.clear();
+        homeFavoriteChanges.clear();
+        homeFavoriteButtons.clear();
+    }
+
+    private void updateHomeFavorites(Object raw){
+        homeFavorites.clear();
+        for(KingSavedRoomsPolicy9990.Room room:KingSavedRoomsPolicy9990.rows(raw,true))homeFavorites.add(room.id);
+        homeFavoriteButtons.forEach(this::renderHomeFavoriteButton);
+    }
+
+    private void renderHomeFavoriteButton(String room,TextView star){
+        boolean saved=homeFavorites.contains(room),pending=homeFavoriteChanges.contains(room);
+        star.setText(saved?"★":"☆");
+        star.setSelected(saved);
+        star.setEnabled(!pending);
+        star.setAlpha(pending?.55f:1f);
+        star.setContentDescription(saved?"Remove from Favorites":"Save to Favorites");
+    }
+
+    private void setHomeFavorite(String room,String name){
+        if(!cloud()||!homeForeground||!"home".equals(route)||!homeFavoriteChanges.add(room))return;
+        final String uid=me.getUid();
+        final int generation=homeFavoritesGeneration;
+        final boolean save=!homeFavorites.contains(room);
+        TextView current=homeFavoriteButtons.get(room);
+        if(current!=null)renderHomeFavoriteButton(room,current);
+        KingSavedRoomsCloud9990.setFavorite(this,db,uid,room,name,save,error->{
+            if(generation!=homeFavoritesGeneration||!homeForeground||!KingSavedRoomsCloud9990.account(uid))return;
+            homeFavoriteChanges.remove(room);
+            TextView visible=homeFavoriteButtons.get(room);
+            if(visible!=null)renderHomeFavoriteButton(room,visible);
+            if(error!=null)toast("Could not update Favorites. Check connection and available favorite slots.");
+        });
+    }
+
     private void addHomeWelcomeBanner(){
         LinearLayout banner=new LinearLayout(this);banner.setGravity(Gravity.CENTER_VERTICAL);banner.setPadding(dp(14),dp(12),dp(14),dp(12));
         banner.setBackground(homeGoldCard(18));
@@ -432,6 +496,7 @@ public class KingParityHubActivity extends Activity {
         if(!homeForeground||roomRows!=activeHomeRoomRows||!"home".equals(route))return;
         stopHomeRoomListener();
         int request=++homeRoomRequest;
+        homeFavoriteButtons.clear();
         roomRows.removeAllViews();
         FirebaseUser signedIn=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
         if(signedIn==null){
@@ -675,7 +740,8 @@ public class KingParityHubActivity extends Activity {
         int[][] palettes={{0xffffead7,0xffffd17c},{0xffe7e0ff,0xffc5b2ff},{0xffd7f4e9,0xff9ce1cf},{0xffffdce9,0xffffb6cd}};
         int[] palette=palettes[KingPagePolicy10067.palette(doc.getId(),palettes.length)];
         GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette);
-        tile.setCornerRadius(dp(16));tile.setStroke(dp(1),0xffe4bd75);item.setBackground(tile);
+        KingRoomFrame border=KingRoomFrame.from(doc.get("roomFrame"));
+        tile.setCornerRadius(dp(16));tile.setStroke(dp(border==KingRoomFrame.NONE?1:2),border.edge);item.setBackground(tile);
 
         FrameLayout thumbnail=new FrameLayout(this);
         thumbnail.setBackground(bg(palette[1],12));thumbnail.setClipToOutline(true);
@@ -686,6 +752,16 @@ public class KingParityHubActivity extends Activity {
         TextView type=tv(category,11,INK,true);type.setPadding(dp(8),dp(4),dp(8),dp(4));
         type.setSingleLine(true);type.setEllipsize(TextUtils.TruncateAt.END);type.setBackground(bg(0xfffff4ce,10));
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);badge.setMargins(dp(5),dp(5),dp(5),0);thumbnail.addView(type,badge);
+        TextView favorite=tv("☆",23,0xff795015,true);
+        favorite.setGravity(Gravity.CENTER);
+        favorite.setBackground(bg(0xfffdf0c5,14));
+        FrameLayout.LayoutParams starParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END);
+        starParams.topMargin=dp(4);starParams.setMarginEnd(dp(4));thumbnail.addView(favorite,starParams);
+        type.setMaxWidth(Math.max(dp(40),getResources().getDisplayMetrics().widthPixels/2-dp(100)));
+        String roomKey=doc.getId();
+        homeFavoriteButtons.put(roomKey,favorite);
+        renderHomeFavoriteButton(roomKey,favorite);
+        favorite.setOnClickListener(v->setHomeFavorite(roomKey,name));
         item.addView(thumbnail,new LinearLayout.LayoutParams(-1,dp(116)));
 
         TextView label=tv(name,14,INK,true);label.setPadding(dp(2),dp(6),dp(2),0);label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);

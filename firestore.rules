@@ -137,15 +137,21 @@ service cloud.firestore {
     }
 
     match /live_rooms/{roomId} {
+      function validRoomFrame() {
+        return request.resource.data.get('roomFrame', 'none') in ['none','royal','aurora','crystal'];
+      }
       // Room cards/metadata remain discoverable to signed-in users. Never store a room password here.
       allow read: if signedIn();
       allow create: if activeUser()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120;
+        && request.resource.data.name.size() <= 120
+        && validRoomFrame();
       allow update: if activeUser() && (
-        resource.data.ownerUid == request.auth.uid
+        (resource.data.ownerUid == request.auth.uid
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roomFrame'])
+                || (resource.data.get('closed', false) != true && validRoomFrame())))
         || (roomCoHost(roomId)
             && request.resource.data.ownerUid == resource.data.ownerUid
             && request.resource.data.diff(resource.data).affectedKeys()

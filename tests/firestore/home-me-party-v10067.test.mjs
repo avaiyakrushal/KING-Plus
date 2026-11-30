@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,getDocsFromServer,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,getDocsFromServer,getAggregateFromServer,count,sum,writeBatch,collection,query,where,limit,startAfter,orderBy,onSnapshot,Timestamp,serverTimestamp,deleteDoc,updateDoc,Bytes} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -217,6 +217,45 @@ try{
  assert.deepEqual(new Set(giftFallback.docs.filter(gift=>gift.get('type')==='gift').map(gift=>gift.id)),
   new Set(giftRows.map(gift=>gift.id)));
  console.log('PASS Party Data: paid events are backend-only, date and fallback queries agree across cursor pages');
+ // The busy room's numeric totals exceed the Android 5,000-document sender scan.
+ const busyGiftCount=5003;
+ await env.withSecurityRulesDisabled(async context=>{
+  const server=context.firestore();
+  for(let start=giftRows.length;start<busyGiftCount;start+=400){
+   const batch=writeBatch(server);
+   for(let i=start;i<Math.min(start+400,busyGiftCount);i++){
+    batch.set(channelDoc(server,'events',paidPartyId(i)),paidGift(i,i%2?'alice':'bob'));
+   }
+   await batch.commit();
+  }
+  const extra=writeBatch(server);
+  extra.set(channelDoc(server,'events','zero-value'),{...paidGift(7000),giftValue:0});
+  extra.set(channelDoc(server,'events','excess-value'),{...paidGift(7001),giftValue:1000001});
+  extra.set(channelDoc(server,'events','missing-date'),{...paidGift(7002),createdAt:null});
+  await extra.commit();
+ });
+ const allDates=where('createdAt','>=',new Timestamp(-62135596800,0));
+ const allDateEnd=where('createdAt','<=',new Timestamp(253402300799,999999999));
+ const periodFilter=(dates,memberField)=>query(paidEvents,
+  where('type','==','gift'),where('freeGift','==',false),
+  ...dates,where('giftValue','>',0),where('giftValue','<=',1000000),
+  ...(memberField?[where(memberField,'==','bob')]:[]),
+  orderBy('createdAt','asc'),orderBy('giftValue','asc')
+ );
+ const verifyPeriod=async (dates,gifts,expectSent,expectReceived)=>{
+  const roomTotals=getAggregateFromServer(periodFilter(dates),{gifts:count(),value:sum('giftValue')});
+  const sentTotals=getAggregateFromServer(periodFilter(dates,'actorUid'),{value:sum('giftValue')});
+  const receiveTotals=getAggregateFromServer(periodFilter(dates,'targetUid'),{value:sum('giftValue')});
+  const [roomAggregate,sentAggregate,receiveAggregate]=await Promise.all([roomTotals,sentTotals,receiveTotals]);
+  assert.deepEqual(roomAggregate.data(),{gifts,value:gifts*50});
+  assert.equal(sentAggregate.data().value,expectSent);
+  assert.equal(receiveAggregate.data().value,expectReceived);
+ };
+ await verifyPeriod([allDates,allDateEnd],busyGiftCount,125100,125050);
+ await verifyPeriod([where('createdAt','>=',giftDay),where('createdAt','<',Timestamp.fromMillis(giftDay.toMillis()+86400000))],
+  205,5150,5100);
+ console.log('PASS Party Data: >5,000 paid events retain exact server lifetime/daily and member aggregate totals');
+
 
  const album=db=>collection(db,'king_profile_galleries','alice','profile_slots');
  const galleryPhoto=(slot,visibility,tag)=>({

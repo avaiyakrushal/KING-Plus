@@ -7,9 +7,10 @@ const {runInNewContext} = require('node:vm');
 
 const source = readFileSync(join(__dirname, '../app/src/main/assets/king_cloudflare_voice_10066.js'), 'utf8');
 
-async function meter({withBinding = true} = {}) {
+async function meter({withBinding = true, joinFailures = [], pauseRetry = false} = {}) {
   let voice, connection, timerId = 0;
-  const intervals = new Map(), levels = [];
+  let releaseRetry;
+  const intervals = new Map(), levels = [], connectionStates = [], retryDelays = [], actions = [];
   const remote = {enabled: true, muted: false, readyState: 'live'};
   const mic = {id: 'local-track', enabled: true, muted: false, readyState: 'live',
     stop() { this.readyState = 'ended'; }};
@@ -46,17 +47,32 @@ async function meter({withBinding = true} = {}) {
     RTCPeerConnection: FakePeerConnection,
     navigator: {mediaDevices: {getUserMedia: async () => ({getAudioTracks: () => [mic]})}},
     setInterval: (fn, ms) => { const id = ++timerId; intervals.set(id, {fn, ms}); return id; },
-    clearInterval: id => intervals.delete(id), setTimeout: () => 0, clearTimeout: () => {},
+    clearInterval: id => intervals.delete(id),
+    setTimeout(fn, ms) {
+      if (ms === 18000) return 0;
+      retryDelays.push(ms);
+      if (pauseRetry) releaseRetry = fn;
+      else queueMicrotask(fn);
+      return 0;
+    },
+    clearTimeout: () => {},
     KingVoice: {
-      call(id, raw) { voice.reply(id, responses[JSON.parse(raw).action]); },
-      state(connected, message) { assert.equal(connected, true, message); },
+      call(id, raw) {
+        const {action} = JSON.parse(raw);
+        actions.push(action);
+        const failure = action === 'join' ? joinFailures.shift() : null;
+        if (failure) voice.reply(id, null, 'Voice session unavailable', failure);
+        else voice.reply(id, responses[action]);
+      },
+      state(connected, message) { connectionStates.push({connected, message}); },
       levels(raw) { levels.push(JSON.parse(raw)); }
     }
   };
   voice = runInNewContext(source + '\nKingRtc', context);
   await voice.start('local-uid');
   await new Promise(setImmediate);
-  return {voice, levels, remote, inbound, own,
+  return {voice, levels, remote, inbound, own, retryDelays, actions, connectionStates,
+    runNextRetry: () => releaseRetry(),
     async sample(...stats) {
       connection.stats = stats;
       const sampler = [...intervals.values()].find(timer => timer.ms === 160);
@@ -94,4 +110,24 @@ test('no unbound remote wave, and local speech needs an active published microph
   await f.sample({...f.own, audioLevel: 0.5});
   assert.deepEqual(f.levels.at(-1), {'local-uid': 0});
   f.voice.close();
+});
+
+test('a reconnect retries the previous session slot and starts listener media after it is released', async () => {
+  const f = await meter({joinFailures: ['resource-exhausted', 'resource-exhausted']});
+  assert.deepEqual(f.retryDelays, [250, 500]);
+  assert.equal(f.actions.filter(action => action === 'join').length, 3);
+  assert.equal(f.connectionStates.at(-1).connected, true);
+  f.voice.close();
+  assert.equal(f.actions.includes('leave'), false, 'the native bridge owns server cleanup');
+});
+
+test('close cancels a pending join retry and other credentials errors do not retry', async () => {
+  const retrying = await meter({joinFailures: ['resource-exhausted'], pauseRetry: true});
+  retrying.voice.close();
+  retrying.runNextRetry();
+  await new Promise(setImmediate);
+  assert.equal(retrying.actions.filter(action => action === 'join').length, 1);
+  const rejected = await meter({joinFailures: ['permission-denied']});
+  assert.deepEqual(rejected.retryDelays, []);
+  assert.equal(rejected.connectionStates.at(-1).connected, false);
 });
