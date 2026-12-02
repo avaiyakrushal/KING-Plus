@@ -3877,19 +3877,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void musicPanel(){
         final AlertDialog[] holder=new AlertDialog[1];
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,dp(8),0,dp(10));root.setBackgroundColor(0xff18a88b);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,dp(8),0,dp(10));root.setBackground(partySurface());
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(12),0,dp(10),0);
-        TextView back=tv("‹",38,Color.WHITE,true);back.setGravity(Gravity.CENTER);head.addView(back,new LinearLayout.LayoutParams(dp(54),dp(58)));
+        TextView back=tv("‹",28,0xffffdda0,true);back.setGravity(Gravity.CENTER);head.addView(back,new LinearLayout.LayoutParams(dp(KingNav.ACTION_HEIGHT_DP),dp(KingNav.ACTION_HEIGHT_DP)));
         TextView title=tv("Playlist ("+musicNames.size()+")",21,Color.WHITE,true);title.setGravity(Gravity.CENTER_VERTICAL);head.addView(title,new LinearLayout.LayoutParams(0,dp(58),1));
         final boolean[] editMode={false};
-        TextView edit=tv("Edit",16,Color.WHITE,true);edit.setGravity(Gravity.CENTER);head.addView(edit,new LinearLayout.LayoutParams(dp(64),dp(58)));root.addView(head,new LinearLayout.LayoutParams(-1,dp(62)));
+        TextView edit=tv("Edit",KingNav.ACTION_TEXT_SP,0xffffdda0,true);edit.setGravity(Gravity.CENTER);head.addView(edit,new LinearLayout.LayoutParams(dp(64),dp(58)));root.addView(head,new LinearLayout.LayoutParams(-1,dp(62)));
 
-        LinearLayout searchBar=new LinearLayout(this);searchBar.setGravity(Gravity.CENTER_VERTICAL);searchBar.setPadding(dp(14),dp(4),dp(14),dp(8));searchBar.setBackgroundColor(0x22111111);
-        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search for songs");search.setHintTextColor(0x99ffffff);search.setTextColor(Color.WHITE);search.setBackgroundColor(Color.TRANSPARENT);searchBar.addView(search,new LinearLayout.LayoutParams(0,dp(54),1));
+        LinearLayout searchBar=new LinearLayout(this);searchBar.setGravity(Gravity.CENTER_VERTICAL);searchBar.setPadding(dp(14),dp(4),dp(14),dp(8));searchBar.setBackground(bg(0xff221733,12));
+        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Search for songs");search.setHintTextColor(0xffd4c8e5);search.setTextColor(Color.WHITE);search.setBackgroundColor(Color.TRANSPARENT);searchBar.addView(search,new LinearLayout.LayoutParams(0,dp(54),1));
         TextView go=pill("⌕",0x22000000,null);go.setTextSize(24);searchBar.addView(go,new LinearLayout.LayoutParams(dp(56),dp(46)));root.addView(searchBar,new LinearLayout.LayoutParams(-1,dp(66)));
 
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        TextView add=pill("ADD MUSIC",0xfff7f7f7,this::openMusicPicker);add.setTextColor(0xff46a991);add.setTextSize(16);LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(58));alp.setMargins(dp(42),dp(10),dp(42),0);root.addView(add,alp);
+        TextView add=pill("Add music",0xffffce66,this::openMusicPicker);add.setTextColor(0xff332116);add.setTextSize(KingNav.ACTION_TEXT_SP);LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(58));alp.setMargins(dp(42),dp(10),dp(42),0);root.addView(add,alp);
         edit.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
         add.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
 
@@ -3900,18 +3900,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(roomMusicPlaylistSheet!=null)roomMusicPlaylistSheet.dismiss();
         roomMusicPlaylistSheet=dialog;
         dialog.setOnDismissListener(v->{if(roomMusicPlaylistSheet==dialog)roomMusicPlaylistSheet=null;});
-        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-1);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xff18a88b,0));}});
+        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-1);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawableResource(android.R.color.transparent);}});
         refresh.run();dialog.show();
     }
     private void renderMusicPlaylistRows(LinearLayout list,String query,boolean editMode,AlertDialog dialog){
         list.removeAllViews();String q=query==null?"":query.trim().toLowerCase(java.util.Locale.ROOT);int shown=0;
         for(int i=0;i<musicNames.size();i++){
             String name=musicNames.get(i);if(!q.isEmpty()&&!name.toLowerCase(java.util.Locale.ROOT).contains(q))continue;shown++;final int index=i;
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(28),dp(10),dp(18),dp(10));row.setBackgroundColor(0x10000000);
-            LinearLayout text=new LinearLayout(this);text.setOrientation(LinearLayout.VERTICAL);TextView n=tv(name,17,Color.WHITE,true);n.setSingleLine(true);text.addView(n,new LinearLayout.LayoutParams(-1,dp(34)));TextView sub=tv("<unknown>",12,0x99ffffff,true);text.addView(sub,new LinearLayout.LayoutParams(-1,dp(26)));row.addView(text,new LinearLayout.LayoutParams(0,dp(68),1));
-            if(editMode){TextView del=pill("✕",0x33ffffff,()->{removeMusicAt(index);renderMusicPlaylistRows(list,query,true,dialog);});row.addView(del,new LinearLayout.LayoutParams(dp(46),dp(42)));}
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(28),dp(10),dp(18),dp(10));row.setBackground(bg(0xff392c51,12));
+            LinearLayout text=new LinearLayout(this);text.setOrientation(LinearLayout.VERTICAL);text.setGravity(Gravity.CENTER_VERTICAL);TextView n=tv(name,17,Color.WHITE,true);n.setSingleLine(true);text.addView(n,new LinearLayout.LayoutParams(-1,dp(34)));row.addView(text,new LinearLayout.LayoutParams(0,dp(68),1));
+            if(editMode){TextView del=pill("✕",0x33ffffff,()->{removeMusicAt(index);renderMusicPlaylistRows(list,query,true,dialog);});row.addView(del,new LinearLayout.LayoutParams(dp(KingNav.ACTION_HEIGHT_DP),dp(KingNav.ACTION_HEIGHT_DP)));}
             row.setOnClickListener(v->{if(editMode||!requireRoomMusicControl())return;playSong(index);if(dialog!=null)dialog.dismiss();showRoomMusicPlayer();});
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(86));rp.setMargins(0,0,0,dp(1));list.addView(row,rp);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(86));rp.setMargins(dp(10),dp(3),dp(10),dp(3));list.addView(row,rp);
         }
         if(shown==0){TextView empty=tv(musicNames.isEmpty()?"No songs added yet":"No matching songs",16,0xddffffff,true);empty.setGravity(Gravity.CENTER);list.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));}
     }
@@ -5284,7 +5284,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             +"\nOpen room: "+link959
             +"\nRoom Code: "+shortId()
             +"\nKINGROOM:"+roomId
-            +"\n\nInstall/open KING Plus, sign in, and tap the link. If the link is not clickable, Party → Join by link / ID and paste this message."
+            +"\n\nInstall/open KING Plus, sign in, and tap the link. If the link is not clickable, Home → Join room and paste this message."
             +"\nPrivate/password rooms still require host approval or their existing access checks.";
         Intent share959=new Intent(Intent.ACTION_SEND);
         share959.setType("text/plain");
@@ -7280,11 +7280,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if(x.contains("Friend Broadcast"))friendBroadcast610();
         else if(x.contains("Ecosystem Pro"))openEcosystem880("home");
         else if(x.contains("Parity Center"))openParity870("home");
-        else if(x.contains("KTV Stage"))ktvQueuePanel();
-        else if(x.contains("PK Arena"))audioPkPanel700();
-        else if(x.contains("Match Center"))openRoomGames740();
-        else if(x.contains("Party Stage"))roomSeatPanel();
-        else if(x.contains("VIP & Rank"))roomRankingDialog();
+        else if(x.contains("KTV Stage"))openParity870("ktv");
+        else if(x.contains("PK Arena"))openParity870("pk");
+        else if(x.contains("Match Center"))openParity870("match");
+        else if(x.contains("Party Stage"))openParity870("stage");
+        else if(x.contains("VIP & Rank"))openParity870("vip");
         else if(x.contains("Final production test"))openProductionTest920();
         else if(x.contains("Online diagnostics"))onlineDiagnostics900();
         else if(x.contains("Share"))shareRoom();

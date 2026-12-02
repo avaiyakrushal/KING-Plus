@@ -286,3 +286,9 @@ assert 'new android.widget.Switch(this)' in party and 'Hide room from Home' in p
 assert '.getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId())' in hub
 assert 'root.setBackground(KingRoyalTheme10021.page())' in hub
 print('PASS Home and Party surfaces share brand colors and keep primary controls readable and tappable')
+
+party_routes=party.split('private void handleRoomMenuItem810(',1)[1].split('private void openDeepFlow810(',1)[0]
+for label,route in {'KTV Stage':'ktv','PK Arena':'pk','Match Center':'match','Party Stage':'stage','VIP & Rank':'vip'}.items():
+    assert f'else if(x.contains("{label}"))openParity870("{route}");' in party_routes
+assert 'Home → Join room and paste this message.' in party
+print('PASS Party menu tools open their named destinations and invitation instructions match Home')
