@@ -129,7 +129,7 @@ print("PASS Home lifecycle subscription ownership and explicit Party invite rout
 assert 'HOME_GRID_ROW' in hub and 'row.addView(item,cell)' in hub
 assert 'new LinearLayout.LayoutParams(0,-2,1)' in hub and 'empty.setTag("empty")' in hub
 assert 'addHomeWelcomeBanner();' in home and 'openSavedHomeRooms()' in hub
-assert 'homeAction("Join ID / Link",this::showHomeJoin)' in home
+assert 'homeAction("Join room",this::showHomeJoin)' in home
 assert 'sectionTabs.setVisibility("home".equals(r)?View.GONE:View.VISIBLE)' in hub
 assert 'addSnapshotListener(MetadataChanges.INCLUDE' in hub
 assert 'openHomeRoom(doc.getId())' in hub and 'homeUnorderedRooms=true;homeRoomCursor=null;homeRoomPrevious.clear();' in hub
@@ -138,7 +138,7 @@ print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live 
 # Reference-video-inspired compact Party sheets preserve the existing real send methods.
 emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
 gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
-assert 'group==4?6:4' in emoji_sheet and 'sheet.setBackgroundColor(0xfffffdf8)' in emoji_sheet
+assert 'fillEmojiGrid610(grid,pack,4,' in emoji_sheet and 'KingRoyalTheme10021.card(this,20)' in emoji_sheet
 assert 'KingPartyStickerView.DICE' in emoji_sheet and 'KingPartyStickerView.COIN' in emoji_sheet
 assert '"VIP 1","VIP 21"' in emoji_sheet and 'partyEmojiFavorites' in emoji_sheet
 assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityXp")' in emoji_sheet
@@ -271,3 +271,18 @@ assert entrance_fx.index('if(!skipEntranceVibration)') < entrance_fx.index('if(s
 assert 'performHapticFeedback' in entrance_fx and 'partyVisualForeground995' in entrance_fx
 assert 'currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))' in party
 print('PASS Party sound, haptics and visual entrance settings are independent and bound to the active visit')
+
+saved = (java/'KingSavedRooms9990Activity.java').read_text()
+assert 'KingRoyalTheme10021.page()' in saved and 'KingNav.openHome(this,true)' in saved
+assert 'doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()' in saved
+saved_route = saved.split('private boolean roomLookupReady(',1)[1].split('private void openSavedRoom9992(',1)[0]
+assert saved_route.index('cancelRoomLookup()') < saved_route.index('return hasWindowFocus()')
+assert saved.count('if(!roomLookupReady(account,ticket))return;') == 2
+print('PASS Saved Rooms uses confirmed account sync and restores room actions after superseded lookups')
+
+assert 'final int composerHeight=64' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+assert 'fontScale>1.25f?2:3' in party and 'partyToolTile(item)' in party
+assert 'new android.widget.Switch(this)' in party and 'Hide room from Home' in party
+assert '.getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId())' in hub
+assert 'root.setBackground(KingRoyalTheme10021.page())' in hub
+print('PASS Home and Party surfaces share brand colors and keep primary controls readable and tappable')

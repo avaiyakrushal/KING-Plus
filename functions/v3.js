@@ -152,7 +152,7 @@ const claimOwnerVipNumber = onCall(async request => {
     throw new HttpsError('internal','Owner VIP number could not be verified.');
   }
 });
-async function purchaseGift10064(request, inRoom) {
+async function purchaseGift10064(request, inRoom, filterOnly = false) {
   const senderUid=requireAuth(request);
   const data=request.data||{};
   if(inRoom&&(typeof data.roomId!=='string'||!data.roomId.trim()))
@@ -162,7 +162,7 @@ async function purchaseGift10064(request, inRoom) {
   try {
     const result=await commitGift10064({senderUid,targetUid:data.targetUid,
       giftName:data.giftName,cost:data.cost,requestId:data.requestId,
-      roomId:inRoom?data.roomId:null,
+      roomId:inRoom?data.roomId:null,filterOnly,
       unlimitedSender:request.auth.token?.admin===true});
     if(!result.idempotent) {
       try { await sendUserNotification(data.targetUid,'You received a gift',data.giftName,
@@ -177,6 +177,7 @@ async function purchaseGift10064(request, inRoom) {
 }
 const secureSendGift = onCall(request => purchaseGift10064(request,false));
 const sendRoomGift = onCall(request => purchaseGift10064(request,true));
+const sendRoomFilterGift = onCall(request => purchaseGift10064(request,true,true));
 
 // Both flags default OFF. An allowance is not a guaranteed zero-cost spending cap.
 // Never enable these without checking the account's billing behavior and backend costs.
@@ -393,6 +394,7 @@ module.exports = {
   ...base,
   sendGift: secureSendGift,
   sendRoomGift,
+  sendRoomFilterGift,
   partyVoice,
   voiceRoomChanged10066,voiceSeatChanged10066,voiceMemberChanged10066,
   voiceRoomBanChanged10066,voiceAccountBanChanged10066,voiceRoleChanged10066,

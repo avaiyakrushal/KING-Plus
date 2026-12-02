@@ -89,14 +89,19 @@ jobs:
             tools/party-voice-policy-v10108/KingPartyVoicePolicyTest.java
           java -cp "$RUNNER_TEMP/kingplus-voice-policy" com.kingplus.social.KingPartyVoicePolicyTest
 
-      - name: Execute gift receipt regression
+      - name: Execute gift receipt and Party filter regressions
         run: |
           mkdir -p "$RUNNER_TEMP/kingplus-gift-policy"
           javac -d "$RUNNER_TEMP/kingplus-gift-policy" \
             app/src/main/java/com/kingplus/social/KingGiftReply10065.java \
             app/src/main/java/com/kingplus/social/KingVoiceSession10065.java \
-            tools/voice-wallet-v10065/KingVoiceAndGift10065Test.java
+            app/src/main/java/com/kingplus/social/KingGiftReplayGuard9942.java \
+            app/src/main/java/com/kingplus/social/KingRoomGiftFilter.java \
+            tools/voice-wallet-v10065/KingVoiceAndGift10065Test.java \
+            tools/party-gifts-me-v10064/KingRoomGiftFilterTest.java
           java -cp "$RUNNER_TEMP/kingplus-gift-policy" com.kingplus.social.KingVoiceAndGift10065Test
+          java -cp "$RUNNER_TEMP/kingplus-gift-policy" com.kingplus.social.KingRoomGiftFilterTest
+          python3 tools/party-gifts-me-v10064/check_source.py
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3

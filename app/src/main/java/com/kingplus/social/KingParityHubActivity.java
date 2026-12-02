@@ -91,8 +91,8 @@ public class KingParityHubActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("MainActivity",MODE_PRIVATE);route=safe(getIntent().getStringExtra("route"),"home");roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Party");try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}shell();showIntentRoute(getIntent());}
 
     private void shell(){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfffffaf0);
-        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(8),dp(8),dp(8),0);head.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xfffff3bd,0xffffd779,0xfffff9e7}));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackground(KingRoyalTheme10021.page());
+        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(8),dp(6),dp(8),dp(4));head.setBackground(KingRoyalTheme10021.header(this));
         TextView back=tv("‹",30,INK,true);backButton=back;back.setGravity(Gravity.CENTER);back.setOnClickListener(v->{if(!"home".equals(route))show("home");else finish();});head.addView(back,new LinearLayout.LayoutParams(dp(52),dp(56)));
         title=tv("👑 KING Plus",22,INK,true);title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));
@@ -192,7 +192,7 @@ public class KingParityHubActivity extends Activity {
         categories.setPadding(0,dp(2),0,dp(10));
         String[][] categoryItems={{"✨","For You","home"},{"🎤","Voice Rooms","party"},{"🎮","Games","games"},{"🆕","New People","discover"},{"👑","VIP","vip"}};
         for(String[] item:categoryItems){
-            TextView chip=tv(item[0]+"  "+item[1],12,INK,true);
+            TextView chip=tv(item[0]+"  "+item[1],KingNav.ACTION_TEXT_SP,INK,true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(14),0,dp(14),0);
             chip.setBackground(homeGoldCard(16));
@@ -216,15 +216,15 @@ public class KingParityHubActivity extends Activity {
         quick.setOrientation(LinearLayout.HORIZONTAL);
         quick.setGravity(Gravity.CENTER);
         TextView search=homeAction("Search",this::showHomeRoomSearch);
-        quick.addView(search,new LinearLayout.LayoutParams(0,dp(KingNav.ACTION_HEIGHT_DP),1));
-        TextView create=homeAction("＋ Create",this::openPartyCreate);
-        LinearLayout.LayoutParams createLp=new LinearLayout.LayoutParams(0,dp(KingNav.ACTION_HEIGHT_DP),1);
+        quick.addView(search,new LinearLayout.LayoutParams(0,-1,1));
+        TextView create=homeAction("Create room",this::openPartyCreate);
+        LinearLayout.LayoutParams createLp=new LinearLayout.LayoutParams(0,-1,1);
         createLp.setMargins(dp(8),0,0,0);
         quick.addView(create,createLp);
-        LinearLayout.LayoutParams quickLp=new LinearLayout.LayoutParams(-1,dp(KingNav.ACTION_HEIGHT_DP));
+        LinearLayout.LayoutParams quickLp=new LinearLayout.LayoutParams(-1,-2);
         quickLp.setMargins(0,0,0,dp(12));
-        TextView join=homeAction("Join ID / Link",this::showHomeJoin);
-        LinearLayout.LayoutParams joinLp=new LinearLayout.LayoutParams(0,dp(KingNav.ACTION_HEIGHT_DP),1);joinLp.setMargins(dp(8),0,0,0);
+        TextView join=homeAction("Join room",this::showHomeJoin);
+        LinearLayout.LayoutParams joinLp=new LinearLayout.LayoutParams(0,-1,1);joinLp.setMargins(dp(8),0,0,0);
         quick.addView(join,joinLp);
         body.addView(quick,quickLp);
 
@@ -474,7 +474,9 @@ public class KingParityHubActivity extends Activity {
     }
 
     private boolean matchesHomeRoom(DocumentSnapshot doc){
-        if(Boolean.TRUE.equals(doc.get("closed")))return false;
+        if(Boolean.TRUE.equals(doc.get("closed"))
+            ||getSharedPreferences("king_party",MODE_PRIVATE)
+                .getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId()))return false;
         String q=homeRoomSearch.toLowerCase(Locale.US);
         if(KingIdentity964.joinCode(q))return q.equals(doc.get("joinCode"));
         return q.isEmpty()||(roomText(doc,"name","")+" "+roomText(doc,"ownerName","")+" "+roomText(doc,"category","")+" "+doc.getId()).toLowerCase(Locale.US).contains(q);
@@ -763,7 +765,7 @@ public class KingParityHubActivity extends Activity {
         thumbnail.addView(image,new FrameLayout.LayoutParams(-1,-1));
         TextView fallback=tv("🎤",34,INK,true);fallback.setGravity(Gravity.CENTER);
         thumbnail.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
-        TextView type=tv(category,11,INK,true);type.setPadding(dp(8),dp(4),dp(8),dp(4));
+        TextView type=tv(category,12,INK,true);type.setPadding(dp(8),dp(4),dp(8),dp(4));
         type.setSingleLine(true);type.setEllipsize(TextUtils.TruncateAt.END);type.setBackground(bg(0xfffff4ce,10));
         FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);badge.setMargins(dp(5),dp(5),dp(5),0);thumbnail.addView(type,badge);
         TextView favorite=tv("☆",23,0xff795015,true);
@@ -778,9 +780,9 @@ public class KingParityHubActivity extends Activity {
         favorite.setOnClickListener(v->setHomeFavorite(roomKey,name));
         item.addView(thumbnail,new LinearLayout.LayoutParams(-1,dp(116)));
 
-        TextView label=tv(name,14,INK,true);label.setPadding(dp(2),dp(6),dp(2),0);label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);
+        TextView label=tv(name,15,INK,true);label.setPadding(dp(2),dp(6),dp(2),0);label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);
         item.addView(label,new LinearLayout.LayoutParams(-1,-2));
-        TextView meta=tv(host,12,INK,false);meta.setPadding(dp(2),dp(2),dp(2),dp(4));meta.setSingleLine(true);meta.setEllipsize(TextUtils.TruncateAt.END);
+        TextView meta=tv(host,13,INK,false);meta.setPadding(dp(2),dp(2),dp(2),dp(4));meta.setSingleLine(true);meta.setEllipsize(TextUtils.TruncateAt.END);
         item.addView(meta,new LinearLayout.LayoutParams(-1,-2));
         TextView entry=tv(locked?"🔒 Restricted":activity.isEmpty()?"Join room":activity+" · Join",13,INK,true);
         entry.setSingleLine(true);entry.setEllipsize(TextUtils.TruncateAt.END);entry.setGravity(Gravity.CENTER);entry.setPadding(dp(4),dp(5),dp(4),dp(5));entry.setBackground(bg(0xfffff5d7,10));

@@ -30,5 +30,19 @@ confirmed,failed=emoji_send.split('batch971.commit().addOnSuccessListener(v->{',
 assert 'if(!isActivePresence967(' in confirmed
 assert 'if(origin==liveEmojiSheet&&origin.isShowing())origin.dismiss();' in confirmed
 assert 'dismiss()' not in failed
+filter_code=(java/'KingRoomGiftFilter.java').read_text()
+android_filters=dict(re.findall(r'\("([^"]+)", "([a-z-]+)", 0x',filter_code))
+server_filters=dict(re.findall(r"'([^']+)':'([a-z-]+)'",server.split('const partyFilters=',1)[1].split('});',1)[0]))
+categories=json.loads('['+re.search(r'giftCategories = \{(.*?)\};',p,re.DOTALL).group(1)+']')
+assert set(android_filters)=={name for name,category in zip(names,categories) if category=='Filters'}
+assert android_filters==server_filters and len(android_filters)==6
+assert 'DURATION_MS = 30_000L' in filter_code and 'PARTY_FILTER_DURATION_MS=30_000' in server
+purchase=(java/'KingGiftPurchase10064.java').read_text()
+assert 'roomFilter?"sendRoomFilterGift":"sendRoomGift"' in purchase
+assert 'if(!filter)showGiftEffect' in p
+observer=p.split('private boolean observeRoomGiftFilter(',1)[1].split('private void displayConfirmedGift9942(',1)[0]
+assert 'isFromCache()' in observer and 'hasPendingWrites()' in observer and 'paidGiftEvent10064(event)' in observer
+assert 'effect.canRender(session,elapsed)' in p and 'effect.recipientUid' in p
 print('PASS v10.0.64 source, XML integration, shared catalog, durable retry and lifecycle wiring')
 print('PASS live Emoji selects only close their own palette after confirmation; locked, failed and favorite paths remain open')
+print('PASS Party Filters share the server catalog and render only after a verified paid event for the target visit')

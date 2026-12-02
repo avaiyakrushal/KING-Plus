@@ -17,7 +17,7 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
-        versionCode 416; versionName '10.0.137-party-entrance-controls'
+        versionCode 417; versionName '10.0.138-home-party-visuals'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
