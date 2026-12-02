@@ -1408,12 +1408,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }catch(Exception e){return "unknown-device";}
     }
     private Map<String,Object> memberPayload891(){
-        LevelSystem.Snapshot p720=LevelSystem.read(this);String frame730=KingCosmetics.frame(this),effect730=KingCosmetics.effect(this);
+        LevelSystem.Snapshot p720=LevelSystem.read(this);String frame730=KingCosmetics.frame(this);
         Map<String,Object>d=new HashMap<>();d.put("uid",user.getUid());d.put("name",safeName());d.put("level",p720.level);
         // VIP is server-managed; rejoining a Party must not force it to zero.
-        boolean showEntrance10098=getSharedPreferences("MainActivity",MODE_PRIVATE)
-            .getBoolean("me_show_entrance_effects",true);
-        d.put("equippedFrame",frame730);d.put("entranceEffect",showEntrance10098?effect730:"None");d.put("nameBadge",KingCosmetics.badge(this));d.put("deviceId",deviceId891());d.put("sessionId",presenceSession967);d.put("online",true);try{d.put("appVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
+        d.put("equippedFrame",frame730);d.put("entranceEffect",currentEntranceEffect());d.put("nameBadge",KingCosmetics.badge(this));d.put("deviceId",deviceId891());d.put("sessionId",presenceSession967);d.put("online",true);try{d.put("appVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
         catch(Exception ignored){d.put("appVersion","9.6.7");}
         d.put("voiceJoined",voiceConferenceConnected10065);
         String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())d.put("photoUrl",cloudPhoto868);else if(user.getPhotoUrl()!=null)d.put("photoUrl",user.getPhotoUrl().toString());
@@ -1855,7 +1853,24 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void finishMemberJoin921(){
         if(isFinishing()||isDestroyed()||roomId==null||!cloudRoom||memberSeen)return;
-        stopPartyJoinTimeout977();clearPartyReconnect979();memberSeen=true;roomVoiceOptedIn957=soundOn;renderParty();startHeartbeat900();addEvent("join",safeName()+" joined the room");if(page!=null){page.postDelayed(()->showEntranceEffect(safeName()),350);page.postDelayed(this::openRequestedPanel940,650);}
+        stopPartyJoinTimeout977();
+        clearPartyReconnect979();
+        memberSeen=true;
+        roomVoiceOptedIn957=soundOn;
+        KingSoundFx.prepare(this);
+        renderParty();
+        startHeartbeat900();
+        addEvent("join",safeName()+" joined the room");
+        if(page!=null&&user!=null){
+            final String room=roomId,uid=user.getUid();
+            final int visit=presenceGeneration967;
+            page.postDelayed(()->{
+                if(isActivePresence967(room,uid,visit))showEntranceEffect(safeName());
+            },350);
+            page.postDelayed(()->{
+                if(isActivePresence967(room,uid,visit))openRequestedPanel940();
+            },650);
+        }
     }
     private void startHeartbeat900(){
         heartbeat900();
@@ -5723,9 +5738,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             },1400);
         }catch(Exception e){android.util.Log.e("KINGPlusParty","Reaction effect failed",e);}
     }
-    private void showEntranceEffect(String name){LevelSystem.Snapshot p720=LevelSystem.read(this);showEntranceEffect730(name,p720.level,p720.vipLevel,KingCosmetics.effect(this),KingCosmetics.frame(this));}
-    private void showEntranceEffect720(String name,int level,int vip){showEntranceEffect730(name,level,vip,vip>=10?"Royal Arrival":vip>=7?"Galaxy Portal":vip>=5?"Rose Shower":vip>=3?"Crown Drop":"Welcome Sparkle",vip>=10?"Crown Frame":vip>=7?"Galaxy Frame":vip>=4?"Royal Frame":"Minimal Frame");}
-    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame){if(partyUiDead()||!partyVisualForeground995)return;loadRoomPersonalSettings();if(skipEntranceVisuals||"None".equals(effect)||liveEmojiStageV530==null)return;if(!skipEntranceSound)KingSoundFx.join(this);
+    private String currentEntranceEffect(){
+        return getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("me_show_entrance_effects",true)
+            ?KingCosmetics.effect(this):"None";
+    }
+
+    private void showEntranceEffect(String name){
+        LevelSystem.Snapshot level=LevelSystem.read(this);
+        showEntranceEffect730(name,level.level,level.vipLevel,currentEntranceEffect(),KingCosmetics.frame(this));
+    }
+
+    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame){
+        if(partyUiDead()||!partyVisualForeground995||"None".equals(effect)||liveEmojiStageV530==null)return;
+        loadRoomPersonalSettings();
+        if(!skipEntranceSound)KingSoundFx.join(this);
+        if(!skipEntranceVibration)
+            liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        if(skipEntranceVisuals)return;
         try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}
         if(reactionBanner==null||partyUiDead())return;try{final TextView entranceBanner10006=reactionBanner;
         final int entranceSerial10006=claimBanner10006(entranceBanner10006);
@@ -9124,7 +9153,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     if(!snap.getMetadata().isFromCache())
                         displayConfirmedGift9942(room,d,false);
                 }
-                else if("join".equals(type)){Long lv=d.getLong("actorLevel"),vip=d.getLong("actorVip");showEntranceEffect730(str(d,"actorName","Guest"),lv==null?1:lv.intValue(),vip==null?0:vip.intValue(),str(d,"actorEffect",vip!=null&&vip>=7?"Galaxy Portal":"Welcome Sparkle"),str(d,"actorFrame",vip!=null&&vip>=7?"Galaxy Frame":"Minimal Frame"));}
+                else if("join".equals(type)&&currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))){
+                    Long level=d.getLong("actorLevel"),vip=d.getLong("actorVip");
+                    boolean premium=vip!=null&&vip>=7;
+                    showEntranceEffect730(str(d,"actorName","Guest"),level==null?1:level.intValue(),vip==null?0:vip.intValue(),
+                        str(d,"actorEffect",premium?"Galaxy Portal":"Welcome Sparkle"),
+                        str(d,"actorFrame",premium?"Galaxy Frame":"Minimal Frame"));
+                }
                 else if("reaction".equals(type)){String text=str(d,"text","");String emoji=text.isEmpty()?"✨":text.substring(text.length()-Math.min(2,text.length()));showReactionEffect(emoji);}
             }
             eventSnapshotReady=true;
@@ -9223,7 +9258,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
     }
 
-    private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",KingCosmetics.effect(this));d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
+    private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",currentEntranceEffect());d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
 
     private void voiceState10065(String message){if(voiceStatus10065!=null)voiceStatus10065.setText(message);}
     private void checkCloudflareVoiceConfig10066(String expectedRoom,String expectedUid,

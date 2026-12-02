@@ -264,3 +264,10 @@ assert 'whereEqualTo("joinCode",code)' in exact_code and '.get(Source.SERVER)' i
 assert 'canShowHomeRooms(rows,request,uid)' in exact_code and 'addHomeRoomCard(rows,room)' in exact_code
 assert 'joinRequest!=homeJoinRequest' in hub
 print('PASS Home search shows exact code or link matches before entry and rejects stale Join lookups')
+
+entrance_fx = party.split('private void showEntranceEffect730(',1)[1].split('private void showGiftEffect(',1)[0]
+assert entrance_fx.index('if(!skipEntranceSound)') < entrance_fx.index('if(skipEntranceVisuals)return')
+assert entrance_fx.index('if(!skipEntranceVibration)') < entrance_fx.index('if(skipEntranceVisuals)return')
+assert 'performHapticFeedback' in entrance_fx and 'partyVisualForeground995' in entrance_fx
+assert 'currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))' in party
+print('PASS Party sound, haptics and visual entrance settings are independent and bound to the active visit')
