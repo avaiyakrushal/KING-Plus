@@ -79,6 +79,7 @@ public class KingParityHubActivity extends Activity {
     private final ArrayList<DocumentSnapshot> homeRoomPrevious=new ArrayList<>();
 
     private boolean openingParty;
+    private int homeJoinRequest;
 
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
@@ -374,10 +375,18 @@ public class KingParityHubActivity extends Activity {
 
     private void openPartyLobby(){
         homeRoomSearch="";homeRoomCategory="Hot";homeUnorderedRooms=false;homeRoomCursor=null;homeRoomPrevious.clear();show("home");
-        if(activeHomeRoomRows!=null)activeHomeRoomRows.post(()->{
-            if(activeHomeRoomRows!=null&&"home".equals(route))activeHomeRoomRows.requestRectangleOnScreen(new android.graphics.Rect(0,0,activeHomeRoomRows.getWidth(),dp(100)));
+        focusHomeRoomResults();
+    }
+
+    private void focusHomeRoomResults(){
+        final LinearLayout results=activeHomeRoomRows;
+        if(results==null)return;
+        results.post(()->{
+            if(results==activeHomeRoomRows&&"home".equals(route))
+                results.requestRectangleOnScreen(new android.graphics.Rect(0,0,results.getWidth(),dp(100)));
         });
     }
+
     private void openPartyCreate(){
         if(!cloud())return;
         Intent room=new Intent(this,PartyActivity.class).putExtra("openCreateRoom",true);
@@ -386,6 +395,7 @@ public class KingParityHubActivity extends Activity {
     private void launchParty(Intent room){
         if(openingParty||!homeForeground||isFinishing()||isDestroyed())return;
         openingParty=true;
+        ++homeJoinRequest;
         KingNav.openParty(this,room);
     }
 
@@ -395,10 +405,10 @@ public class KingParityHubActivity extends Activity {
             .setNegativeButton("Cancel",null)
             .setPositiveButton("Search",(d,w)->{
                 String q=query.getText().toString().trim();
-                String lower=q.toLowerCase(Locale.US);String invite=KingRoomInvite959.parse(q);
-                if(KingIdentity964.joinCode(q)){joinHomeCode(q);return;}
-                if(!invite.isEmpty()&&(lower.contains("kingplus://party/")||lower.contains("kingroom:")||lower.contains("room id:"))){openHomeRoom(invite);return;}
+                String invite=KingRoomInvite959.parse(q);
+                if(!invite.isEmpty())q=invite;
                 homeRoomSearch=q;homeRoomCategory="Hot";homeUnorderedRooms=false;homeRoomCursor=null;homeRoomPrevious.clear();show("home");
+                if(!q.isEmpty())focusHomeRoomResults();
             }).show();
     }
 
@@ -422,29 +432,30 @@ public class KingParityHubActivity extends Activity {
     private void joinHomeCode(String code){
         if(!cloud())return;
         final String uid=me.getUid();
-        final int generation=routeGeneration;
+        final int generation=routeGeneration,joinRequest=++homeJoinRequest;
         Query rooms=db.collection("live_rooms").whereEqualTo("joinCode",code);
         rooms.whereEqualTo("closed",false).limit(10).get(Source.SERVER).addOnCompleteListener(live->{
-            if(!currentHomeJoin(uid,generation))return;
+            if(!currentHomeJoin(uid,generation,joinRequest))return;
             if(live.isSuccessful()&&!live.getResult().isEmpty()){
-                chooseHomeCodeRoom(code,uid,generation,live.getResult().getDocuments());
+                chooseHomeCodeRoom(code,uid,generation,joinRequest,live.getResult().getDocuments());
                 return;
             }
             // Older rooms may lack the closed field or an existing project may need the newer query index.
             rooms.limit(30).get(Source.SERVER).addOnSuccessListener(result->
-                chooseHomeCodeRoom(code,uid,generation,result.getDocuments()))
-                .addOnFailureListener(error->{if(currentHomeJoin(uid,generation))toast("Room lookup failed. Check connection.");});
+                chooseHomeCodeRoom(code,uid,generation,joinRequest,result.getDocuments()))
+                .addOnFailureListener(error->{if(currentHomeJoin(uid,generation,joinRequest))toast("Room lookup failed. Check connection.");});
         });
     }
 
-    private boolean currentHomeJoin(String uid,int generation){
-        if(!homeForeground||isFinishing()||isDestroyed()||generation!=routeGeneration||!"home".equals(route))return false;
+    private boolean currentHomeJoin(String uid,int generation,int joinRequest){
+        if(!homeForeground||isFinishing()||isDestroyed()||generation!=routeGeneration
+            ||joinRequest!=homeJoinRequest||!"home".equals(route))return false;
         FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
         return current!=null&&uid.equals(current.getUid());
     }
 
-    private void chooseHomeCodeRoom(String code,String uid,int generation,List<DocumentSnapshot> records){
-        if(!currentHomeJoin(uid,generation))return;
+    private void chooseHomeCodeRoom(String code,String uid,int generation,int joinRequest,List<DocumentSnapshot> records){
+        if(!currentHomeJoin(uid,generation,joinRequest))return;
         List<DocumentSnapshot> matches=new ArrayList<>();
         for(DocumentSnapshot room:records){
             if(code.equals(room.getString("joinCode"))&&!Boolean.TRUE.equals(room.get("closed")))matches.add(room);
@@ -458,13 +469,14 @@ public class KingParityHubActivity extends Activity {
                 +" • "+id.substring(0,Math.min(id.length(),8));
         }
         new AlertDialog.Builder(this).setTitle("Choose matching room").setItems(labels,(d,which)->{
-            if(currentHomeJoin(uid,generation))openHomeRoom(matches.get(which).getId());
+            if(currentHomeJoin(uid,generation,joinRequest))openHomeRoom(matches.get(which).getId());
         }).setNegativeButton("Cancel",null).show();
     }
 
     private boolean matchesHomeRoom(DocumentSnapshot doc){
         if(Boolean.TRUE.equals(doc.get("closed")))return false;
         String q=homeRoomSearch.toLowerCase(Locale.US);
+        if(KingIdentity964.joinCode(q))return q.equals(doc.get("joinCode"));
         return q.isEmpty()||(roomText(doc,"name","")+" "+roomText(doc,"ownerName","")+" "+roomText(doc,"category","")+" "+doc.getId()).toLowerCase(Locale.US).contains(q);
     }
 
@@ -497,6 +509,10 @@ public class KingParityHubActivity extends Activity {
             return;
         }
         if(!homeRoomSearch.isEmpty()){
+            if(KingIdentity964.joinCode(homeRoomSearch)){
+                searchHomeRoomCode(roomRows,request,uid,homeRoomSearch);
+                return;
+            }
             String directId=KingRoomInvite959.parse(homeRoomSearch);
             if(!directId.isEmpty()&&homeRoomCursor==null){
                 db.collection("live_rooms").document(directId).get(Source.SERVER).addOnCompleteListener(task->{
@@ -563,6 +579,21 @@ public class KingParityHubActivity extends Activity {
             roomRows.addView(action("All live rooms",this::openPartyLobby),
                 new LinearLayout.LayoutParams(-1,dp(48)));
         });
+    }
+
+    private void searchHomeRoomCode(LinearLayout rows,int request,String uid,String code){
+        db.collection("live_rooms").whereEqualTo("joinCode",code).limit(30).get(Source.SERVER)
+            .addOnSuccessListener(rooms->{
+                if(!canShowHomeRooms(rows,request,uid))return;
+                rows.removeAllViews();
+                for(DocumentSnapshot room:rooms.getDocuments())addHomeRoomCard(rows,room);
+                if(rows.getChildCount()==0)
+                    rows.addView(tv("No live rooms match this code.",14,MUTED,false));
+            }).addOnFailureListener(error->{
+                if(!canShowHomeRooms(rows,request,uid))return;
+                rows.removeAllViews();
+                rows.addView(homeAction("Search unavailable. Tap to retry.",()->loadHomeLiveRooms(rows)));
+            });
     }
 
     private void searchHomeRooms(LinearLayout rows,int request,String uid,DocumentSnapshot cursor,

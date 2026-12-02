@@ -212,7 +212,7 @@ music_upload = party.split('private void uploadRoomPlaylistSong',1)[1].split('pr
 assert 'isActivePresence967(room,uid,visit)' in music_upload and '!canControlRoomMusic()' in music_upload
 print('PASS Party chat and music controls follow live, account-bound room permissions')
 
-assert 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub and 'currentHomeJoin(uid,generation)' in hub
+assert 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub and 'currentHomeJoin(uid,generation,joinRequest)' in hub
 assert 'autoSeatInviteEnabled' in party and 'targetSessionId' in party and 'expiresAtMs' in party
 assert 'KingPartyGiftData.load' in party and 'report.lifetimeComplete' in party
 assert 'seatVoiceMeters.get(speaker)' in party and 'meterGeneration!=cloudflareMeterGeneration' in party
@@ -255,3 +255,12 @@ assert 'KingMedals.find(record.getString("medal"))' in member_card
 assert 'startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST)' in member_card
 assert 'roomProfileVisit=presenceGeneration967' in member_card
 print('PASS Party participant card uses verified medals, visit-bound actions, and the existing profile return route')
+
+home_search = hub.split('private void showHomeRoomSearch(',1)[1].split('private void showHomeJoin(',1)[0]
+assert 'homeRoomSearch=q;' in home_search and 'focusHomeRoomResults()' in home_search
+assert 'openHomeRoom(' not in home_search and 'joinHomeCode(' not in home_search
+exact_code = hub.split('private void searchHomeRoomCode(',1)[1].split('private void searchHomeRooms(',1)[0]
+assert 'whereEqualTo("joinCode",code)' in exact_code and '.get(Source.SERVER)' in exact_code
+assert 'canShowHomeRooms(rows,request,uid)' in exact_code and 'addHomeRoomCard(rows,room)' in exact_code
+assert 'joinRequest!=homeJoinRequest' in hub
+print('PASS Home search shows exact code or link matches before entry and rejects stale Join lookups')
