@@ -128,38 +128,7 @@ public class KingPublicProfileActivity extends Activity {
             }).addOnFailureListener(err->{
                 // Never substitute unverified local state on network error.
             });
-        if(!activeRoomId997.isEmpty()&&db!=null){
-            final String viewingUid=uid;
-            final String viewingRoom=activeRoomId997;
-            TextView charisma997=tv("🔥 Room Charisma • Loading actual room gifts…",
-                13,0xff6d4e1b,true);
-            charisma997.setBackground(bg(0xfffff5dc,12));
-            LinearLayout.LayoutParams charismaLp997=new LinearLayout.LayoutParams(-1,dp(58));
-            charismaLp997.topMargin=dp(4);
-            body.addView(charisma997,charismaLp997);
-            db.collection("live_rooms").document(viewingRoom).collection("events")
-                .orderBy("createdAt",Query.Direction.DESCENDING).limit(150)
-                .get(com.google.firebase.firestore.Source.SERVER)
-                .addOnSuccessListener(events->{
-                    if(isFinishing()||isDestroyed())return;
-                    long received=0;
-                    for(DocumentSnapshot event:events.getDocuments()){
-                        if(!"gift".equals(event.getString("type"))
-                            ||!viewingUid.equals(event.getString("targetUid")))continue;
-                        Long quantity=event.getLong("quantity");
-                        if(quantity==null)quantity=event.getLong("qty");
-                        received+=Math.min(9,Math.max(1,quantity==null?1:quantity));
-                    }
-                    charisma997.setText("🔥 Room Charisma • "+received+
-                        " received gift(s) in recent 150 events\n"+
-                        "Free activity count only • no paid rank");
-                })
-                .addOnFailureListener(error->{
-                    if(!isFinishing()&&!isDestroyed())
-                        charisma997.setText("🔥 Room Charisma unavailable: "+
-                            String.valueOf(error.getLocalizedMessage()));
-                });
-        }
+        if(db!=null&&KingDocumentId10036.valid(activeRoomId997))addRoomGiftCharisma();
         // Real public Gift Wish: resolves from the saved KING account, not
         // private phone preferences or invented demo gift achievements.
         final String wishUid9983=uid;
@@ -209,6 +178,59 @@ public class KingPublicProfileActivity extends Activity {
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
         section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);row("⚑ Report","Report this user",this::report);row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);checkFollow();
     }
+    private void addRoomGiftCharisma(){
+        final String viewingUid=uid,viewingRoom=activeRoomId997;
+        final int historyLimit=150;
+        TextView charisma=tv("🔥 Room Charisma • Loading gifts…",13,0xff6d4e1b,true);
+        charisma.setBackground(bg(0xfffff5dc,12));
+        charisma.setMinHeight(dp(62));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.topMargin=dp(4);
+        body.addView(charisma,params);
+        db.collection("live_rooms").document(viewingRoom).collection("events")
+            .orderBy("createdAt",Query.Direction.DESCENDING).limit(historyLimit)
+            .get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(events->{
+                if(!roomGiftCharismaCurrent(charisma,viewingUid,viewingRoom))return;
+                long paidQuantity=0,freeQuantity=0,paidScore=0;
+                for(DocumentSnapshot event:events.getDocuments()){
+                    if(event.getMetadata().hasPendingWrites()||!"gift".equals(event.get("type"))
+                        ||!viewingUid.equals(event.get("targetUid")))continue;
+                    Object quantity=event.get("giftQty");
+                    if(quantity==null)quantity=event.get("quantity");
+                    if(quantity==null)quantity=event.get("qty");
+                    if(!(quantity instanceof Long))continue;
+                    long count=(Long)quantity;
+                    Object free=event.get("freeGift"),value=event.get("giftValue");
+                    if(Boolean.TRUE.equals(free)&&Long.valueOf(0).equals(value)
+                        &&count>=1&&count<=KingFreeGift973.MAX_QTY){
+                        freeQuantity+=count;
+                    }else if(Boolean.FALSE.equals(free)&&event.getId().startsWith("gift_")
+                             &&value instanceof Long&&(Long)value>0L
+                             &&(Long)value<=KingGiftCatalog10064.MAX_TOTAL
+                             &&KingGiftCatalog10064.validQuantity(count)){
+                        paidQuantity+=count;
+                        paidScore+=(Long)value;
+                    }
+                }
+                java.text.NumberFormat number=java.text.NumberFormat.getIntegerInstance();
+                charisma.setText("🔥 Room Charisma • "+number.format(paidScore)+" paid gift score\n"
+                    +number.format(paidQuantity)+" paid and "+number.format(freeQuantity)+" free gifts received\n"
+                    +"Latest "+number.format(events.size())+" room events");
+            })
+            .addOnFailureListener(error->{
+                if(roomGiftCharismaCurrent(charisma,viewingUid,viewingRoom))
+                    charisma.setText("🔥 Room Charisma unavailable online");
+            });
+    }
+
+    private boolean roomGiftCharismaCurrent(TextView label,String viewingUid,String viewingRoom){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing()&&!isDestroyed()&&label.getParent()==body
+            &&viewingUid.equals(uid)&&viewingRoom.equals(activeRoomId997)
+            &&me!=null&&current!=null&&me.getUid().equals(current.getUid());
+    }
+
     private String profileText(DocumentSnapshot document,String field){
         Object value=document.get(field);
         return value instanceof String?((String)value).trim():"";

@@ -22,4 +22,13 @@ assert len(names)==len(costs)==64
 for name in names:assert "'"+name+"'" in server
 assert (root/'functions/room-gift-service.js').exists()
 assert 'No pending gift.' in (java/'KingGiftPurchase10064.java').read_text()
+grid=p.split('private void fillEmojiGrid610(',1)[1].split('private String[] stickerPack550(',1)[0]
+assert grid.index('if(locked993){previewLockedAction993(emojiId993);return;}')<grid.index('sendLiveEmojiV530(')
+assert 'cell.setOnLongClickListener(v->{onFavorite.accept(token);return true;});' in grid
+emoji_send=p.split('private void sendLiveEmojiV530(',1)[1].split('private void showLiveEmojiEffectV530(',1)[0]
+confirmed,failed=emoji_send.split('batch971.commit().addOnSuccessListener(v->{',1)[1].split('.addOnFailureListener',1)
+assert 'if(!isActivePresence967(' in confirmed
+assert 'if(origin==liveEmojiSheet&&origin.isShowing())origin.dismiss();' in confirmed
+assert 'dismiss()' not in failed
 print('PASS v10.0.64 source, XML integration, shared catalog, durable retry and lifecycle wiring')
+print('PASS live Emoji selects only close their own palette after confirmation; locked, failed and favorite paths remain open')

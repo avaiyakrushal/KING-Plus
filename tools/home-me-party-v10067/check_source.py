@@ -246,3 +246,12 @@ assert 'else unregisterPartySession(room,uid,session,device)' in ack
 lobby = party.split('private void renderLobby(',1)[1]
 assert lobby.index('if(stagedRoomSwitch!=null)') < lobby.index('unregisterMember()')
 print('PASS Room switching keeps the current visit until the verified destination acknowledges joining')
+
+member_card = party.split('private void showRichProfile(',1)[1].split('private String compactNumber(',1)[0]
+assert 'window.setGravity(Gravity.BOTTOM)' in member_card
+assert 'runMemberProfileAction(dialog,activeRoom,viewer,visit' in member_card
+assert 'get(com.google.firebase.firestore.Source.SERVER)' in member_card
+assert 'KingMedals.find(record.getString("medal"))' in member_card
+assert 'startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST)' in member_card
+assert 'roomProfileVisit=presenceGeneration967' in member_card
+print('PASS Party participant card uses verified medals, visit-bound actions, and the existing profile return route')

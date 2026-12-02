@@ -921,6 +921,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         ++inviteGeneration9989;
         clearMinimizedParty();
+        if(memberProfileSheet!=null)memberProfileSheet.dismiss();
         if(passwordJoinDialog!=null){passwordJoinDialog.dismiss();passwordJoinDialog=null;}
         roomHeaderTitle=null;roomHeaderCover=null;roomCoverFallback=null;hostConsoleView=null;
         hostConsoleContainer=null;hostConsoleMeter=null;seatVoiceMeters.clear();
@@ -3004,7 +3005,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 case 8: pack=emojiSlice993(119,120);break;
                 default: pack=favorites.toArray(new String[0]);break;
             }
-            fillEmojiGrid610(grid,pack,group==4?6:4,entitlement[0],entitlement[1],favorites,token->{
+            fillEmojiGrid610(grid,pack,group==4?6:4,entitlement[0],entitlement[1],favorites,dialog,token->{
                 if(saved==null){toast("Sign in to save favorites.");return;}
                 Object change=favorites.contains(token)?FieldValue.arrayRemove(token):FieldValue.arrayUnion(token);
                 saved.set(java.util.Collections.singletonMap("partyEmojiFavorites",change),SetOptions.merge())
@@ -3086,7 +3087,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             .setPositiveButton("Close",null).show();
     }
     private void fillEmojiGrid610(LinearLayout grid,String[] emojis,int columns,int level,int vip,
-            Set<String> favorites,java.util.function.Consumer<String> onFavorite){
+            Set<String> favorites,AlertDialog origin,java.util.function.Consumer<String> onFavorite){
         grid.removeAllViews();
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
         final int rowHeight=columns>=6?dp(48):dp(68);
@@ -3115,7 +3116,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             cell.setOnClickListener(v->{
                 if(locked993){previewLockedAction993(emojiId993);return;}
-                sendLiveEmojiV530(KingPartyStickerView.roll(token));
+                sendLiveEmojiV530(KingPartyStickerView.roll(token),origin);
             });
             cell.setContentDescription(art.getContentDescription());
             cell.setSelected(favorites.contains(token));
@@ -3135,9 +3136,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private android.widget.ImageView stickerImage852(int resource){android.widget.ImageView im=new android.widget.ImageView(this);im.setImageResource(resource);im.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);im.setContentDescription("Room sticker");return im;}
 
-    private void sendLiveEmojiV530(String emoji){
+    private void sendLiveEmojiV530(String emoji,AlertDialog origin){
+        if(origin!=liveEmojiSheet||!origin.isShowing())return;
         String visual=stickerFallback610(emoji);
         if(!cloudRoom){
+            origin.dismiss();
             showLiveEmojiEffect560(visual,displayName,user==null?null:user.getUid());
             appendLocalChat(displayName,visual); // clearly local/test effect.
             return;
@@ -3170,8 +3173,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         batch971.set(room971.collection("messages").document(),msg971);
         batch971.set(room971.collection("events").document(),ev971);
         batch971.commit().addOnSuccessListener(v->{
-            if(isActivePresence967(expectedRoom971,expectedUid971,expectedGeneration971))
-                showLiveEmojiEffect560(visual,safeName(),expectedUid971);
+            if(!isActivePresence967(expectedRoom971,expectedUid971,expectedGeneration971))return;
+            // A late acknowledgement must leave any newer picker open.
+            if(origin==liveEmojiSheet&&origin.isShowing())origin.dismiss();
+            showLiveEmojiEffect560(visual,safeName(),expectedUid971);
         }).addOnFailureListener(error->{
             if(isActivePresence967(expectedRoom971,expectedUid971,expectedGeneration971))
                 toast("Emoji was not sent to Party: "+msg(error));
@@ -4525,6 +4530,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private long lastLiveEmojiSend971;
     private AlertDialog liveEmojiSheet;
     private AlertDialog channelZoneSheet;
+    private AlertDialog memberProfileSheet;
 
     private long lastFreeGift973;
     private void sendGiftQuantity(String targetUid,String targetName,String gift,
@@ -7692,7 +7698,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         new AlertDialog.Builder(this).setTitle(name+" • Seat "+no).setItems(a,(d,w)->{
             String x=a[w];
             if(x.contains("Private chat"))openPrivateChat(uid,name);
-            else if(x.contains("Gift"))giftDialogFor(uid==null?"":uid,name);
+            else if(x.contains("Send gift"))giftDialogFor(uid==null?"":uid,name);
             else if(x.contains("Follow"))followUser(uid,name);
             else if(x.contains("Report"))reportUser(uid,name);
             else if(x.contains("Mute seat")||x.contains("Unmute seat"))hostToggleSeat(no);
@@ -7709,125 +7715,151 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         showRichProfile(uid,name,false);
     }
     private void showRichProfile(String uid,String name,boolean host){
-        if(uid!=null&&!uid.trim().isEmpty()){
-            logProfileVisit750(uid);
-            Intent page=new Intent(this,KingPublicProfileActivity.class);
-            page.putExtra("uid",uid);
-            page.putExtra("name",name==null||name.trim().isEmpty()?"KING User":name.trim());
-            page.putExtra("roomId",roomId);
-            page.putExtra("roomRole",host?"HOST":"MEMBER");
-            if(cloudRoom&&memberSeen){
-                roomProfileVisit=presenceGeneration967;
-                roomProfileTarget=uid;
-                page.putExtra("returnRoomGift",true);
-                startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST);
-            }else startActivity(page);
+        if(!KingDocumentId10036.valid(uid))return;
+        final String display=safe(name,"KING User");
+        if(!cloudRoom||!memberSeen||db==null||user==null||roomId==null){
+            openFullRoomProfile(uid,display,host);
             return;
         }
-        if(uid==null||uid.isEmpty())return;
-        final String fallbackName=(name==null||name.trim().isEmpty())?"KING User":name.trim();
-        logProfileVisit750(uid);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(dp(18),dp(10),dp(18),dp(28));root.setBackground(bg(Color.WHITE,24));scroll.addView(root);
+        final String activeRoom=roomId,viewer=user.getUid();
+        final int visit=presenceGeneration967;
+        final boolean self=viewer.equals(uid);
+        final boolean targetHost=uid.equals(ownerUid);
+        final boolean canReadRole=self||isModerator();
 
-        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mention=tv("⚠   @ Mention",15,0xffb3adb8,true);mention.setGravity(Gravity.CENTER_VERTICAL);top.addView(mention,new LinearLayout.LayoutParams(0,dp(44),1));
-        TextView more=tv("⋮",26,0xff77717d,true);more.setGravity(Gravity.CENTER);top.addView(more,new LinearLayout.LayoutParams(dp(44),dp(44)));root.addView(top,new LinearLayout.LayoutParams(-1,dp(44)));
+        if(memberProfileSheet!=null)memberProfileSheet.dismiss();
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout card=new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14),dp(16),dp(14),dp(12));
+        card.setBackground(bg(0xfffff7df,22));
+        scroll.addView(card);
 
-        FrameLayout avatarFrame=new FrameLayout(this);avatarFrame.setBackground(bg(0xffe4f3ff,70));
-        ImageView avatarImage=new ImageView(this);avatarImage.setScaleType(ImageView.ScaleType.CENTER_CROP);avatarImage.setClipToOutline(true);avatarImage.setBackground(bg(0xffe4f3ff,70));avatarFrame.addView(avatarImage,new FrameLayout.LayoutParams(-1,-1));
-        TextView avatarInitial=tv(fallbackName.substring(0,1).toUpperCase(),42,Color.WHITE,true);avatarInitial.setGravity(Gravity.CENTER);avatarInitial.setBackground(bg(0xff4b86d8,70));avatarFrame.addView(avatarInitial,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout.LayoutParams afp=new LinearLayout.LayoutParams(dp(96),dp(96));afp.setMargins(0,0,0,dp(5));root.addView(avatarFrame,afp);
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(header,new LinearLayout.LayoutParams(-1,dp(64)));
+        FrameLayout portrait=new FrameLayout(this);
+        header.addView(portrait,new LinearLayout.LayoutParams(dp(56),dp(56)));
+        ImageView photo=new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setBackground(bg(0xff603525,28));
+        photo.setClipToOutline(true);
+        portrait.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+        String first=display.substring(0,display.offsetByCodePoints(0,1));
+        TextView initial=tv(first.toUpperCase(java.util.Locale.ROOT),22,Color.WHITE,true);
+        initial.setGravity(Gravity.CENTER);
+        initial.setBackground(bg(0xff603525,28));
+        portrait.addView(initial,new FrameLayout.LayoutParams(-1,-1));
+        loadProfilePhoto(photo,initial,memberPhotos540.get(uid));
 
-        TextView n=tv((host?"👑 ":"")+fallbackName,20,0xff17131c,true);n.setGravity(Gravity.CENTER);root.addView(n,new LinearLayout.LayoutParams(-1,dp(34)));
-        LinearLayout badges=new LinearLayout(this);badges.setGravity(Gravity.CENTER);
-        TextView vip=tv("💎 VIP",12,Color.WHITE,true);vip.setGravity(Gravity.CENTER);vip.setBackground(bg(0xff5796df,7));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(78),dp(30));bp.setMargins(dp(3),0,dp(3),0);badges.addView(vip,bp);
-        TextView level=tv("Lv 1",12,Color.WHITE,true);level.setGravity(Gravity.CENTER);level.setBackground(bg(0xff7ddc40,7));LinearLayout.LayoutParams lpv=new LinearLayout.LayoutParams(dp(62),dp(30));lpv.setMargins(dp(3),0,dp(3),0);badges.addView(level,lpv);root.addView(badges,new LinearLayout.LayoutParams(-1,dp(38)));
-
-        final String[] issued9999={"Not issued"}; final int[] followers9999={-1};
-        TextView identity=tv("▣ KING ID checking… | Followers",13,0xff66606b,true);
-        identity.setGravity(Gravity.CENTER);identity.setOnClickListener(v->copyKingId(uid));root.addView(identity,new LinearLayout.LayoutParams(-1,dp(36)));
-        if(db!=null)db.collection("public_profiles").document(uid).get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(profile->{if(isFinishing()||isDestroyed())return;
-                String verified=KingPublicId9996.verified(profile.getString("publicId"));
-                issued9999[0]=verified==null?"Not issued":verified;
-                identity.setText("▣ KING ID "+issued9999[0]+" | "+(followers9999[0]<0?"Followers":followers9999[0]+" Followers"));
-            }).addOnFailureListener(err->{if(!isFinishing()&&!isDestroyed())identity.setText("▣ KING ID unavailable");});
-
-        LinearLayout cards=new LinearLayout(this);cards.setGravity(Gravity.CENTER);
-        TextView vipStat=profileStatCard("⭐  VIP level","vip.0",0xffe6f8ff);TextView contributionStat=profileStatCard("🏆  Contribution","0",0xffe9fff6);TextView charismaStat=profileStatCard("🔥  Charisma","0",0xfffff7d9);
-        for(TextView x:new TextView[]{vipStat,contributionStat,charismaStat}){LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(72),1);cp.setMargins(dp(3),dp(7),dp(3),dp(7));cards.addView(x,cp);}root.addView(cards,new LinearLayout.LayoutParams(-1,dp(86)));
-        contributionStat.setOnClickListener(v->profileGiftWallDialog(uid,fallbackName));charismaStat.setOnClickListener(v->profileGiftWallDialog(uid,fallbackName));
-
-        LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(10),dp(8),dp(10),dp(8));family.setBackground(bg(0xfffff6df,12));
-        TextView famIcon=tv("👑",28,0xffffa000,false);famIcon.setGravity(Gravity.CENTER);family.addView(famIcon,new LinearLayout.LayoutParams(dp(48),dp(56)));
-        LinearLayout famInfo=new LinearLayout(this);famInfo.setOrientation(LinearLayout.VERTICAL);famInfo.addView(tv("Family",12,0xff7d6030,true));famInfo.addView(tv("Not joined",14,0xff30261b,true));famInfo.setGravity(Gravity.CENTER_VERTICAL);family.addView(famInfo,new LinearLayout.LayoutParams(0,dp(56),1));
-        TextView famArrow=tv("›",28,0xffaa956f,false);famArrow.setGravity(Gravity.CENTER);family.addView(famArrow,new LinearLayout.LayoutParams(dp(36),dp(56)));family.setOnClickListener(v->profileFamilyDialog(uid,fallbackName));LinearLayout.LayoutParams fmp=new LinearLayout.LayoutParams(-1,dp(78));fmp.setMargins(0,dp(3),0,dp(6));root.addView(family,fmp);
-
-        LinearLayout relation=new LinearLayout(this);relation.setGravity(Gravity.CENTER_VERTICAL);relation.setPadding(dp(10),dp(8),dp(10),dp(8));relation.setBackground(bg(0xffffeaf4,12));
-        TextView relIcon=tv("💞",28,0xffff5e9c,false);relIcon.setGravity(Gravity.CENTER);relation.addView(relIcon,new LinearLayout.LayoutParams(dp(56),dp(56)));
-        LinearLayout relInfo=new LinearLayout(this);relInfo.setOrientation(LinearLayout.VERTICAL);relInfo.addView(tv("Relationship",12,0xff9e4c70,true));relInfo.addView(tv("Not set",14,0xff3a2130,true));relInfo.setGravity(Gravity.CENTER_VERTICAL);relation.addView(relInfo,new LinearLayout.LayoutParams(0,dp(56),1));
-        TextView relBadge=tv("CP",12,0xffe25291,true);relBadge.setGravity(Gravity.CENTER);relation.addView(relBadge,new LinearLayout.LayoutParams(dp(44),dp(56)));relation.setOnClickListener(v->profileRelationshipDialog(uid,fallbackName));LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(-1,dp(78));rlp.setMargins(0,0,0,dp(8));root.addView(relation,rlp);
-
-        LinearLayout wallRow=profileInfoRow("Gift Wall","Tap to view real room gifts","🎁   🌹   💗   ›");wallRow.setOnClickListener(v->profileGiftWallDialog(uid,fallbackName));root.addView(wallRow,new LinearLayout.LayoutParams(-1,dp(68)));
-        LinearLayout medalsRow=profileInfoRow("Medals","Tap to view achievements","🏅   🥇   👑   ›");medalsRow.setOnClickListener(v->profileMedalsDialog(uid,fallbackName,host));root.addView(medalsRow,new LinearLayout.LayoutParams(-1,dp(68)));
-
-        LinearLayout actions=new LinearLayout(this);actions.setPadding(0,dp(10),0,0);
-        TextView follow=pill("👤  Follow",0xffffbd00,()->{});follow.setTextColor(Color.WHITE);follow.setTextSize(16);actions.addView(follow,new LinearLayout.LayoutParams(0,dp(54),1));
-        TextView gift=pill("🎁  SEND GIFT",0xffff693e,()->giftDialogFor(uid,fallbackName));gift.setTextColor(Color.WHITE);gift.setTextSize(16);LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(54),1);gp.setMargins(dp(10),0,0,0);actions.addView(gift,gp);root.addView(actions,new LinearLayout.LayoutParams(-1,dp(64)));
+        LinearLayout labels=new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(dp(12),0,0,0);
+        header.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView nickname=tv(display,18,0xff311d18,true);
+        nickname.setSingleLine(true);
+        nickname.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(nickname);
+        String role=targetHost?"Host":self?"You":"Room member";
+        TextView roleLabel=tv(role,13,0xff644231,false);
+        labels.addView(roleLabel);
+        TextView medalLabel=tv("",13,0xff644231,true);
+        medalLabel.setVisibility(View.GONE);
+        labels.addView(medalLabel);
 
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
-        mention.setOnClickListener(v->{if(composerBox!=null){composerBox.setText("@"+fallbackName+" ");composerBox.requestFocus();}dialog.dismiss();});
-        follow.setOnClickListener(v->toggleProfileFollow(uid,fallbackName,follow));
-        more.setOnClickListener(v->showProfileMore(uid,fallbackName));
-        dialog.setOnShowListener(x->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.92f));w.setGravity(Gravity.BOTTOM);}});
+        memberProfileSheet=dialog;
+        Runnable profile=()->openFullRoomProfile(uid,display,targetHost);
+        Runnable guardedProfile=()->runMemberProfileAction(dialog,activeRoom,viewer,visit,profile);
+        header.setOnClickListener(v->guardedProfile.run());
+        LinearLayout actions=new LinearLayout(this);
+        card.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        addMemberProfileAction(actions,"Open profile",guardedProfile);
+        if(!self){
+            addMemberProfileAction(actions,"Message",()->runMemberProfileAction(dialog,activeRoom,viewer,visit,
+                ()->openPrivateChat(uid,display)));
+            addMemberProfileAction(actions,"Send gift",()->runMemberProfileAction(dialog,activeRoom,viewer,visit,
+                ()->giftDialogFor(uid,display)));
+            LinearLayout options=new LinearLayout(this);
+            card.addView(options,new LinearLayout.LayoutParams(-1,-2));
+            TextView follow=addMemberProfileAction(options,"Follow",()->{});
+            follow.setEnabled(false);
+            follow.setOnClickListener(v->{
+                if(dialog.isShowing()&&isActivePresence967(activeRoom,viewer,visit))
+                    toggleProfileFollow(uid,display,follow);
+            });
+            addMemberProfileAction(options,isModerator()&&!targetHost?"Room controls":"More",
+                ()->runMemberProfileAction(dialog,activeRoom,viewer,visit,()->showProfileMore(uid,display)));
+            db.collection("follows").document(viewer+"__"+uid).get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(record->{
+                    if(!dialog.isShowing()||!isActivePresence967(activeRoom,viewer,visit))return;
+                    follow.setText(record.exists()?"Following":"Follow");
+                    follow.setEnabled(true);
+                })
+                .addOnFailureListener(error->{
+                    if(dialog.isShowing()&&isActivePresence967(activeRoom,viewer,visit))
+                        follow.setText("Follow unavailable");
+                });
+        }
+        db.collection("king_worn_medals").document(uid).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(record->{
+                if(!dialog.isShowing()||!isActivePresence967(activeRoom,viewer,visit))return;
+                KingMedals medal=KingMedals.find(record.getString("medal"));
+                if(medal!=null){
+                    medalLabel.setText(medal.icon+"  "+medal.label);
+                    medalLabel.setVisibility(View.VISIBLE);
+                }
+            });
+        if(!targetHost&&canReadRole){
+            db.collection("live_rooms").document(activeRoom).collection("roles").document(uid)
+                .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(record->{
+                    if(!dialog.isShowing()||!isActivePresence967(activeRoom,viewer,visit))return;
+                    if("cohost".equals(record.getString("role")))roleLabel.setText(self?"You · Co-host":"Co-host");
+                });
+        }
+        dialog.setOnDismissListener(d->{if(memberProfileSheet==dialog)memberProfileSheet=null;});
         dialog.show();
-
-        if(user!=null&&db!=null){
-            String relationId=user.getUid()+"__"+uid;
-            final ListenerRegistration[] followListener9997={null};
-            followListener9997[0]=db.collection("follows").document(relationId).addSnapshotListener((snap,error)->{
-                if(!dialog.isShowing()||isFinishing()||isDestroyed()||error!=null||snap==null)return;
-                follow.setText(snap.exists()?"✓  Following":"👤  Follow");
-            });
-            dialog.setOnDismissListener(d->{if(followListener9997[0]!=null){followListener9997[0].remove();followListener9997[0]=null;}});
-            db.collection("follows").whereEqualTo("targetUid",uid).get().addOnSuccessListener(q->{if(isFinishing()||isDestroyed())return;
-                followers9999[0]=q.size();identity.setText("▣ KING ID "+issued9999[0]+" | "+q.size()+" Followers");});
-            db.collection("live_rooms").document(roomId).collection("members").document(uid).get().addOnSuccessListener(m->{
-                if(!m.exists())return;String mn=m.getString("name");if(mn!=null&&!mn.trim().isEmpty())n.setText((host?"👑 ":"")+mn.trim());String photo=m.getString("photoUrl");if(photo!=null&&!photo.trim().isEmpty())loadProfilePhoto(avatarImage,avatarInitial,photo.trim());
-            });
-            db.collection("public_profiles").document(uid).get().addOnSuccessListener(p->{if(p.exists()){String pn=p.getString("displayName");if(pn!=null&&!pn.trim().isEmpty())n.setText((host?"👑 ":"")+pn.trim());Long lv=p.getLong("level");if(lv!=null)level.setText("Lv "+Math.max(1,lv));Long vv=p.getLong("vipLevel");if(vv!=null)vip.setText("💎 VIP "+Math.max(0,vv));}});
-            loadProfileRoomStats(uid,vip,level,vipStat,contributionStat,charismaStat);
+        android.view.Window window=dialog.getWindow();
+        if(window!=null){
+            window.setLayout(-1,-2);
+            window.setGravity(Gravity.BOTTOM);
         }
     }
 
-    private LinearLayout profileInfoRow(String title,String sub,String right){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(7),dp(8),dp(7));row.setBackgroundColor(Color.WHITE);
-        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.addView(tv(title,16,0xff332e36,true));info.addView(tv(sub,12,0xff9b959f,false));info.setGravity(Gravity.CENTER_VERTICAL);row.addView(info,new LinearLayout.LayoutParams(0,dp(56),1));
-        TextView r=tv(right,14,0xff7d7781,false);r.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);row.addView(r,new LinearLayout.LayoutParams(dp(185),dp(56)));return row;
+    private TextView addMemberProfileAction(LinearLayout row,String label,Runnable action){
+        TextView button=tv(label,13,0xff3f2016,true);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(bg(0xffffe5a8,12));
+        button.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(48),1);
+        params.setMargins(dp(3),dp(6),dp(3),0);
+        row.addView(button,params);
+        return button;
     }
 
-    private TextView profileStatCard(String title,String value,int color){TextView t=tv(title+"\n"+value,11,0xff395065,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(color,10));return t;}
+    private void runMemberProfileAction(AlertDialog dialog,String room,String viewer,int visit,Runnable action){
+        if(!dialog.isShowing()||!isActivePresence967(room,viewer,visit))return;
+        dialog.dismiss();
+        action.run();
+    }
+
+    private void openFullRoomProfile(String uid,String display,boolean host){
+        logProfileVisit750(uid);
+        Intent page=new Intent(this,KingPublicProfileActivity.class);
+        page.putExtra("uid",uid);
+        page.putExtra("name",display);
+        page.putExtra("roomId",roomId);
+        page.putExtra("roomRole",host?"HOST":"MEMBER");
+        if(cloudRoom&&memberSeen){
+            roomProfileVisit=presenceGeneration967;
+            roomProfileTarget=uid;
+            page.putExtra("returnRoomGift",true);
+            startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST);
+        }else startActivity(page);
+    }
+
     private String compactNumber(long value){if(value>=1000000L)return String.format(java.util.Locale.US,"%.1fM",value/1000000.0);if(value>=1000L)return String.format(java.util.Locale.US,"%.1fK",value/1000.0);return String.valueOf(Math.max(0L,value));}
-    private void copyKingId(String uid){
-        if(db==null||uid==null||uid.isEmpty()){toast("KING ID unavailable");return;}
-        db.collection("public_profiles").document(uid).get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(profile->{if(isFinishing()||isDestroyed())return;
-             String id=KingPublicId9996.verified(profile.getString("publicId"));
-             if(id==null){toast("Verified KING ID not issued");return;}
-             ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-             if(cm!=null)cm.setPrimaryClip(ClipData.newPlainText("KING ID",id));toast("KING ID copied: "+id);
-          }).addOnFailureListener(err->toast("KING ID unavailable: "+msg(err)));
-    }
-    private void loadProfileRoomStats(String uid,TextView vip,TextView level,TextView vipStat,TextView contributionStat,TextView charismaStat){
-        if(db==null||roomId==null||uid==null)return;db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(100).get().addOnSuccessListener(q->{long sent=0,received=0,activity=0;for(DocumentSnapshot d:q.getDocuments()){String a=d.getString("actorUid"),t=d.getString("targetUid"),type=d.getString("type");Long raw=d.getLong("giftValue");long v=raw==null?0:Math.max(0,raw);if(uid.equals(a)){activity++;if("gift".equals(type))sent+=v;}if(uid.equals(t)&&"gift".equals(type))received+=v;}int v=(int)Math.min(LevelSystem.MAX_VIP,sent/10000),lv=(int)Math.min(99,1+activity/10+(sent+received)/50000);vip.setText("💎 VIP "+v);level.setText("Lv "+Math.max(1,lv));vipStat.setText("⭐  VIP level\nvip."+v);contributionStat.setText("🏆  Contribution\n"+compactNumber(sent));charismaStat.setText("🔥  Charisma\n"+compactNumber(received));});
-    }
     private void logProfileVisit750(String targetUid){if(user==null||db==null||targetUid==null||targetUid.isEmpty()||targetUid.equals(user.getUid()))return;Map<String,Object>v=new HashMap<>();v.put("uid",user.getUid());v.put("name",safeName());v.put("visitedAt",FieldValue.serverTimestamp());v.put("updatedAt",FieldValue.serverTimestamp());db.collection("public_profiles").document(targetUid).collection("visitors").document(user.getUid()).set(v,SetOptions.merge());}
-    private void profileFamilyDialog(String uid,String name){boolean self=user!=null&&uid.equals(user.getUid());if(self){SharedPreferences p=getSharedPreferences("MainActivity",MODE_PRIVATE);String family=p.getString("family_name","Not joined"),code=p.getString("family_code","");new AlertDialog.Builder(this).setTitle("👑 Family").setMessage("Current family: "+family+(code.isEmpty()?"":"\nFamily code: "+code)).setPositiveButton("Open Family Center",(d,w)->openCommunityHub700("Family")).setNeutralButton("Share Family",(d,w)->shareFamilyRoom()).setNegativeButton("Close",null).show();}else new AlertDialog.Builder(this).setTitle("👑 "+name+" • Family").setMessage("Family details stay private until shared. You can invite this user in private chat or share your Family room.").setPositiveButton("Private chat",(d,w)->openPrivateChat(uid,name)).setNeutralButton("Share Family",(d,w)->shareFamilyRoom()).setNegativeButton("Close",null).show();}
-    private void profileRelationshipDialog(String uid,String name){if(user!=null&&uid.equals(user.getUid())){new AlertDialog.Builder(this).setTitle("💞 Relationship").setMessage("Manage your relationship from the Me page.").setPositiveButton("Open Me page",(d,w)->{Intent i=new Intent(this,MainActivity.class);i.putExtra("openTab",4);startActivity(i);}).setNegativeButton("Close",null).show();return;}new AlertDialog.Builder(this).setTitle("💞 "+name).setMessage("Start a private chat or send a relationship gift.").setPositiveButton("Private chat",(d,w)->openPrivateChat(uid,name)).setNeutralButton("Send Gift",(d,w)->giftDialogFor(uid,name)).setNegativeButton("Close",null).show();}
-    private void profileGiftWallDialog(String uid,String name){if(db==null||roomId==null){toast("Live room required");return;}db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(100).get().addOnSuccessListener(q->{ArrayList<String> rows=new ArrayList<>();long total=0;for(DocumentSnapshot d:q.getDocuments())if("gift".equals(d.getString("type"))&&uid.equals(d.getString("targetUid"))){String g=d.getString("giftName"),a=d.getString("actorName");Long val=d.getLong("giftValue"),qty=d.getLong("giftQty");long v=val==null?0:val;total+=v;rows.add((g==null?"Gift":g)+" x"+(qty==null?1:qty)+" • from "+(a==null?"User":a)+" • 💎"+v);}if(rows.isEmpty()){new AlertDialog.Builder(this).setTitle("🎁 "+name+" • Gift Wall").setMessage("No gifts received in this room yet.").setPositiveButton("Send first gift",(d,w)->giftDialogFor(uid,name)).setNegativeButton("Close",null).show();return;}new AlertDialog.Builder(this).setTitle("🎁 Gift Wall • Recent 100 events 💎"+compactNumber(total)).setItems(rows.toArray(new String[0]),null).setPositiveButton("Send Gift",(d,w)->giftDialogFor(uid,name)).setNegativeButton("Close",null).show();}).addOnFailureListener(e->toast("Gift Wall unavailable: "+msg(e)));}
-    private void profileMedalsDialog(String uid,String name,boolean host){if(db==null||roomId==null){toast("Live room required");return;}db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(100).get().addOnSuccessListener(q->{long sent=0,received=0,activity=0;for(DocumentSnapshot d:q.getDocuments()){Long val=d.getLong("giftValue");if(uid.equals(d.getString("actorUid"))){activity++;if("gift".equals(d.getString("type"))&&val!=null)sent+=val;}if(uid.equals(d.getString("targetUid"))&&"gift".equals(d.getString("type"))&&val!=null)received+=val;}ArrayList<String> m=new ArrayList<>();if(host)m.add("👑 Room Host");if(activity>=5)m.add("🏅 Active Member");if(sent>0)m.add("💎 Supporter • "+compactNumber(sent));if(received>0)m.add("🌟 Gift Star • "+compactNumber(received));if(m.isEmpty())m.add("No medals earned in this room yet");new AlertDialog.Builder(this).setTitle("🏅 "+name+" • Recent room medals").setItems(m.toArray(new String[0]),null).setPositiveButton("OK",null).show();}).addOnFailureListener(e->toast("Medals unavailable: "+msg(e)));}
-
     private void openCommunityHub700(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);startActivity(i);}
     private void backpackGiftDialog700(){
         SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);
@@ -8123,6 +8155,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showProfileMore(String uid,String name){
+        if(!cloudRoom||!memberSeen||roomId==null||user==null||!KingDocumentId10036.valid(uid))return;
+        final String room=roomId,viewer=user.getUid();
+        final int visit=presenceGeneration967;
         List<String> items=new ArrayList<>();items.add("💬 Private chat");items.add("🎁 Send gift");items.add("⚑ Report");
         int seatNo=-1;for(Map.Entry<Integer,String> e:seatUids.entrySet())if(uid!=null&&uid.equals(e.getValue())){seatNo=e.getKey();break;}
         final int occupiedSeat=seatNo;
@@ -8132,8 +8167,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             items.add("🚪 Kick");items.add("🚫 Ban");
             if(isOwner())items.add("👑 Co-host role");
         }else if(uid!=null&&(user==null||!uid.equals(user.getUid())))items.add("🚫 Block");
-        new AlertDialog.Builder(this).setTitle(name).setItems(items.toArray(new String[0]),(d,w)->{String x=items.get(w);
-            if(x.contains("Private"))openPrivateChat(uid,name);else if(x.contains("Gift"))giftDialogFor(uid,name);else if(x.contains("Report"))reportUser(uid,name);
+        new AlertDialog.Builder(this).setTitle(name).setItems(items.toArray(new String[0]),(d,w)->{
+            if(!isActivePresence967(room,viewer,visit))return;
+            String x=items.get(w);
+            if(occupiedSeat>0&&(x.contains("Mute seat")||x.contains("Unmute seat")
+                ||x.contains("Move seat")||x.contains("Remove from seat"))&&!uid.equals(seatUids.get(occupiedSeat))){
+                toast("This member changed seats. Open the room controls again.");
+                return;
+            }
+            if(x.contains("Private"))openPrivateChat(uid,name);else if(x.contains("Send gift"))giftDialogFor(uid,name);else if(x.contains("Report"))reportUser(uid,name);
             else if(x.contains("Mute seat")||x.contains("Unmute seat"))hostToggleSeat(occupiedSeat);else if(x.contains("Move seat"))moveUserToSeatDialog(uid,name,occupiedSeat);else if(x.contains("Assign mic seat"))moveUserToSeatDialog(uid,name,-1);else if(x.contains("Remove from seat"))hostRemoveSeat(occupiedSeat);
             else if(x.contains("Kick"))kickUser(uid,name);else if(x.contains("Ban"))banUser(uid,name);else if(x.contains("Co-host"))coHostDialog(uid,name);else if(x.contains("Block"))blockUserLocally(uid,name);
         }).setNegativeButton("Close",null).show();
@@ -9602,6 +9644,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(giftShopDialog!=null)giftShopDialog.dismiss();
             if(liveEmojiSheet!=null)liveEmojiSheet.dismiss();
             if(channelZoneSheet!=null)channelZoneSheet.dismiss();
+            if(memberProfileSheet!=null)memberProfileSheet.dismiss();
             // A finishing Activity must not retain microphone consent or a pending
             // reconnect, even when the room was already cleared by a callback.
             clearVoiceRejoin9957();
@@ -9661,5 +9704,5 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onRequestPermissionsResult(requestCode,permissions,grantResults);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-permission-result",e);}}
     @android.annotation.SuppressLint("MissingSuperCall")
     @Override public void onBackPressed(){if(stagedRoomSwitch!=null){finish();return;}if(roomId!=null){confirmLeave940();return;}if(isTaskRoot())KingNav.confirmExit(this);else finish();}
-    @Override protected void onDestroy(){clearMinimizedParty();if(partyAuth10065!=null){FirebaseAuth.getInstance().removeAuthStateListener(partyAuth10065);partyAuth10065=null;}clearVoiceRejoin9957();revokeMicConsent9956();stopPartyJoinTimeout977();++partyReconnectGeneration979;clearPartyReconnect979();++roomJoinGeneration966;++presenceGeneration967;roomImageExecutor964.shutdownNow();photoCache540.evictAll();KingNetwork.unwatch(this,partyNetworkCallback940);partyNetworkCallback940=null;stopInRoomVoice940(true);unregisterMember();clearListeners();clearDisplayedGiftReceipts9955();try{if(roomMusicPlayer!=null){roomMusicPlayer.release();roomMusicPlayer=null;}}catch(Exception ignored){}try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onHostDestroy(this);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-destroy",e);}super.onDestroy();}
+    @Override protected void onDestroy(){if(memberProfileSheet!=null)memberProfileSheet.dismiss();clearMinimizedParty();if(partyAuth10065!=null){FirebaseAuth.getInstance().removeAuthStateListener(partyAuth10065);partyAuth10065=null;}clearVoiceRejoin9957();revokeMicConsent9956();stopPartyJoinTimeout977();++partyReconnectGeneration979;clearPartyReconnect979();++roomJoinGeneration966;++presenceGeneration967;roomImageExecutor964.shutdownNow();photoCache540.evictAll();KingNetwork.unwatch(this,partyNetworkCallback940);partyNetworkCallback940=null;stopInRoomVoice940(true);unregisterMember();clearListeners();clearDisplayedGiftReceipts9955();try{if(roomMusicPlayer!=null){roomMusicPlayer.release();roomMusicPlayer=null;}}catch(Exception ignored){}try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onHostDestroy(this);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-destroy",e);}super.onDestroy();}
 }
