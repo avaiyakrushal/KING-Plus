@@ -150,7 +150,7 @@ assert 'giftVipRequired[index]>0' in gift_sheet
 assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
 assert 'uid.equals(user.getUid())' in gift_sheet and 'memberUids.get(name)' in gift_sheet
 assert 'quantity>KingFreeGift973.MAX_QTY' in gift_sheet and 'total>KingGiftCatalog10064.MAX_TOTAL' in gift_sheet
-assert 'setShowcaseMode(true)' in gift_sheet
+assert 'new GiftBurstView(this,giftNames[index],giftIcons[index]' in gift_sheet
 profile=(java/'KingPublicProfileActivity.java').read_text()
 assert 'setResult(RESULT_OK,new Intent().putExtra("targetUid",uid))' in profile
 assert 'roomProfileVisit==presenceGeneration967' in party and 'openGiftShop(target)' in party

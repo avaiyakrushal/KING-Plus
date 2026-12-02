@@ -41,6 +41,23 @@ public final class KingRoomGiftFilterTest {
             "Sender may animate a live confirmed filter event");
         check(!KingGiftReplayGuard9942.allow(createdAt, createdAt, "sender", "sender", true, false, true),
             "Sender history cannot replay audio");
-        System.out.println("PASS Party filter catalog, expiry, exact visit scope and playback policy");
+        KingRoomEffectClock clock=new KingRoomEffectClock();
+        check(clock.observe(100_000L,101_000L,20_000L),"Verified current membership starts timing");
+        check(clock.recentReaction(102_000L,310_000L,330_000L,22_000L),
+            "Live Emoji plays even when a phone's wall clock is fast");
+        check(!clock.recentReaction(98_000L,310_000L,330_000L,22_000L),
+            "Older room visit never replays");
+        check(!clock.recentReaction(102_000L,310_000L,330_000L,36_000L),
+            "Stale Emoji stays suppressed");
+        check(!clock.observe(100_000L,100_500L,38_000L),"Older sampled heartbeat cannot move clock back");
+        check(KingGiftReplayGuard9942.allow(clock.now(330_000L,22_000L),
+            102_000L,"sender","recipient",false,true),"Fresh confirmed gift survives the same clock difference");
+        clock.reset();
+        check(clock.now(450_000L,40_000L)==450_000L,"New visit clears the old server clock");
+        check(KingGiftMotion.forGift("Rose Rain",0L)==KingGiftMotion.QUICK,"Free gifts keep the room visible");
+        check(KingGiftMotion.forGift("Private Jet",30_000L)==KingGiftMotion.FLIGHT,"Vehicle scene has a flight path");
+        check(KingGiftMotion.forGift("Love Heart",3000L)==KingGiftMotion.PETALS,"Romance scene has petals");
+        check(KingGiftMotion.forGift("Royal Crown",5000L)==KingGiftMotion.CELEBRATION,"Royal scene uses celebration");
+        System.out.println("PASS Party filter, room-event clock, and gift-motion policies");
     }
 }

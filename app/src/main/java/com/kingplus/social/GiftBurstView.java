@@ -1,33 +1,35 @@
 package com.kingplus.social;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.Context;
+import android.os.SystemClock;
 import android.graphics.*;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import java.util.Random;
 
-/** KING original cinematic pseudo-3D gifts, drawn locally. No third-party art.
- * Works on free decorative Gift events only, with NO payment or wallet mutation.
- */
+/** Original KING Plus visuals for a preview or a confirmed room gift. */
 public final class GiftBurstView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String icon,title,subtitle;
     private final int accent;
+    private final KingGiftMotion motion;
+    private final Camera camera=new Camera();
+    private final Matrix transform=new Matrix();
     private final float[] confettiX=new float[68],confettiY=new float[68],
         confettiSpeed=new float[68],confettiSize=new float[68];
-    private ValueAnimator animator;
-    private float progress=0f;
+    private long duration;
+    private long started=-1L;
+    private float progress;
     private Runnable completed;
-    private boolean released=false;
-    public GiftBurstView(Context c,String icon,String title,String subtitle,int accent){
+    private boolean playing;
+
+    public GiftBurstView(Context c,String gift,String icon,String title,String subtitle,int accent,long value){
         super(c);
         this.icon=icon==null||icon.isEmpty()?"🎁":icon;
         this.title=title==null?"KING Gift":title;
         this.subtitle=subtitle==null?"":subtitle;
         this.accent=accent;
+        motion=KingGiftMotion.forGift(gift,value);
         Random r=new Random((this.title+this.icon).hashCode());
         for(int i=0;i<68;i++){
             confettiX[i]=r.nextFloat()*2-1;
@@ -40,24 +42,24 @@ public final class GiftBurstView extends View {
         setContentDescription("Animated gift: "+this.title);
     }
     public void start(Runnable endAction,long durationMs){
-        if(animator!=null)animator.cancel();
-        completed=endAction;released=false;
-        animator=ValueAnimator.ofFloat(0f,1f);
-        animator.setDuration(Math.max(2300,Math.min(5500,durationMs)));
-        animator.setInterpolator(new DecelerateInterpolator());
-        animator.addUpdateListener(a->{progress=(Float)a.getAnimatedValue();invalidate();});
-        animator.addListener(new AnimatorListenerAdapter(){
-            @Override public void onAnimationEnd(Animator a){
-                if(!released){released=true;if(completed!=null)completed.run();}
-            }
-        });
-        animator.start();
+        completed=endAction;
+        duration=motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
+        started=-1L;
+        playing=true;
+        invalidate();
     }
+
     @Override protected void onDetachedFromWindow(){
-        released=true;
-        if(animator!=null)animator.cancel();
+        playing=false;
+        completed=null;
         super.onDetachedFromWindow();
     }
+
+    @Override protected void onWindowVisibilityChanged(int visibility){
+        super.onWindowVisibilityChanged(visibility);
+        if(visibility==VISIBLE&&playing)invalidate();
+    }
+
     private static int tinted(int color,float alpha){
         return (color&0x00ffffff)|((int)(255*Math.max(0,Math.min(1,alpha)))<<24);
     }
@@ -96,17 +98,49 @@ public final class GiftBurstView extends View {
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
         float w=getWidth(),h=getHeight();
-        if(w<1||h<1)return;
+        if(!playing||w<1||h<1||!isShown()||getWindowVisibility()!=VISIBLE)return;
+        long now=SystemClock.uptimeMillis();
+        if(started<0L)started=now;
+        progress=Math.min(1f,(now-started)/(float)duration);
+        if(progress>=1f){
+            playing=false;
+            final Runnable done=completed;
+            completed=null;
+            if(done!=null)post(()->{if(isAttachedToWindow())done.run();});
+            return;
+        }
+        postInvalidateOnAnimation();
         float min=Math.min(w,h),cx=w*.5f,cy=h*.43f;
         float fadeIn=Math.min(1f,progress/.12f);
         float fadeOut=progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
+        if(motion==KingGiftMotion.QUICK){
+            drawQuickGift(c,w,h,alpha);
+            return;
+        }
+        if(motion==KingGiftMotion.FLIGHT){
+            cx=w*(.18f+.64f*Math.min(1f,progress/.72f));
+            cy=h*(.57f-.23f*(float)Math.sin(Math.PI*Math.min(1f,progress/.72f)));
+        }
         p.setStyle(Paint.Style.FILL);
         // Dark cinema scrim: leaves the underlying Party visible.
         p.setColor(tinted(0xff08031a,alpha*.76f)); c.drawRect(0,0,w,h,p);
         drawLight(c,cx,cy,min*.66f,accent,alpha);
         drawLight(c,cx,cy-min*.11f,min*.4f,0xffffd67a,alpha*.8f);
+        if(motion==KingGiftMotion.FLIGHT){
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            for(int i=0;i<3;i++){
+                p.setColor(tinted(i==0?Color.WHITE:accent,alpha*(.65f-i*.2f)));
+                p.setStrokeWidth(min*(.012f+i*.01f));
+                Path trail=new Path();
+                trail.moveTo(-min*.08f,h*.62f+i*min*.012f);
+                trail.quadTo(cx*.54f,cy-h*.12f,cx,cy+i*min*.012f);
+                c.drawPath(trail,p);
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
 
         // Rotating golden concentric halos and volumetric spotlight.
         float rr=min*.35f;
@@ -142,13 +176,11 @@ public final class GiftBurstView extends View {
         c.drawCircle(cx,cy,radius,p);p.setStyle(Paint.Style.FILL);
 
         // Perspective rotation simulates depth without a heavy game engine.
-        Camera cam=new Camera();
-        Matrix m=new Matrix();
-        cam.save();cam.rotateY((float)Math.sin(progress*9)*17f);
-        cam.rotateX((float)Math.sin(progress*6)*7f);
-        cam.getMatrix(m);cam.restore();
-        m.preTranslate(-cx,-cy);m.postTranslate(cx,cy);
-        c.save();c.concat(m);
+        camera.save();camera.rotateY((float)Math.sin(progress*9)*17f);
+        camera.rotateX((float)Math.sin(progress*6)*7f);
+        camera.getMatrix(transform);camera.restore();
+        transform.preTranslate(-cx,-cy);transform.postTranslate(cx,cy);
+        c.save();c.concat(transform);
         p.setShader(null);p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(radius*1.57f);
@@ -165,20 +197,51 @@ public final class GiftBurstView extends View {
             float a=alpha*(1f-progress*.53f);
             float r=min*.0045f*confettiSize[i]*(1f-progress*.4f);
             p.setColor(tinted(i%4==0?Color.WHITE:i%4==1?accent:i%4==2?0xffffeb95:0xff82deff,a));
-            if(i%6==0)star(c,x,y,r*2.8f,a);else c.drawCircle(x,y,r,p);
+            if(motion==KingGiftMotion.PETALS){
+                float drift=h*(progress*.75f+.1f);
+                float px=w*.5f+confettiX[i]*w*.54f;
+                float py=(confettiSize[i]*h*.58f+drift)%(h*1.1f)-h*.08f;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(tinted(i%2==0?0xffff83b7:0xffffd5e1,a));
+                c.save();
+                c.rotate(progress*160f+i*43,px,py);
+                c.drawOval(px-r*2.7f,py-r*6f,px+r*2.7f,py+r*6f,p);
+                c.restore();
+            }else if(i%6==0)star(c,x,y,r*2.8f,a);
+            else c.drawCircle(x,y,r,p);
         }
 
-        if(title.startsWith("MYTHIC")||title.startsWith("ROYAL")){
-            centerText(c,"✦ KING PLUS • CINEMATIC GIFT ✦",cx,h*.20f,
-              Math.max(13f,w*.039f),tinted(0xffffe69e,alpha),true,w*.92f);
-        }
-        centerText(c,title,cx,cy+radius+min*.125f,
-           Math.max(19f,w*.055f),tinted(Color.WHITE,alpha),true,w*.94f);
-        centerText(c,subtitle,cx,cy+radius+min*.196f,
-           Math.max(13f,w*.038f),tinted(0xffffedb7,alpha),false,w*.92f);
-        if(progress<.84f){
-            centerText(c,"✦  LIVE ROOM GIFT  ✦",cx,h*.88f,
-                Math.max(14f,w*.043f),tinted(accent,alpha*.85f),true,w*.88f);
-        }
+        float titleY=Math.min(h*.76f,cy+radius+min*.106f);
+        centerText(c,title,w*.5f,titleY,
+           Math.max(19f,w*.055f),tinted(Color.WHITE,alpha),true,w*.92f);
+        centerText(c,subtitle,w*.5f,titleY+min*.071f,
+           Math.max(13f,w*.038f),tinted(0xffffedb7,alpha),false,w*.91f);
+    }
+
+    private void drawQuickGift(Canvas canvas,float w,float h,float alpha){
+        float density=getResources().getDisplayMetrics().density;
+        float width=Math.min(w-24f*density,324f*density);
+        if(width<=0f)return;
+        float height=66f*density,left=(w-width)*.5f;
+        float top=Math.min(h*.18f,110f*density);
+        top-=28f*density*(1f-Math.min(1f,progress/.16f));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(tinted(0xff281a3b,alpha*.96f));
+        canvas.drawRoundRect(left,top,left+width,top+height,16f*density,16f*density,p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(density);
+        p.setColor(tinted(0xffffcb6b,alpha));
+        canvas.drawRoundRect(left,top,left+width,top+height,16f*density,16f*density,p);
+        float iconCenter=left+34f*density;
+        drawLight(canvas,iconCenter,top+height*.5f,25f*density,accent,alpha);
+        centerText(canvas,icon,iconCenter,top+44f*density,31f*density,
+            tinted(Color.WHITE,alpha),false,55f*density);
+        float textLeft=left+69f*density;
+        float textRight=left+width-14f*density;
+        float textCenter=(textLeft+textRight)*.5f;
+        centerText(canvas,title,textCenter,top+27f*density,15f*density,
+            tinted(0xffffebc2,alpha),true,textRight-textLeft);
+        centerText(canvas,subtitle,textCenter,top+48f*density,12f*density,
+            tinted(0xfff6e8f3,alpha),false,textRight-textLeft);
     }
 }

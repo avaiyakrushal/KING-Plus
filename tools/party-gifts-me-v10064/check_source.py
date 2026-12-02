@@ -46,3 +46,13 @@ assert 'effect.canRender(session,elapsed)' in p and 'effect.recipientUid' in p
 print('PASS v10.0.64 source, XML integration, shared catalog, durable retry and lifecycle wiring')
 print('PASS live Emoji selects only close their own palette after confirmation; locked, failed and favorite paths remain open')
 print('PASS Party Filters share the server catalog and render only after a verified paid event for the target visit')
+
+emoji_receiver=p.split('private void playRoomReaction(',1)[1].split('private long roomEffectNow()',1)[0]
+assert 'event.getMetadata().isFromCache()||event.getMetadata().hasPendingWrites()' in emoji_receiver
+assert emoji_receiver.index('if(showLiveEmojiEffect560(') < emoji_receiver.index('seenLiveEmojiEventsV530.add(')
+assert 'roomEffectClock.recentReaction(' in emoji_receiver
+assert 'roomEffectClock.observe(' in p and 'recoverRecentGifts9942();' in p
+assert 'private boolean matchesGiftCategory(int index)' in p
+assert 'index>=64&&giftVipRequired[index]==0' in p
+assert 'new GiftBurstView(this,giftNames[index],giftIcons[index]' in p
+print('PASS foreground Emoji confirmations and Gift previews use the same visit-safe room effects')

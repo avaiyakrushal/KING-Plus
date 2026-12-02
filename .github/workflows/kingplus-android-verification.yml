@@ -97,6 +97,8 @@ jobs:
             app/src/main/java/com/kingplus/social/KingVoiceSession10065.java \
             app/src/main/java/com/kingplus/social/KingGiftReplayGuard9942.java \
             app/src/main/java/com/kingplus/social/KingRoomGiftFilter.java \
+            app/src/main/java/com/kingplus/social/KingRoomEffectClock.java \
+            app/src/main/java/com/kingplus/social/KingGiftMotion.java \
             tools/voice-wallet-v10065/KingVoiceAndGift10065Test.java \
             tools/party-gifts-me-v10064/KingRoomGiftFilterTest.java
           java -cp "$RUNNER_TEMP/kingplus-gift-policy" com.kingplus.social.KingVoiceAndGift10065Test
