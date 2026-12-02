@@ -210,14 +210,29 @@ service cloud.firestore {
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
 
       match /members/{memberUid} {
+        function freshRoomVisit(member) {
+          let visit = member.get('sessionId', '');
+          return visit is string && visit.size() > 0 && visit.size() <= 128
+            && member.get('joinedAt', null) == request.time;
+        }
+        function currentRoomVisit(before, next) {
+          let visit = before.get('sessionId', '');
+          // A modern heartbeat preserves the visit and device. A different
+          // device can take over only with the same write as an explicit Join.
+          return next.get('sessionId', '') == visit
+            && (visit == '' || next.get('deviceId', '') == before.get('deviceId', ''));
+        }
         allow read: if roomAccess(roomId);
         allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && request.resource.data.uid == request.auth.uid
+          && (request.resource.data.get('sessionId', '') == '' || freshRoomVisit(request.resource.data));
         allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
           && resource.data.uid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && request.resource.data.uid == request.auth.uid
+          && (currentRoomVisit(resource.data, request.resource.data)
+              || freshRoomVisit(request.resource.data));
         allow delete: if signedIn()
           && (memberUid == request.auth.uid || roomOwner(roomId)
               || (roomCoHost(roomId)

@@ -1,6 +1,6 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import fs from 'node:fs';
-import {doc,setDoc,updateDoc,getDoc,runTransaction} from 'firebase/firestore';
+import {doc,setDoc,updateDoc,getDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',
  firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
 const H=env.authenticatedContext('host').firestore(),C=env.authenticatedContext('cohost').firestore(),
@@ -30,7 +30,7 @@ try{
  await assertSucceeds(setDoc(seat(B,2),{uid:'bob',name:'Bob',micOn:false}));
  await assertSucceeds(updateDoc(seat(B,2),{micOn:true}));
  const anotherPhone=env.authenticatedContext('bob').firestore();
- await assertSucceeds(updateDoc(member(anotherPhone,'bob'),{sessionId:'new-visit'}));
+ await assertSucceeds(updateDoc(member(anotherPhone,'bob'),{sessionId:'new-visit',joinedAt:serverTimestamp()}));
  const rollback=(db,visit)=>runTransaction(db,async tx=>{
    const currentMember=await tx.get(member(db,'bob'));
    const currentSeat=await tx.get(seat(db,2));

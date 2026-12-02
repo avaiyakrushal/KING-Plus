@@ -248,6 +248,56 @@ try{
  await assertSucceeds(setDoc(admissionMember(outsider,'guest'),{uid:'guest',name:'Guest'}));
  console.log('PASS Party admission: atomic Host password rotation/removal, concurrent updates, and legacy guest proof');
 
+ // A destination document is discoverable even when membership is denied.
+ // Stage admission independently so failure/cancellation cannot release the source seat.
+ const sourceRoom='switch-source', destinationRoom='switch-destination';
+ const roomDoc=(room,db=B)=>doc(db,'live_rooms',room);
+ const memberDoc=(room,db=B)=>doc(db,'live_rooms',room,'members','bob');
+ const sourceSeat=doc(B,'live_rooms',sourceRoom,'seats','2');
+ const destinationProof=doc(B,'live_rooms',destinationRoom,'access','bob');
+ const oldVisit='source-visit', canceledVisit='canceled-destination', acceptedVisit='accepted-destination';
+ const memberFor=sessionId=>({uid:'bob',name:'Bob',sessionId,voiceJoined:false,joinedAt:serverTimestamp()});
+ await assertSucceeds(setDoc(roomDoc(sourceRoom,A),{ownerUid:'alice',name:'Original Party',closed:false,
+  isPrivate:false,entranceMode:'free',locked:false}));
+ await assertSucceeds(setDoc(roomDoc(destinationRoom,A),{ownerUid:'alice',name:'Protected Party',closed:false,
+  isPrivate:true,hasPassword:true,entranceMode:'password',entryEpoch:epoch(6),locked:false}));
+ await assertSucceeds(setDoc(doc(A,'live_rooms',destinationRoom,'secrets','password'),{passwordHash:freshPassword}));
+ await assertSucceeds(setDoc(memberDoc(sourceRoom),memberFor(oldVisit)));
+ await assertSucceeds(setDoc(sourceSeat,{uid:'bob',name:'Bob',micOn:false}));
+ const sourceHeld=async()=>{
+  assert.equal((await assertSucceeds(getDoc(memberDoc(sourceRoom)))).get('sessionId'),oldVisit);
+  assert.equal((await assertSucceeds(getDoc(sourceSeat))).get('uid'),'bob');
+ };
+ assert((await assertSucceeds(getDoc(roomDoc(destinationRoom)))).exists());
+ await assertFails(getDoc(memberDoc(destinationRoom)));
+ await assertFails(setDoc(memberDoc(destinationRoom),memberFor(canceledVisit)));
+ await assertFails(setDoc(destinationProof,{uid:'bob',passwordHash:oldPassword,entryEpoch:epoch(6)}));
+ await sourceHeld();
+ await assertSucceeds(setDoc(destinationProof,{uid:'bob',passwordHash:freshPassword,entryEpoch:epoch(6)}));
+ await assertSucceeds(updateDoc(roomDoc(destinationRoom,A),{closed:true}));
+ await assertFails(setDoc(memberDoc(destinationRoom),memberFor(canceledVisit)));
+ await sourceHeld();
+ await assertSucceeds(updateDoc(roomDoc(destinationRoom,A),{closed:false}));
+ const discardDestination=sessionId=>runTransaction(B,async tx=>{
+  const current=await tx.get(memberDoc(destinationRoom));
+  if(current.get('sessionId')===sessionId)tx.delete(memberDoc(destinationRoom));
+ });
+ await assertSucceeds(setDoc(memberDoc(destinationRoom),memberFor(canceledVisit)));
+ await assertSucceeds(discardDestination(canceledVisit));
+ assert(!(await assertSucceeds(getDoc(memberDoc(destinationRoom)))).exists());
+ await sourceHeld();
+ await assertSucceeds(setDoc(memberDoc(destinationRoom),memberFor(acceptedVisit)));
+ await assertSucceeds(discardDestination(canceledVisit));
+ assert.equal((await assertSucceeds(getDoc(memberDoc(destinationRoom)))).get('sessionId'),acceptedVisit);
+ await sourceHeld();
+ const releaseSource=writeBatch(B);
+ releaseSource.delete(sourceSeat);releaseSource.delete(memberDoc(sourceRoom));
+ await assertSucceeds(releaseSource.commit());
+ assert(!(await assertSucceeds(getDoc(sourceSeat))).exists());
+ assert(!(await assertSucceeds(getDoc(memberDoc(sourceRoom)))).exists());
+ assert.equal((await assertSucceeds(getDoc(memberDoc(destinationRoom)))).get('sessionId'),acceptedVisit);
+ console.log('PASS Party switch: denied, closed and canceled targets preserve the original seat; accepted candidate survives stale cleanup');
+
  // Paid Party Data reads use the same immutable server events and cursor on each page.
  const paidPartyId=i=>'backend-gift-'+String(i).padStart(3,'0');
  const giftDay=Timestamp.fromMillis(1700000000000);

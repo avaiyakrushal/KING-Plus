@@ -233,3 +233,16 @@ entrance=party.split('private void saveRoomEntrance(',1)[1].split('private void 
 assert 'change.put("entryPolicyVersion",1)' in entrance and 'db.runTransaction' in entrance
 assert 'transaction.set(passwordRef,secret)' in entrance and 'transaction.delete(passwordRef)' in entrance
 print('PASS floating Party root navigation, session-bound mic cancellation and atomic room entrance wiring')
+
+route = party.split('private void handlePartyIntent9989(',1)[1].split('private void renderLobby(',1)[0]
+assert route.index('stageRoomSwitch(doc)') < route.index('if(roomId!=null)leaveRoom()')
+assert 'if(cloudRoom&&roomId!=null&&memberSeen)' in route
+promotion = party.split('private boolean completeRoomSwitch(',1)[1].split('private void handlePartyIntent9989(',1)[0]
+assert promotion.index('sourceFor(this)') < promotion.index('source.unregisterMember()')
+assert 'partyVisualForeground995' in promotion and 'getId().equals(destination)' in promotion
+ack = party.split('private void finishJoinWrite(',1)[1].split('private void finishMemberJoin921(',1)[0]
+assert 'if(completeRoomSwitch(room))finishMemberJoin921()' in ack
+assert 'else unregisterPartySession(room,uid,session,device)' in ack
+lobby = party.split('private void renderLobby(',1)[1]
+assert lobby.index('if(stagedRoomSwitch!=null)') < lobby.index('unregisterMember()')
+print('PASS Room switching keeps the current visit until the verified destination acknowledges joining')
