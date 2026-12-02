@@ -22,6 +22,7 @@ public final class GiftBurstView extends View {
     private float progress;
     private Runnable completed;
     private boolean playing;
+    private boolean drewVisibleFrame;
 
     public GiftBurstView(Context c,String gift,String icon,String title,String subtitle,int accent,long value){
         super(c);
@@ -45,6 +46,7 @@ public final class GiftBurstView extends View {
         completed=endAction;
         duration=motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
         started=-1L;
+        drewVisibleFrame=false;
         playing=true;
         invalidate();
     }
@@ -102,6 +104,11 @@ public final class GiftBurstView extends View {
         long now=SystemClock.uptimeMillis();
         if(started<0L)started=now;
         progress=Math.min(1f,(now-started)/(float)duration);
+        if(progress>=1f&&!drewVisibleFrame){
+            // A missed frame must not acknowledge a Gift the member never saw.
+            started=now;
+            progress=0f;
+        }
         if(progress>=1f){
             playing=false;
             final Runnable done=completed;
@@ -115,6 +122,7 @@ public final class GiftBurstView extends View {
         float fadeOut=progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
+        drewVisibleFrame=true;
         if(motion==KingGiftMotion.QUICK){
             drawQuickGift(c,w,h,alpha);
             return;

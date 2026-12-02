@@ -56,3 +56,9 @@ assert 'private boolean matchesGiftCategory(int index)' in p
 assert 'index>=64&&giftVipRequired[index]==0' in p
 assert 'new GiftBurstView(this,giftNames[index],giftIcons[index]' in p
 print('PASS foreground Emoji confirmations and Gift previews use the same visit-safe room effects')
+
+burst=(root/'app/src/main/java/com/kingplus/social/GiftBurstView.java').read_text()
+assert 'progress>=1f&&!drewVisibleFrame' in burst
+assert burst.index('progress>=1f&&!drewVisibleFrame') < burst.index('if(done!=null)')
+assert 'SystemClock.uptimeMillis()' in burst and 'postInvalidateOnAnimation()' in burst
+print('PASS Room gift receipt waits for the animation to draw a visible frame')
