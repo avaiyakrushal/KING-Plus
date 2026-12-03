@@ -117,6 +117,7 @@ public class KingParityHubActivity extends Activity {
     @Override protected void onStart(){
         super.onStart();
         homeForeground=true;
+        boolean returnedFromParty=openingParty;
         openingParty=false;
         FirebaseUser current=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
         me=current;
@@ -130,7 +131,10 @@ public class KingParityHubActivity extends Activity {
             homeRoomPrevious.clear();
         }
         listenHomeFavorites(uid);
-        if("home".equals(route)&&activeHomeRoomRows!=null)
+        if(returnedFromParty&&"home".equals(route)){
+            homePartyFeature="";
+            show("home");
+        }else if("home".equals(route)&&activeHomeRoomRows!=null)
             loadHomeLiveRooms(activeHomeRoomRows);
     }
 
@@ -547,7 +551,7 @@ public class KingParityHubActivity extends Activity {
                 db.collection("live_rooms").document(directId).get(Source.SERVER).addOnCompleteListener(task->{
                     if(!canShowHomeRooms(roomRows,request,uid))return;
                     DocumentSnapshot room=task.isSuccessful()?task.getResult():null;
-                    if(room!=null&&room.exists()&&!Boolean.TRUE.equals(room.get("closed"))){
+                    if(room!=null&&room.exists()&&matchesHomeRoom(room)){
                         roomRows.removeAllViews();
                         addHomeRoomCard(roomRows,room);
                     }else searchHomeRooms(roomRows,request,uid,null,new ArrayList<>(),3);
@@ -575,6 +579,7 @@ public class KingParityHubActivity extends Activity {
                 return;
             }
             if(snapshot==null)return;
+            homeFavoriteButtons.clear();
             roomRows.removeAllViews();
             boolean cached=snapshot.getMetadata().isFromCache();
             if(cached)roomRows.addView(tv("Showing saved rooms. Joining requires a connection.",13,MUTED,false));

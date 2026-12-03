@@ -773,6 +773,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         seenGiftReceipts9941.clear();
         // Cancel pending/unfinished visual deliveries. Their gift IDs become
         // retryable when the Party comes back, rather than faking an ACK.
+        pendingSentGiftEffects.clear();
         for(KingGiftDeliveryQueue9944.Entry<PendingGift9944> item9944:pendingGiftEvents9944.clear())
             shownGiftIds9942.remove(item9944.id);
         for(String id9944:inFlightGiftIds9944)shownGiftIds9942.remove(id9944);
@@ -3559,7 +3560,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 showPendingSeatInvite();
             });
         liveEmojiListenerV530=roomV530.collection("events")
-            .orderBy("createdAt",Query.Direction.DESCENDING).limit(40)
+            .orderBy("createdAt",Query.Direction.ASCENDING).limitToLast(40)
             .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot,error)->{
                 if(!activeRoomCallback982(boundRoom9912,boundUid9912,boundGeneration9912,binding))return;
                 if(error!=null){
@@ -4905,7 +4906,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int gen9942=presenceGeneration967;
         final DocumentReference room9942=db.collection("live_rooms").document(recoveringRoom9942);
         room9942.collection("events")
-          .orderBy("createdAt",Query.Direction.DESCENDING).limit(60)
+          .orderBy("createdAt",Query.Direction.ASCENDING).limitToLast(60)
           .get(com.google.firebase.firestore.Source.SERVER)
           .addOnSuccessListener(events->{
              if(!isActivePresence967(recoveringRoom9942,recoveringUid9942,gen9942)
@@ -6059,7 +6060,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }}).start();
         },2100);}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance banner failed",e);}
     }
+    private final java.util.ArrayDeque<Runnable> pendingSentGiftEffects=new java.util.ArrayDeque<>();
+
     private void showGiftEffect(String actor,String target,String gift,String icon,long qty,long value){
+        if(partyUiDead()||!partyVisualForeground995||liveEmojiStageV530==null)return;
+        if(giftFxActive971>=3){
+            if(pendingSentGiftEffects.size()<KingGiftDeliveryQueue9944.LIMIT)
+                pendingSentGiftEffects.addLast(()->showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,null));
+            return;
+        }
         showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,null);
     }
     /** true only when a visible GiftBurstView has actually been started. */
@@ -6089,6 +6098,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     catch(Exception ignored){}
                     if(afterVisualComplete9944!=null)afterVisualComplete9944.run();
                     else drainPendingGifts9944();
+                    while(!partyUiDead()&&partyVisualForeground995&&giftFxActive971<3&&!pendingSentGiftEffects.isEmpty())
+                        pendingSentGiftEffects.removeFirst().run();
                 },duration);
                 KingGiftSound993.play(this,gift);
                 started9944=true;
@@ -7340,7 +7351,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         else if(x.contains("3D World"))openNativeWorld998();
         else if(x.contains("Song request"))karaokeDialog();
-        else if(x.contains("Reaction"))reactionDialog();
+        else if(x.contains("Reaction"))showLiveEmojiPanelV530();
         else if(x.contains("Members"))membersDialog();
         else if(x.contains("Room ranking"))roomRankingDialog();
         else if(x.contains("Gift history"))giftHistoryDialog();
@@ -9100,10 +9111,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             localRemovedSeats.add(no);seatNames.remove(no);seatMics.remove(no);rebuildSeats();
         }
     }
-    private void reactionDialog(){
-        String[] r={"❤️ Love","😂 Haha","👏 Clap","🔥 Fire","🎉 Party","😍 Wow"};
-        new AlertDialog.Builder(this).setTitle("Room reaction").setItems(r,(d,w)->{String emoji=r[w].substring(0,r[w].indexOf(' '));showReactionEffect(emoji);addEvent("reaction",safeName()+" reacted "+emoji);}).setNegativeButton("Close",null).show();
-    }
     private void karaokeDialog(){
         String[] songs={"🔎 Search room song library","🎵 Romantic Hits","🎤 Bollywood Mix","🎶 Party Beats","💜 Love Songs","🔥 Trending Music","＋ Custom song title"};
         new AlertDialog.Builder(this).setTitle("Sing / Song request").setMessage(musicNames.isEmpty()?"Room playlist is empty • presets and custom requests are available.":"Room playlist: "+musicNames.size()+" song"+(musicNames.size()==1?"":"s"))
@@ -10079,6 +10086,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         clearPartyVisuals995();
         // On background, unfinished Gift bursts were not fully seen.
         // Unmark their IDs so onResume SERVER replay can show/ACK them.
+        pendingSentGiftEffects.clear();
         for(KingGiftDeliveryQueue9944.Entry<PendingGift9944> item9955:pendingGiftEvents9944.clear())
             shownGiftIds9942.remove(item9955.id);
         for(String id9955:inFlightGiftIds9944)shownGiftIds9942.remove(id9955);
