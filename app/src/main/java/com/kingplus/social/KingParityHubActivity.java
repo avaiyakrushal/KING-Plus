@@ -80,6 +80,7 @@ public class KingParityHubActivity extends Activity {
 
     private boolean openingParty;
     private int homeJoinRequest;
+    private String homePartyFeature="";
 
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
@@ -123,6 +124,7 @@ public class KingParityHubActivity extends Activity {
         if(!uid.equals(homeRoomAccount)){
             homeRoomAccount=uid;
             homeRoomSearch="";
+            homePartyFeature="";
             homeUnorderedRooms=false;
             homeRoomCursor=null;
             homeRoomPrevious.clear();
@@ -233,6 +235,16 @@ public class KingParityHubActivity extends Activity {
         liveHeader.addView(tv("Live Voice Rooms",18,INK,true),
             new LinearLayout.LayoutParams(0,-2,1));
         body.addView(liveHeader);
+        if(!homePartyFeature.isEmpty()){
+            LinearLayout choice=new LinearLayout(this);
+            choice.setGravity(Gravity.CENTER_VERTICAL);
+            choice.setBackground(KingRoyalTheme10021.card(this,12));
+            TextView purpose=tv("Select a room for "+titleFor(homePartyFeature),14,INK,true);
+            choice.addView(purpose,new LinearLayout.LayoutParams(0,-2,1));
+            TextView cancel=homeAction("Cancel",()->{homePartyFeature="";show("home");focusHomeRoomResults();});
+            choice.addView(cancel,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
+            body.addView(choice,new LinearLayout.LayoutParams(-1,-2));
+        }
         LinearLayout roomRows=new LinearLayout(this);
         roomRows.setOrientation(LinearLayout.VERTICAL);
         liveHeader.addView(homeAction("Refresh",()->{homeRoomCursor=null;homeRoomPrevious.clear();homeUnorderedRooms=false;loadHomeLiveRooms(roomRows);}),
@@ -277,11 +289,11 @@ public class KingParityHubActivity extends Activity {
         card("🎤","Voice Party","Join friends and talk together in live rooms",this::openPartyLobby);
         card("🎮","Games & Activities","Explore games and interactive activities",()->KingNav.openRoot(this,2));
         card("💬","Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3));
-        card("🎵","KTV Stage","Shared song requests and singer stage",()->show("ktv"));
-        card("⚔️","PK Arena","Red vs Blue room battle and score",()->show("pk"));
+        card("🎵","KTV Stage","Shared song requests and singer stage",()->chooseRoomForFeature("ktv"));
+        card("⚔️","PK Arena","Red vs Blue room battle and score",()->chooseRoomForFeature("pk"));
         // Keep the original destinations individually reachable; do not merge
         // Family and VIP into one card that would silently hide the VIP route.
-        card("🏰","Party Stage","Switch room scene and theme: Royal, KTV, PK, Galaxy",()->show("stage"));
+        card("🏰","Party Stage","Switch room scene and theme: Royal, KTV, PK, Galaxy",()->chooseRoomForFeature("stage"));
         card("👑","Family","Family community and member center",()->show("family"));
         card("💎","VIP & Rank","VIP privileges, cosmetics and public rankings",()->show("vip"));
     }
@@ -387,6 +399,19 @@ public class KingParityHubActivity extends Activity {
         });
     }
 
+    private void chooseRoomForFeature(String feature){
+        if(!cloud())return;
+        PartyActivity active=PartyActivity.activeMinimizedParty(this);
+        if(active!=null){
+            launchParty(new Intent(this,PartyActivity.class)
+                .putExtra("directRoomId",active.minimizedRoomId())
+                .putExtra("requestedPanel","parity-"+feature));
+            return;
+        }
+        homePartyFeature=feature;
+        openPartyLobby();
+    }
+
     private void openPartyCreate(){
         if(!cloud())return;
         Intent room=new Intent(this,PartyActivity.class).putExtra("openCreateRoom",true);
@@ -396,6 +421,8 @@ public class KingParityHubActivity extends Activity {
         if(openingParty||!homeForeground||isFinishing()||isDestroyed())return;
         openingParty=true;
         ++homeJoinRequest;
+        if(!homePartyFeature.isEmpty()&&!room.hasExtra("requestedPanel"))
+            room.putExtra("requestedPanel","parity-"+homePartyFeature);
         KingNav.openParty(this,room);
     }
 

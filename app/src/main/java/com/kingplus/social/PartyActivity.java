@@ -245,6 +245,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private static final int ROOM_PROFILE_GIFT_REQUEST=11029;
     private int roomProfileVisit;
     private String roomProfileTarget;
+    private static final int ROOM_CHANNEL_REQUEST=11030;
+    private int roomChannelVisit;
+    private String roomChannelAccount;
     private String giftCategory = "All";
     private int giftQuantity = 1;
     private int giftSelectedIndex = 0;
@@ -1751,49 +1754,75 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             write.run();
             return;
         }
-        ref.get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(oldDoc->{
-                if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
-                String oldDevice=oldDoc!=null&&oldDoc.exists()?oldDoc.getString("deviceId"):null;
-                String now=deviceId891();
-                if(oldDevice!=null&&!oldDevice.isEmpty()&&!oldDevice.equals(now)){
-                    toast("Both phones use the same KING account: one member ID. Use separate Google accounts to appear as different people.");
-                    verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
-                }else if(oldDoc!=null&&oldDoc.exists())
-                    verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
-                else checkCrowdCapacity930(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
-            })
-            .addOnFailureListener(error->{
-                // The user may have returned to the lobby or switched rooms
-                // while Firebase was resolving this old query.
-                if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
-                if(error instanceof com.google.firebase.firestore.FirebaseFirestoreException
-                        &&((com.google.firebase.firestore.FirebaseFirestoreException)error).getCode()
-                            ==com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED){
-                    if(roomHasPassword&&!isOwner()&&!passwordGrantAccepted){
-                        passwordRoomJoinDialog(requestedRoom966,requestedUid966,requestToken966);
+        Runnable verifyMembership=()->{
+            ref.get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(oldDoc->{
+                    if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
+                    String oldDevice=oldDoc!=null&&oldDoc.exists()?oldDoc.getString("deviceId"):null;
+                    String now=deviceId891();
+                    if(oldDevice!=null&&!oldDevice.isEmpty()&&!oldDevice.equals(now)){
+                        toast("Both phones use the same KING account: one member ID. Use separate Google accounts to appear as different people.");
+                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
+                    }else if(oldDoc!=null&&oldDoc.exists())
+                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
+                    else checkCrowdCapacity930(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
+                })
+                .addOnFailureListener(error->{
+                    // The user may have returned to the lobby or switched rooms
+                    // while Firebase was resolving this old query.
+                    if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
+                    if(error instanceof com.google.firebase.firestore.FirebaseFirestoreException
+                            &&((com.google.firebase.firestore.FirebaseFirestoreException)error).getCode()
+                                ==com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED){
+                        if(roomHasPassword&&!isOwner()&&!passwordGrantAccepted){
+                            passwordRoomJoinDialog(requestedRoom966,requestedUid966,requestToken966);
+                            return;
+                        }
+                        if(roomHasPassword&&!isOwner()){
+                            showPartyJoinFailure977("The room server did not approve this account after password verification.");
+                            return;
+                        }
+                        if(roomPrivate&&!isOwner()){
+                            showPartyJoinFailure977("family".equals(roomEntranceMode9931)
+                                ?"Verified KING Family membership required.":"follow".equals(roomEntranceMode9931)
+                                ?"This room requires a connection with the Host.":"This private Party requires an invitation.");
+                            return;
+                        }
+                    }
+                    KingStability.nonFatal(this,"party-member-lookup-966",error);
+                    if(firestoreTransportError979(error)&&!partyAutoRepairUsed979&&
+                       KingNetwork.online(this)){
+                        partyAutoRepairUsed979=true;
+                        reconnectPartyFirestore979(false);
                         return;
                     }
-                    if(roomHasPassword&&!isOwner()){
-                        showPartyJoinFailure977("The room server did not approve this account after password verification.");
-                        return;
-                    }
-                    if(roomPrivate&&!isOwner()){
-                        showPartyJoinFailure977("family".equals(roomEntranceMode9931)
-                            ?"Verified KING Family membership required.":"follow".equals(roomEntranceMode9931)
-                            ?"This room requires a connection with the Host.":"This private Party requires an invitation.");
-                        return;
-                    }
-                }
-                KingStability.nonFatal(this,"party-member-lookup-966",error);
-                if(firestoreTransportError979(error)&&!partyAutoRepairUsed979&&
-                   KingNetwork.online(this)){
-                    partyAutoRepairUsed979=true;
-                    reconnectPartyFirestore979(false);
-                    return;
-                }
-                roomJoinError891("Cannot verify signed-in Party membership",error);
-            });
+                    roomJoinError891("Cannot verify signed-in Party membership",error);
+                });
+        };
+        if("member_follow".equals(roomEntranceMode9931)&&!isOwner()){
+            Map<String,Object> request=new HashMap<>();
+            request.put("roomId",requestedRoom966);
+            request.put("sessionId",joiningSession);
+            com.google.firebase.functions.FirebaseFunctions.getInstance()
+                .getHttpsCallable("preparePartyFollowAdmission").call(request)
+                .addOnSuccessListener(result->{
+                    if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
+                    Object reply=result.getData();
+                    if(reply instanceof Map&&Boolean.TRUE.equals(((Map<?,?>)reply).get("ok")))verifyMembership.run();
+                    else showPartyJoinFailure977("Room follow access could not be verified.");
+                })
+                .addOnFailureListener(error->{
+                    if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
+                    com.google.firebase.functions.FirebaseFunctionsException.Code code=
+                        error instanceof com.google.firebase.functions.FirebaseFunctionsException
+                            ?((com.google.firebase.functions.FirebaseFunctionsException)error).getCode():null;
+                    if(code==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED)
+                        showPartyJoinFailure977("Follow an active room member, or ask an active member to follow you.");
+                    else if(code==com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND)
+                        showPartyJoinFailure977("Member follow entry is unavailable on this server.");
+                    else showPartyJoinFailure977("Room follow access could not be verified. Retry when connected.");
+                });
+        }else verifyMembership.run();
     }
     private void verifyExistingRoomOpen10037(DocumentReference expectedRoom10037,String id10037,
                                             String uid10037,int token10037,Runnable proceed10037){
@@ -3880,6 +3909,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if("music".equals(panel))musicPanel();
         else if("song".equals(panel))karaokeDialog();
         else if("ktv".equals(panel))ktvQueuePanel();
+        else if("parity-ktv".equals(panel))openParity870("ktv");
+        else if("parity-pk".equals(panel))openParity870("pk");
+        else if("parity-stage".equals(panel))openParity870("stage");
         else if("radio".equals(panel))radioMicPanel();
         else if("theme".equals(panel))themeRoomPanel();
         else if("seats".equals(panel))roomSeatPanel();
@@ -3894,6 +3926,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("atmosphere".equals(panel))atmospherePanel();
         else if("host".equals(panel))hostProfileDialog();
         else if("channel".equals(panel))channelPanel();
+        else if("channel_tools".equals(panel))channelTools();
+        else if("channel_zone".equals(panel))openChannelZone();
         else if("ranking".equals(panel))roomRankingDialog();
         else if("broadcast".equals(panel))friendBroadcast610();
     }
@@ -3982,6 +4016,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==ROOM_CHANNEL_REQUEST){
+            String account=roomChannelAccount;
+            roomChannelAccount=null;
+            if(resultCode==RESULT_OK&&data!=null&&account!=null&&memberSeen
+                &&isActivePresence967(data.getStringExtra(KingPartyChannelActivity.EXTRA_ROOM),account,roomChannelVisit)){
+                String action=data.getStringExtra(KingPartyChannelActivity.EXTRA_ACTION);
+                if("channel_tools".equals(action))channelTools();
+                else if("channel_zone".equals(action))openChannelZone();
+            }
+            return;
+        }
         if(requestCode==ROOM_PROFILE_GIFT_REQUEST){
             String target=roomProfileTarget;
             roomProfileTarget=null;
@@ -6662,8 +6707,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void saveRoomPersonalSettings(){prefs.edit().putBoolean("skip_fx_"+roomId,skipEntranceVisuals).putBoolean("skip_sound_"+roomId,skipEntranceSound).putBoolean("skip_vibe_"+roomId,skipEntranceVibration).apply();toast("Room preference saved");}
 
     private void channelPanel(){
+        if(!cloudRoom||!memberSeen||roomId==null||user==null){toast("Join a live Party to open its channel.");return;}
+        roomChannelVisit=presenceGeneration967;
+        roomChannelAccount=user.getUid();
+        Intent channel=new Intent(this,KingPartyChannelActivity.class)
+            .putExtra(KingPartyChannelActivity.EXTRA_ROOM,roomId)
+            .putExtra(KingPartyChannelActivity.EXTRA_NAME,roomName)
+            .putExtra(KingPartyChannelActivity.EXTRA_FROM_PARTY,true);
+        startActivityForResult(channel,ROOM_CHANNEL_REQUEST);
+    }
+
+    private void channelTools(){
         if(roomId==null){toast("Join a room first");return;}
-        String[] items={"Members ("+liveMemberCount+")","Invite members","Channel Zone","Post permission",
+        String[] items={"Live Party members ("+liveMemberCount+")","Invite members","Channel Zone","Post permission",
             "Channel type","Channel theme","Channel profile","Channel management","Robot","Administrator",
             "Billboard","Party data","My Privilege Pack","Privilege Shop","Report the channel"};
         Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone,
@@ -6910,7 +6966,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void refreshRoomState(){
         if(roomStateLabel==null)return;
-        String access="family".equals(roomEntranceMode9931)?"👪 Family members":"follow".equals(roomEntranceMode9931)?"💜 Host follows":roomPrivate?(roomHasPassword?"🔑 Password":"🔐 Invite only"):"🌐 Free";
+        String access="family".equals(roomEntranceMode9931)?"👪 Family members":"member_follow".equals(roomEntranceMode9931)?"💜 Room member follows":
+            "follow".equals(roomEntranceMode9931)?"💜 Host follows":roomPrivate?(roomHasPassword?"🔑 Password":"🔐 Invite only"):"🌐 Free";
         String role=isOwner()?"👑 Host":(coHost?"🛡 Co-host":"👤 Member");
         String lock=roomLocked?"🔒 Seats locked":"🔓 Seats open";
         String mute=muteAll?"🔇 Mute all":"🎤 Voice open";
@@ -8598,19 +8655,22 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void channelEntranceSettings9931(){
         if(!isOwner()||!cloudRoom||db==null||user==null||roomId==null){toast("Live room Host only");return;}
         String room=roomId,uid=user.getUid(),epoch=roomEntryEpoch9936;int visit=presenceGeneration967;
-        String[] items={"🌐 Free entry","👪 KING Family members","🔑 Password required","💜 Host follow connections","🔐 Invite by UID"};
-        int checked="family".equals(roomEntranceMode9931)?1:"password".equals(roomEntranceMode9931)?2:"follow".equals(roomEntranceMode9931)?3:roomPrivate?4:0;
+        String[] items={"🌐 Free entry","👪 KING Family members","🔑 Password required","💜 Room member follow connections","🔐 Invite by UID","Host follow connections"};
+        int checked="family".equals(roomEntranceMode9931)?1:"password".equals(roomEntranceMode9931)?2:"member_follow".equals(roomEntranceMode9931)?3:"follow".equals(roomEntranceMode9931)?5:roomPrivate?4:0;
         new AlertDialog.Builder(this).setTitle("Room entrance")
             .setSingleChoiceItems(items,checked,(dialog,choice)->{
                 dialog.dismiss();
                 if(!isActivePresence967(room,uid,visit)||!isOwner())return;
                 if(choice==1){familyEntrance9931(room,uid,visit,epoch);return;}
                 if(choice==2){setRoomPasswordDialog();return;}
-                if(choice==3){
-                    new AlertDialog.Builder(this).setTitle("Host follow connections")
-                        .setMessage("Signed-in accounts that follow the Host or are followed by the Host can enter.")
+                if(choice==3||choice==5){
+                    boolean members=choice==3;
+                    new AlertDialog.Builder(this).setTitle(members?"Room member follow connections":"Host follow connections")
+                        .setMessage(members?"Anyone who follows or is followed by a member currently in the room can enter."
+                            :"Anyone who follows or is followed by the Host can enter.")
                         .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,w)->
-                            saveRoomEntrance(room,uid,visit,epoch,"follow","","","Room entrance updated.")).show();
+                            saveRoomEntrance(room,uid,visit,epoch,members?"member_follow":"follow",
+                                "","","Room entrance updated.")).show();
                     return;
                 }
                 saveRoomEntrance(room,uid,visit,epoch,choice==0?"free":"invite","","","Room entrance updated.");
@@ -9286,6 +9346,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(Boolean.TRUE.equals(doc.getBoolean("closed"))){
                 toast("Room closed • leaving");leaveRoom();return;
             }
+            if(!isModerator()&&"member_follow".equals(doc.getString("entranceMode"))
+                &&!roomEntryEpoch9936.equals(str(doc,"entryEpoch",""))){
+                toast("Room access changed. Join again to verify your connection.");
+                leaveRoom();
+                return;
+            }
             String latestRoomName=str(doc,"name",roomName);
             if(!latestRoomName.equals(roomName)){
                 roomName=latestRoomName;
@@ -9890,6 +9956,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         return signed!=null&&signed.getUid().equals(room.user.getUid())?room:null;
     }
     String minimizedRoomName(){return roomName;}
+    String minimizedRoomId(){return roomId;}
 
     static void restoreMinimizedParty(Activity viewer){
         if(activeMinimizedParty(viewer)==null){KingNav.refreshMinimizedRoom();return;}

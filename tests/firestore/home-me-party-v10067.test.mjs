@@ -248,6 +248,61 @@ try{
  await assertSucceeds(setDoc(admissionMember(outsider,'guest'),{uid:'guest',name:'Guest'}));
  console.log('PASS Party admission: atomic Host password rotation/removal, concurrent updates, and legacy guest proof');
 
+ // Member-based admission is server-issued, expires before join, and belongs only to the exact visit.
+ await assertSucceeds(deleteDoc(admissionMember(B,'bob')));
+ await assertSucceeds(publishAdmission(A,epoch(5),'member_follow',epoch(6)));
+ const followProof=db=>doc(db,'live_rooms',admissionRoomId,'follow_admissions','bob');
+ const sessionJoin=(sessionId)=>({uid:'bob',name:'Bob',sessionId,joinedAt:serverTimestamp(),lastSeenAt:serverTimestamp()});
+ const setFollowProof=(entryEpoch,sessionId,duration)=>env.withSecurityRulesDisabled(context=>
+  setDoc(followProof(context.firestore()),{uid:'bob',entryEpoch,sessionId,expiresAt:Timestamp.fromMillis(Date.now()+duration)}));
+ await assertFails(setDoc(followProof(B),{uid:'bob',entryEpoch:epoch(6),sessionId:'visit-one',
+  expiresAt:Timestamp.fromMillis(Date.now()+90_000)}));
+ await assertFails(getDoc(admissionMember(B,'bob')));
+ await setFollowProof(epoch(6),'visit-one',-1000);
+ await assertFails(setDoc(admissionMember(B,'bob'),sessionJoin('visit-one')));
+ await setFollowProof(epoch(5),'visit-one',90_000);
+ await assertFails(setDoc(admissionMember(B,'bob'),sessionJoin('visit-one')));
+ await setFollowProof(epoch(6),'visit-one',90_000);
+ await assertFails(setDoc(admissionMember(B,'bob'),sessionJoin('wrong-visit')));
+ await assertSucceeds(setDoc(admissionMember(B,'bob'),sessionJoin('visit-one')));
+ await assertSucceeds(setDoc(doc(B,'live_rooms',admissionRoomId,'messages','before-proof-expiry'),
+  {senderUid:'bob',senderName:'Bob',text:'Party joined',createdAt:serverTimestamp()}));
+ await setFollowProof(epoch(6),'visit-one',-1000);
+ await assertSucceeds(setDoc(doc(B,'live_rooms',admissionRoomId,'messages','after-proof-expiry'),
+  {senderUid:'bob',senderName:'Bob',text:'Party still joined',createdAt:serverTimestamp()}));
+ await assertFails(setDoc(admissionMember(B,'bob'),sessionJoin('wrong-visit')));
+ await assertSucceeds(deleteDoc(admissionMember(B,'bob')));
+ await assertFails(setDoc(admissionMember(B,'bob'),sessionJoin('visit-one')));
+ await setFollowProof(epoch(6),'visit-two',90_000);
+ await assertSucceeds(setDoc(admissionMember(B,'bob'),sessionJoin('visit-two')));
+ await assertSucceeds(setDoc(doc(A,'live_rooms',admissionRoomId,'members','alice'),{uid:'alice',name:'Alice'}));
+ const followReaction=writeBatch(B);
+ const reactionToken='[king:dice:4]';
+ followReaction.set(doc(B,'live_rooms',admissionRoomId,'events','follow-reaction'),{
+  type:'live_emoji',actorUid:'bob',actorName:'Bob',text:reactionToken,emoji:reactionToken,createdAt:serverTimestamp()});
+ followReaction.set(doc(B,'live_rooms',admissionRoomId,'messages','follow-reaction'),{
+  senderUid:'bob',senderName:'Bob',text:reactionToken,createdAt:serverTimestamp()});
+ await assertSucceeds(followReaction.commit());
+ const followGift=writeBatch(B);
+ const freeGiftFields={type:'gift',giftId:'follow-gift',giftName:'Rose Rain',giftIcon:'🌹',giftQty:1,
+  giftValue:0,text:'Bob sent a free gift',targetUid:'alice',targetName:'Alice',createdAt:serverTimestamp()};
+ followGift.set(doc(B,'live_rooms',admissionRoomId,'events','follow-gift'),
+  {...freeGiftFields,actorUid:'bob',actorName:'Bob',giftUnitCost:0,freeGift:true});
+ followGift.set(doc(B,'live_rooms',admissionRoomId,'messages','follow-gift'),
+  {...freeGiftFields,senderUid:'bob',senderName:'Bob'});
+ await assertSucceeds(followGift.commit());
+ const ownFollowSeat=doc(B,'live_rooms',admissionRoomId,'seats','1');
+ await assertSucceeds(setDoc(ownFollowSeat,{uid:'bob',name:'Bob',micOn:false}));
+ await assertSucceeds(publishAdmission(A,epoch(6),'member_follow',epoch(7)));
+ await assertFails(getDoc(doc(B,'live_rooms',admissionRoomId,'messages','after-proof-expiry')));
+ await assertSucceeds(getDoc(admissionMember(B,'bob')));
+ await assertSucceeds(getDocs(query(collection(B,'live_rooms',admissionRoomId,'seats'),where('uid','==','bob'))));
+ await assertFails(getDocs(collection(B,'live_rooms',admissionRoomId,'seats')));
+ await assertSucceeds(deleteDoc(ownFollowSeat));
+ await assertSucceeds(deleteDoc(admissionMember(B,'bob')));
+ console.log('PASS Party member follow proof: server mint, expiry, exact visit and epoch rotation');
+
+
  // A destination document is discoverable even when membership is denied.
  // Stage admission independently so failure/cancellation cannot release the source seat.
  const sourceRoom='switch-source', destinationRoom='switch-destination';

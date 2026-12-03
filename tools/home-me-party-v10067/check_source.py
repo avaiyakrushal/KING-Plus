@@ -10,7 +10,7 @@ hub=(java/'KingParityHubActivity.java').read_text()
 home=hub[hub.index('    private void home(){'):hub.index('    private void openPartyLobby()',hub.index('    private void home(){'))]
 for label in ('For You','Voice Rooms','Games','New People','VIP','Live Voice Rooms','Party Stage','Family','VIP & Rank'):
     assert label in home
-for route in ('show("home")','openPartyLobby()','KingNav.openRoot(this,2)','KingNav.openRoot(this,3)','show("vip")','show("stage")','show("family")'):
+for route in ('show("home")','openPartyLobby()','KingNav.openRoot(this,2)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
     assert route in home
 assert home.count('KingNav.openRoot(this,2)') == 2
 assert '"New People","discover"' in home
@@ -292,3 +292,13 @@ for label,route in {'KTV Stage':'ktv','PK Arena':'pk','Match Center':'match','Pa
     assert f'else if(x.contains("{label}"))openParity870("{route}");' in party_routes
 assert 'Home → Join room and paste this message.' in party
 print('PASS Party menu tools open their named destinations and invitation instructions match Home')
+
+follow_join=party.split('private void joinMemberThenOpen891()',1)[1].split('private void verifyExistingRoomOpen10037',1)[0]
+assert 'getHttpsCallable("preparePartyFollowAdmission")' in follow_join
+assert 'request.put("sessionId",joiningSession)' in follow_join
+assert 'if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;' in follow_join
+for feature in ('ktv','pk','stage'):
+    assert f'chooseRoomForFeature("{feature}")' in hub
+    assert f'else if("parity-{feature}".equals(panel))openParity870("{feature}");' in party
+assert 'active.minimizedRoomId()' in hub
+print('PASS Home room features carry the selected room through the shared, verified Party join')

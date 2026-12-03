@@ -68,6 +68,18 @@ public final class KingSavedRooms9990Activity extends Activity {
             String date=room.visited>0?"\n"+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new Date(room.visited)):"";
             TextView name=text(room.name+date,16);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             name.setOnClickListener(v->openSavedRoom9992(room,name));
+            if(room.visited>0){
+                TextView chat=text("Chat",14);
+                chat.setGravity(Gravity.CENTER);
+                chat.setContentDescription("Open "+room.name+" channel chat");
+                chat.setOnClickListener(v->{
+                    if(!KingSavedRoomsCloud9990.account(uid)){finish();return;}
+                    startActivity(new Intent(this,KingPartyChannelActivity.class)
+                        .putExtra(KingPartyChannelActivity.EXTRA_ROOM,room.id)
+                        .putExtra(KingPartyChannelActivity.EXTRA_NAME,room.name));
+                });
+                row.addView(chat,new LinearLayout.LayoutParams(dp(58),dp(64)));
+            }
             TextView star=text(room.favorite?"★":"☆",27);star.setContentDescription(room.favorite?"Remove favorite":"Save favorite");
             star.setOnClickListener(v->{star.setEnabled(false);KingSavedRoomsCloud9990.change(this,db,uid,room.id,room.name,true,error->{star.setEnabled(true);if(error!=null)new AlertDialog.Builder(this).setTitle("Could not save favorite").setMessage("Check your connection and try again. You can save up to 60 favorites.").setPositiveButton("OK",null).show();});});
             row.addView(star,new LinearLayout.LayoutParams(dp(54),dp(64)));

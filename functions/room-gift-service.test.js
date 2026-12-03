@@ -225,3 +225,24 @@ test('larger room seat layouts are honored for filter delivery',async()=>{
  const result=await send(filterGift(request));
  assert.equal(db.data.get('live_rooms/room/events/'+result.giftId).giftFilterId,'aurora');
 });
+
+test('member-follow room rejects stale visit grants atomically before allowing a valid gift',async()=>{
+ const {db,send,request}=setup();
+ const path='live_rooms/room';
+ db.data.set(path,{closed:false,entranceMode:'member_follow',ownerUid:'sender',entryEpoch:'new-entry'});
+ db.data.set(path+'/members/receiver',{uid:'receiver',sessionId:'current-visit'});
+ const proof=path+'/follow_admissions/receiver';
+ for(const denied of [
+  null,
+  {uid:'receiver',entryEpoch:'old-entry',sessionId:'current-visit'},
+  {uid:'receiver',entryEpoch:'new-entry',sessionId:'old-visit'},
+ ]){
+  if(denied)db.data.set(proof,denied);
+  const before=JSON.stringify([...db.data]);
+  await assert.rejects(send(request),{code:'failed-precondition'});
+  assert.equal(JSON.stringify([...db.data]),before);
+ }
+ db.data.set(proof,{uid:'receiver',entryEpoch:'new-entry',sessionId:'current-visit'});
+ assert.equal((await send(request)).ok,true);
+ assert.equal(db.data.get('wallets/sender').coins,850);
+});

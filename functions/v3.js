@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { google } = require('googleapis');
 const { shouldDeliverNotification, canReceiveRoomInvite } = require('./notification-preferences');
@@ -178,6 +178,18 @@ async function purchaseGift10064(request, inRoom, filterOnly = false) {
 const secureSendGift = onCall(request => purchaseGift10064(request,false));
 const sendRoomGift = onCall(request => purchaseGift10064(request,true));
 const sendRoomFilterGift = onCall(request => purchaseGift10064(request,true,true));
+const {createRoomFollowAdmission, FollowAdmissionError} = require('./room-follow-admission');
+const prepareFollowAdmission = createRoomFollowAdmission({db, timestamp:ms=>Timestamp.fromMillis(ms)});
+const preparePartyFollowAdmission = onCall(async request => {
+  const uid=requireAuth(request);
+  try {
+    return await prepareFollowAdmission({uid,roomId:request.data?.roomId,visit:request.data?.sessionId});
+  } catch (error) {
+    if (error instanceof FollowAdmissionError) throw new HttpsError(error.code,error.message);
+    throw new HttpsError('unavailable','Room follow access could not be verified.');
+  }
+});
+
 
 // Both flags default OFF. An allowance is not a guaranteed zero-cost spending cap.
 // Never enable these without checking the account's billing behavior and backend costs.
@@ -211,7 +223,7 @@ function voiceModeration10066(document, byUser=false, fields=[]) {
     return byUser?voice.reconcileUser(event.params.uid):voice.reconcileRoom(event.params.roomId);
   });
 }
-const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats','hostConsoleEnabled']);
+const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats','hostConsoleEnabled','entranceMode','entryEpoch']);
 const voiceSeatChanged10066=voiceModeration10066('live_rooms/{roomId}/seats/{seatId}',false,['uid','micOn']);
 const voiceMemberChanged10066=voiceModeration10066('live_rooms/{roomId}/members/{uid}',true,['uid','sessionId']);
 const voiceRoomBanChanged10066=voiceModeration10066('live_rooms/{roomId}/room_bans/{uid}',true,['active']);
@@ -395,6 +407,7 @@ module.exports = {
   sendGift: secureSendGift,
   sendRoomGift,
   sendRoomFilterGift,
+  preparePartyFollowAdmission,
   partyVoice,
   voiceRoomChanged10066,voiceSeatChanged10066,voiceMemberChanged10066,
   voiceRoomBanChanged10066,voiceAccountBanChanged10066,voiceRoleChanged10066,

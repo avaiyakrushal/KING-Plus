@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const {hasMemberFollowGrant} = require('./room-follow-admission');
 const {priceFor,partyFilterForGift,PARTY_FILTER_DURATION_MS} = require('./gift-catalog');
 const {applyGiftDebit, applyGiftReception} = require('./recharge-policy');
 class GiftError extends Error { constructor(code,message){ super(message); this.code=code; } }
@@ -56,6 +57,21 @@ function createGiftService({db,timestamp}) {
       if(room&&(!roomDoc.exists||roomDoc.get('closed')===true||!memberA.exists||!memberB.exists||
           memberA.get('uid')!==senderUid||memberB.get('uid')!==targetUid))
         throw new GiftError('failed-precondition','Both members must be in the open Party room.');
+      if(room&&roomDoc.get('entranceMode')==='member_follow'){
+        const required=[];
+        for(const member of [[senderUid,memberA],[targetUid,memberB]]){
+          const [uid,record]=member;
+          required.push((async()=>{
+            const [proof,role,ban]=await Promise.all([
+              tx.get(room.collection('follow_admissions').doc(uid)),tx.get(room.collection('roles').doc(uid)),
+              tx.get(room.collection('room_bans').doc(uid))
+            ]);
+            return ban.get('active')!==true&&hasMemberFollowGrant(roomDoc,record,proof,role,uid);
+          })());
+        }
+        if(!(await Promise.all(required)).every(Boolean))
+          throw new GiftError('failed-precondition','Both members must be admitted to the current Party.');
+      }
       const filterSession = filterId ? memberB.get('sessionId') : null;
       if(filterOnly&&!id(filterSession))
         throw new GiftError('failed-precondition','The recipient must rejoin the room to receive filters.');

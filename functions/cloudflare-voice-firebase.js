@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
+const {hasMemberFollowGrant} = require('./room-follow-admission');
 const {createVoiceService, createCloudflareApi, VoiceError} = require('./cloudflare-voice');
 
 // Dependency-injected for emulator tests. This does not enable or deploy any service.
@@ -42,8 +43,10 @@ function createFirebaseVoice({db, config}) {
       room.collection('room_bans').doc(uid).get(), room.collection('roles').doc(uid).get(),
       room.collection('seats').get()
     ]);
+    const admittedByFollow = r.get('entranceMode') !== 'member_follow'
+      || hasMemberFollowGrant(r,m,await room.collection('follow_admissions').doc(uid).get(),role,uid);
     return {closed: !r.exists || r.get('closed') === true,
-      banned: ban.get('active') === true || roomBan.get('active') === true,
+      banned: ban.get('active') === true || roomBan.get('active') === true || !admittedByFollow,
       memberUid: m.get('uid'), visit: m.get('sessionId'),
       ownerUid: r.get('ownerUid'), coHost: role.get('role') === 'cohost',
       maxSeats: [8,10,12].includes(r.get('maxSeats')) ? r.get('maxSeats') : 8,
