@@ -1656,6 +1656,41 @@ public class MainActivity extends Activity {
         };
         save.setOnClickListener(v->doSave.run());saveTop.setOnClickListener(v->doSave.run());
         setSafeContentView(root);
+        if(editOwner10036!=null&&firestore!=null){
+            EditText[] fields={name,bio,birthday,hometown,tags};
+            String[] keys={"displayName","bio","birthday","hometown","tags"};
+            for(EditText field:fields)field.setEnabled(false);
+            gender.setEnabled(false);
+            save.setEnabled(false);
+            saveTop.setEnabled(false);
+            save.setText("Loading profile…");
+            firestore.collection("public_profiles").document(editUid10036)
+                .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+                    FirebaseUser viewer=firebaseAuth.getCurrentUser();
+                    if(viewer==null||!editUid10036.equals(viewer.getUid())||!root.isAttachedToWindow()
+                        ||!"editProfile".equals(screen))return;
+                    if(!task.isSuccessful()){
+                        save.setText("Retry loading profile");
+                        save.setEnabled(true);
+                        save.setOnClickListener(v->editProfile());
+                        return;
+                    }
+                    DocumentSnapshot doc=task.getResult();
+                    for(int i=0;i<fields.length;i++){
+                        Object value=doc.get(keys[i]);
+                        if(value instanceof String)fields[i].setText((String)value);
+                        fields[i].setEnabled(true);
+                    }
+                    if(doc.get("gender") instanceof String){
+                        selectedGender10036[0]=doc.getString("gender");
+                        gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
+                    }
+                    gender.setEnabled(true);
+                    save.setEnabled(true);
+                    saveTop.setEnabled(true);
+                    save.setText("Save Profile");
+                });
+        }
     }
     private EditText profileInputV600(LinearLayout host,String label,String value){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);TextView l=new TextView(this);l.setText(label);l.setTextSize(13);l.setTextColor(0xff555555);row.addView(l,new LinearLayout.LayoutParams(dp(96),dp(52)));EditText e=new EditText(this);e.setText(value);e.setHint("Bio".equals(label)?"Tell people a little about yourself":"Labels".equals(label)?"Add interests such as music or games":"Birthday".equals(label)?"Add your birthday":"Hometown".equals(label)?"Add your city":"");e.setHintTextColor(0xff999999);e.setTextSize(13);e.setTextColor(0xff333333);e.setSingleLine(true);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setBackgroundColor(Color.TRANSPARENT);row.addView(e,new LinearLayout.LayoutParams(0,dp(52),1));host.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));View line=new View(this);line.setBackgroundColor(0xffeeeeee);host.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));return e;}
 
@@ -1904,6 +1939,20 @@ public class MainActivity extends Activity {
         liveMeGift10064=header.findViewById(R.id.me_gifts_10064);
         liveMeGift10064.setOnClickListener(v->openDeepFlow810("gift_wall"));
         content.addView(header,new LinearLayout.LayoutParams(-1,-2));
+
+        LinearLayout profileActions=new LinearLayout(this);
+        addMeTab(profileActions,"Edit profile",this::editProfile);
+        addMeTab(profileActions,"Public profile",()->{
+            FirebaseUser viewer=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+            if(viewer!=null&&currentProfileOwner10031.equals(viewer.getUid()))
+                startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",viewer.getUid()));
+        });
+        addMeTab(profileActions,"Share ID",this::shareMyProfile);
+        content.addView(profileActions);
+        LinearLayout mediaActions=new LinearLayout(this);
+        addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
+        addMeTab(mediaActions,"Gift history",()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
+        content.addView(mediaActions);
 
         LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);content.addView(counts,new LinearLayout.LayoutParams(-1,dp(66)));
 

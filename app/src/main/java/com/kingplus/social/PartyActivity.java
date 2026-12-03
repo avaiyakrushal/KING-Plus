@@ -3114,7 +3114,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         scroll.addView(grid);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(this);strip.addView(tabs);sheet.addView(strip,new LinearLayout.LayoutParams(-1,dp(48)));
-        final String[] groups={"Reactions","Yellow Faces","Little Lion","Party","Classic","Stickers","Level","VIP 1","VIP 21","Favorites"};
+        final String[] groups={"Reactions","Yellow Faces","Little Lion","Party","Classic","Stickers","Level","VIP 1","VIP 21","Affection","Favorites"};
         final int[] currentGroup={0};
         final int[] entitlement={1,0};
         final Set<String> favorites=new java.util.LinkedHashSet<>();
@@ -3139,6 +3139,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 case 6: pack=emojiSlice993(100,110);break;
                 case 7: pack=emojiSlice993(110,119);break;
                 case 8: pack=emojiSlice993(119,120);break;
+                case 9: pack=PartyAffectionView.tokens();break;
                 default: pack=favorites.toArray(new String[0]);break;
             }
             fillEmojiGrid610(grid,pack,4,entitlement[0],entitlement[1],favorites,dialog,token->{
@@ -3165,6 +3166,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
             });
         }
+        TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{dialog.dismiss();giftShopPanel();});
+        tabs.addView(giftsTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
         tabs.getChildAt(0).performClick();
         dialog.setOnDismissListener(d->{
             if(savedListener[0]!=null)savedListener[0].remove();
@@ -3180,7 +3183,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(entries instanceof List<?>)for(Object value:(List<?>)entries){
                     if(value instanceof String&&favorites.size()<200){
                         String token=(String)value;
-                        if(LiveEmojiView.parse(token)>=0||KingPartyStickerView.matches(token)||stickerResource550(token)!=0)
+                        if(PartyAffectionView.matches(token)||LiveEmojiView.parse(token)>=0||KingPartyStickerView.matches(token)||stickerResource550(token)!=0)
                             favorites.add(token);
                     }
                 }
@@ -3235,7 +3238,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(int i=0;i<emojis.length;i++){
             if(i%columns==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);grid.addView(row,new LinearLayout.LayoutParams(-1,rowHeight));}
             final String token=emojis[i];int live=LiveEmojiView.parse(token);View art;
-            if(KingPartyStickerView.matches(token)){art=new KingPartyStickerView(this,token,false);}
+            if(PartyAffectionView.matches(token))art=new PartyAffectionView(this,token,false);
+            else if(KingPartyStickerView.matches(token)){art=new KingPartyStickerView(this,token,false);}
             else if(stickerResource550(token)!=0){android.widget.ImageView im=new android.widget.ImageView(this);im.setImageResource(stickerResource550(token));im.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);im.setAdjustViewBounds(false);im.setContentDescription("Sticker "+token);art=im;}
             else if(live>=0){art=new LiveEmojiView(this,live,-1);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
             else{TextView text=tv(token,32,KingRoyalTheme10021.INK,false);text.setGravity(Gravity.CENTER);text.setPadding(0,0,0,0);text.setContentDescription("Send "+token);art=text;}
@@ -3338,7 +3342,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String key=uid!=null?uid:(sender==null?"local":sender);
         View previous=activeReactions560.remove(key);if(previous!=null){previous.animate().cancel();stage.removeView(previous);}
         int live=LiveEmojiView.parse(emoji);final View reaction;
-        if(KingPartyStickerView.matches(emoji))reaction=new KingPartyStickerView(this,emoji,true);
+        if(PartyAffectionView.matches(emoji))reaction=new PartyAffectionView(this,emoji,true);
+        else if(KingPartyStickerView.matches(emoji))reaction=new KingPartyStickerView(this,emoji,true);
         else if(stickerResource550(emoji)!=0)reaction=stickerImage852(stickerResource550(emoji));
         else if(live>=0)reaction=new KingEmojiAuraView992(this,live,4000);
         else{TextView text=tv(emoji,42,Color.WHITE,false);text.setGravity(Gravity.CENTER);reaction=text;}
@@ -4737,7 +4742,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             giftSendPending971=false;
             if(ok){
                 if(sheet!=null&&sheet==giftShopDialog)sheet.dismiss();
-                if(!filter)showGiftEffect(safeName(),targetName10064,giftNames[index],giftIcons[index],quantity,total);
+                if(!filter)showGiftEffect(safeName(),targetName10064,giftNames[index],giftIcons[index],quantity,total,filterTarget);
             }
             toast(message);refreshPartyGiftBalance10064();
         });
@@ -4796,7 +4801,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!cloudRoom){
             if(quantity<1||quantity>KingFreeGift973.MAX_QTY){toast("FREE gift quantity: 1 to 9");return;}
             // This is explicitly an offline preview, never a charged gift.
-            showGiftEffect(safeName(),targetName,gift,icon,quantity,0);
+            showGiftEffect(safeName(),targetName,gift,icon,quantity,0,targetUid);
             toast("FREE Gift preview • no coins or VIP points");
             return;
         }
@@ -4885,7 +4890,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             // Only the SERVER-accepted atomic event+chat spends free Backpack stock.
             if(onCommitted9950!=null)onCommitted9950.run();
             if(isActivePresence967(requestedRoom971,expectedUid971,generation971)){
-                showGiftEffect(actor971,recipient971,gift,icon,quantity,0);
+                showGiftEffect(actor971,recipient971,gift,icon,quantity,0,targetUid);
                 toast("FREE Gift sent to Party • awaiting recipient phone acknowledgement");
             }
         }).addOnFailureListener(e->{
@@ -5043,7 +5048,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             boolean actuallyStarted=showGiftEffectConfirmed9944(
                 str(next.event,"actorName","User"),str(next.event,"targetName","Member"),
                 name,str(next.event,"giftIcon",giftIconFor(name)),
-                qty==null?1:qty,value==null?0:value,()->{
+                qty==null?1:qty,value==null?0:value,next.event.getString("targetUid"),()->{
                     inFlightGiftIds9944.remove(entry.id);
                     // Receipt is written AFTER GiftBurstView completes successfully.
                     if(next.recipient&&isActivePresence967(expectedRoom,expectedUid,expectedGen)
@@ -6062,18 +6067,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private final java.util.ArrayDeque<Runnable> pendingSentGiftEffects=new java.util.ArrayDeque<>();
 
-    private void showGiftEffect(String actor,String target,String gift,String icon,long qty,long value){
+    private void showGiftEffect(String actor,String target,String gift,String icon,long qty,long value,String recipientUid){
         if(partyUiDead()||!partyVisualForeground995||liveEmojiStageV530==null)return;
         if(giftFxActive971>=3){
             if(pendingSentGiftEffects.size()<KingGiftDeliveryQueue9944.LIMIT)
-                pendingSentGiftEffects.addLast(()->showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,null));
+                pendingSentGiftEffects.addLast(()->showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,recipientUid,null));
             return;
         }
-        showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,null);
+        showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,recipientUid,null);
     }
     /** true only when a visible GiftBurstView has actually been started. */
     private boolean showGiftEffectConfirmed9944(String actor,String target,String gift,
-                              String icon,long qty,long value,Runnable afterVisualComplete9944){
+                              String icon,long qty,long value,String recipientUid,Runnable afterVisualComplete9944){
         if(partyUiDead()||!partyVisualForeground995||liveEmojiStageV530==null
            ||giftFxActive971>=3)return false;
         boolean started9944=false;
@@ -6086,6 +6091,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             try{
                 fx=new GiftBurstView(this,g,ic,g+(giftCombo720>1?" ×"+giftCombo720:""),sub,accent,total);
                 FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);
+                View recipientAvatar=roomGiftFilterAvatar(recipientUid);
+                if(recipientAvatar!=null&&recipientAvatar.isShown()&&recipientAvatar.getWidth()>0){
+                    int[] seat=new int[2],stage=new int[2];
+                    recipientAvatar.getLocationOnScreen(seat);
+                    liveEmojiStageV530.getLocationOnScreen(stage);
+                    fx.setSeatDestination(seat[0]-stage[0]+recipientAvatar.getWidth()/2f,
+                        seat[1]-stage[1]+recipientAvatar.getHeight()/2f);
+                }
                 liveEmojiStageV530.addView(fx,lp);
                 giftFxActive971++;
                 final GiftBurstView startedView9944=fx;

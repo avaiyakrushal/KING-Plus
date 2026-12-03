@@ -17,6 +17,13 @@ public final class GiftBurstView extends View {
     private final Matrix transform=new Matrix();
     private final float[] confettiX=new float[68],confettiY=new float[68],
         confettiSpeed=new float[68],confettiSize=new float[68];
+    private float seatX=Float.NaN,seatY=Float.NaN;
+
+    void setSeatDestination(float x,float y){
+        seatX=x;
+        seatY=y;
+    }
+
     private long duration;
     private long started=-1L;
     private float progress;
@@ -244,6 +251,15 @@ public final class GiftBurstView extends View {
         drawLight(canvas,iconCenter,top+height*.5f,25f*density,accent,alpha);
         centerText(canvas,icon,iconCenter,top+44f*density,31f*density,
             tinted(Color.WHITE,alpha),false,55f*density);
+        if(Float.isFinite(seatX)&&seatX>=0&&seatX<=w&&seatY>=0&&seatY<=h){
+            float travel=Math.min(1f,Math.max(0f,(progress-.12f)/.55f));
+            float x=iconCenter+(seatX-iconCenter)*travel;
+            float y=top+height/2+(seatY-top-height/2)*travel
+                -48f*density*(float)Math.sin(Math.PI*travel);
+            float glow=18f*density*(1f+travel);
+            drawLight(canvas,x,y,glow,accent,alpha);
+            centerText(canvas,icon,x,y+10f*density,32f*density,tinted(Color.WHITE,alpha),false,60f*density);
+        }
         float textLeft=left+69f*density;
         float textRight=left+width-14f*density;
         float textCenter=(textLeft+textRight)*.5f;
