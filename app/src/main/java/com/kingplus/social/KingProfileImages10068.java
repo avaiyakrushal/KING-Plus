@@ -49,9 +49,10 @@ final class KingProfileImages10068 {
                 options.inJustDecodeBounds=false;
                 bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
                 if(bitmap==null)return;
+                bitmap=KingProfilePhoto10067.orient(bitmap,bytes);
                 final Bitmap ready=bitmap;
                 activity.runOnUiThread(()->{
-                    if(!activity.isFinishing()&&!activity.isDestroyed()&&image.isAttachedToWindow()
+                    if(!activity.isFinishing()&&!activity.isDestroyed()
                         &&owner.equals(account())&&source.equals(image.getTag())){
                         image.setImageBitmap(ready);fallback.setVisibility(View.GONE);
                     }else ready.recycle();

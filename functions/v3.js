@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { google } = require('googleapis');
 const { shouldDeliverNotification, canReceiveRoomInvite } = require('./notification-preferences');
@@ -152,7 +152,7 @@ const claimOwnerVipNumber = onCall(async request => {
     throw new HttpsError('internal','Owner VIP number could not be verified.');
   }
 });
-async function purchaseGift10064(request, inRoom) {
+async function purchaseGift10064(request, inRoom, filterOnly = false) {
   const senderUid=requireAuth(request);
   const data=request.data||{};
   if(inRoom&&(typeof data.roomId!=='string'||!data.roomId.trim()))
@@ -162,7 +162,7 @@ async function purchaseGift10064(request, inRoom) {
   try {
     const result=await commitGift10064({senderUid,targetUid:data.targetUid,
       giftName:data.giftName,cost:data.cost,requestId:data.requestId,
-      roomId:inRoom?data.roomId:null,
+      roomId:inRoom?data.roomId:null,filterOnly,
       unlimitedSender:request.auth.token?.admin===true});
     if(!result.idempotent) {
       try { await sendUserNotification(data.targetUid,'You received a gift',data.giftName,
@@ -177,6 +177,19 @@ async function purchaseGift10064(request, inRoom) {
 }
 const secureSendGift = onCall(request => purchaseGift10064(request,false));
 const sendRoomGift = onCall(request => purchaseGift10064(request,true));
+const sendRoomFilterGift = onCall(request => purchaseGift10064(request,true,true));
+const {createRoomFollowAdmission, FollowAdmissionError} = require('./room-follow-admission');
+const prepareFollowAdmission = createRoomFollowAdmission({db, timestamp:ms=>Timestamp.fromMillis(ms)});
+const preparePartyFollowAdmission = onCall(async request => {
+  const uid=requireAuth(request);
+  try {
+    return await prepareFollowAdmission({uid,roomId:request.data?.roomId,visit:request.data?.sessionId});
+  } catch (error) {
+    if (error instanceof FollowAdmissionError) throw new HttpsError(error.code,error.message);
+    throw new HttpsError('unavailable','Room follow access could not be verified.');
+  }
+});
+
 
 // Both flags default OFF. An allowance is not a guaranteed zero-cost spending cap.
 // Never enable these without checking the account's billing behavior and backend costs.
@@ -210,7 +223,7 @@ function voiceModeration10066(document, byUser=false, fields=[]) {
     return byUser?voice.reconcileUser(event.params.uid):voice.reconcileRoom(event.params.roomId);
   });
 }
-const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats']);
+const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats','hostConsoleEnabled','entranceMode','entryEpoch']);
 const voiceSeatChanged10066=voiceModeration10066('live_rooms/{roomId}/seats/{seatId}',false,['uid','micOn']);
 const voiceMemberChanged10066=voiceModeration10066('live_rooms/{roomId}/members/{uid}',true,['uid','sessionId']);
 const voiceRoomBanChanged10066=voiceModeration10066('live_rooms/{roomId}/room_bans/{uid}',true,['active']);
@@ -291,6 +304,24 @@ const requestAccountDeletion = onCall(async request => {
     uid, status: 'requested', requestedAt: FieldValue.serverTimestamp()
   }, { merge: true });
   return { ok: true, message: 'Account deletion request recorded. Sign out after saving anything you need.' };
+});
+
+const {createChannelWelcomeService} = require('./channel-welcome-service');
+const sendChannelWelcome = createChannelWelcomeService({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onChannelMemberJoined = onDocumentCreated('live_rooms/{roomId}/members/{uid}', async event => {
+  if (!event.data) return;
+  await sendChannelWelcome({
+    roomId: event.params.roomId, uid: event.params.uid,
+    sessionId: event.data.get('sessionId'), eventId: event.id
+  });
+});
+
+const {createAutoSeatInvite} = require('./room-seat-invite');
+const inviteNewPartyMember = createAutoSeatInvite({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onPartySeatInvite = onDocumentCreated({document:'live_rooms/{roomId}/members/{uid}', retry:true}, async event => {
+  if (!event.data) return;
+  await inviteNewPartyMember({roomId:event.params.roomId, uid:event.params.uid,
+    sessionId:event.data.get('sessionId'), joinedAtMs:event.data.createTime?.toMillis()});
 });
 
 const onDirectMessageCreated = onDocumentCreated('direct_threads/{threadId}/messages/{messageId}', async event => {
@@ -375,6 +406,8 @@ module.exports = {
   ...base,
   sendGift: secureSendGift,
   sendRoomGift,
+  sendRoomFilterGift,
+  preparePartyFollowAdmission,
   partyVoice,
   voiceRoomChanged10066,voiceSeatChanged10066,voiceMemberChanged10066,
   voiceRoomBanChanged10066,voiceAccountBanChanged10066,voiceRoleChanged10066,
@@ -396,4 +429,6 @@ module.exports = {
   requestAccountDeletion,
   onDirectMessageCreated,
   onFollowCreated,
+  onChannelMemberJoined,
+  onPartySeatInvite,
 };

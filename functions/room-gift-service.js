@@ -1,15 +1,32 @@
 'use strict';
 const crypto = require('node:crypto');
-const {priceFor} = require('./gift-catalog');
+const {hasMemberFollowGrant} = require('./room-follow-admission');
+const {priceFor,partyFilterForGift,PARTY_FILTER_DURATION_MS} = require('./gift-catalog');
 const {applyGiftDebit, applyGiftReception} = require('./recharge-policy');
 class GiftError extends Error { constructor(code,message){ super(message); this.code=code; } }
 const id = value => typeof value==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+async function holdsPartySeat(tx,room,roomDoc,targetUid){
+  const storedCapacity=roomDoc.get('maxSeats');
+  const capacity=storedCapacity===undefined ? 8 : storedCapacity;
+  const regular=[8,10,12].includes(capacity);
+  const console=roomDoc.get('hostConsoleEnabled')===true&&roomDoc.get('ownerUid')===targetUid;
+  const seats=await tx.get(room.collection('seats').where('uid','==',targetUid));
+  return seats.docs.some(seat=>{
+    const number=Number(seat.id);
+    return String(number)===seat.id&&Number.isInteger(number)&&number>=1
+      &&((regular&&number<=capacity)||(console&&number===13));
+  });
+}
 function createGiftService({db,timestamp}) {
-  return async ({senderUid,targetUid,giftName,cost,requestId,roomId=null,unlimitedSender=false}) => {
+  return async ({senderUid,targetUid,giftName,cost,requestId,roomId=null,unlimitedSender=false,
+    filterOnly=false}) => {
     const gift = priceFor(giftName);
     if(!id(senderUid)||!id(targetUid)||senderUid===targetUid||!id(requestId)||
        (roomId!==null&&!id(roomId))||!gift||cost!==gift.total)
       throw new GiftError('invalid-argument','Choose a valid recipient, gift and quantity.');
+    const filterId = roomId===null ? null : partyFilterForGift(gift.giftName);
+    if(filterOnly&&!filterId)
+      throw new GiftError('invalid-argument','Choose a filter from the Party gift catalog.');
     const digest=crypto.createHash('sha256').update(senderUid+'\0'+requestId).digest('hex');
     const giftId='gift_'+digest;
     const operation=db.collection('wallet_operations').doc(giftId);
@@ -23,7 +40,9 @@ function createGiftService({db,timestamp}) {
         if(p.targetUid!==targetUid||p.giftName!==gift.giftName||p.quantity!==gift.quantity||
            p.cost!==gift.total||p.roomId!==roomId)
           throw new GiftError('already-exists','This gift request belongs to another purchase.');
-        return {ok:true,idempotent:true,balance:p.balance,giftId,message:'Gift already sent.'};
+        if(filterOnly&&p.giftFilterId!==filterId)
+          throw new GiftError('failed-precondition','This earlier gift was already confirmed without a room filter.');
+        return {ok:true,idempotent:true,balance:p.balance,unlimited:p.unlimitedSender===true,giftId,message:'Gift already sent.'};
       }
       // All authority reads precede all writes, including on Firestore retries.
       const refs=[sender,recipient,db.collection('public_profiles').doc(senderUid),
@@ -38,6 +57,31 @@ function createGiftService({db,timestamp}) {
       if(room&&(!roomDoc.exists||roomDoc.get('closed')===true||!memberA.exists||!memberB.exists||
           memberA.get('uid')!==senderUid||memberB.get('uid')!==targetUid))
         throw new GiftError('failed-precondition','Both members must be in the open Party room.');
+      if(room&&roomDoc.get('entranceMode')==='member_follow'){
+        const required=[];
+        for(const member of [[senderUid,memberA],[targetUid,memberB]]){
+          const [uid,record]=member;
+          required.push((async()=>{
+            const [proof,role,ban]=await Promise.all([
+              tx.get(room.collection('follow_admissions').doc(uid)),tx.get(room.collection('roles').doc(uid)),
+              tx.get(room.collection('room_bans').doc(uid))
+            ]);
+            return ban.get('active')!==true&&hasMemberFollowGrant(roomDoc,record,proof,role,uid);
+          })());
+        }
+        if(!(await Promise.all(required)).every(Boolean))
+          throw new GiftError('failed-precondition','Both members must be admitted to the current Party.');
+      }
+      const filterSession = filterId ? memberB.get('sessionId') : null;
+      if(filterOnly&&!id(filterSession))
+        throw new GiftError('failed-precondition','The recipient must rejoin the room to receive filters.');
+      // Verify occupancy with the same transaction that records the purchase.
+      const filterSeat = filterId&&id(filterSession)&&await holdsPartySeat(tx,room,roomDoc,targetUid);
+      if(filterOnly&&!filterSeat)
+        throw new GiftError('failed-precondition','The recipient must occupy a mic seat to receive a filter.');
+      const filter = filterSeat ? {
+        giftFilterId:filterId,giftFilterDurationMs:PARTY_FILTER_DURATION_MS,giftFilterSessionId:filterSession
+      } : null;
       let debit,credit;
       try {
         debit=unlimitedSender
@@ -52,7 +96,8 @@ function createGiftService({db,timestamp}) {
       const record={type:'gift',senderUid,targetUid,giftName:gift.giftName,quantity:gift.quantity,
         cost:gift.total,roomId,giftId,nonRedeemable:true,createdAt:at};
       tx.set(ledger,record);
-      tx.set(operation,{...record,balance:unlimitedSender?null:debit.coins,unlimitedSender});
+      tx.set(operation,{...record,balance:unlimitedSender?null:debit.coins,unlimitedSender,
+        ...(filter?{giftFilterId:filter.giftFilterId}:{})});
       if(room){
         const actorName=String(profile.get('displayName')||'KING member').slice(0,60);
         const targetName=String(target.get('displayName')||'KING member').slice(0,60);
@@ -60,7 +105,7 @@ function createGiftService({db,timestamp}) {
         const event={type:'gift',actorUid:senderUid,actorName,targetUid,targetName,text,giftId,
           giftName:gift.giftName,giftQty:gift.quantity,giftUnitCost:gift.unit,
           giftValue:gift.total,freeGift:false,createdAt:at};
-        tx.set(room.collection('events').doc(giftId),event);
+        tx.set(room.collection('events').doc(giftId),filter?{...event,...filter}:event);
         tx.set(room.collection('messages').doc(giftId),{...event,senderUid,senderName:actorName});
       }
       return {ok:true,idempotent:false,balance:unlimitedSender?null:debit.coins,

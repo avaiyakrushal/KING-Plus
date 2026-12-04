@@ -18,6 +18,7 @@ public final class KingSoundFx {
         win = pool.load(c, R.raw.king_win, 1);
     }
     private static void play(Context c, int which) { try { ensure(c.getApplicationContext()); int id=which==1?gift:which==2?join:which==3?level:win; if(id!=0)pool.play(id,1f,1f,1,0,1f); } catch (Throwable ignored) {} }
+    static void prepare(Context c){ try { ensure(c.getApplicationContext()); } catch (RuntimeException ignored) {} }
     public static void gift(Context c){ play(c,1); }
     public static void join(Context c){ play(c,2); }
     public static void level(Context c){ play(c,3); }

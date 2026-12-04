@@ -21,13 +21,25 @@ const costs=[
 if(names.length!==costs.length)throw Error('Server gift catalog is corrupt');
 const prices=Object.freeze(Object.fromEntries(names.map((name,i)=>[name,costs[i]])));
 const MAX_VALUE=1000000;
+const PARTY_FILTER_DURATION_MS=30_000;
+const partyFilters=Object.freeze({
+ 'Universe':'universe',
+ 'Aurora':'aurora',
+ 'Meteor Shower':'meteor-shower',
+ 'Moon Walk':'moon-walk',
+ 'VIP Crown':'vip-crown',
+ 'Emperor Crown':'emperor-crown',
+});
+function partyFilterForGift(giftName){
+  return Object.hasOwn(partyFilters,giftName)?partyFilters[giftName]:null;
+}
 function priceFor(nameAndQuantity){
   if(typeof nameAndQuantity!=='string'||nameAndQuantity.length>100)return null;
   // Client must always specify quantity to prevent ambiguity.
-  const match=/^(.+?) x([1-9])$/.exec(nameAndQuantity);
+  const match=/^(.+?) x([1-9]|49|99|499)$/.exec(nameAndQuantity);
   if(!match||!Object.hasOwn(prices,match[1]))return null;
   const qty=Number(match[2]), unit=prices[match[1]], total=qty*unit;
   if(!Number.isSafeInteger(total)||total<1||total>MAX_VALUE)return null;
   return Object.freeze({giftName:match[1],quantity:qty,unit,total});
 }
-module.exports={prices,priceFor,MAX_VALUE};
+module.exports={prices,priceFor,MAX_VALUE,partyFilterForGift,PARTY_FILTER_DURATION_MS};

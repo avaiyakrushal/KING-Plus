@@ -48,25 +48,14 @@ public class KingGiftCenterActivity extends Activity {
         retryPending.setOnClickListener(v->KingGiftPurchase10064.retryPending(this,(ok,message)->{
             sending=false;Toast.makeText(this,message,Toast.LENGTH_LONG).show();
         }));body.addView(retryPending);
-        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);
+        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;
         });
     }
     private LinearLayout rootNav10064(){
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(android.view.Gravity.CENTER);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackgroundColor(0xff211238);
-        String[] labels={"⌂\nHome","🎤\nParty","◉\nDiscover","▢\nMessages","♙\nMe"};
-        for(int tab=0;tab<labels.length;tab++){
-            final int destination=tab;TextView item=text(labels[tab]);item.setTextSize(11);item.setGravity(android.view.Gravity.CENTER);item.setPadding(dp(2),0,dp(2),0);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);
-            item.setOnClickListener(v->KingSafe.run(this,"gift-root-nav-"+destination,()->{
-                if(destination==0)KingNav.openRoot(this,0);
-                else if(destination==1)startActivity(new android.content.Intent(this,PartyActivity.class));
-                else KingNav.openRoot(this,destination==2?2:destination==3?3:4);
-            }));
-        }
-        return nav;
+        return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
     @Override protected void onStart(){
@@ -132,9 +121,9 @@ public class KingGiftCenterActivity extends Activity {
         }
     }
     private void quantity(int index){
-        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]).setItems(new String[]{"1","3","9"},(d,w)->{
-            int qty=new int[]{1,3,9}[w];long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
-            if(total>1000000){Toast.makeText(this,"Choose a smaller quantity",Toast.LENGTH_SHORT).show();return;}
+        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]).setItems(KingGiftCatalog10064.QUANTITY_LABELS,(d,w)->{
+            int qty=KingGiftCatalog10064.QUANTITIES[w];long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
+            if(total>KingGiftCatalog10064.MAX_TOTAL){Toast.makeText(this,"Choose a smaller quantity",Toast.LENGTH_SHORT).show();return;}
             new android.app.AlertDialog.Builder(this).setMessage("Send "+qty+" × "+KingGiftCatalog10064.NAMES[index]+" for "+total+" Diamonds?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Send",(dialog,which)->send(index,qty,(int)total)).show();
         }).setNegativeButton("Cancel",null).show();

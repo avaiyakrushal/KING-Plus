@@ -26,7 +26,9 @@ function createDailyCheckinService({db,timestamp,today=todayInKolkata}){
     const day=today();const root=db.collection('king_daily_checkins').doc(uid);
     const snap=await root.get();const data=snap.exists?(snap.data()||{}):{};
     const activityXp=Number(data.activityXp)||0;
-    return {ok:true,day,claimedToday:data.lastClaimDay===day,streak:Number(data.streak)||0,
+    const streak=Number(data.streak)||0;
+    return {ok:true,day,claimedToday:data.lastClaimDay===day,streak,
+      bestStreak:Math.max(streak,Number(data.bestStreak)||0),
       totalClaims:Number(data.totalClaims)||0,activityXp,...progressFields(activityXp),
       todayXp:data.lastClaimDay===day?Number(data.lastClaimXp)||XP_PER_CHECKIN:0};
   }
@@ -41,7 +43,8 @@ function createDailyCheckinService({db,timestamp,today=todayInKolkata}){
       if(old.lastClaimDay===day||receipt.exists){
         const eventData=receipt.exists?(receipt.data()||{}):{};
         const activityXp=Number(old.activityXp)||0;
-        return {ok:true,claimed:false,day,streak:Number(eventData.streak||old.streak)||0,
+        const streak=Number(eventData.streak||old.streak)||0;
+        return {ok:true,claimed:false,day,streak,bestStreak:Math.max(streak,Number(old.bestStreak)||0),
           totalClaims:Number(old.totalClaims)||0,activityXp,...progressFields(activityXp),todayXp:Number(eventData.xp)||0};
       }
       const previous=dayOrdinal(old.lastClaimDay);
@@ -49,10 +52,11 @@ function createDailyCheckinService({db,timestamp,today=todayInKolkata}){
       const totalClaims=(Number(old.totalClaims)||0)+1;
       const activityXp=(Number(old.activityXp)||0)+XP_PER_CHECKIN;
       const at=timestamp();
-      const next={uid,lastClaimDay:day,streak,totalClaims,activityXp,lastClaimXp:XP_PER_CHECKIN,updatedAt:at};
+      const bestStreak=Math.max(streak,Number(old.streak)||0,Number(old.bestStreak)||0);
+      const next={uid,lastClaimDay:day,streak,bestStreak,totalClaims,activityXp,lastClaimXp:XP_PER_CHECKIN,updatedAt:at};
       tx.set(root,next,{merge:true});
       tx.set(event,{uid,day,streak,xp:XP_PER_CHECKIN,nonRedeemable:true,claimedAt:at});
-      return {ok:true,claimed:true,day,streak,totalClaims,activityXp,...progressFields(activityXp),todayXp:XP_PER_CHECKIN};
+      return {ok:true,claimed:true,day,streak,bestStreak,totalClaims,activityXp,...progressFields(activityXp),todayXp:XP_PER_CHECKIN};
     });
   }
   return {status,claim};

@@ -41,28 +41,72 @@ service cloud.firestore {
           || (exists(incoming) && get(incoming).data.followerUid == host
               && get(incoming).data.targetUid == request.auth.uid);
     }
+    function validFollowAdmission(proof, epoch, memberPath) {
+      return proof.uid == request.auth.uid && proof.entryEpoch == epoch
+        && (proof.expiresAt > request.time
+            || (exists(memberPath) && get(memberPath).data.get('sessionId','') == proof.sessionId));
+    }
+    function memberFollowAccess(roomId, epoch) {
+      let proof = /databases/$(database)/documents/live_rooms/$(roomId)/follow_admissions/$(request.auth.uid);
+      let member = /databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid);
+      return exists(proof) && validFollowAdmission(get(proof).data, epoch, member);
+    }
+    function hasRoomInvitation(roomId, epoch) {
+      let path = /databases/$(database)/documents/live_rooms/$(roomId)/access/$(request.auth.uid);
+      return exists(path) && (epoch == '' || get(path).data.get('entryEpoch','__missing__') == epoch);
+    }
+    function roomEntranceAccess(roomId, room, mode) {
+      let epoch = room.get('entryEpoch','');
+      return (mode == 'member_follow' && memberFollowAccess(roomId, epoch))
+        || (mode == 'legacy' && (room.isPrivate != true || hasRoomInvitation(roomId, epoch)))
+        || (mode == 'free' && room.isPrivate != true)
+        || (mode in ['invite','password'] && hasRoomInvitation(roomId, epoch))
+        || (mode == 'family' && room.get('familyCode','') is string
+            && room.get('familyCode','').size()>0 && familyMember(room.get('familyCode','')))
+        || (mode == 'follow' && followConnection9931(roomId));
+    }
     function roomAccess(roomId) {
       let room = roomData(roomId);
-      let mode = room.get('entranceMode','legacy');
-      let accessPath = /databases/$(database)/documents/live_rooms/$(roomId)/access/$(request.auth.uid);
-      let epoch = room.get('entryEpoch','');
-      // Backwards compatible old rooms (no entryEpoch) until host changes policy.
-      // Once a new policy is set, stale invitations never survive it.
-      let grant = exists(accessPath) && (epoch == ''
-        || get(accessPath).data.get('entryEpoch','__missing__') == epoch);
       return activeUser() && !roomBanned(roomId, request.auth.uid)
-        && (roomModerator(roomId)
-            || (mode == 'legacy' && (room.isPrivate != true || grant))
-            || (mode == 'free' && room.isPrivate != true)
-            || (mode == 'invite' && grant)
-            || (mode == 'password' && grant)
-            || (mode == 'family' && room.get('familyCode','') is string
-                && room.get('familyCode','').size()>0 && familyMember(room.get('familyCode','')))
-            || (mode == 'follow' && followConnection9931(roomId)));
+        && (room.ownerUid == request.auth.uid
+            || roomEntranceAccess(roomId, room, room.get('entranceMode','legacy'))
+            || roomCoHost(roomId));
     }
     function roomMember(roomId) {
       return signedIn()
         && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid));
+    }
+    function hasPartyEmojiLevel(token) {
+      let xp = {'[live:100]':1300, '[live:101]':3800, '[live:102]':7500,
+        '[live:103]':15300, '[live:104]':22000, '[live:105]':34300,
+        '[live:106]':49300, '[live:107]':60800, '[live:108]':94800, '[live:109]':136300};
+      let checkin = /databases/$(database)/documents/king_daily_checkins/$(request.auth.uid);
+      return exists(checkin) && get(checkin).data.get('activityXp',0) >= xp[token];
+    }
+    function hasPartyEmojiVip(token) {
+      let required = {'[live:110]':500, '[live:111]':500, '[live:112]':1500,
+        '[live:113]':3500, '[live:114]':7000, '[live:115]':13000,
+        '[live:116]':22000, '[live:117]':36000, '[live:118]':56000, '[live:119]':10690000};
+      let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
+      return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
+    }
+    function partyEmojiAllowed(token) {
+      return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
+        || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
+        || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
+        || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
+        || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
+    }
+    function channelSetting(roomId,key,fallback) {
+      let settings = /databases/$(database)/documents/live_rooms/$(roomId)/room_settings/channel_access;
+      return exists(settings) ? get(settings).data.get(key,fallback) : fallback;
+    }
+    function canPostInChannel(roomId,key) {
+      return channelSetting(roomId,key,'members') == 'members' || roomModerator(roomId);
+    }
+    function canManageRoomMusic(roomId) {
+      return roomOwner(roomId) || (roomCoHost(roomId)
+        && channelSetting(roomId,'adminMusic',true) == true);
     }
     // Mic seats must exist in the room's published 8, 10 or 12-stage
     // layout. Forged seat documents for 13, 99 or seat 9 in an 8-seat
@@ -74,6 +118,11 @@ service cloud.firestore {
         || (cap >= 10 && seatId in ['9','10'])
         || (cap >= 12 && seatId in ['11','12'])
       );
+    }
+    function hostConsoleSeat(roomId, seatId) {
+      return seatId == '13'
+        && roomData(roomId).get('hostConsoleEnabled',false) == true
+        && roomOwner(roomId) && roomMember(roomId);
     }
     function seatLocked(roomId, seatId) {
       return exists(/databases/$(database)/documents/live_rooms/$(roomId)/seat_locks/$(seatId))
@@ -100,31 +149,117 @@ service cloud.firestore {
     }
 
     match /live_rooms/{roomId} {
+      function validRoomFrame() {
+        return request.resource.data.get('roomFrame', 'none') in ['none','royal','aurora','crystal'];
+      }
+      function passwordSecretPath() {
+        return /databases/$(database)/documents/live_rooms/$(roomId)/secrets/password;
+      }
+      function validAtomicPasswordSecret(secret, room) {
+        return secret.keys().hasOnly(['ownerUid', 'passwordHash', 'entryEpoch', 'updatedAt'])
+          && secret.ownerUid == room.ownerUid
+          && secret.passwordHash is string
+          && secret.passwordHash.matches('^[0-9a-f]{64}$')
+          && secret.entryEpoch == room.entryEpoch
+          && secret.updatedAt == request.time;
+      }
+      function validAtomicAdmission(before, next) {
+        let mode = next.entranceMode;
+        return before.get('closed', false) != true
+          && next.get('closed', false) != true
+          && before.ownerUid == next.ownerUid
+          && mode in ['free', 'invite', 'family', 'follow', 'member_follow', 'password']
+          && next.isPrivate == (mode != 'free')
+          && next.hasPassword == (mode == 'password')
+          && next.familyCode is string
+          && (mode == 'family' ? next.familyCode.size() > 0 : next.familyCode == '')
+          && next.entryEpoch is string
+          && next.entryEpoch.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          && next.entryEpoch != before.get('entryEpoch', '')
+          && next.updatedAt == request.time
+          && (mode == 'password'
+              ? (existsAfter(passwordSecretPath())
+                 && validAtomicPasswordSecret(getAfter(passwordSecretPath()).data, next))
+              : !existsAfter(passwordSecretPath()));
+      }
+      function roomAdmissionUpdateAllowed() {
+        let before = resource.data;
+        let next = request.resource.data;
+        let beforeVersion = before.get('entryPolicyVersion', 0);
+        let nextVersion = next.get('entryPolicyVersion', 0);
+        // Existing rooms retain the legacy contract until a Host migrates that room.
+        // Once opted in, neither older Host clients nor partial writes can lower it.
+        return nextVersion is int && nextVersion in [0, 1] && nextVersion >= beforeVersion
+          && (nextVersion == 0
+              || !next.diff(before).affectedKeys().hasAny([
+                  'entryPolicyVersion', 'entranceMode', 'isPrivate', 'hasPassword',
+                  'familyCode', 'entryEpoch', 'ownerUid'])
+              || validAtomicAdmission(before, next));
+      }
       // Room cards/metadata remain discoverable to signed-in users. Never store a room password here.
       allow read: if signedIn();
       allow create: if activeUser()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120;
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.get('entryPolicyVersion', 0) == 0
+        && validRoomFrame();
       allow update: if activeUser() && (
-        resource.data.ownerUid == request.auth.uid
+        (resource.data.ownerUid == request.auth.uid
+            && roomAdmissionUpdateAllowed()
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roomFrame'])
+                || (resource.data.get('closed', false) != true && validRoomFrame())))
         || (roomCoHost(roomId)
             && request.resource.data.ownerUid == resource.data.ownerUid
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['locked', 'muteAll', 'announcement', 'updatedAt']))
+                 .hasOnly(['locked', 'muteAll', 'announcement', 'currentSong', 'updatedAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentSong'])
+                || (channelSetting(roomId,'adminMusic',true) == true
+                    && request.resource.data.currentSong is string
+                    && request.resource.data.currentSong.size() <= 200)))
       );
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
 
+      match /follow_admissions/{uid} {
+        allow read, write: if false;
+      }
+
       match /members/{memberUid} {
-        allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId)
+        function freshRoomVisit(member) {
+          let visit = member.get('sessionId', '');
+          return visit is string && visit.size() > 0 && visit.size() <= 128
+            && member.get('joinedAt', null) == request.time;
+        }
+        function currentRoomVisit(before, next) {
+          let visit = before.get('sessionId', '');
+          // A modern heartbeat preserves the visit and device. A different
+          // device can take over only with the same write as an explicit Join.
+          return next.get('sessionId', '') == visit
+            && (visit == '' || next.get('deviceId', '') == before.get('deviceId', ''));
+        }
+        function eligibleMemberVisit(member) {
+          let proof = /databases/$(database)/documents/live_rooms/$(roomId)/follow_admissions/$(request.auth.uid);
+          return roomData(roomId).get('entranceMode','legacy') != 'member_follow'
+            || (exists(proof) && get(proof).data.expiresAt > request.time
+                && member.get('sessionId','') == get(proof).data.sessionId)
+            || roomModerator(roomId);
+        }
+        allow list: if roomAccess(roomId);
+        allow get: if roomAccess(roomId) || (signedIn()
+          && roomData(roomId).get('entranceMode','legacy') == 'member_follow'
+          && memberUid == request.auth.uid && resource.data.uid == request.auth.uid);
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
-        allow update: if roomAccess(roomId)
+          && eligibleMemberVisit(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && (request.resource.data.get('sessionId', '') == '' || freshRoomVisit(request.resource.data));
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
           && resource.data.uid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && request.resource.data.uid == request.auth.uid
+          && (currentRoomVisit(resource.data, request.resource.data)
+              || (freshRoomVisit(request.resource.data) && eligibleMemberVisit(request.resource.data)));
         allow delete: if signedIn()
           && (memberUid == request.auth.uid || roomOwner(roomId)
               || (roomCoHost(roomId)
@@ -132,10 +267,16 @@ service cloud.firestore {
       }
 
       match /seats/{seatId} {
-        allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId) && validStageSeat9970(roomId,seatId)
+        function canReleaseOwnSeat() {
+          return signedIn() && roomData(roomId).get('entranceMode','legacy') == 'member_follow'
+            && resource.data.uid == request.auth.uid;
+        }
+        allow read: if roomAccess(roomId) || canReleaseOwnSeat();
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && request.resource.data.name is string
-          && request.resource.data.get('micOn',false) != true && (
+          && request.resource.data.get('micOn',false) != true
+          && ((hostConsoleSeat(roomId,seatId) && request.resource.data.uid == request.auth.uid)
+              || (validStageSeat9970(roomId,seatId) && (
           (roomMember(roomId)
             && request.resource.data.uid == request.auth.uid
             && roomData(roomId).locked != true
@@ -143,8 +284,9 @@ service cloud.firestore {
           || (roomModerator(roomId)
             && request.resource.data.uid is string
             && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.resource.data.uid)))
-        );
-        allow update: if roomAccess(roomId) && validStageSeat9970(roomId,seatId) && (
+        )));
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && (validStageSeat9970(roomId,seatId) || hostConsoleSeat(roomId,seatId)) && (
           (resource.data.uid == request.auth.uid
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn'])
@@ -157,12 +299,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn']))
         );
         // Co-hosts cannot indirectly moderate another co-host by deleting their seat.
-        allow delete: if roomAccess(roomId) && (
+        allow delete: if canReleaseOwnSeat() || (roomAccess(roomId) && (
           resource.data.uid == request.auth.uid
           || roomOwner(roomId)
           || (roomCoHost(roomId)
+            && resource.data.uid != roomData(roomId).ownerUid
             && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/roles/$(resource.data.uid)))
-        );
+        ));
       }
 
       match /messages/{messageId} {
@@ -173,6 +316,8 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500
+          && partyEmojiAllowed(request.resource.data.text)
+          && (request.resource.data.get('type','') == 'gift' || canPostInChannel(roomId,'chatMode'))
           && (request.resource.data.get('type','') != 'gift'
               || (request.resource.data.get('giftId','') == messageId
                   && request.resource.data.get('giftValue',-1) == 0
@@ -219,6 +364,14 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 300
+          && (request.resource.data.type != 'robot' || roomModerator(roomId))
+          && (request.resource.data.type != 'live_emoji'
+              || (roomMember(roomId) && roomData(roomId).get('closed',false) != true
+                  && canPostInChannel(roomId,'chatMode')
+                  && request.resource.data.get('emoji','') == request.resource.data.text
+                  && request.resource.data.text.size() <= 200
+                  && request.resource.data.get('createdAt',null) == request.time
+                  && partyEmojiAllowed(request.resource.data.text)))
           // Free gifting must target an actual live member, not any guessed UID.
           && (request.resource.data.type != 'gift'
               || (request.resource.data.get('freeGift',false) == true
@@ -273,7 +426,21 @@ service cloud.firestore {
       match /secrets/{secretId} {
         // Password hashes are write-only from the client perspective.
         allow read: if false;
-        allow create, update, delete: if roomOwner(roomId);
+        function passwordMutationAllowed(removing) {
+          let before = roomData(roomId);
+          let next = getAfter(/databases/$(database)/documents/live_rooms/$(roomId)).data;
+          return (before.get('entryPolicyVersion', 0) == 0 && next.get('entryPolicyVersion', 0) == 0)
+            || (next.get('entryPolicyVersion', 0) == 1
+                && next.entryEpoch != before.get('entryEpoch', '')
+                && next.updatedAt == request.time
+                && (removing ? next.entranceMode != 'password'
+                    : (next.entranceMode == 'password'
+                       && validAtomicPasswordSecret(request.resource.data, next))));
+        }
+        allow create, update: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(false));
+        allow delete: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(true));
       }
 
       match /seat_locks/{seatId} {
@@ -420,7 +587,8 @@ service cloud.firestore {
           && (targetUid == request.auth.uid || roomModerator(roomId));
         allow create, update: if roomModerator(roomId)
           && request.resource.data.targetUid == targetUid
-          && request.resource.data.invitedByUid == request.auth.uid;
+          && request.resource.data.invitedByUid == request.auth.uid
+          && request.resource.data.get('automatic', false) == false;
         allow delete: if signedIn()
           && (targetUid == request.auth.uid || roomModerator(roomId));
       }
@@ -1015,9 +1183,73 @@ service cloud.firestore {
               || resource.data.recipientUid == request.auth.uid);
       }
 
+      match /room_settings/channel_access {
+        allow read: if roomAccess(roomId);
+        allow create, update: if roomOwner(roomId) && roomData(roomId).get('closed',false) != true
+          && request.resource.data.keys().hasOnly(['postMode','chatMode','adminMusic','welcomeBot','updatedAt'])
+          && request.resource.data.postMode in ['members','moderators']
+          && request.resource.data.chatMode in ['members','moderators']
+          && request.resource.data.adminMusic is bool
+          && request.resource.data.welcomeBot is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if roomOwner(roomId);
+      }
+
+      match /channel_posts/{postId} {
+        allow read: if roomAccess(roomId) && roomMember(roomId);
+        allow create: if roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true
+          && canPostInChannel(roomId,'postMode')
+          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if roomAccess(roomId)
+          && (roomModerator(roomId) || resource.data.uid == request.auth.uid);
+      }
+
+      match /channel_members/{memberUid} {
+        allow read: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && (owner(memberUid)
+              || exists(/databases/$(database)/documents/live_rooms/$(roomId)/channel_members/$(request.auth.uid)));
+        allow create: if roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true && owner(memberUid)
+          && request.resource.data.keys().hasOnly(['uid','name','joinedAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.joinedAt == request.time;
+        allow update: if false;
+        allow delete: if owner(memberUid);
+      }
+
+      match /channel_messages/{messageId} {
+        function writerMembership() {
+          return /databases/$(database)/documents/live_rooms/$(roomId)/channel_members/$(request.auth.uid);
+        }
+        allow read: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && exists(writerMembership());
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && exists(writerMembership()) && canPostInChannel(roomId,'postMode')
+          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == get(writerMembership()).data.name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       match /room_settings/{settingId} {
         allow read: if roomAccess(roomId);
-        allow create, update, delete: if roomModerator(roomId);
+        allow create, update, delete: if settingId != 'channel_access' && roomModerator(roomId);
       }
 
       match /room_templates/{templateId} {
@@ -1029,18 +1261,18 @@ service cloud.firestore {
 
       match /music_playlist/{songId} {
         allow read: if roomAccess(roomId);
-        allow create: if roomModerator(roomId)
+        allow create: if canManageRoomMusic(roomId)
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.url is string
           && request.resource.data.name is string;
-        allow update, delete: if roomModerator(roomId);
+        allow update, delete: if canManageRoomMusic(roomId);
       }
 
       match /music_state/{stateId} {
         allow read: if roomAccess(roomId);
-        allow create, update: if roomModerator(roomId)
+        allow create, update: if canManageRoomMusic(roomId)
           && request.resource.data.actorUid == request.auth.uid;
-        allow delete: if roomModerator(roomId);
+        allow delete: if canManageRoomMusic(roomId);
       }
 
       match /access/{accessUid} {
@@ -1076,6 +1308,21 @@ service cloud.firestore {
           || validCurrentPasswordProof9936();
         allow delete: if roomModerator(roomId);
       }
+    }
+
+    match /king_profile_galleries/{uid}/profile_slots/{slot} {
+      allow read: if activeUser()
+        && (owner(uid) || resource.data.visibility == 'public');
+      allow create, update: if activeUser() && owner(uid) && slot.matches('^[0-8]$')
+        && request.resource.data.keys().hasOnly(['photoId','visibility','jpeg','updatedAt'])
+        && request.resource.data.photoId is string
+        && request.resource.data.photoId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.visibility in ['private','public']
+        && request.resource.data.jpeg is bytes
+        && request.resource.data.jpeg.size() > 0
+        && request.resource.data.jpeg.size() <= 200000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
     }
 
     match /public_profiles/{uid} {
@@ -1825,6 +2072,26 @@ service cloud.firestore {
     match /account_deletion_requests/{uid} {
       allow read: if owner(uid) || admin();
       allow write: if false;
+    }
+
+    // A public medal is a checked account selection, never a client-issued award.
+    match /king_worn_medals/{uid} {
+      function mayWearMedal(id) {
+        let progress = get(/databases/$(database)/documents/king_daily_checkins/$(uid)).data;
+        let claims = progress.get('totalClaims',0);
+        return (id == 'first_checkin' && claims >= 1)
+          || (id == 'seven_checkins' && claims >= 7)
+          || (id == 'thirty_checkins' && claims >= 30)
+          || (id == 'seven_day_streak'
+              && (progress.get('bestStreak',0) >= 7 || progress.get('streak',0) >= 7));
+      }
+      allow read: if activeUser();
+      allow create, update: if activeUser() && owner(uid)
+        && request.resource.data.keys().hasOnly(['uid','medal','updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.medal == '' || mayWearMedal(request.resource.data.medal));
+      allow delete: if owner(uid);
     }
 
     match /king_daily_checkins/{uid} {

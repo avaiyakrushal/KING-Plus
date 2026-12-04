@@ -13,5 +13,9 @@ assert "DocumentSnapshot current=tx.get(memberRef)" in transaction
 assert "seen.toDate().getTime(),checkedAt,300000L" in transaction
 assert transaction.index("tx.get(seatRef)") < transaction.index("tx.delete(memberRef)")
 assert "candidateUid.equals(seat.getString(\"uid\"))" in transaction
-assert "memberRef967.set(memberPayload967,SetOptions.merge())" in source
+heartbeat=source.split("private void heartbeat900()",1)[1].split("private void leaveReplacedRoom()",1)[0]
+assert "db.runTransaction(tx->{" in heartbeat
+assert heartbeat.index('session.equals(current.getString("sessionId"))') < heartbeat.index("tx.update(member,profile)")
+assert 'profile.remove("sessionId")' in heartbeat and ".set(" not in heartbeat
+assert "leaveReplacedRoom()" in heartbeat
 print("PASS Party stale-member and owned-seat cleanup rechecks fresh presence transactionally after its server scan")
