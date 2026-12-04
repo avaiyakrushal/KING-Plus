@@ -3369,6 +3369,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showLiveEmojiEffectV530(String emoji,String sender){showLiveEmojiEffect560(emoji,sender,null);}
+    private void animateSeatSticker(View art,int index){
+        android.view.animation.AnimationSet motion=new android.view.animation.AnimationSet(true);
+        int self=android.view.animation.Animation.RELATIVE_TO_SELF;
+        float direction=index%2==0?1f:-1f;
+        android.view.animation.Animation movement;
+        switch(index%4){
+            case 0: movement=new android.view.animation.RotateAnimation(-14*direction,15*direction,self,.5f,self,.8f);break;
+            case 1: movement=new android.view.animation.TranslateAnimation(self,0,self,.17f*direction,self,0,self,-.22f);break;
+            case 2: movement=new android.view.animation.ScaleAnimation(.82f,1.10f,1.12f,.92f,self,.5f,self,.85f);break;
+            default: movement=new android.view.animation.RotateAnimation(-23*direction,23*direction,self,.5f,self,.12f);break;
+        }
+        movement.setDuration(310+index*4L);
+        movement.setRepeatMode(android.view.animation.Animation.REVERSE);
+        movement.setRepeatCount(5);
+        motion.addAnimation(movement);
+        art.startAnimation(motion);
+    }
     private boolean showLiveEmojiEffect560(String emoji,String sender,String uid){
         if(!partyVisualForeground995||emoji==null||emoji.trim().isEmpty()||isFinishing()||isDestroyed())return false;
         emoji=stickerFallback610(emoji);
@@ -3379,7 +3396,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int live=LiveEmojiView.parse(emoji);final View reaction;
         if(PartyAffectionView.matches(emoji))reaction=new PartyAffectionView(this,emoji,true);
         else if(KingPartyStickerView.matches(emoji))reaction=new KingPartyStickerView(this,emoji,true);
-        else if(stickerResource550(emoji)!=0)reaction=stickerImage852(stickerResource550(emoji));
+        else if(stickerResource550(emoji)!=0){
+            reaction=stickerImage852(stickerResource550(emoji));
+            animateSeatSticker(reaction,Integer.parseInt(emoji.substring(9,11)));
+        }
         else if(live>=0)reaction=new KingEmojiAuraView992(this,live,4000);
         else{TextView text=tv(emoji,42,Color.WHITE,false);text.setGravity(Gravity.CENTER);reaction=text;}
         activeReactions560.put(key,reaction);
@@ -5907,7 +5927,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String title="Classic".equals(chosen954)?"Midnight city":chosen954;
             TextView name=tv(title,14,0xff30263a,true);name.setGravity(Gravity.CENTER);
             row954.addView(name,new LinearLayout.LayoutParams(-1,dp(30)));
-            boolean current=chosen954.equals(roomTheme);
+            boolean current=chosen954.equals(roomTheme)||("Classic".equals(chosen954)&&KingCityPatterns.selected(roomTheme)!=null);
             TextView state=tv(current?"✓ In use":isOwner()?"Use now":"View",13,0xff322741,true);
             state.setGravity(Gravity.CENTER);state.setBackground(bg(current?0xffeee7f7:0xffffdb40,8));
             row954.addView(state,new LinearLayout.LayoutParams(-1,dp(32)));
@@ -5916,7 +5936,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(!isOwner()){toast("Host controls the room atmosphere");return;}
                 if(!java.util.Objects.equals(expectedRoom,roomId)||expectedVisit!=presenceGeneration967)return;
                 if(themeDialog[0]!=null)themeDialog[0].dismiss();
-                changeRoomTheme(chosen954);
+                if("Classic".equals(chosen954)){
+                    String[] options=new String[KingCityPatterns.ALL.length+1];
+                    options[0]="Auto • all 18 patterns";
+                    int selected=0;
+                    for(int n=0;n<KingCityPatterns.ALL.length;n++){
+                        options[n+1]=KingCityPatterns.ALL[n].label;
+                        if(KingCityPatterns.ALL[n].theme().equals(roomTheme))selected=n+1;
+                    }
+                    new AlertDialog.Builder(this).setTitle("Midnight city patterns")
+                        .setSingleChoiceItems(options,selected,(picker,which)->{
+                            picker.dismiss();
+                            if(expectedVisit==presenceGeneration967&&java.util.Objects.equals(expectedRoom,roomId))
+                                changeRoomTheme(which==0?"Classic":KingCityPatterns.ALL[which-1].theme());
+                        }).setNegativeButton("Cancel",null).show();
+                }else changeRoomTheme(chosen954);
             });
             LinearLayout.LayoutParams rp954=new LinearLayout.LayoutParams(0,-2,1);rp954.setMargins(dp(3),dp(3),dp(3),dp(3));pair.addView(row954,rp954);
         }

@@ -331,6 +331,31 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){
+        java.util.Set<Integer> signatures=new java.util.HashSet<>();
+        KingCityPatterns layers=new KingCityPatterns();
+        int[] pixels=new int[180*320];
+        for(int i=0;i<KingCityPatterns.ALL.length;i++){
+            KingCityPatterns.Pattern pattern=KingCityPatterns.ALL[i];
+            assertSame(pattern,KingCityPatterns.selected(pattern.theme()));
+            assertSame(pattern,KingCityPatterns.at(i*KingCityPatterns.PERIOD_MS));
+            Bitmap frame=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+            try{
+                Canvas c=new Canvas(frame);
+                layers.draw(c,180,320,1f,pattern,1f);
+                frame.getPixels(pixels,0,180,0,0,180,320);
+                int first=java.util.Arrays.hashCode(pixels);
+                assertTrue(pattern.label,signatures.add(first));
+                frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                layers.draw(c,180,320,3f,pattern,1f);
+                frame.getPixels(pixels,0,180,0,0,180,320);
+                assertNotEquals(pattern.label,first,java.util.Arrays.hashCode(pixels));
+            }finally{frame.recycle();}
+        }
+        assertEquals(18,signatures.size());
+        assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
+    }
+
     @Test public void classicBackgroundMovesBetweenFrames(){
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
             Bitmap[] frames=new Bitmap[2];

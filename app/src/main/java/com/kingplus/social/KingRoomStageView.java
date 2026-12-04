@@ -14,6 +14,8 @@ public final class KingRoomStageView extends View {
     private final float[] velocity=new float[48];
     private String theme;
     private static Bitmap cityArt;
+    private final KingCityPatterns patterns=new KingCityPatterns();
+    private KingCityPatterns.Pattern fixedPattern;
     private boolean preview;
     void setStillPreview(){preview=true;}
     private final RectF cityBounds=new RectF();
@@ -26,13 +28,11 @@ public final class KingRoomStageView extends View {
         float top=(h-height)*(.5f+.29f*(float)Math.cos(time*.054f));
         cityBounds.set(left,top,left+width,top+height);
         canvas.drawBitmap(cityArt,null,cityBounds,cityPaint);
-        for(int i=0;i<32;i++){
-            float x=(stars[i*3]+time*velocity[i]*.07f)%1f;
-            float y=1f-(stars[i*3+1]+time*velocity[i]*.09f)%1f;
-            p.setColor(i%4==0?0xffe1a7ec:0xff9ceaff);
-            p.setAlpha((int)(65+48*Math.sin(time*.9f+i)));
-            canvas.drawCircle(x*w,y*h,stars[i*3+2]*w/390f,p);
-        }
+        long clock=System.currentTimeMillis();
+        KingCityPatterns.Pattern pattern=fixedPattern!=null?fixedPattern:KingCityPatterns.at(clock);
+        long phase=Math.floorMod(clock,KingCityPatterns.PERIOD_MS);
+        float opacity=fixedPattern!=null?1f:Math.min(1f,Math.min(phase,KingCityPatterns.PERIOD_MS-phase)/550f);
+        patterns.draw(canvas,w,h,time,pattern,opacity);
         p.setAlpha(255);
     }
     private KingRoomFrame frame=KingRoomFrame.NONE;
@@ -40,6 +40,7 @@ public final class KingRoomStageView extends View {
     private final long started=android.os.SystemClock.uptimeMillis();
     public KingRoomStageView(Context c,String theme){
         super(c);this.theme=(theme==null||theme.isEmpty())?"Classic":theme;
+        fixedPattern=KingCityPatterns.selected(this.theme);
         setClickable(false);setFocusable(false);
         Random r=new Random(2026991L);
         for(int i=0;i<48;i++){
@@ -52,6 +53,7 @@ public final class KingRoomStageView extends View {
         String value=theme==null||theme.isEmpty()?"Classic":theme;
         if(value.equals(this.theme))return;
         this.theme=value;
+        fixedPattern=KingCityPatterns.selected(value);
         invalidate();
     }
     void setFrame(KingRoomFrame frame){
@@ -152,7 +154,7 @@ public final class KingRoomStageView extends View {
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return;
         float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
-        if("Classic".equals(theme)){
+        if("Classic".equals(theme)||fixedPattern!=null){
             drawCity(c,w,h,t);
             drawFrame(c,w,h,t);
             if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(50);
