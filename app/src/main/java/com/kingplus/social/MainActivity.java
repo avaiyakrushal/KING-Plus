@@ -1999,8 +1999,12 @@ public class MainActivity extends Activity {
         KingVipIdentityStyle.load(this,currentProfileOwner10031,name,null);
         LinearLayout mini=header.findViewById(R.id.me_badges_10064);
         TextView vip=smallBadge("VIP …",0xffffe57b,0xff5a4100);
+        vip.setContentDescription("Open VIP Center");
+        vip.setOnClickListener(v->startActivity(new Intent(this,KingVipVisualActivity.class)));
         liveMeVip10064=vip;mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
         TextView lv=smallBadge("Lv.…",0xff8865e8,Color.WHITE);liveMeLevel10095=lv;
+        lv.setContentDescription("Open Level & Achievements");
+        lv.setOnClickListener(v->openDeepFlow810("level_center"));
         mini.addView(lv,new LinearLayout.LayoutParams(dp(65),dp(28)));
         liveMeGift10064=header.findViewById(R.id.me_gifts_10064);
         liveMeGift10064.setOnClickListener(v->openDeepFlow810("gift_wall"));

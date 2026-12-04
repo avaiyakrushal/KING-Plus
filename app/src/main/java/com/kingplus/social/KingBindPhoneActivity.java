@@ -15,7 +15,7 @@ public class KingBindPhoneActivity extends Activity {
     private EditText number, code;
     private Button send, verify, change;
     private TextView status;
-    private boolean verifying;
+    private boolean verifying, awaitingSms;
     private int attempt;
 
     @Override public void onCreate(Bundle state){
@@ -55,11 +55,15 @@ public class KingBindPhoneActivity extends Activity {
             if(verificationId!=null)apply(PhoneAuthProvider.getCredential(verificationId,digits));
         });
         change.setOnClickListener(v->{attempt++;verificationId=null;code.setText("");status.setText("Enter your phone number.");showCode(false);});
-        if(state!=null){verificationId=state.getString("verification");requestedNumber=state.getString("number");number.setText(requestedNumber);}
+        if(state!=null){awaitingSms=state.getBoolean("awaitingSms");verificationId=state.getString("verification");requestedNumber=state.getString("number");number.setText(requestedNumber);}
         showCode(verificationId!=null);
         if(verificationId!=null)status.setText("Enter the code sent to "+requestedNumber);
     }
 
+    @Override protected void onStart(){
+        super.onStart();
+        if(awaitingSms && sameOwner() && verificationId==null && !verifying)requestCode();
+    }
     private Button button(LinearLayout form,String label){
         Button button=new Button(this);button.setText(label);button.setAllCaps(false);form.addView(button);return button;
     }
@@ -78,6 +82,7 @@ public class KingBindPhoneActivity extends Activity {
         if(!sameOwner()){finish();return;}
         requestedNumber=number.getText().toString().replaceAll("[ ()-]","");
         if(!requestedNumber.matches("[+][1-9][0-9]{6,14}")){number.setError("Include the country code, for example +91");return;}
+        awaitingSms=true;
         int current=++attempt;
         number.setEnabled(false);send.setEnabled(false);status.setText("Requesting SMS…");
         PhoneAuthProvider.verifyPhoneNumber(PhoneAuthOptions.newBuilder(auth).setActivity(this)
@@ -88,17 +93,17 @@ public class KingBindPhoneActivity extends Activity {
                 }
                 @Override public void onVerificationFailed(FirebaseException error){
                     if(current!=attempt||!sameOwner())return;
-                    verificationId=null;showCode(false);status.setText(error.getLocalizedMessage());
+                    awaitingSms=false;verificationId=null;showCode(false);status.setText(error.getLocalizedMessage());
                 }
                 @Override public void onCodeSent(String id,PhoneAuthProvider.ForceResendingToken token){
                     if(current!=attempt||!sameOwner()||verifying)return;
-                    verificationId=id;showCode(true);status.setText("Enter the code sent to "+requestedNumber);
+                    awaitingSms=false;verificationId=id;showCode(true);status.setText("Enter the code sent to "+requestedNumber);
                 }
             }).build());
     }
     private void apply(PhoneAuthCredential credential){
         if(!sameOwner()||verifying)return;
-        verifying=true;
+        awaitingSms=false;verifying=true;
         verify.setEnabled(false);change.setEnabled(false);
         FirebaseUser user=auth.getCurrentUser();
         com.google.android.gms.tasks.Task<?> update=user.getPhoneNumber()==null
@@ -119,6 +124,7 @@ public class KingBindPhoneActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
+        state.putBoolean("awaitingSms",awaitingSms);
         state.putString("owner",owner);state.putString("verification",verificationId);state.putString("number",requestedNumber);
     }
 }

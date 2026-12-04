@@ -219,6 +219,35 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void drawerSectionsOpenTheirNestedOptions(){
+        String[][] paths={
+            {"Data Center","Profile Center","Edit Profile"},
+            {"User Level Center","Daily Check-in"},
+            {"Social Media","People Search"},
+            {"Privilege Pack","Avatar Frame"},
+            {"Events","Gift Events","Gift History"},
+            {"Help & Customer Support","Login / OTP"},
+            {"Rules and Policies","Community Rules","Safety Center"}
+        };
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                for(String[] path:paths){
+                    for(int i=0;i<path.length;i++){
+                        View item=row(root,path[i]);
+                        assertNotNull(path[i],item);
+                        assertTrue(path[i],item.isShown());
+                        if(i+1<path.length)assertTrue(item.performClick());
+                    }
+                    for(int i=1;i<path.length;i++)activity.onBackPressed();
+                    assertTrue(row(root,"Settings").isShown());
+                }
+            });
+        }
+    }
+
     @Test public void cameraOrientationIsAppliedBeforeCropping() throws Exception {
         android.content.Context context=ApplicationProvider.getApplicationContext();
         java.io.File jpeg=java.io.File.createTempFile("avatar",".jpg",context.getCacheDir());

@@ -173,7 +173,7 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_language":language9981();break;
             case "detail_storage":storage9981();break;
             case "detail_about":about9981();break;
-            case "detail_rules_community":go("rules");break;
+            case "detail_rules_community":communityGuidelines();break;
             case "detail_rules_privacy":policyPage9981("privacy");break;
             case "detail_rules_terms":policyPage9981("terms");break;
             case "detail_help_login":help9981("login");break;
@@ -240,7 +240,7 @@ public class KingDeepFlowActivity extends Activity {
         if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "Noble Center";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
     private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}if(!route.equals(r)){
             rememberPage();
-            if(!route.equals("detail_reports")&&!route.equals("detail_rules_community"))stack.push(route);
+            if(!route.equals("detail_reports"))stack.push(route);
             menuQueries.remove(r);menuOffsets.remove(r);
         }
         route=r;render();}
@@ -269,7 +269,8 @@ public class KingDeepFlowActivity extends Activity {
         ar.setText("›");ar.setTextSize(25);ar.setTextColor(sub());
         r.setContentDescription(name+(desc==null?"":", "+desc));
         r.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(62));
+        r.setMinimumHeight(dp(62));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
         lp.setMargins(0,dp(4),0,dp(4));body.addView(r,lp);
         if(body.getTag() instanceof String)filterProfileOptions(body,(String)body.getTag());
     }
@@ -397,7 +398,8 @@ public class KingDeepFlowActivity extends Activity {
     private void syncCosmetics(){if(me==null||db==null)return;Map<String,Object>m=new HashMap<>();m.put("equippedFrame",KingCosmetics.frame(this));m.put("entranceEffect",KingCosmetics.effect(this));m.put("chatBubble",KingCosmetics.bubble(this));m.put("updatedAt",FieldValue.serverTimestamp());db.collection("public_profiles").document(me.getUid()).set(m,com.google.firebase.firestore.SetOptions.merge());}
 
     private void vipCenter(){LevelSystem.Snapshot s=LevelSystem.read(this);hero("💎 VIP "+s.vipLevel+" / "+LevelSystem.MAX_VIP,LevelSystem.vipName(s.vipLevel)+" • "+s.vipPoints+" VIP points");long from=LevelSystem.vipThreshold(s.vipLevel),to=s.nextVipPoints();int pc=s.vipLevel>=LevelSystem.MAX_VIP?100:(int)Math.max(0,Math.min(100,(s.vipPoints-from)*100/Math.max(1,to-from)));ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pc);body.addView(p,new LinearLayout.LayoutParams(-1,dp(24)));TextView progress=tv(s.vipLevel>=LevelSystem.MAX_VIP?"MAX VIP 50":pc+"% to VIP "+(s.vipLevel+1)+" • next at "+to,12,sub(),false);body.addView(progress);section("VIP level cards");for(int start=0;start<=50;start+=5){int end=Math.min(50,start+4);final int a=start,b=end;row("💠","VIP "+a+" – "+b,"Tap to preview privileges",()->showVipRange(a,b,s.vipLevel));}section("Privileges");row("👑","Identity","VIP badge, name styling and profile card","detail_vip_identity");row("✨","Entrance","VIP linked entrance effect","privilege_shop");row("🖼","Frames","VIP linked profile / ID frame","privilege_shop");row("🪑","VIP Seat","Room seat styling and identity","detail_vip_seat");row("🎁","Gift privileges","VIP gift catalog unlocks","gift_center");row("ⓘ","VIP Rules","Progression and maintenance rules","vip_rules");}
-    private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(62));lp.setMargins(0,dp(3),0,dp(3));r.addView(x,lp);}new AlertDialog.Builder(this).setTitle("VIP "+a+"–"+b).setView(r).setPositiveButton("OK",null).show();}
+    private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));r.setMinimumHeight(dp(62));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));r.addView(x,lp);}new AlertDialog.Builder(this).setTitle("VIP "+a+"–"+b).setView(r).setPositiveButton("OK",null).show();}
     private void vipRules(){hero("Verified VIP Rules","Paid VIP ONLY rises after validated Recharge in trusted Wallet Server. Local free gifts, XP or TEST coins grant no VIP.");section("Progression");chip("VIP 0–50 preview: account proof comes from authenticated Wallet",()->{});chip("VIP/Noble entitlements cannot be bought or granted by this TEST app",()->{});chip("No production billing or unverified VIP benefits enabled",()->{});section("Unlock path");row("💎","VIP 1–9","Identity, starter frames, stickers","detail_vip_1_9");row("👑","VIP 10–19","Royal frames, entrance effects, seat styles","detail_vip_10_19");row("🏆","VIP 20–34","Premium cosmetics and gift classes","detail_vip_20_34");row("♛","VIP 35–49","Mythic identity and room prestige","detail_vip_35_49");row("🔥","VIP 50","KING Supreme tier","detail_vip_50");}
     private void nobleCenter(){
         LevelSystem.Snapshot s=LevelSystem.read(this);int noble=Math.min(10,s.vipLevel/5);int nextNoble=Math.min(10,noble+1);int targetVip=Math.min(50,Math.max(5,nextNoble*5));
@@ -609,6 +611,15 @@ public class KingDeepFlowActivity extends Activity {
         section("Live Party");row("🎤","Party Room","Seats, mic, host, co-host and room controls","detail_help_party");row("🎁","Gifts","Recipients, quantity, history, wall and VIP unlocks","detail_help_gift");
         section("Games & Progress");row("🎮","Games","Offline Ludo and realtime room multiplayer","detail_help_games");row("💎","VIP / Levels","VIP 0–50, Normal Level 1–99 and Noble tiers","vip_rules");
         section("Safety");row("⚑","Block, report & moderation","Keep rooms and social activity safe","detail_help_safety");row("📜","Rules & Policies","Community, privacy, terms and fair play","rules");
+    }
+    private void communityGuidelines(){
+        hero("Community Rules","Respect other people in profiles, messages and rooms.");
+        section("People and privacy");
+        body.addView(tv("Use your own identity. Keep private contact details and other people’s photos private unless they agree to share them.",15,fg(),false));
+        section("Messages and rooms");
+        body.addView(tv("Avoid harassment, spam and impersonation. Respect microphone controls and the host’s room rules.",15,fg(),false));
+        row("🛡","Safety Center","Find blocking and reporting options","detail_help_safety");
+        row("⚑","My Report History","Review reports submitted by this account","report_history");
     }
     private void rules(){
         hero("📜 Rules & Policies","KING Plus community safety, privacy and fair play");
