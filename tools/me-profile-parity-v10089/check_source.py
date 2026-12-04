@@ -14,4 +14,8 @@ assert 'Add interests such as music or games' in main
 assert 'e.setHintTextColor(0xff999999)' in main
 assert 'update10036.put("bio",bioValue)' in main and 'update10036.put("tags",tagValue)' in main
 assert 'tools/me-profile-parity-*/check_source.py' in workflow
+sync = main.split('private void syncPublicProfile()', 1)[1].split('final String nameForRefresh', 1)[0]
+assert 'String bio = profileField10043("bio","")' in sync and 'String tags = profileField10043("tags","")' in sync
+restore = main.split('FirebaseUser signedInUser = firebaseAuth.getCurrentUser();', 1)[1]
+assert restore.index('clearCrossAccountIdentity931(signedInUser.getUid())') < restore.index('putString("firebase_uid", signedInUser.getUid())')
 print('PASS: Me profile editor starts blank instead of saving example bio/interests as account data')

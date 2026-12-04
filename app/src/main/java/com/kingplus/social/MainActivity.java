@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         try{PushNotifications.initialize(this);}catch(Throwable pushInit940){KingStability.nonFatal(this,"push-init",pushInit940);}
         if (firebaseAuth != null && firebaseAuth.getCurrentUser() != null) {
             FirebaseUser signedInUser = firebaseAuth.getCurrentUser();
+            clearCrossAccountIdentity931(signedInUser.getUid());
             if (displayName.isEmpty()) {
                 String restored = signedInUser.getDisplayName();
                 if (restored == null || restored.trim().isEmpty()) {
@@ -624,15 +625,18 @@ public class MainActivity extends Activity {
             FirebaseUser phoneUser940=firebaseAuth.getCurrentUser();
             if(phoneUser940!=null&&firestore!=null){
                 firestore.collection("public_profiles").document(phoneUser940.getUid()).get().addOnSuccessListener(doc->{
+                    if(!currentGoogleIdentity10045(phoneUser940))return;
                     if(doc!=null&&doc.exists()){getPreferences(0).edit().putBoolean("profile_complete_"+phoneUser940.getUid(),true).apply();saveLocalSession(shortNumber,"Mobile");}
                     else showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
-                }).addOnFailureListener(e->saveLocalSession(shortNumber,"Mobile"));
+                }).addOnFailureListener(e->{if(currentGoogleIdentity10045(phoneUser940))saveLocalSession(shortNumber,"Mobile");});
             }else if(phoneUser940!=null&&!getPreferences(0).getBoolean("profile_complete_"+phoneUser940.getUid(),false))showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
             else saveLocalSession(shortNumber,"Mobile");
         });
     }
     private void showFirstProfileSetup940(FirebaseUser user,String suggestedName,String photoUrl,boolean navigateHome){
         if(user==null){if(navigateHome)home();return;}
+        if(!currentGoogleIdentity10045(user))return;
+        clearCrossAccountIdentity931(user.getUid());
         screen="profile_setup";stopMic();
         final String[] selectedGender940={getPreferences(0).getString("gender","Male")};
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.WHITE);root.setPadding(dp(22),dp(32),dp(22),dp(26));
@@ -652,7 +656,7 @@ public class MainActivity extends Activity {
 
         android.widget.Space flex940=new android.widget.Space(this);root.addView(flex940,new LinearLayout.LayoutParams(-1,0,1));
         TextView cont940=new TextView(this);cont940.setText("Continue");cont940.setTextSize(16);cont940.setTypeface(null,Typeface.BOLD);cont940.setTextColor(0xff171717);cont940.setGravity(Gravity.CENTER);cont940.setBackground(background(0xffffe500,10));
-        cont940.setOnClickListener(v->{String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)home();});
+        cont940.setOnClickListener(v->{if(!currentGoogleIdentity10045(user))return;String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)home();});
         root.addView(cont940,new LinearLayout.LayoutParams(-1,dp(56)));setContentView(root);
     }
 
@@ -671,7 +675,14 @@ public class MainActivity extends Activity {
     }
 
     private void saveLocalSession(String name, String provider) {
-        displayName=name; getPreferences(0).edit().putString("name",name).putString("login_provider",provider).apply();
+        FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        SharedPreferences.Editor session=getPreferences(0).edit();
+        if(current!=null){
+            clearCrossAccountIdentity931(current.getUid());
+            session.putString("firebase_uid",current.getUid());
+        }
+        displayName=name;
+        session.putString("name",name).putString("login_provider",provider).apply();
         recordLoginHistory940(provider);
         if (CloudSync.isSignedIn()) {
             PushNotifications.refreshToken();
@@ -682,8 +693,8 @@ public class MainActivity extends Activity {
 
     private void clearCrossAccountIdentity931(String uid){
         SharedPreferences p=getPreferences(0);String previous=p.getString("firebase_uid","");
-        if(previous!=null&&!previous.isEmpty()&&!previous.equals(uid)){
-            p.edit().remove("name").remove("profile_photo").remove("profile_photo_cloud").remove("bio").remove("tags").remove("hometown").remove("birthday").remove("gender").apply();
+        if(!uid.equals(previous)){
+            p.edit().remove("name").remove("profile_photo").remove("profile_photo_cloud").remove("google_photo_url").remove("google_email").remove("bio").remove("tags").remove("hometown").remove("birthday").remove("gender").apply();
             displayName="";
         }
     }
@@ -854,8 +865,8 @@ public class MainActivity extends Activity {
         String name = ownLocal10039?displayName:me.getDisplayName();
         if (name == null || name.trim().isEmpty()) name = me.getDisplayName();
         if (name == null || name.trim().isEmpty()) name = "KING " + publicId(me.getUid());
-        String bio = getPreferences(0).getString("bio","Love music, games and new friends ✨");
-        String tags = getPreferences(0).getString("tags","Music, Games");
+        String bio = profileField10043("bio","");
+        String tags = profileField10043("tags","");
         Map<String,Object> profile = new HashMap<>();
         profile.put("uid", me.getUid());
         profile.put("displayName", name.trim());
