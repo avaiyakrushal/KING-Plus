@@ -13,6 +13,26 @@ public final class KingRoomStageView extends View {
     private final float[] stars=new float[144];
     private final float[] velocity=new float[48];
     private String theme;
+    private static Bitmap cityArt;
+    private final RectF cityBounds=new RectF();
+    private final Paint cityPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private void drawCity(Canvas canvas,float w,float h,float time){
+        if(cityArt==null)cityArt=BitmapFactory.decodeResource(getResources(),R.drawable.king_midnight_city);
+        float scale=Math.max(w/cityArt.getWidth(),h/cityArt.getHeight())*1.055f;
+        float width=cityArt.getWidth()*scale,height=cityArt.getHeight()*scale;
+        float left=(w-width)*(.5f+.35f*(float)Math.sin(time*.078f));
+        float top=(h-height)*(.5f+.29f*(float)Math.cos(time*.054f));
+        cityBounds.set(left,top,left+width,top+height);
+        canvas.drawBitmap(cityArt,null,cityBounds,cityPaint);
+        for(int i=0;i<32;i++){
+            float x=(stars[i*3]+time*velocity[i]*.07f)%1f;
+            float y=1f-(stars[i*3+1]+time*velocity[i]*.09f)%1f;
+            p.setColor(i%4==0?0xffe1a7ec:0xff9ceaff);
+            p.setAlpha((int)(65+48*Math.sin(time*.9f+i)));
+            canvas.drawCircle(x*w,y*h,stars[i*3+2]*w/390f,p);
+        }
+        p.setAlpha(255);
+    }
     private KingRoomFrame frame=KingRoomFrame.NONE;
     private final Path frameGem=new Path();
     private final long started=android.os.SystemClock.uptimeMillis();
@@ -130,6 +150,12 @@ public final class KingRoomStageView extends View {
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return;
         float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
+        if("Classic".equals(theme)){
+            drawCity(c,w,h,t);
+            drawFrame(c,w,h,t);
+            if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(50);
+            return;
+        }
         int[] cl=colors();
         p.setStyle(Paint.Style.FILL);
         p.setAlpha(255);

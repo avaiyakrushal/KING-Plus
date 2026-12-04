@@ -2193,7 +2193,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format("%02x",b));return out.toString();
         }catch(Exception e){return "";}
     }
-    private void openLocalRoom(String name,String hostName) { openLocalRoom(name,hostName,"Chat"); }
+    void openLocalRoom(String name,String hostName) { openLocalRoom(name,hostName,"Chat"); }
     private void openLocalRoom(String name,String hostName,String category) {
         roomName=name; roomCategory=category; roomTheme=prefs.getString("theme_"+name,"Classic"); maxSeats=prefs.getInt("maxSeats_"+name,8); roomId="local_"+Math.abs(name.hashCode()); ownerName=hostName; ownerUid=null; cloudRoom=false; localRemovedSeats.clear();
         loadRoomPersonalSettings();
@@ -2323,7 +2323,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(4),0,dp(4),0);
-        head.setBackground(partySurface());
+        head.setBackground(bg(0x50221635,0));
         TextView back=tv("‹",32,Color.WHITE,true);
         back.setGravity(Gravity.CENTER);back.setContentDescription("Leave Party");
         back.setOnClickListener(v->confirmLeave940());
@@ -2406,7 +2406,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             actionRow9916.addView(action9916,lp9916);
         }
         roomActions9916.addView(actionRow9916,new HorizontalScrollView.LayoutParams(-2,dp(48)));
-        roomRoot.addView(roomActions9916,new LinearLayout.LayoutParams(-1,dp(50)));
+
         voiceStatus10065=(TextView)getLayoutInflater().inflate(R.layout.king_party_voice_status_10065,roomRoot,false);voiceStatus10065.setText(voiceConferenceConnected10065?"Voice connected":"Voice • tap to connect");
         voiceStatus10065.setMinHeight(dp(44));voiceStatus10065.setOnClickListener(v->showVoiceConnection10065());
         compactRoom=getResources().getConfiguration().screenHeightDp<680;
@@ -2423,7 +2423,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         hostConsoleContainer=new FrameLayout(this);
         hostConsoleContainer.addView(hostConsoleView,new FrameLayout.LayoutParams(-1,-1));
         stageControls.addView(hostConsoleContainer,consoleParams);
-        roomRoot.addView(stageControls,new LinearLayout.LayoutParams(-1,dp(48)));
+
         if(!requestedGame940.isEmpty()){
             TextView gamePrompt940=pill("🎮 "+requestedGame940+" • Open Room Games",0x553b1b6b,()->{
                 Intent gi940=new Intent(this,RoomGameActivity.class);
@@ -2458,6 +2458,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int seatsDp9916=displayDp9916<720?152:178;
         roomRoot.addView(seatsBox,new LinearLayout.LayoutParams(-1,dp(seatsDp9916)));
         rebuildSeats(); // compute final row/avatar dimensions based on current screen
+        roomRoot.addView(stageControls,new LinearLayout.LayoutParams(-1,dp(48)));
+        roomRoot.addView(roomActions9916,new LinearLayout.LayoutParams(-1,dp(50)));
 
         // Chat + safety section takes the remaining height.
         LinearLayout chatSection = new LinearLayout(this); chatSection.setOrientation(LinearLayout.VERTICAL); chatSection.setPadding(dp(12),0,dp(12),0);
@@ -2721,11 +2723,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 boolean hostVisualV532 = n!=null && (cloudRoom ? ownerUid!=null && ownerUid.equals(seatUids.get(no)) : no==mySeat);
                 String icon = hostVisualV532 ? "👑" : (n==null?(seatLocked?"🔒":"＋"):(mine?"👑":avatarForSeat(no,n)));
                 TextView av=seat.findViewById(R.id.party_seat_fallback_10064);av.setText(icon);av.setTextSize(hostVisualV532?25:(n==null?22:24));av.setTextColor(hostVisualV532?Color.WHITE:(n==null?0xbfffffff:Color.WHITE));
-                av.setGravity(Gravity.CENTER); av.setBackground(bg(hostVisualV532?0xff52b69a:(n==null?0x38ffffff:(mine?0xff2e9d83:seatColor(no))),27));
+                av.setGravity(Gravity.CENTER); av.setBackground(bg(hostVisualV532?0xff52b69a:(n==null?Color.TRANSPARENT:(mine?0xff2e9d83:seatColor(no))),27));
                 String seatUid720=seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":memberFrame730.get(seatUid720);
                 if(frame730==null||frame730.trim().isEmpty())frame730=vip720>=10?"Crown Frame":vip720>=7?"Galaxy Frame":vip720>=4?"Royal Frame":"Minimal Frame";
                 if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;frame730=KingCosmetics.frame(this);}
-                FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);
+                FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?bg(0x36ffffff,100):KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);
                 String photoUrl=memberPhotos540.get(seatUids.get(no));if(mine){String localPhoto868=localProfilePhoto868();if(!localPhoto868.isEmpty())photoUrl=localPhoto868;else{String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())photoUrl=cloudPhoto868;else if(user!=null&&user.getPhotoUrl()!=null)photoUrl=user.getPhotoUrl().toString();}}if(n!=null&&photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,av,photoUrl);
                 boolean seatMicOpen=Boolean.TRUE.equals(seatMics.get(no));
                 boolean animatedFrame=n!=null&&(hostVisualV532||!"Minimal Frame".equals(frame730));
@@ -2737,7 +2739,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
                 String label;
                 if(hostVisualV532) label="👑 "+shortSeatName(n)+(vip720>0?" • V"+vip720:"");
-                else if(n==null) label=seatLocked?"🔒 "+no:"Mic "+no;
+                else if(n==null) label=seatLocked?"🔒 "+no:"NO."+no;
                 else label=(mine?"👑 ":"")+shortSeatName(n)+(level720>0?" • Lv"+level720:"")+(vip720>0?" • V"+vip720:"")+(Boolean.FALSE.equals(seatMics.get(no))?" 🔇":"");
                 TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
                 seatViews560.put(no,seat);final int seatNo=no; seat.setOnClickListener(v->seatAction(seatNo));
@@ -3072,15 +3074,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(liveEmojiSheet!=null&&liveEmojiSheet.isShowing())return;
         final LinearLayout sheet=new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(KingRoyalTheme10021.card(this,20));
-        sheet.setPadding(dp(8),dp(6),dp(8),dp(8));
+        sheet.setBackground(bg(Color.WHITE,16));
+        sheet.setPadding(dp(6),dp(4),dp(6),dp(5));
         final AlertDialog dialog=new AlertDialog.Builder(this).setView(sheet).create();
         liveEmojiSheet=dialog;
 
         // Keep the room and seats visible; quick phrases and emoji share a compact bottom sheet.
         HorizontalScrollView quickScroll=new HorizontalScrollView(this);quickScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout quick=new LinearLayout(this);
-        for(String phrase:new String[]{"Nice to meet everyone!","😂😂😂","Hi","Nice"}){
+        for(String phrase:new String[]{"Nice to meet everyone!","😂😂😂😂😂","Hi","Nice"}){
             TextView chip=tv(phrase,13,KingRoyalTheme10021.INK,true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(12),0,dp(12),0);
@@ -3142,16 +3144,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 case 9: pack=PartyAffectionView.tokens();break;
                 default: pack=favorites.toArray(new String[0]);break;
             }
-            fillEmojiGrid610(grid,pack,4,entitlement[0],entitlement[1],favorites,dialog,token->{
+            fillEmojiGrid610(grid,pack,Math.max(4,Math.min(7,getResources().getConfiguration().screenWidthDp/48)),entitlement[0],entitlement[1],favorites,dialog,token->{
                 if(saved==null){toast("Sign in to save favorites.");return;}
                 Object change=favorites.contains(token)?FieldValue.arrayRemove(token):FieldValue.arrayUnion(token);
                 saved.set(java.util.Collections.singletonMap("partyEmojiFavorites",change),SetOptions.merge())
                     .addOnFailureListener(error->{if(dialog.isShowing())toast("Could not save favorite. Try again.");});
             });
         };
+        String[] packIcons={"✨","🙂","🦁","🎉","😎","🐾","⭐","💎","👑","💞","♡"};
         for(int i=0;i<groups.length;i++){
             final int group=i;
-            TextView tab=tv(groups[i],KingNav.ACTION_TEXT_SP,KingRoyalTheme10021.INK,true);
+            TextView tab=tv(packIcons[i],19,KingRoyalTheme10021.INK,true);
+            tab.setContentDescription(groups[i]);
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(12),0,dp(12),0);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
@@ -3168,7 +3172,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{dialog.dismiss();giftShopPanel();});
         tabs.addView(giftsTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
-        tabs.getChildAt(0).performClick();
+        tabs.getChildAt(1).performClick();
         dialog.setOnDismissListener(d->{
             if(savedListener[0]!=null)savedListener[0].remove();
             if(liveEmojiSheet==dialog)liveEmojiSheet=null;
@@ -3213,7 +3217,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 w.setGravity(Gravity.BOTTOM);
                 w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-                w.setLayout(-1,Math.min(dp(480),(int)(getResources().getDisplayMetrics().heightPixels*.53f)));
+                w.setLayout(-1,Math.min(dp(480),(int)(getResources().getDisplayMetrics().heightPixels*.43f)));
             }
         });
         dialog.show();
@@ -3232,8 +3236,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Set<String> favorites,AlertDialog origin,java.util.function.Consumer<String> onFavorite){
         grid.removeAllViews();
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
-        final int rowHeight=dp(76);
-        final int artSize=dp(51);
+        final int rowHeight=dp(50);
+        final int artSize=dp(37);
         LinearLayout row=null;
         for(int i=0;i<emojis.length;i++){
             if(i%columns==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);grid.addView(row,new LinearLayout.LayoutParams(-1,rowHeight));}
@@ -3244,11 +3248,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             else if(live>=0){art=new LiveEmojiView(this,live,-1);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
             else{TextView text=tv(token,32,KingRoyalTheme10021.INK,false);text.setGravity(Gravity.CENTER);text.setPadding(0,0,0,0);text.setContentDescription("Send "+token);art=text;}
             FrameLayout cell=new FrameLayout(this);
-            cell.setBackground(KingRoyalTheme10021.card(this,13));
+            cell.setBackgroundColor(Color.TRANSPARENT);
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(artSize,artSize,Gravity.CENTER);
             cell.addView(art,ap);
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(70),1);
-            cp.setMargins(dp(3),dp(3),dp(3),dp(3));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1);
+            cp.setMargins(0,0,0,0);
             row.addView(cell,cp);
             final int emojiId993=live;
             final boolean locked993=emojiId993>=0 &&
@@ -4499,13 +4503,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(10),dp(8),dp(10),dp(10));
-        root.setBackground(partySurface());
+        root.setBackground(bg(0xff20202c,14));
         LinearLayout top=(LinearLayout)getLayoutInflater().inflate(R.layout.king_party_gift_header_10064,root,false);
         TextView title=top.findViewById(R.id.party_gift_title_10064);title.setText("Gifts");
         giftBalanceLabel=top.findViewById(R.id.party_gift_balance_10064);giftBalanceLabel.setText("💎 checking…");
         TextView more=tv("⋯",24,Color.WHITE,true);more.setGravity(Gravity.CENTER);more.setContentDescription("Gift tools");
         more.setOnClickListener(v->showCompactGiftTools());top.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        root.addView(top);refreshPartyGiftBalance10064();
+        refreshPartyGiftBalance10064();
         LinearLayout recipientBar=new LinearLayout(this);
         giftRecipientLabel=pill("",0xff392c51,this::pickGiftRecipient);
         giftRecipientLabel.setTextSize(KingNav.ACTION_TEXT_SP);
@@ -4517,7 +4521,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout.LayoutParams previewParams=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
         previewParams.setMarginStart(dp(6));
         recipientBar.addView(preview,previewParams);
-        root.addView(recipientBar);
+        top.removeView(title);
+        top.addView(recipientBar,0,new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(top);
         giftSelectionLabel=tv("",13,0xffffe38a,true);
         giftSelectionLabel.setMaxLines(2);
         HorizontalScrollView catScroll=new HorizontalScrollView(this);catScroll.setHorizontalScrollBarEnabled(false);giftCategoryBar867=new LinearLayout(this);giftCategoryBar867.setGravity(Gravity.CENTER_VERTICAL);catScroll.addView(giftCategoryBar867);root.addView(catScroll,new LinearLayout.LayoutParams(-1,-2));rebuildGiftCategories867();
@@ -4552,7 +4558,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setGravity(Gravity.BOTTOM);
-            window.setLayout(-1,Math.min(dp(540),(int)(getResources().getDisplayMetrics().heightPixels*.62f)));
+            window.setLayout(-1,Math.min(dp(540),(int)(getResources().getDisplayMetrics().heightPixels*.49f)));
             root.setTranslationY(dp(42));root.setAlpha(.88f);
             root.animate().translationY(0).alpha(1f).setDuration(190).start();
         });
@@ -4663,10 +4669,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
             card.setSelected(selected);
-            card.setMinimumHeight(dp(114));
+            card.setMinimumHeight(dp(92));
             card.setPadding(dp(2),dp(5),dp(2),dp(5));
-            card.setBackground(royalNeon9924(selected?0xff4c3564:0xff302640,0xff241a34,
-                selected?0xffffce66:0x66936f97,13));
+            card.setBackground(selected?royalNeon9924(0xff403246,0xff272333,0xffffce66,10):bg(Color.TRANSPARENT,10));
             FrameLayout artStage994=new FrameLayout(this);
             KingGiftArtView art994=new KingGiftArtView(this,idx,
                 giftNames[i],giftIcons[i]);
@@ -5856,7 +5861,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int expectedVisit=presenceGeneration967;
         String[] names954={"Classic","KTV","PK","Love","Game","Royal","Neon","Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
         String[] icons954={"✨","🎤","⚔️","💗","🎮","👑","💡","🌌","🎉","❄️","💎","🌸","🌊","🌇","🌈"};
-        String[] desc954={"KING stage • green","Blue KTV light show","Battle spotlights","Rose pink glow","Game arena","Golden royal stage","Electric cyan","Space starfield","Celebration lights","Frozen lounge","Sparkling crystal palace","Pink sakura night","Underwater neon","Warm purple sunset","Northern sky lights"};
+        String[] desc954={"Midnight city • moving skyline","Blue KTV light show","Battle spotlights","Rose pink glow","Game arena","Golden royal stage","Electric cyan","Space starfield","Celebration lights","Frozen lounge","Sparkling crystal palace","Pink sakura night","Underwater neon","Warm purple sunset","Northern sky lights"};
         LinearLayout root954=new LinearLayout(this);root954.setOrientation(LinearLayout.VERTICAL);root954.setPadding(dp(12),dp(8),dp(12),dp(10));root954.setBackgroundColor(0xfff8f6fa);
         TextView current954=tv("Current  •  "+themeIcon954()+"  "+roomTheme,13,0xff38313f,true);current954.setGravity(Gravity.CENTER);current954.setBackground(bg(0xfffff0bd,14));root954.addView(current954,new LinearLayout.LayoutParams(-1,dp(42)));
         ScrollView scroll954=new ScrollView(this);LinearLayout list954=new LinearLayout(this);list954.setOrientation(LinearLayout.VERTICAL);scroll954.addView(list954);

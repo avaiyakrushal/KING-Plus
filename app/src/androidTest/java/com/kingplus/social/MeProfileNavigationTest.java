@@ -2,6 +2,10 @@ package com.kingplus.social;
 
 import android.content.Intent;
 import android.view.View;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Build;
+import android.view.inspector.WindowInspector;
 import android.view.ViewGroup;
 import android.widget.SearchView;
 import android.widget.TextView;
@@ -291,6 +295,57 @@ public class MeProfileNavigationTest {
                 assertEquals(1,matches.size());
                 assertTrue(((TextView)matches.get(0)).isShown());
             });
+        }
+    }
+
+    private static View find(String label,int flags){
+        for(View window:WindowInspector.getGlobalWindowViews()){
+            ArrayList<View> matches=new ArrayList<>();
+            window.findViewsWithText(matches,label,flags);
+            for(View match:matches)if(match.isShown())return match;
+        }
+        throw new AssertionError("Missing visible control: "+label);
+    }
+
+    @Test public void roomOpensEmojiAndGiftSheetsFromComposer(){
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            scenario.onActivity(a->a.openLocalRoom("Test stage","Host"));
+            scenario.onActivity(a->{
+                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->{
+                find("Preview Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Lion wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->{
+                assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->assertTrue(find("🎁 Gifts",View.FIND_VIEWS_WITH_TEXT).performClick()));
+            scenario.onActivity(a->{
+                find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+        }
+    }
+
+    @Test public void classicBackgroundMovesBetweenFrames(){
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            Bitmap[] frames=new Bitmap[2];
+            KingRoomStageView[] stage=new KingRoomStageView[1];
+            scenario.onActivity(a->{stage[0]=new KingRoomStageView(a,"Classic");stage[0].layout(0,0,160,320);});
+            for(int i=0;i<2;i++){
+                int index=i;
+                scenario.onActivity(a->{
+                    frames[index]=Bitmap.createBitmap(160,320,Bitmap.Config.ARGB_8888);
+                    stage[0].draw(new Canvas(frames[index]));
+                });
+                if(i==0)SystemClock.sleep(500);
+            }
+            try{assertFalse(frames[0].sameAs(frames[1]));}
+            finally{frames[0].recycle();frames[1].recycle();}
         }
     }
 }
