@@ -71,9 +71,18 @@ jobs:
               tests/firestore/me-profile-likes-v10088.test.mjs \
               tests/firestore/me-profile-checkin-v10094.test.mjs
           do
-            ./tests/firestore/node_modules/.bin/firebase emulators:exec \
+            run_suite() {
+              ./tests/firestore/node_modules/.bin/firebase emulators:exec \
               --only firestore --project demo-kingplus --config firebase-emulator.json \
               "node $suite"
+            }
+            if ! run_suite >"$RUNNER_TEMP/firestore-suite.log" 2>&1; then
+              cat "$RUNNER_TEMP/firestore-suite.log"
+              grep -q "RESOURCE_EXHAUSTED: Received message larger than max" "$RUNNER_TEMP/firestore-suite.log" || exit 1
+              run_suite
+            else
+              cat "$RUNNER_TEMP/firestore-suite.log"
+            fi
           done
 
       - name: Package complete source ZIP

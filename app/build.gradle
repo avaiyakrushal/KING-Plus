@@ -18,7 +18,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 424; versionName '10.0.145-me-profile'
+        versionCode 425; versionName '10.0.146-profile-photos'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

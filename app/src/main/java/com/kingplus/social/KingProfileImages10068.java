@@ -51,7 +51,7 @@ final class KingProfileImages10068 {
                 if(bitmap==null)return;
                 final Bitmap ready=bitmap;
                 activity.runOnUiThread(()->{
-                    if(!activity.isFinishing()&&!activity.isDestroyed()&&image.isAttachedToWindow()
+                    if(!activity.isFinishing()&&!activity.isDestroyed()
                         &&owner.equals(account())&&source.equals(image.getTag())){
                         image.setImageBitmap(ready);fallback.setVisibility(View.GONE);
                     }else ready.recycle();

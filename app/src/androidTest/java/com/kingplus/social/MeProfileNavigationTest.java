@@ -69,6 +69,18 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void avatarUsesCircularCropAndWholeInitial(){
+        try(ActivityScenario<KingProfileVideos10087Activity> scenario=ActivityScenario.launch(KingProfileVideos10087Activity.class)){
+            scenario.onActivity(activity->{
+                KingProfileAvatar avatar=new KingProfileAvatar(activity,"👑 KING",24);
+                assertEquals("👑",avatar.initial.getText().toString());
+                assertEquals("👨‍👩‍👧",KingProfileAvatar.firstGrapheme("👨‍👩‍👧 Family"));
+                assertTrue(avatar.getClipToOutline());
+                assertEquals(android.widget.ImageView.ScaleType.CENTER_CROP,avatar.photo.getScaleType());
+            });
+        }
+    }
+
     @Test public void signedOutVideoManagerShowsSignInState(){
         try(ActivityScenario<KingProfileVideos10087Activity> scenario=
                 ActivityScenario.launch(KingProfileVideos10087Activity.class)){
