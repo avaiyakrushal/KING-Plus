@@ -59,9 +59,21 @@ jobs:
 
       - name: Run Home and Party Firestore emulator regressions
         run: |
-          ./tests/firestore/node_modules/.bin/firebase emulators:exec \
-            --only firestore --project demo-kingplus --config firebase-emulator.json \
-            "node tests/firestore/home-me-party-v10067.test.mjs && node tests/firestore/me-home-party-security.test.mjs && node tests/firestore/mic-consent-firestore.test.mjs && node tests/firestore/room_exit_firestore.test.mjs && node tests/firestore/party-seat-capacity-firestore.test.mjs && node tests/firestore/party-channel-chat.test.mjs && node tests/firestore/me-gallery-live-firestore.test.mjs && node tests/firestore/me-profile-videos-v10087.test.mjs && node tests/firestore/me-profile-likes-v10088.test.mjs && node tests/firestore/me-profile-checkin-v10094.test.mjs"
+          for suite in tests/firestore/home-me-party-v10067.test.mjs \
+              tests/firestore/me-home-party-security.test.mjs \
+              tests/firestore/mic-consent-firestore.test.mjs \
+              tests/firestore/room_exit_firestore.test.mjs \
+              tests/firestore/party-seat-capacity-firestore.test.mjs \
+              tests/firestore/party-channel-chat.test.mjs \
+              tests/firestore/me-gallery-live-firestore.test.mjs \
+              tests/firestore/me-profile-videos-v10087.test.mjs \
+              tests/firestore/me-profile-likes-v10088.test.mjs \
+              tests/firestore/me-profile-checkin-v10094.test.mjs
+          do
+            ./tests/firestore/node_modules/.bin/firebase emulators:exec \
+              --only firestore --project demo-kingplus --config firebase-emulator.json \
+              "node $suite"
+          done
 
       - name: Package complete source ZIP
         run: git archive --format=zip --output "KING-Plus-source-${GITHUB_SHA}.zip" HEAD
