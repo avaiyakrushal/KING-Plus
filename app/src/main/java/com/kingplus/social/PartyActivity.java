@@ -2547,6 +2547,35 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else { viewerLabel.setText("👥 —"); fillLocalSeats(); if(roomRoot!=null) roomRoot.postDelayed(()->showEntranceEffect(safeName()),250); }
     }
 
+    private void quickReplyPanel(){
+        if(!canSendRoomChat())return;
+        final String openedRoom=roomId;
+        final int visit=presenceGeneration967;
+        AlertDialog[] dialog={null};
+        String[][] phrases={{"Nice to meet everyone!","😂😂😂","Hi","Nice"},
+            {"Follow me","I like to meet new friends","Welcome!"},
+            {"Love it ❤️","See you later","Tell me more"}};
+        LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(10),dp(8),dp(10),dp(12));body.setBackground(bg(Color.WHITE,16));
+        TextView title=tv("Quick Reply",16,0xff272437,true);title.setGravity(Gravity.CENTER);
+        body.addView(title,new LinearLayout.LayoutParams(-1,dp(40)));
+        for(String[] group:phrases){
+            LinearLayout row=new LinearLayout(this);
+            for(String phrase:group){
+                TextView reply=tv(phrase,12,0xff302633,false);reply.setGravity(Gravity.CENTER);
+                reply.setBackground(bg(0xfff8f6fa,10));row.addView(reply,new LinearLayout.LayoutParams(0,dp(48),1));
+                reply.setOnClickListener(v->{
+                    dialog[0].dismiss();
+                    if(composerBox!=null&&java.util.Objects.equals(openedRoom,roomId)&&visit==presenceGeneration967&&canSendRoomChat()){composerBox.setText(phrase);sendMessage(composerBox);}
+                });
+            }
+            body.addView(row);
+        }
+        dialog[0]=new AlertDialog.Builder(this).setView(body).create();dialog[0].show();
+        android.view.Window window=dialog[0].getWindow();
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setGravity(Gravity.BOTTOM);window.setLayout(-1,-2);}
+    }
+
     private void addQuickChipV532(LinearLayout row, String text, EditText ignored) {
         TextView chip = tv(text,11,0xffefdefd,false); chip.setGravity(Gravity.CENTER);
         chip.setBackground(royalNeon9924(0xff45265f,0xff281941,0x88c992e4,14)); chip.setPadding(dp(12),dp(4),dp(12),dp(4));
@@ -3092,6 +3121,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             quick.addView(chip,p);
             chip.setOnClickListener(v->{dialog.dismiss();if(composerBox!=null){composerBox.setText(phrase);composerBox.setSelection(composerBox.length());sendMessage(composerBox);}});
         }
+        TextView moreReplies=pill("Quick Reply",0xff4b3656,()->{dialog.dismiss();quickReplyPanel();});
+        quick.addView(moreReplies);
         quickScroll.addView(quick);sheet.addView(quickScroll,new LinearLayout.LayoutParams(-1,-2));
         quickScroll.setVisibility(canSendRoomChat()?View.VISIBLE:View.GONE);
 
@@ -3954,7 +3985,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void musicPanel(){
         final AlertDialog[] holder=new AlertDialog[1];
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,dp(8),0,dp(10));root.setBackground(partySurface());
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,dp(8),0,dp(10));root.setBackgroundColor(0xff178f77);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(12),0,dp(10),0);
         TextView back=tv("‹",28,0xffffdda0,true);back.setGravity(Gravity.CENTER);head.addView(back,new LinearLayout.LayoutParams(dp(KingNav.ACTION_HEIGHT_DP),dp(KingNav.ACTION_HEIGHT_DP)));
         TextView title=tv("Playlist ("+musicNames.size()+")",21,Color.WHITE,true);title.setGravity(Gravity.CENTER_VERTICAL);head.addView(title,new LinearLayout.LayoutParams(0,dp(58),1));
@@ -3966,7 +3997,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         TextView go=pill("⌕",0x22000000,null);go.setTextSize(24);searchBar.addView(go,new LinearLayout.LayoutParams(dp(56),dp(46)));root.addView(searchBar,new LinearLayout.LayoutParams(-1,dp(66)));
 
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        TextView add=pill("Add music",0xffffce66,this::openMusicPicker);add.setTextColor(0xff332116);add.setTextSize(KingNav.ACTION_TEXT_SP);LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(58));alp.setMargins(dp(42),dp(10),dp(42),0);root.addView(add,alp);
+        TextView add=pill("Add music",Color.WHITE,this::openMusicPicker);add.setTextColor(0xff332116);add.setTextSize(KingNav.ACTION_TEXT_SP);LinearLayout.LayoutParams alp=new LinearLayout.LayoutParams(-1,dp(58));alp.setMargins(dp(42),dp(10),dp(42),0);root.addView(add,alp);
         edit.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
         add.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
 
@@ -5860,25 +5891,34 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String expectedRoom=roomId;
         final int expectedVisit=presenceGeneration967;
         String[] names954={"Classic","KTV","PK","Love","Game","Royal","Neon","Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
-        String[] icons954={"✨","🎤","⚔️","💗","🎮","👑","💡","🌌","🎉","❄️","💎","🌸","🌊","🌇","🌈"};
         String[] desc954={"Midnight city • moving skyline","Blue KTV light show","Battle spotlights","Rose pink glow","Game arena","Golden royal stage","Electric cyan","Space starfield","Celebration lights","Frozen lounge","Sparkling crystal palace","Pink sakura night","Underwater neon","Warm purple sunset","Northern sky lights"};
         LinearLayout root954=new LinearLayout(this);root954.setOrientation(LinearLayout.VERTICAL);root954.setPadding(dp(12),dp(8),dp(12),dp(10));root954.setBackgroundColor(0xfff8f6fa);
         TextView current954=tv("Current  •  "+themeIcon954()+"  "+roomTheme,13,0xff38313f,true);current954.setGravity(Gravity.CENTER);current954.setBackground(bg(0xfffff0bd,14));root954.addView(current954,new LinearLayout.LayoutParams(-1,dp(42)));
         ScrollView scroll954=new ScrollView(this);LinearLayout list954=new LinearLayout(this);list954.setOrientation(LinearLayout.VERTICAL);scroll954.addView(list954);
         AlertDialog[] themeDialog={null};
+        LinearLayout pair=null;
         for(int i=0;i<names954.length;i++){
             final String chosen954=names954[i];
-            LinearLayout row954=new LinearLayout(this);row954.setGravity(Gravity.CENTER_VERTICAL);row954.setPadding(dp(10),dp(4),dp(10),dp(4));row954.setBackground(bg(chosen954.equals(roomTheme)?0xfffff2c8:Color.WHITE,14));
-            TextView icon954=tv(icons954[i],24,themeAccentFor954(chosen954),false);icon954.setGravity(Gravity.CENTER);row954.addView(icon954,new LinearLayout.LayoutParams(dp(48),dp(56)));
-            LinearLayout info954=new LinearLayout(this);info954.setOrientation(LinearLayout.VERTICAL);info954.addView(tv(names954[i],14,0xff2e2933,true),new LinearLayout.LayoutParams(-1,dp(28)));info954.addView(tv(desc954[i],11,0xff81798a,false),new LinearLayout.LayoutParams(-1,dp(24)));row954.addView(info954,new LinearLayout.LayoutParams(0,dp(56),1));
-            TextView mark954=tv(chosen954.equals(roomTheme)?"✓":"›",16,chosen954.equals(roomTheme)?0xff1a8f67:0xff8c8493,true);mark954.setGravity(Gravity.CENTER);row954.addView(mark954,new LinearLayout.LayoutParams(dp(36),dp(56)));
+            if(i%2==0){pair=new LinearLayout(this);pair.setWeightSum(2);list954.addView(pair);}
+            LinearLayout row954=new LinearLayout(this);row954.setOrientation(LinearLayout.VERTICAL);
+            row954.setBackground(bg(Color.WHITE,12));row954.setPadding(dp(3),dp(3),dp(3),dp(4));
+            KingRoomStageView sample=new KingRoomStageView(this,chosen954);sample.setStillPreview();
+            row954.addView(sample,new LinearLayout.LayoutParams(-1,dp(90)));
+            String title="Classic".equals(chosen954)?"Midnight city":chosen954;
+            TextView name=tv(title,14,0xff30263a,true);name.setGravity(Gravity.CENTER);
+            row954.addView(name,new LinearLayout.LayoutParams(-1,dp(30)));
+            boolean current=chosen954.equals(roomTheme);
+            TextView state=tv(current?"✓ In use":isOwner()?"Use now":"View",13,0xff322741,true);
+            state.setGravity(Gravity.CENTER);state.setBackground(bg(current?0xffeee7f7:0xffffdb40,8));
+            row954.addView(state,new LinearLayout.LayoutParams(-1,dp(32)));
+            row954.setContentDescription(title+", "+(current?"current atmosphere":desc954[i]));
             row954.setOnClickListener(v->{
                 if(!isOwner()){toast("Host controls the room atmosphere");return;}
                 if(!java.util.Objects.equals(expectedRoom,roomId)||expectedVisit!=presenceGeneration967)return;
                 if(themeDialog[0]!=null)themeDialog[0].dismiss();
                 changeRoomTheme(chosen954);
             });
-            LinearLayout.LayoutParams rp954=new LinearLayout.LayoutParams(-1,dp(62));rp954.setMargins(0,dp(3),0,dp(3));list954.addView(row954,rp954);
+            LinearLayout.LayoutParams rp954=new LinearLayout.LayoutParams(0,-2,1);rp954.setMargins(dp(3),dp(3),dp(3),dp(3));pair.addView(row954,rp954);
         }
         root954.addView(scroll954,new LinearLayout.LayoutParams(-1,Math.min(dp(520),(int)(getResources().getDisplayMetrics().heightPixels*.60f))));
         themeDialog[0]=new AlertDialog.Builder(this).setTitle("🎨 Room Atmosphere")
@@ -6391,20 +6431,46 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String expectedUid=user==null?null:user.getUid();
         final int visit=presenceGeneration967;
         final boolean live=cloudRoom;
-        String[] options=hostConsoleEnabled
-            ? new String[]{"8 mic seats + Host Console","10 mic seats + Host Console","12 mic seats + Host Console"}
-            : new String[]{"8 mic seats","10 mic seats","12 mic seats"};
         int[] capacities={8,10,12};
         int[] selected={maxSeats==12?2:maxSeats==10?1:0};
-        new AlertDialog.Builder(this).setTitle("Room seat layout")
-            .setSingleChoiceItems(options,selected[0],(dialog,which)->selected[0]=which)
-            .setPositiveButton("Save",(dialog,which)->{
+        android.widget.Switch console=new android.widget.Switch(this);
+        console.setText("Host Console");console.setTextColor(Color.WHITE);
+        console.setChecked(hostConsoleEnabled);console.setVisibility(live?View.VISIBLE:View.GONE);
+        LinearLayout sheet=new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);sheet.setPadding(dp(14),dp(12),dp(14),dp(12));
+        sheet.setBackground(bg(0xff20202c,16));
+        sheet.addView(console,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout choices=new LinearLayout(this);
+        choices.setGravity(Gravity.CENTER);
+        for(int i=0;i<capacities.length;i++){
+            final int index=i;
+            TextView choice=tv("",14,Color.WHITE,true);
+            String dots=i==1?"● ● ● ● ●":"● ● ● ●";
+            choice.setText(dots+"\n"+dots+(i==2?"\n"+dots:"")+"\n"+capacities[i]+" people");
+            choice.setGravity(Gravity.CENTER);choice.setContentDescription(capacities[i]+" mic seats");
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,dp(98),1);
+            size.setMargins(dp(3),0,dp(3),0);choices.addView(choice,size);
+            choice.setOnClickListener(view->{
+                selected[0]=index;
+                for(int j=0;j<choices.getChildCount();j++){
+                    View item=choices.getChildAt(j);item.setSelected(j==index);
+                    item.setBackground(bg(j==index?0xff66532b:0xff353542,12));
+                }
+            });
+        }
+        choices.getChildAt(selected[0]).performClick();
+        sheet.addView(choices);
+        TextView confirm=pill("Confirm",0xffffd736,null);confirm.setTextColor(Color.BLACK);
+        sheet.addView(confirm,new LinearLayout.LayoutParams(-1,dp(48)));
+        AlertDialog layoutDialog=new AlertDialog.Builder(this).setView(sheet).create();
+        confirm.setOnClickListener(view->{
+                layoutDialog.dismiss();
                 if(live){
                     if(!isActivePresence967(expectedRoom,expectedUid,visit)||!isOwner()){
                         toast("Room changed. Open seat layout again.");
                         return;
                     }
-                    saveLiveSeatLayout(expectedRoom,expectedUid,visit,capacities[selected[0]]);
+                    saveLiveSeatLayout(expectedRoom,expectedUid,visit,capacities[selected[0]],console.isChecked());
                     return;
                 }
                 if(cloudRoom||!java.util.Objects.equals(expectedRoom,roomId)||!isOwner())return;
@@ -6416,10 +6482,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 maxSeats=capacity;
                 prefs.edit().putInt("maxSeats_"+roomName,capacity).apply();
                 rebuildSeats();
-            }).setNegativeButton("Cancel",null).show();
+            });
+        layoutDialog.show();
+        android.view.Window window=layoutDialog.getWindow();
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setGravity(Gravity.BOTTOM);window.setLayout(-1,-2);}
     }
 
-    private void saveLiveSeatLayout(String room,String uid,int visit,int capacity){
+    private void saveLiveSeatLayout(String room,String uid,int visit,int capacity,boolean consoleEnabled){
         DocumentReference ref=db.collection("live_rooms").document(room);
         db.runTransaction(transaction->{
             DocumentSnapshot latest=transaction.get(ref);
@@ -6431,7 +6500,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 DocumentSnapshot occupant=transaction.get(ref.collection("seats").document(String.valueOf(seat)));
                 if(occupant.exists())throw new IllegalStateException("Move the member out of mic seat "+seat+" first.");
             }
-            transaction.update(ref,"maxSeats",capacity,"updatedAt",FieldValue.serverTimestamp());
+            if(!consoleEnabled && transaction.get(ref.collection("seats")
+                .document(String.valueOf(KingPartyLiveSeats9970.CONSOLE_SEAT))).exists())
+                throw new IllegalStateException("Leave the Host Console before turning it off.");
+            transaction.update(ref,"maxSeats",capacity,"hostConsoleEnabled",consoleEnabled,"updatedAt",FieldValue.serverTimestamp());
             return null;
         }).addOnSuccessListener(saved->{
             if(isActivePresence967(room,uid,visit))toast("Room seat layout saved.");

@@ -14,6 +14,8 @@ public final class KingRoomStageView extends View {
     private final float[] velocity=new float[48];
     private String theme;
     private static Bitmap cityArt;
+    private boolean preview;
+    void setStillPreview(){preview=true;}
     private final RectF cityBounds=new RectF();
     private final Paint cityPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private void drawCity(Canvas canvas,float w,float h,float time){
@@ -153,7 +155,7 @@ public final class KingRoomStageView extends View {
         if("Classic".equals(theme)){
             drawCity(c,w,h,t);
             drawFrame(c,w,h,t);
-            if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(50);
+            if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(50);
             return;
         }
         int[] cl=colors();
@@ -219,6 +221,6 @@ public final class KingRoomStageView extends View {
             p.setStyle(Paint.Style.FILL);
         }
         drawFrame(c,w,h,t);
-        if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(110);
+        if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(110);
     }
 }
