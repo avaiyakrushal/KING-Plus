@@ -14,14 +14,19 @@ android {
         }
     }
 
+    testBuildType = (project.findProperty('profileTestBuild') ?: 'debug')
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 425; versionName '10.0.146-profile-photos'
+        versionCode 426; versionName '10.0.147-profile-editor'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
+        profileQa {
+            initWith debug
+            matchingFallbacks = ['debug']
+        }
         release {
             signingConfig signingConfigs.debug
             minifyEnabled true

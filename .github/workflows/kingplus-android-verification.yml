@@ -144,7 +144,7 @@ jobs:
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
       - name: Build profile UI tests
-        run: gradle --no-daemon :app:assembleDebugAndroidTest
+        run: gradle --no-daemon -PprofileTestBuild=profileQa :app:assembleProfileQa :app:assembleProfileQaAndroidTest
 
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
@@ -156,7 +156,10 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            adb reverse tcp:9099 tcp:9099
+            adb reverse tcp:8080 tcp:8080
+            ./tests/firestore/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-kingplus --config firebase-emulator.json "gradle --no-daemon -PprofileTestBuild=profileQa :app:connectedProfileQaAndroidTest"
 
       - name: Upload debug APK
         if: success()

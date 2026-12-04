@@ -46,6 +46,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -804,8 +805,10 @@ public class MainActivity extends Activity {
                 options.inSampleSize=1;
                 while(options.outWidth/options.inSampleSize>640||options.outHeight/options.inSampleSize>640)options.inSampleSize*=2;
                 options.inJustDecodeBounds=false;
-                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(data,0,data.length,options);
-                if(bitmap!=null)runOnUiThread(()->{
+                android.graphics.Bitmap decoded=android.graphics.BitmapFactory.decodeByteArray(data,0,data.length,options);
+                if(decoded==null)return;
+                android.graphics.Bitmap bitmap=KingProfilePhoto10067.orient(decoded,data);
+                runOnUiThread(()->{
                     FirebaseUser now=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
                     if(!isFinishing()&&!isDestroyed()&&source.equals(image.getTag())&&now!=null&&account10067.equals(now.getUid())){
                         image.setImageBitmap(bitmap);if(fallback!=null)fallback.setVisibility(View.GONE);
@@ -1588,6 +1591,8 @@ public class MainActivity extends Activity {
             photoPickerOwner10042="";photoStatus10067("A photo picker is unavailable.");
         }
     }
+    private Runnable leaveProfileEditor;
+
     private void editProfile(){
         screen="editProfile";
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.WHITE);
@@ -1599,7 +1604,7 @@ public class MainActivity extends Activity {
         photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
         photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Tap your photo to update it online");
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
-        TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));galleryLink.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Open Gallery?").setMessage("Unsaved profile text edits will not be saved.").setPositiveButton("Open",(di,which)->galleryPage()).setNegativeButton("Stay",null).show());
+        TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView slotsLink=new TextView(this);
         slotsLink.setText("Profile photos · 9 slots  ›");
         slotsLink.setTextSize(14);slotsLink.setTextColor(0xff725d00);
@@ -1623,13 +1628,34 @@ public class MainActivity extends Activity {
                 gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
             }).show());
         final Map<String,Object> originalFields=new HashMap<>();
+        final EditText[] fields={name,bio,birthday,hometown,tags};
+        final String[] keys={"displayName","bio","birthday","hometown","tags"};
+        final List<String> openedValues=new ArrayList<>();
+        java.util.function.Supplier<List<String>> editorValues=()->{
+            List<String> values=new ArrayList<>();
+            for(EditText field:fields)values.add(field.getText().toString().trim());
+            values.add(selectedGender10036[0]);
+            return values;
+        };
+        boolean[] saving={false};
+        java.util.function.Consumer<Runnable> leave=destination->{
+            if(saving[0])return;
+            if(!openedValues.isEmpty()&&!openedValues.equals(editorValues.get())){
+                new AlertDialog.Builder(this).setTitle("Discard your profile changes?")
+                    .setNegativeButton("Keep editing",null)
+                    .setPositiveButton("Discard",(dialog,which)->destination.run()).show();
+            }else destination.run();
+        };
+        leaveProfileEditor=()->leave.accept(this::profile);
+        back.setOnClickListener(v->leaveProfileEditor.run());
+        galleryLink.setOnClickListener(v->leave.accept(this::galleryPage));
+
         Runnable doSave=()->{
             FirebaseUser current10036=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
             if(current10036==null||!editUid10036.equals(current10036.getUid())||firestore==null){
                 Toast.makeText(this,"Sign in again before saving your profile",Toast.LENGTH_LONG).show();return;
             }
             if(!save.isEnabled())return;
-            if(!KingNetwork.online(this)){Toast.makeText(this,"Connect to save your profile. Your edits are still here.",Toast.LENGTH_LONG).show();return;}
             final String n=name.getText().toString().trim();
             if(n.isEmpty()||n.length()>60){name.setError("Use a name of 1–60 characters");return;}
             final String bioValue=bio.getText().toString().trim(),townValue=hometown.getText().toString().trim();
@@ -1649,9 +1675,16 @@ public class MainActivity extends Activity {
             if(!update10036.containsKey("displayName"))update10036.remove("searchName");
             if(update10036.size()==1){profile();return;}
             update10036.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+            for(EditText field:fields)field.setEnabled(false);
+            gender.setEnabled(false);
             save.setEnabled(false);saveTop.setEnabled(false);save.setText("Saving…");
-            firestore.collection("public_profiles").document(editUid10036)
-                .set(update10036,com.google.firebase.firestore.SetOptions.merge())
+            saving[0]=true;
+            com.google.firebase.firestore.DocumentReference profileDoc=firestore.collection("public_profiles").document(editUid10036);
+            firestore.runTransaction(transaction->{
+                    transaction.get(profileDoc);
+                    transaction.set(profileDoc,update10036,com.google.firebase.firestore.SetOptions.merge());
+                    return null;
+                })
                 .addOnSuccessListener(v->{
                     FirebaseUser actual10036=firebaseAuth.getCurrentUser();
                     if(actual10036==null||!editUid10036.equals(actual10036.getUid()))return;
@@ -1669,12 +1702,16 @@ public class MainActivity extends Activity {
                     }
                     cache.apply();
                     if(isFinishing()||isDestroyed())return;
+                    saving[0]=false;
                     save.setEnabled(true);saveTop.setEnabled(true);save.setText("Save Profile");
                     Toast.makeText(this,"Profile saved online",Toast.LENGTH_SHORT).show();
                     if("editProfile".equals(screen)&&root.isAttachedToWindow())profile();
                 }).addOnFailureListener(error->{
                     FirebaseUser actual10036=firebaseAuth.getCurrentUser();
                     if(isFinishing()||isDestroyed()||actual10036==null||!editUid10036.equals(actual10036.getUid()))return;
+                    for(EditText field:fields)field.setEnabled(true);
+                    gender.setEnabled(true);
+                    saving[0]=false;
                     save.setEnabled(true);saveTop.setEnabled(true);save.setText("Retry Save Profile");
                     Toast.makeText(this,"Profile was not saved. Your edits are still here; tap Retry.",Toast.LENGTH_LONG).show();
                 });
@@ -1682,8 +1719,6 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v->doSave.run());saveTop.setOnClickListener(v->doSave.run());
         setSafeContentView(root);
         if(editOwner10036!=null&&firestore!=null){
-            EditText[] fields={name,bio,birthday,hometown,tags};
-            String[] keys={"displayName","bio","birthday","hometown","tags"};
             for(EditText field:fields)field.setEnabled(false);
             gender.setEnabled(false);
             save.setEnabled(false);
@@ -1713,6 +1748,7 @@ public class MainActivity extends Activity {
                         selectedGender10036[0]=doc.get("gender") instanceof String?doc.getString("gender"):"Not specified";
                         gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
                     }
+                    openedValues.addAll(editorValues.get());
                     if(doc.exists())originalFields.put("gender",selectedGender10036[0]);
                     gender.setEnabled(true);
                     save.setEnabled(true);
@@ -1721,7 +1757,7 @@ public class MainActivity extends Activity {
                 });
         }
     }
-    private EditText profileInputV600(LinearLayout host,String label,String value){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);TextView l=new TextView(this);l.setText(label);l.setTextSize(13);l.setTextColor(0xff555555);row.addView(l,new LinearLayout.LayoutParams(dp(96),dp(52)));EditText e=new EditText(this);e.setText(value);e.setHint("Bio".equals(label)?"Tell people a little about yourself":"Labels".equals(label)?"Add interests such as music or games":"Birthday".equals(label)?"Add your birthday":"Hometown".equals(label)?"Add your city":"");e.setHintTextColor(0xff999999);e.setTextSize(13);e.setTextColor(0xff333333);e.setSingleLine(true);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setBackgroundColor(Color.TRANSPARENT);row.addView(e,new LinearLayout.LayoutParams(0,dp(52),1));host.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));View line=new View(this);line.setBackgroundColor(0xffeeeeee);host.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));return e;}
+    private EditText profileInputV600(LinearLayout host,String label,String value){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);TextView l=new TextView(this);l.setText(label);l.setTextSize(13);l.setTextColor(0xff555555);row.addView(l,new LinearLayout.LayoutParams(dp(96),dp(52)));EditText e=new EditText(this);e.setContentDescription(label);e.setText(value);e.setHint("Bio".equals(label)?"Tell people a little about yourself":"Labels".equals(label)?"Add interests such as music or games":"Birthday".equals(label)?"Add your birthday":"Hometown".equals(label)?"Add your city":"");e.setHintTextColor(0xff999999);e.setTextSize(13);e.setTextColor(0xff333333);e.setSingleLine(true);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setBackgroundColor(Color.TRANSPARENT);row.addView(e,new LinearLayout.LayoutParams(0,dp(52),1));host.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));View line=new View(this);line.setBackgroundColor(0xffeeeeee);host.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));return e;}
 
     private void cloudSafetyCenter(){
         screen="cloud_safety"; base("Cloud & Safety Center","KING Plus v2.8 foundation");
@@ -1921,6 +1957,7 @@ public class MainActivity extends Activity {
     private void profile() { profileV600(); }
 
     private void profileV600(){
+        leaveProfileEditor=null;
         screen="profile";stopMic();
         renderedProfileUid10030=firebaseAuth!=null&&firebaseAuth.getCurrentUser()!=null
             ?firebaseAuth.getCurrentUser().getUid():null;
@@ -3168,7 +3205,8 @@ public class MainActivity extends Activity {
         if ("privacy".equals(screen) || "help".equals(screen)) { settingsPage(); return; }
         if ("game_history".equals(screen) || "game_stats".equals(screen)) { games(); return; }
         if ("moments".equals(screen) || "user_profile".equals(screen)) { discover(); return; }
-        if ("editProfile".equals(screen) || "profile_about".equals(screen) || "profile_gallery".equals(screen)
+        if("editProfile".equals(screen)&&leaveProfileEditor!=null){leaveProfileEditor.run();return;}
+        if ("profile_about".equals(screen) || "profile_gallery".equals(screen)
                 || "profile_videos".equals(screen) || "coupling".equals(screen) || "rankings".equals(screen)
                 || "vip".equals(screen) || "family_agency".equals(screen) || "checkin".equals(screen)
                 || "missions".equals(screen) || "wallet".equals(screen) || "gift_catalog".equals(screen)

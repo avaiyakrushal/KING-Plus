@@ -10,6 +10,21 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import android.app.Activity;
+import android.os.SystemClock;
+import android.widget.EditText;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import org.junit.Assume;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -17,6 +32,74 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class MeProfileNavigationTest {
+    private static boolean localProject(){
+        return "demo-kingplus".equals(FirebaseApp.getInstance().getOptions().getProjectId());
+    }
+
+    @BeforeClass public static void connectTestServices(){
+        if(localProject()){
+            FirebaseAuth.getInstance().useEmulator("127.0.0.1",9099);
+            FirebaseFirestore.getInstance().useEmulator("127.0.0.1",8080);
+            com.google.firebase.functions.FirebaseFunctions.getInstance().useEmulator("127.0.0.1",5001);
+        }
+    }
+
+    private static View match(Activity activity,String text,int flag){
+        ArrayList<View> found=new ArrayList<>();
+        activity.findViewById(android.R.id.content).findViewsWithText(found,text,flag);
+        return found.isEmpty()?null:found.get(0);
+    }
+
+    private static <A extends Activity> void until(ActivityScenario<A> scenario,String message,Predicate<A> condition){
+        long deadline=SystemClock.elapsedRealtime()+30000;
+        while(SystemClock.elapsedRealtime()<deadline){
+            boolean[] ready={false};
+            scenario.onActivity(activity->ready[0]=condition.test(activity));
+            if(ready[0])return;
+            SystemClock.sleep(120);
+        }
+        fail(message);
+    }
+
+    @Test public void editProfilePreservesConcurrentFieldsAndAnotherAccountSeesSave() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            DocumentReference profile=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
+            HashMap<String,Object> initial=new HashMap<>();
+            initial.put("uid",uid);
+            initial.put("displayName","Profile Owner");
+            initial.put("bio","Before");
+            initial.put("hometown","Old Town");
+            Tasks.await(profile.set(initial),30,TimeUnit.SECONDS);
+            Intent me=new Intent(ApplicationProvider.getApplicationContext(),MainActivity.class).putExtra("openTab",4);
+            try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(me)){
+                scenario.onActivity(activity->assertTrue(match(activity,"Edit profile",View.FIND_VIEWS_WITH_TEXT).performClick()));
+                until(scenario,"Profile editor did not load the saved bio",activity->{
+                    View field=match(activity,"Bio",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                    if(!(field instanceof EditText)||!field.isEnabled()||!"Before".contentEquals(((EditText)field).getText()))return false;
+                    ((EditText)field).setText("Changed online");
+                    return true;
+                });
+                Tasks.await(profile.update("hometown","Other device town"),30,TimeUnit.SECONDS);
+                scenario.onActivity(activity->assertTrue(match(activity,"Save Profile",View.FIND_VIEWS_WITH_TEXT).performClick()));
+                until(scenario,"Save did not return to Me",activity->activity.findViewById(R.id.me_avatar_10064)!=null);
+            }
+            assertEquals("Changed online",Tasks.await(profile.get(Source.SERVER),30,TimeUnit.SECONDS).getString("bio"));
+            auth.signOut();
+            String second=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            assertNotEquals(uid,second);
+            Intent publicPage=new Intent(ApplicationProvider.getApplicationContext(),KingPublicProfileActivity.class).putExtra("uid",uid);
+            try(ActivityScenario<KingPublicProfileActivity> scenario=ActivityScenario.launch(publicPage)){
+                until(scenario,"Viewer could not see both saved fields",activity->{
+                    View about=match(activity,"Changed online",View.FIND_VIEWS_WITH_TEXT);
+                    return about instanceof TextView && ((TextView)about).getText().toString().contains("Other device town");
+                });
+            }
+        }finally{auth.signOut();}
+    }
+
     private static View row(View view,String label){
         CharSequence description=view.getContentDescription();
         if(description!=null&&description.toString().startsWith(label+", "))return view;
