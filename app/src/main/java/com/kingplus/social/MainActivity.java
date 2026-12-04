@@ -1526,6 +1526,7 @@ public class MainActivity extends Activity {
         if(action==null||firebaseAuth==null||firebaseAuth.getCurrentUser()==null)return false;
         switch(action){
             case "edit_profile":editProfile();return true;
+            case "profile_visitors":profile();showProfileVisitors940();return true;
             case "profile_about":profile();profileAboutPage();return true;
             case "profile_gallery":profile();galleryPage();return true;
             case "profile_videos":profile();videoPage();return true;
@@ -1605,6 +1606,7 @@ public class MainActivity extends Activity {
                 selectedGender10036[0]=new String[]{"Not specified","Male","Female","Other"}[w];
                 gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
             }).show());
+        final Map<String,Object> originalFields=new HashMap<>();
         Runnable doSave=()->{
             FirebaseUser current10036=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
             if(current10036==null||!editUid10036.equals(current10036.getUid())||firestore==null){
@@ -1626,6 +1628,10 @@ public class MainActivity extends Activity {
             update10036.put("bio",bioValue);update10036.put("hometown",townValue);
             update10036.put("birthday",birthValue);update10036.put("tags",tagValue);
             update10036.put("gender",genderValue);
+            update10036.entrySet().removeIf(entry->originalFields.containsKey(entry.getKey())
+                &&java.util.Objects.equals(originalFields.get(entry.getKey()),entry.getValue()));
+            if(!update10036.containsKey("displayName"))update10036.remove("searchName");
+            if(update10036.size()==1){profile();return;}
             update10036.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
             save.setEnabled(false);saveTop.setEnabled(false);save.setText("Saving…");
             firestore.collection("public_profiles").document(editUid10036)
@@ -1633,16 +1639,19 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(v->{
                     FirebaseUser actual10036=firebaseAuth.getCurrentUser();
                     if(actual10036==null||!editUid10036.equals(actual10036.getUid()))return;
-                    displayName=n;
-                    getPreferences(0).edit().putString("name",n).putString("bio",bioValue)
-                        .putString("hometown",townValue).putString("birthday",birthValue)
-                        .putString("tags",tagValue).putString("gender",genderValue)
-                        .putString("bio_"+editUid10036,bioValue)
-                        .putString("hometown_"+editUid10036,townValue)
-                        .putString("birthday_"+editUid10036,birthValue)
-                        .putString("tags_"+editUid10036,tagValue)
-                        .putString("gender_"+editUid10036,genderValue).apply();
-                    actual10036.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(n).build());
+                    SharedPreferences.Editor cache=getPreferences(0).edit();
+                    for(String key:new String[]{"bio","hometown","birthday","tags","gender"}){
+                        if(update10036.containsKey(key)){
+                            String value=(String)update10036.get(key);
+                            cache.putString(key,value).putString(key+"_"+editUid10036,value);
+                        }
+                    }
+                    if(update10036.containsKey("displayName")){
+                        displayName=n;
+                        cache.putString("name",n);
+                        actual10036.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(n).build());
+                    }
+                    cache.apply();
                     if(isFinishing()||isDestroyed())return;
                     save.setEnabled(true);saveTop.setEnabled(true);save.setText("Save Profile");
                     Toast.makeText(this,"Profile saved online",Toast.LENGTH_SHORT).show();
@@ -1679,12 +1688,15 @@ public class MainActivity extends Activity {
                     for(int i=0;i<fields.length;i++){
                         Object value=doc.get(keys[i]);
                         if(value instanceof String)fields[i].setText((String)value);
+                        if(doc.exists()&&(value instanceof String||i!=0))
+                            originalFields.put(keys[i],fields[i].getText().toString().trim());
                         fields[i].setEnabled(true);
                     }
                     if(doc.get("gender") instanceof String){
                         selectedGender10036[0]=doc.getString("gender");
                         gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
                     }
+                    if(doc.exists())originalFields.put("gender",selectedGender10036[0]);
                     gender.setEnabled(true);
                     save.setEnabled(true);
                     saveTop.setEnabled(true);
@@ -2574,19 +2586,34 @@ public class MainActivity extends Activity {
 
     private void profileAboutPage(){
         screen="profile_about"; base("About","KING Plus profile details");
-        String bio=profileField10043("bio","");
-        String hometown=profileField10043("hometown","");
-        String birthday=profileField10043("birthday","");
-        String tags=profileField10043("tags","");
-        text("👤 "+displayName,24,Color.WHITE,true);
+        FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(owner==null||firestore==null){text("Sign in to view your profile",16,Color.WHITE,false);return;}
+        final String account=owner.getUid();
         TextView verifiedAboutId10002=new TextView(this);
         verifiedAboutId10002.setTextColor(MUTED);verifiedAboutId10002.setTextSize(14);
         verifiedAboutId10002.setPadding(dp(12),dp(8),dp(12),dp(8));
         page.addView(verifiedAboutId10002,new LinearLayout.LayoutParams(-1,dp(46)));
         loadVerifiedMeId10002(verifiedAboutId10002,"profile_about",null);
-        text("💬 "+(bio.isEmpty()?"Not set":bio),16,Color.WHITE,false); text("📍 "+(hometown.isEmpty()?"Not set":hometown),15,Color.WHITE,false);
-        text("🎂 "+(birthday.isEmpty()?"Not set":birthday),15,Color.WHITE,false); text("🏷 "+tags,15,Color.WHITE,false);
-
+        TextView details=text("Loading profile…",16,Color.WHITE,false);
+        firestore.collection("public_profiles").document(account).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnCompleteListener(task->{
+                FirebaseUser current=firebaseAuth.getCurrentUser();
+                if(!details.isAttachedToWindow()||current==null||!account.equals(current.getUid()))return;
+                if(!task.isSuccessful()){
+                    details.setText("Profile unavailable. Tap to retry.");
+                    details.setOnClickListener(v->profileAboutPage());
+                    return;
+                }
+                String[] names={"Nickname","Bio","Hometown","Birthday","Labels","Gender"};
+                String[] keys={"displayName","bio","hometown","birthday","tags","gender"};
+                StringBuilder summary=new StringBuilder();
+                for(int i=0;i<keys.length;i++){
+                    Object value=task.getResult().get(keys[i]);
+                    if(i>0)summary.append("\n\n");
+                    summary.append(names[i]).append(" · ").append(value instanceof String&&!((String)value).trim().isEmpty()?value:"Not set");
+                }
+                details.setText(summary.toString());
+            });
         button("Edit Profile",PURPLE,this::editProfile); button("Back to Me",CARD,this::profile);
     }
 

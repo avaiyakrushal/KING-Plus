@@ -162,7 +162,24 @@ public class KingPublicProfileActivity extends Activity {
         about.setBackground(bg(Color.WHITE,14));about.setPadding(dp(12),dp(8),dp(12),dp(8));
         body.addView(about,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);followBtn=action("＋ Follow");followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));actions.addView(followBtn,new LinearLayout.LayoutParams(0,dp(50),1));TextView msg=action("✉ Message");msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));actions.addView(msg,new LinearLayout.LayoutParams(0,dp(50),1));TextView gift=action("🎁 Gift");gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));actions.addView(gift,new LinearLayout.LayoutParams(0,dp(50),1));body.addView(actions);addPublicCounts940();
+        boolean ownProfile=me!=null&&uid.equals(me.getUid());
+        if(ownProfile){
+            row("Edit profile","Update your public information",()->KingNav.openMeAction(this,"edit_profile"));
+        }else{
+            LinearLayout actions=new LinearLayout(this);
+            actions.setGravity(Gravity.CENTER);
+            followBtn=action("＋ Follow");
+            followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));
+            actions.addView(followBtn);
+            TextView msg=action("✉ Message");
+            msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));
+            actions.addView(msg);
+            TextView gift=action("🎁 Gift");
+            gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));
+            actions.addView(gift);
+            body.addView(actions);
+        }
+        addPublicCounts940();
 
         section("Profile & Collection");
         addWornMedal();
@@ -173,10 +190,15 @@ public class KingPublicProfileActivity extends Activity {
         });
         row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
         row("🎭 Collection & cosmetics","Frame, entrance and chat bubble",()->showPublicCollection953(p));
-        row("🎁 Send a gift","Open gifting for this profile",this::openGift);
+        if(!ownProfile)row("🎁 Send a gift","Open gifting for this profile",this::openGift);
         row("💞 Relationship","CP / relationship center",()->openCommunity("Relationship"));
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
-        section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);row("⚑ Report","Report this user",this::report);row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);checkFollow();
+        section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);
+        if(!ownProfile){
+            row("⚑ Report","Report this user",this::report);
+            row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);
+            checkFollow();
+        }
     }
     private void addRoomGiftCharisma(){
         final String viewingUid=uid,viewingRoom=activeRoomId997;
