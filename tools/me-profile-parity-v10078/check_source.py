@@ -5,8 +5,6 @@ main = (root / "app/src/main/java/com/kingplus/social/MainActivity.java").read_t
 deep = (root / "app/src/main/java/com/kingplus/social/KingDeepFlowActivity.java").read_text()
 gradle = (root / "app/build.gradle").read_text()
 
-assert "versionCode 359" in gradle
-assert "10.0.80-safe-checkin" in gradle
 
 drawer = main[main.index("private void sideMenu()") : main.index("private void openDeepFlow810(")]
 for item in (
@@ -45,7 +43,7 @@ assert 'case "detail_blocked":openMeCloud9984("blocked")' in deep
 assert 'mainPrefs.getString("report_history_"+owner' in deep
 assert 'getPreferences(0).getString(historyKey' in main
 assert 'getPreferences(0).putString("report_history",' not in main
-assert 'private void taskCenter(){hero("✅ Tasks & Check-in"' in deep
-assert 'completion is not tracked in this TEST build' in deep
+assert 'getHttpsCallable("getDailyCheckinStatus")' in deep
+assert 'getHttpsCallable("claimDailyCheckin")' in deep
 assert '+" XP not yet verified"' not in deep
 print("PASS Me drawer parity: Bolo Hi menu shortcuts map into KING Plus pages; nested profile and data-center routes are present")

@@ -1570,7 +1570,11 @@ public class MainActivity extends Activity {
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
         photoPickerOwner10042=owner.getUid();
         Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("image/*");
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(picker,24);
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(picker,24);}
+        catch(android.content.ActivityNotFoundException|SecurityException error){
+            photoPickerOwner10042="";photoStatus10067("A photo picker is unavailable.");
+        }
     }
     private void editProfile(){
         screen="editProfile";
@@ -1688,12 +1692,13 @@ public class MainActivity extends Activity {
                     for(int i=0;i<fields.length;i++){
                         Object value=doc.get(keys[i]);
                         if(value instanceof String)fields[i].setText((String)value);
+                        else if(doc.exists()&&i!=0)fields[i].setText("");
                         if(doc.exists()&&(value instanceof String||i!=0))
                             originalFields.put(keys[i],fields[i].getText().toString().trim());
                         fields[i].setEnabled(true);
                     }
-                    if(doc.get("gender") instanceof String){
-                        selectedGender10036[0]=doc.getString("gender");
+                    if(doc.exists()){
+                        selectedGender10036[0]=doc.get("gender") instanceof String?doc.getString("gender"):"Not specified";
                         gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
                     }
                     if(doc.exists())originalFields.put("gender",selectedGender10036[0]);

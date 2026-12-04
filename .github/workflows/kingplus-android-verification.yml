@@ -40,6 +40,7 @@ jobs:
           python3 tools/discover-hot-pages-v10076/check_source.py
           python3 tools/party-rejoin-choice-v10077/check_source.py
           python3 tools/me-profile-gift-history-v10093/check_source.py
+          for check in tools/me-profile-parity-*/check_source.py; do python3 "$check"; done
           python3 tools/production_smoke_check.py
 
       - name: Set up Node.js for backend tests
@@ -132,6 +133,21 @@ jobs:
 
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Build profile UI tests
+        run: gradle --no-daemon :app:assembleDebugAndroidTest
+
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Verify Me screens on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
         if: success()
