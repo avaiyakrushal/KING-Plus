@@ -18,6 +18,7 @@
         <activity android:name=".KingEcosystemProActivity" android:exported="false" />
         <activity android:name=".KingProductionTestActivity" android:exported="false" />
         <activity android:name=".KingDeepFlowActivity" android:exported="false" />
+        <activity android:name=".KingBindPhoneActivity" android:exported="false" />
         <activity android:name=".KingMePrivacy9984Activity" android:exported="false" />
         <activity android:name=".KingPublicProfileActivity" android:exported="false" />
         <activity android:name=".KingGiftCenterActivity" android:exported="false" />

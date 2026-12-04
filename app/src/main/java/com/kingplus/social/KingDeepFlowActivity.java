@@ -43,11 +43,32 @@ public class KingDeepFlowActivity extends Activity {
     private final ArrayDeque<String> stack=new ArrayDeque<>();
     private String route="profile_menu", roomId="", roomName="KING Room";
     private LinearLayout body;
+    private final Bundle menuQueries=new Bundle();
+    private final Bundle menuOffsets=new Bundle();
+    private ScrollView pageScroll;
+    private void rememberPage(){
+        if(pageScroll!=null)menuOffsets.putInt(route,pageScroll.getScrollY());
+        if(body!=null && body.getTag() instanceof String)menuQueries.putString(route,(String)body.getTag());
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        rememberPage();
+        out.putString("page",route);
+        out.putStringArrayList("parents",new ArrayList<>(stack));
+        out.putBundle("queries",menuQueries);
+        out.putBundle("offsets",menuOffsets);
+    }
     private boolean showLockedMedals;
     private SharedPreferences prefs, mainPrefs;
     private FirebaseFirestore db; private FirebaseUser me;
 
-    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("king_deep_flow",MODE_PRIVATE);mainPrefs=getSharedPreferences("MainActivity",MODE_PRIVATE);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}String r=getIntent().getStringExtra("route");if(r!=null&&!r.isEmpty())route=r;roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Room");render();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("king_deep_flow",MODE_PRIVATE);mainPrefs=getSharedPreferences("MainActivity",MODE_PRIVATE);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}String r=getIntent().getStringExtra("route");if(r!=null&&!r.isEmpty())route=r;roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Room");
+        if(b!=null && b.containsKey("page")){
+            route=b.getString("page",route);
+            stack.addAll(b.getStringArrayList("parents"));
+            menuQueries.putAll(b.getBundle("queries"));menuOffsets.putAll(b.getBundle("offsets"));
+        }
+        render();}
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
@@ -58,6 +79,12 @@ public class KingDeepFlowActivity extends Activity {
 
     private void render(){
         boolean d=dark();LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(bgc());
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
+            androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                |androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+            return insets;
+        });
         LinearLayout head=(LinearLayout)getLayoutInflater().inflate(R.layout.king_deepflow_header,root,false);
         TextView back=head.findViewById(R.id.king_ui_back);
         back.setText("‹");back.setTextSize(38);back.setTextColor(fg());
@@ -76,7 +103,7 @@ public class KingDeepFlowActivity extends Activity {
             search.setQueryHint("Search these options");
             root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
         }
-        ScrollView sc=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(8),dp(12),dp(30));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        ScrollView sc=new ScrollView(this);pageScroll=sc;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(8),dp(12),dp(30));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
         if(search!=null){
             final LinearLayout options=body;
             search.setOnQueryTextListener(new android.widget.SearchView.OnQueryTextListener(){
@@ -87,16 +114,18 @@ public class KingDeepFlowActivity extends Activity {
                 }
             });
         }
+        String rendered=route;
         switch(route){
             case "agency": KingAgencyAccess9982.check(this,allowed->{
-                if(allowed){startActivity(new Intent(this,KingAgency9982Activity.class));finish();}
-                else {toast("Agency options are available only to approved accounts.");finish();}
+                if(isFinishing()||isDestroyed()||!"agency".equals(route))return;
+                if(allowed){startActivity(new Intent(this,KingAgency9982Activity.class));back();}
+                else {toast("Agency options are available only to approved accounts.");back();}
             });break;
             case "profile_menu": profileMenu();break; case "data_center": dataCenter();break;
-            case "coin_mall": case "web_diamond": startActivity(new Intent(this,KingRecharge974Activity.class));finish();break;
-            case "privilege_pack": privilegePack();break; case "privilege_shop": startActivity(new Intent(this,KingWardrobeActivity.class));finish();break;
-            case "vip": startActivity(new Intent(this,KingVipVisualActivity.class));finish();break; case "vip_rules": vipRules();break;
-            case "noble": startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class));finish();break;
+            case "coin_mall": case "web_diamond": startActivity(new Intent(this,KingRecharge974Activity.class));back();break;
+            case "privilege_pack": privilegePack();break; case "privilege_shop": startActivity(new Intent(this,KingWardrobeActivity.class));back();break;
+            case "vip": startActivity(new Intent(this,KingVipVisualActivity.class));back();break; case "vip_rules": vipRules();break;
+            case "noble": startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class));back();break;
             case "wallet": wallet();break; case "wallet_history": walletHistory();break; case "settings": settings();break; case "settings_account":settingsAccount();break;case "settings_privacy":openMeCloud9984("privacy");break;case "settings_notifications":openMeCloud9984("notifications");break;case "settings_network":settingsNetwork();break;
             case "help":help();break;case "rules":rules();break;case "party_play":partyPlay();break;case "party_templates":partyTemplates();break;case "party_events":partyEvents();break;case "party_tools":partyTools();break;case "party_settings":partySettings();break;case "party_management":partyManagement();break;case "party_admin":partyAdmin();break;
             case "ui_design_library": designLibrary9934();break;case "drawable_library": drawableLibrary9935();break;
@@ -125,6 +154,8 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_group": openPartyPanel940("channel");break;
             case "detail_gift_ranking": openPartyPanel940("ranking");break;
             case "detail_friend_broadcast": openPartyPanel940("broadcast");break;
+            case "login_devices":loginDevices940();break;
+            case "detail_bind_phone":startActivity(new Intent(this,KingBindPhoneActivity.class));break;
             case "detail_edit_profile":openMeAction9981("edit_profile");break;
             case "detail_profile_about":openMeAction9981("profile_about");break;
             case "detail_profile_gallery":openMeAction9981("profile_gallery");break;
@@ -152,12 +183,21 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_rules_games":fairPlay9981();break;
             default:detail(route);break;
         }
+        if(!rendered.equals(route)||isFinishing())return;
+        if(body.getChildCount()==0 && !"agency".equals(route)){
+            back();
+            return;
+        }
         if(searchable){
             TextView empty=tv("No matching options",14,sub(),false);
             empty.setTag("empty-options");
             empty.setVisibility(View.GONE);
             body.addView(empty);
+            search.setQuery(menuQueries.getString(route,""),false);
+            search.clearFocus();
         }
+        int offset=menuOffsets.getInt(route);
+        if(offset>0)sc.post(()->sc.scrollTo(0,offset));
     }
     private void filterProfileOptions(LinearLayout options,String value){
         String query=value.trim().toLowerCase(java.util.Locale.ROOT);
@@ -186,8 +226,24 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     private String titleFor(String r){
+        switch(r){
+            case "login_devices":return "Login devices & history";
+            case "settings_account":return "Account & Security";
+            case "settings_network":return "Network & Media";
+            case "profile_center":return "Profile Center";
+            case "gift_wall":return "Gift Wall";
+            case "gift_history":return "Gift History";
+            case "help":return "Help Center";
+            case "rules":return "Rules & Policies";
+            case "report_history":return "Report History";
+        }
         if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "Noble Center";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
-    private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}if(!route.equals(r))stack.push(route);route=r;render();}
+    private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}if(!route.equals(r)){
+            rememberPage();
+            if(!route.equals("detail_reports")&&!route.equals("detail_rules_community"))stack.push(route);
+            menuQueries.remove(r);menuOffsets.remove(r);
+        }
+        route=r;render();}
     private void back(){if(!stack.isEmpty()){route=stack.pop();render();}else finish();}
     @Override public void onBackPressed(){back();}
 
@@ -356,7 +412,7 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     /** Me > Wallet now opens the verified recharge shop rather than the old TEST wallet mockup. */
-    private void wallet(){startActivity(new Intent(this,KingRecharge974Activity.class));finish();}
+    private void wallet(){startActivity(new Intent(this,KingRecharge974Activity.class));}
 
     private void walletHistory(){
         hero("🧾 Verified Wallet Ledger","Real Firebase transactions only. No phone-local TEST balance or imaginary paid credit.");
@@ -496,7 +552,7 @@ public class KingDeepFlowActivity extends Activity {
         hero("🔐 Account & Security",u955==null?"Not signed in":"Signed in • "+(u955.getEmail()==null?"KING account":u955.getEmail()));
         chip("Your selected Google or phone session stays signed in until you sign out.",()->{});
         section("Identity");
-        row("📱","Login devices & history","Current device • "+android.os.Build.MODEL,this::loginDevices940);
+        row("📱","Login devices & history","Current device • "+android.os.Build.MODEL,"login_devices");
         row("🔑","Change / bind phone","Mobile identity flow","detail_bind_phone");
         section("Account Controls");
         row("🛡","Safety Center","Block, reports and account protection","detail_help_safety");
@@ -1037,7 +1093,21 @@ public class KingDeepFlowActivity extends Activity {
     private void openCommunity(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);startActivity(i);}
     private void openSocialTab10083(String tab){Intent i=new Intent(this,SocialActivity.class);i.putExtra("initialSocialTab10018",tab);startActivity(i);}
     private void openNotifications9981(){Intent i=new Intent(this,InboxActivity.class);i.putExtra("openNotifications10010",true);startActivity(i);}
-    private void shareInvite(){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • "+safe(mainPrefs.getString("name","KING User"),"KING User"));startActivity(Intent.createChooser(i,"Invite Friends"));}
+    private void shareInvite(){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        if(current==null||db==null){toast("Sign in to share your KING ID");return;}
+        String account=current.getUid();
+        db.collection("public_profiles").document(account).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(this,doc->{
+                FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
+                if(now==null||!account.equals(now.getUid()))return;
+                String id=KingPublicId9996.verified(doc.getString("publicId"));
+                if(id==null){toast("Your KING ID is not issued yet");return;}
+                Intent invite=new Intent(Intent.ACTION_SEND).setType("text/plain");
+                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID "+id);
+                startActivity(Intent.createChooser(invite,"Invite Friends"));
+            }).addOnFailureListener(this,error->toast("Cannot verify your KING ID. Retry online."));
+    }
 
     private void detail(String r){
         String name=r.replace("detail_","").replace('_',' ');
@@ -1049,10 +1119,6 @@ public class KingDeepFlowActivity extends Activity {
         }else if(r.startsWith("detail_vip_")||r.startsWith("detail_noble_")){
             row("👑","Verified level information","No unverified VIP or paid privileges","level_center");
             row("💎","VIP eligibility","See current TEST limitations","vip_rules");
-        }else if("detail_bind_phone".equals(r)){
-            chip("Phone linking requires real Firebase OTP verification; no fake binding is done.",()->{});
-            row("🔐","Account Security","Review your signed-in account","settings_account");
-            row("❓","Login Help","Open diagnostics and sign-in advice","help");
         }else{
             chip("This is not a functioning payment, privacy or account setting yet.",()->{});
             row("❓","Open Help","Working diagnostics and contacts","help");

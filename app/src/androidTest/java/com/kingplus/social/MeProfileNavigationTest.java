@@ -147,8 +147,75 @@ public class MeProfileNavigationTest {
                 assertTrue(row(root,"Gift History").isShown());
                 assertFalse(root.findViewWithTag("empty-options").isShown());
                 activity.onBackPressed();
+                assertEquals("profile center",search(root).getQuery().toString());
+                assertTrue(row(root,"Profile Center").isShown());
+                search(root).setQuery("",false);
                 assertTrue(row(root,"Coin Mall").isShown());
             });
+        }
+    }
+
+    @Test public void accountHistoryRestoresNestedParentsAfterRecreation(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertTrue(row(root,"Settings").performClick());
+                assertTrue(row(root,"Account & Security").performClick());
+                assertTrue(row(root,"Login devices & history").performClick());
+            });
+            scenario.recreate();
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertEquals("Login devices & history",((TextView)activity.findViewById(R.id.king_ui_title)).getText());
+                activity.onBackPressed();
+                assertTrue(row(root,"Change / bind phone").isShown());
+                activity.onBackPressed();
+                assertTrue(row(root,"Privacy").isShown());
+                activity.onBackPressed();
+                assertTrue(row(root,"Coin Mall").isShown());
+            });
+        }
+    }
+
+    @Test public void phoneVerificationLinksToExistingAccount() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String phone="+16505550142";
+        String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+        auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
+        try(ActivityScenario<KingBindPhoneActivity> scenario=ActivityScenario.launch(KingBindPhoneActivity.class)){
+            scenario.onActivity(activity->{
+                ((EditText)match(activity,"Phone number with country code",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).setText(phone);
+                assertTrue(match(activity,"Send verification code",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+            until(scenario,"Phone verification did not send a code",activity->{
+                View verify=match(activity,"Verify number",View.FIND_VIEWS_WITH_TEXT);
+                return verify!=null && verify.isShown();
+            });
+            java.net.URL endpoint=new java.net.URL("http://127.0.0.1:9099/emulator/v1/projects/demo-kingplus/verificationCodes");
+            String otp=null;
+            try(java.util.Scanner response=new java.util.Scanner(endpoint.openStream(),"UTF-8")){
+                org.json.JSONArray codes=new org.json.JSONObject(response.useDelimiter("\\A").next()).getJSONArray("verificationCodes");
+                for(int i=0;i<codes.length();i++){
+                    org.json.JSONObject entry=codes.getJSONObject(i);
+                    if(phone.equals(entry.optString("phoneNumber")))otp=entry.getString("code");
+                }
+            }
+            assertNotNull(otp);
+            final String digits=otp;
+            scenario.onActivity(activity->{
+                ((EditText)match(activity,"6-digit SMS code",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).setText(digits);
+                assertTrue(match(activity,"Verify number",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+            long deadline=SystemClock.elapsedRealtime()+20000;
+            while(!phone.equals(auth.getCurrentUser().getPhoneNumber()) && SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(100);
+            assertEquals(phone,auth.getCurrentUser().getPhoneNumber());
+            assertEquals(uid,auth.getCurrentUser().getUid());
+        }finally{
+            auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(false);
+            auth.signOut();
         }
     }
 
