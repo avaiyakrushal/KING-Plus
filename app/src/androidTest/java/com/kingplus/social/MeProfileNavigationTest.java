@@ -152,6 +152,27 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void cameraOrientationIsAppliedBeforeCropping() throws Exception {
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        java.io.File jpeg=java.io.File.createTempFile("avatar",".jpg",context.getCacheDir());
+        try{
+            android.graphics.Bitmap landscape=android.graphics.Bitmap.createBitmap(80,40,android.graphics.Bitmap.Config.ARGB_8888);
+            try(java.io.FileOutputStream output=new java.io.FileOutputStream(jpeg)){
+                assertTrue(landscape.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,output));
+            }finally{landscape.recycle();}
+            android.media.ExifInterface exif=new android.media.ExifInterface(jpeg.getPath());
+            exif.setAttribute(android.media.ExifInterface.TAG_ORIENTATION,"6");
+            exif.saveAttributes();
+            byte[] bytes=java.nio.file.Files.readAllBytes(jpeg.toPath());
+            android.graphics.Bitmap upright=KingProfilePhoto10067.orient(
+                android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length),bytes);
+            try{
+                assertEquals(40,upright.getWidth());
+                assertEquals(80,upright.getHeight());
+            }finally{upright.recycle();}
+        }finally{jpeg.delete();}
+    }
+
     @Test public void avatarUsesCircularCropAndWholeInitial(){
         try(ActivityScenario<KingProfileVideos10087Activity> scenario=ActivityScenario.launch(KingProfileVideos10087Activity.class)){
             scenario.onActivity(activity->{
