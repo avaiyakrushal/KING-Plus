@@ -2545,7 +2545,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
             new LinearLayout.LayoutParams(iconTarget,iconTarget));
         micLabel=partyIconAction("🎙","Microphone",this::toggleMic);
-        composer.addView(micLabel,new LinearLayout.LayoutParams(iconTarget,iconTarget));
+        LinearLayout.LayoutParams micSize=new LinearLayout.LayoutParams(dp(40),dp(40));
+        micSize.gravity=Gravity.CENTER_VERTICAL;
+        composer.addView(micLabel,micSize);
         roomSendAction=partyIconAction("➤","Send message",()->sendMessage(composerBox));
         composer.addView(roomSendAction,new LinearLayout.LayoutParams(iconTarget,iconTarget));
         TextView giftButton=partyIconAction("🎁","Send a gift",this::giftShopPanel);
@@ -2834,8 +2836,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void seatAction(int no) {
         if (cloudRoom && canModerateSeatsV530() && user != null) {
             String targetUidV530 = seatUids.get(no);
-            if (targetUidV530 != null && !user.getUid().equals(targetUidV530)) { openSeatProfile(no); return; }
-            if (targetUidV530 == null) { showEmptySeatMenuV530(no); return; }
+            if (targetUidV530 != null && !user.getUid().equals(targetUidV530)) { showOccupiedSeatMenuV530(no); return; }
+            if (targetUidV530 == null) { moderatorEmptySeatMenu(no); return; }
         }
         if(cloudRoom){
             String existing=seatUids.get(no);
@@ -3992,10 +3994,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void refreshMicControl(){
         if(micLabel==null)return;
         boolean live10065=micOn&&voiceConferenceConnected10065;
-        micLabel.setText("");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black);micArt.setBounds(0,0,dp(24),dp(24));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micLabel.setText("");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black);micArt.setBounds(0,0,dp(20),dp(20));micLabel.setCompoundDrawables(null,micArt,null,null);
         micLabel.setSingleLine(true);
-        micLabel.setTextSize(21);
-        micLabel.setPadding(0,dp(10),0,0);
+        micLabel.setTextSize(18);
+        micLabel.setPadding(0,0,0,0);
+        micLabel.setGravity(Gravity.CENTER);
         micLabel.setTextColor(live10065?0xff008e6b:0xff666666);
         micLabel.setBackground(bg(live10065?0xffd8f5e9:0xfff0edf5,22));
         micLabel.setContentDescription(micOn&&!voiceConferenceConnected10065?"Microphone waiting for voice connection":live10065?"Mic is on in Party room. Tap to turn off":"Mic is off. Tap to turn on without leaving Party room");

@@ -1051,6 +1051,10 @@ public class MainActivity extends Activity {
             Uri uri=data.getData();
             try {
                 if(!"content".equals(uri.getScheme())){photoStatus10067("Choose a photo from the file picker.");return;}
+                // Keep the picker grant while the image is resized/uploaded. Some document
+                // providers return a temporary URI grant that expires when this screen closes.
+                try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+                catch(SecurityException ignored){/* A temporary read grant may still be valid. */}
                 FirebaseUser photoOwner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
                 if(photoOwner==null||!photoOwner.getUid().equals(photoPickerOwner10042)){
                     Toast.makeText(this,"Account changed • choose photo again",Toast.LENGTH_LONG).show();return;}
@@ -1084,7 +1088,9 @@ public class MainActivity extends Activity {
         Toast.makeText(this,message,Toast.LENGTH_LONG).show();
     }
     private void uploadProfilePhoto868(Uri uri){
-        if(uri==null||firebaseAuth==null||firebaseAuth.getCurrentUser()==null||firestore==null)return;
+        if(uri==null){photoStatus10067("Choose a photo first.");return;}
+        if(firebaseAuth==null||firebaseAuth.getCurrentUser()==null){photoStatus10067("Sign in to save your profile photo.");return;}
+        if(firestore==null){photoStatus10067("Profile service is unavailable. Please try again.");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
         if(!KingNetwork.online(this)){photoStatus10067("Connect to upload your photo. Your current photo is unchanged.");return;}
         final FirebaseUser owner10067=firebaseAuth.getCurrentUser();

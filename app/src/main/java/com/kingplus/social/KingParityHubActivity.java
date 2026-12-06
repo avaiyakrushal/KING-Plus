@@ -579,40 +579,72 @@ public class KingParityHubActivity extends Activity {
                 return;
             }
             if(snapshot==null)return;
-            homeFavoriteButtons.clear();
-            roomRows.removeAllViews();
             boolean cached=snapshot.getMetadata().isFromCache();
-            if(cached)roomRows.addView(tv("Showing saved rooms. Joining requires a connection.",13,MUTED,false));
-            List<DocumentSnapshot> rooms=snapshot.getDocuments();
-            int shown=0;for(DocumentSnapshot doc:rooms)if(matchesHomeRoom(doc)){addHomeRoomCard(roomRows,doc);shown++;}
-            if(shown==0)roomRows.addView(tv(cached
-                ?"No saved rooms available. Connect and refresh."
-                :(homeRoomSearch.isEmpty()?"No live rooms right now.":"No matches on this page. More rooms may contain matches."),13,MUTED,false));
-            LinearLayout pageControls=new LinearLayout(this);
-            pageControls.setGravity(Gravity.CENTER);
-            if(!homeRoomPrevious.isEmpty()){
-                pageControls.addView(action("‹ Previous",()->{
-                    homeRoomCursor=homeRoomPrevious.remove(homeRoomPrevious.size()-1);
-                    loadHomeLiveRooms(roomRows);
-                }),new LinearLayout.LayoutParams(0,dp(44),1));
+            if(cached){
+                // Cache can contain rooms whose host has already gone offline. Never
+                // present cached documents as live, even briefly before the server reply.
+                homeFavoriteButtons.clear();roomRows.removeAllViews();
+                roomRows.addView(tv(KingNetwork.online(this)
+                    ?"Checking current room activity…":"Offline • connect to see live rooms",13,MUTED,false));
+                return;
             }
-            if(snapshot.size()==HOME_ROOM_PAGE_SIZE){
-                TextView next=action("More rooms ›",()->{
-                    if(snapshot.getDocuments().isEmpty())return;
-                    if(cached){toast("Connect to load more rooms");return;}
-                    homeRoomPrevious.add(homeRoomCursor);
-                    homeRoomCursor=snapshot.getDocuments().get(snapshot.size()-1);
-                    loadHomeLiveRooms(roomRows);
-                });
-                LinearLayout.LayoutParams nextParams=new LinearLayout.LayoutParams(0,dp(44),1);
-                nextParams.setMargins(dp(8),0,0,0);
-                pageControls.addView(next,nextParams);
-            }
-            if(pageControls.getChildCount()>0)roomRows.addView(pageControls,
-                new LinearLayout.LayoutParams(-1,dp(48)));
-            roomRows.addView(action("All live rooms",this::openPartyLobby),
-                new LinearLayout.LayoutParams(-1,dp(48)));
+            renderActiveHomeRoomSnapshot(roomRows,snapshot,request,uid);
         });
+    }
+
+    private void renderActiveHomeRoomSnapshot(LinearLayout roomRows,QuerySnapshot snapshot,int request,String uid){
+        List<DocumentSnapshot> rooms=new ArrayList<>();
+        for(DocumentSnapshot doc:snapshot.getDocuments())if(matchesHomeRoom(doc))rooms.add(doc);
+        if(rooms.isEmpty()){
+            homeFavoriteButtons.clear();roomRows.removeAllViews();
+            roomRows.addView(tv(homeRoomSearch.isEmpty()?"No live rooms right now.":"No matches on this page. More rooms may contain matches.",13,MUTED,false));
+            addHomeRoomPaging(roomRows,snapshot);
+            return;
+        }
+        Timestamp cutoff=new Timestamp(new Date(System.currentTimeMillis()-90_000L));
+        Map<DocumentSnapshot,Task<AggregateQuerySnapshot>> activeChecks=new LinkedHashMap<>();
+        for(DocumentSnapshot room:rooms){
+            Task<AggregateQuerySnapshot> active=room.getReference().collection("members")
+                .whereGreaterThan("lastSeenAt",cutoff).count().get(AggregateSource.SERVER);
+            activeChecks.put(room,active);
+        }
+        Tasks.whenAllComplete(activeChecks.values()).addOnCompleteListener(done->{
+            if(!canShowHomeRooms(roomRows,request,uid))return;
+            homeFavoriteButtons.clear();roomRows.removeAllViews();
+            int shown=0,checked=0,failed=0;
+            for(Map.Entry<DocumentSnapshot,Task<AggregateQuerySnapshot>> entry:activeChecks.entrySet()){
+                Task<AggregateQuerySnapshot> result=entry.getValue();
+                if(!result.isSuccessful()){failed++;continue;}
+                checked++;long active=result.getResult().getCount();
+                if(active>0){addHomeRoomCard(roomRows,entry.getKey(),active+" active");shown++;}
+            }
+            if(checked==0&&failed>0){
+                roomRows.addView(tv("Could not verify which rooms are live. Check connection and retry.",13,MUTED,false));
+                roomRows.addView(homeAction("Retry live rooms",()->loadHomeLiveRooms(roomRows)),new LinearLayout.LayoutParams(-1,dp(44)));
+                return;
+            }
+            if(shown==0)roomRows.addView(tv("No recently active rooms in these results.",13,MUTED,false));
+            if(failed>0)roomRows.addView(tv("Some room activity could not be checked.",12,MUTED,false));
+            addHomeRoomPaging(roomRows,snapshot);
+        });
+    }
+
+    private void addHomeRoomPaging(LinearLayout roomRows,QuerySnapshot snapshot){
+        LinearLayout pageControls=new LinearLayout(this);pageControls.setGravity(Gravity.CENTER);
+        if(!homeRoomPrevious.isEmpty())pageControls.addView(action("‹ Previous",()->{
+            homeRoomCursor=homeRoomPrevious.remove(homeRoomPrevious.size()-1);loadHomeLiveRooms(roomRows);
+        }),new LinearLayout.LayoutParams(0,dp(44),1));
+        if(snapshot.size()==HOME_ROOM_PAGE_SIZE){
+            TextView next=action("More rooms ›",()->{
+                if(snapshot.getDocuments().isEmpty())return;
+                homeRoomPrevious.add(homeRoomCursor);homeRoomCursor=snapshot.getDocuments().get(snapshot.size()-1);
+                loadHomeLiveRooms(roomRows);
+            });
+            LinearLayout.LayoutParams nextParams=new LinearLayout.LayoutParams(0,dp(44),1);
+            nextParams.setMargins(dp(8),0,0,0);pageControls.addView(next,nextParams);
+        }
+        if(pageControls.getChildCount()>0)roomRows.addView(pageControls,new LinearLayout.LayoutParams(-1,dp(48)));
+        roomRows.addView(action("All live rooms",this::openPartyLobby),new LinearLayout.LayoutParams(-1,dp(48)));
     }
 
     private void searchHomeRoomCode(LinearLayout rows,int request,String uid,String code){
