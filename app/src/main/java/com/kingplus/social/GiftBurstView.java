@@ -11,6 +11,7 @@ import java.util.Random;
 public final class GiftBurstView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String icon,title,subtitle;
+    private final KingGiftPicture picture;
     private final int accent;
     private final KingGiftMotion motion;
     private final Camera camera=new Camera();
@@ -37,6 +38,7 @@ public final class GiftBurstView extends View {
         this.title=title==null?"KING Gift":title;
         this.subtitle=subtitle==null?"":subtitle;
         this.accent=accent;
+        picture=KingGiftPicture.find(getResources(),gift);
         motion=KingGiftMotion.forGift(gift,value);
         Random r=new Random((this.title+this.icon).hashCode());
         for(int i=0;i<68;i++){
@@ -138,9 +140,16 @@ public final class GiftBurstView extends View {
             cx=w*(.18f+.64f*Math.min(1f,progress/.72f));
             cy=h*(.57f-.23f*(float)Math.sin(Math.PI*Math.min(1f,progress/.72f)));
         }
+        if(Float.isFinite(seatX)&&seatX>=0&&seatX<=w&&seatY>=0&&seatY<=h&&progress>.56f){
+            float travel=Math.min(1f,(progress-.56f)/.24f);
+            travel=travel*travel*(3f-2f*travel);
+            cx+=(seatX-cx)*travel;
+            cy+=(seatY-cy)*travel;
+            min*=1f-.66f*travel;
+        }
         p.setStyle(Paint.Style.FILL);
         // Dark cinema scrim: leaves the underlying Party visible.
-        p.setColor(tinted(0xff08031a,alpha*.76f)); c.drawRect(0,0,w,h,p);
+        p.setColor(tinted(0xff08031a,alpha*.42f)); c.drawRect(0,0,w,h,p);
         drawLight(c,cx,cy,min*.66f,accent,alpha);
         drawLight(c,cx,cy-min*.11f,min*.4f,0xffffd67a,alpha*.8f);
         if(motion==KingGiftMotion.FLIGHT){
@@ -201,7 +210,8 @@ public final class GiftBurstView extends View {
         p.setTextSize(radius*1.57f);
         p.setColor(tinted(Color.WHITE,alpha));
         p.setShadowLayer(radius*.13f,0,radius*.11f,0x99000000);
-        c.drawText(icon,cx,cy+radius*.53f,p);
+        if(picture!=null)picture.draw(c,cx,cy,radius*2f,alpha);
+        else c.drawText(icon,cx,cy+radius*.53f,p);
         p.clearShadowLayer();c.restore();
 
         // Upward bursting glitter and moving confetti.
@@ -226,10 +236,10 @@ public final class GiftBurstView extends View {
             else c.drawCircle(x,y,r,p);
         }
 
-        float titleY=Math.min(h*.76f,cy+radius+min*.106f);
+        float titleY=h*.72f;
         centerText(c,title,w*.5f,titleY,
            Math.max(19f,w*.055f),tinted(Color.WHITE,alpha),true,w*.92f);
-        centerText(c,subtitle,w*.5f,titleY+min*.071f,
+        centerText(c,subtitle,w*.5f,titleY+Math.min(w,h)*.071f,
            Math.max(13f,w*.038f),tinted(0xffffedb7,alpha),false,w*.91f);
     }
 
@@ -249,7 +259,8 @@ public final class GiftBurstView extends View {
         canvas.drawRoundRect(left,top,left+width,top+height,16f*density,16f*density,p);
         float iconCenter=left+34f*density;
         drawLight(canvas,iconCenter,top+height*.5f,25f*density,accent,alpha);
-        centerText(canvas,icon,iconCenter,top+44f*density,31f*density,
+        if(picture!=null)picture.draw(canvas,iconCenter,top+height*.5f,49*density,alpha);
+        else centerText(canvas,icon,iconCenter,top+44f*density,31f*density,
             tinted(Color.WHITE,alpha),false,55f*density);
         if(Float.isFinite(seatX)&&seatX>=0&&seatX<=w&&seatY>=0&&seatY<=h){
             float travel=Math.min(1f,Math.max(0f,(progress-.12f)/.55f));
@@ -258,7 +269,8 @@ public final class GiftBurstView extends View {
                 -48f*density*(float)Math.sin(Math.PI*travel);
             float glow=18f*density*(1f+travel);
             drawLight(canvas,x,y,glow,accent,alpha);
-            centerText(canvas,icon,x,y+10f*density,32f*density,tinted(Color.WHITE,alpha),false,60f*density);
+            if(picture!=null)picture.draw(canvas,x,y,52*density,alpha);
+            else centerText(canvas,icon,x,y+10f*density,32f*density,tinted(Color.WHITE,alpha),false,60f*density);
         }
         float textLeft=left+69f*density;
         float textRight=left+width-14f*density;

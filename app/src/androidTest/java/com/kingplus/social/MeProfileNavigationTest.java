@@ -307,7 +307,17 @@ public class MeProfileNavigationTest {
         throw new AssertionError("Missing visible control: "+label);
     }
 
-    @Test public void roomOpensEmojiAndGiftSheetsFromComposer(){
+    private static void capturePanel(String panel) throws Exception {
+        if(!localProject())return;
+        SystemClock.sleep(400);
+        android.app.UiAutomation ui=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        try(java.io.InputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            ui.executeShellCommand("screencap -p /sdcard/Download/king-"+panel+".png"))){
+            while(in.read()!=-1){}
+        }
+    }
+
+    @Test public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
             scenario.onActivity(a->a.openLocalRoom("Test stage","Host"));
@@ -315,7 +325,9 @@ public class MeProfileNavigationTest {
                 find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
+            capturePanel("emoji");
             scenario.onActivity(a->{
+                find("Send 🥰",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 find("Preview Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Lion wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
@@ -324,7 +336,9 @@ public class MeProfileNavigationTest {
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
             scenario.onActivity(a->assertTrue(find("🎁 Gifts",View.FIND_VIEWS_WITH_TEXT).performClick()));
+            capturePanel("gifts");
             scenario.onActivity(a->{
+                for(String name:KingGiftCatalog10064.NAMES)assertNotNull(KingGiftPicture.find(a.getResources(),name));
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
             });

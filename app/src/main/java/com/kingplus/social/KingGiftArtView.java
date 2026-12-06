@@ -29,6 +29,7 @@ public final class KingGiftArtView extends View {
     private int index;
     private String name;
     private String icon;
+    private KingGiftPicture picture;
     private boolean hero;
     private long started=SystemClock.uptimeMillis();
     private static final int[] ACCENTS={
@@ -49,6 +50,7 @@ public final class KingGiftArtView extends View {
     }
     public void setGift(int i,String n,String symbol){
         index=Math.max(0,i);
+        picture=KingGiftPicture.find(getResources(),n);
         name=(n==null||n.isEmpty())?"Gift":n;
         icon=(symbol==null||symbol.trim().isEmpty())?defaultIcon(name):symbol;
         // Semantic overrides where the generic source symbol obscures gift identity.
@@ -154,10 +156,13 @@ public final class KingGiftArtView extends View {
         c.concat(rotation);
         c.rotate((float)Math.sin(time*1.55f)*(hero?5f:2f));
         // Soft deep shadow and the bright main colored glyph.
-        p.setColor(col(tint,110));
-        c.drawText(icon,iconSize*.035f,baseline+iconSize*.065f,p);
-        p.setColor(Color.WHITE);
-        c.drawText(icon,0,baseline,p);
+        if(picture!=null)picture.draw(c,0,0,min*(hero?.78f:.98f),1f);
+        else{
+            p.setColor(col(tint,110));
+            c.drawText(icon,iconSize*.035f,baseline+iconSize*.065f,p);
+            p.setColor(Color.WHITE);
+            c.drawText(icon,0,baseline,p);
+        }
         c.restore();
 
         int starCount=hero?13:5;
