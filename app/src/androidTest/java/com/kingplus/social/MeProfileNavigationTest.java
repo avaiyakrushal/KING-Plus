@@ -327,7 +327,8 @@ public class MeProfileNavigationTest {
             });
             capturePanel("emoji");
             scenario.onActivity(a->{
-                find("Send 🥰",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Yellow Faces",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                find("Adoration",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 find("Preview Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Lion wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
