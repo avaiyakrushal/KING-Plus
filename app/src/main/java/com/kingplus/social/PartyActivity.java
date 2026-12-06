@@ -3205,7 +3205,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         scroll.addView(grid);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(this);strip.addView(tabs);sheet.addView(strip,new LinearLayout.LayoutParams(-1,dp(48)));
-        final String[] groups={"Reactions","Yellow Faces","Little Lion","Party","Classic","Stickers","Level","VIP 1","VIP 21","Affection","Favorites"};
+        final String[] groups={"Reactions","Yellow Faces","Little Lion","Party","Classic","Stickers","Level","VIP 1","VIP 21","Affection","Live Moves","Favorites"};
         final int[] currentGroup={0};
         final int[] entitlement={1,0};
         final Set<String> favorites=new java.util.LinkedHashSet<>();
@@ -3231,6 +3231,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 case 7: pack=emojiSlice993(110,119);break;
                 case 8: pack=emojiSlice993(119,120);break;
                 case 9: pack=PartyAffectionView.tokens();break;
+                case 10: pack=emojiSlice993(120,128);break;
                 default: pack=favorites.toArray(new String[0]);break;
             }
             fillEmojiGrid610(grid,pack,Math.max(4,Math.min(7,getResources().getConfiguration().screenWidthDp/48)),entitlement[0],entitlement[1],favorites,dialog,token->{
@@ -3240,7 +3241,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     .addOnFailureListener(error->{if(dialog.isShowing())toast("Could not save favorite. Try again.");});
             });
         };
-        String[] packIcons={"✨","🙂","🦁","🎉","😎","🐾","⭐","💎","👑","💞","♡"};
+        String[] packIcons={"✨","🙂","🦁","🎉","😎","🐾","⭐","💎","👑","💞","🎭","♡"};
         for(int i=0;i<groups.length;i++){
             final int group=i;
             TextView tab=tv(packIcons[i],19,KingRoyalTheme10021.INK,true);
