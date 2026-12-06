@@ -8287,9 +8287,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             labels.add(ownerName+" • Host"); ids.add("");
             for(int i=1;i<=maxSeats;i++){String n=seatNames.get(i);if(n!=null&&!labels.contains(n)){labels.add(n);ids.add("");}}
         }
-        new AlertDialog.Builder(this).setTitle("👥 Room members").setItems(labels.toArray(new String[0]),(d,w)->{
+        new AlertDialog.Builder(this).setTitle(isModerator()?"👥 Members • tap a member to manage":"👥 Room members").setItems(labels.toArray(new String[0]),(d,w)->{
             String uid=ids.get(w); if(!cloudRoom||uid.isEmpty()){toast(labels.get(w));return;}
-            memberProfileDialog(uid,labels.get(w));
+            if(isModerator()&&user!=null&&!uid.equals(user.getUid())&&!uid.equals(ownerUid))showProfileMore(uid,labels.get(w));
+            else memberProfileDialog(uid,labels.get(w));
         }).setNegativeButton("Close",null).show();
     }
     private void openSeatProfile(int no){
@@ -8770,7 +8771,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!cloudRoom||!memberSeen||roomId==null||user==null||!KingDocumentId10036.valid(uid))return;
         final String room=roomId,viewer=user.getUid();
         final int visit=presenceGeneration967;
-        List<String> items=new ArrayList<>();items.add("💬 Private chat");items.add("🎁 Send gift");items.add("⚑ Report");
+        List<String> items=new ArrayList<>();items.add("👤 View profile");items.add("💬 Private chat");items.add("🎁 Send gift");items.add("⚑ Report");
         int seatNo=-1;for(Map.Entry<Integer,String> e:seatUids.entrySet())if(uid!=null&&uid.equals(e.getValue())){seatNo=e.getKey();break;}
         final int occupiedSeat=seatNo;
         if(isModerator()&&uid!=null&&!uid.equals(ownerUid)){
@@ -8787,7 +8788,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 toast("This member changed seats. Open the room controls again.");
                 return;
             }
-            if(x.contains("Private"))openPrivateChat(uid,name);else if(x.contains("Send gift"))giftDialogFor(uid,name);else if(x.contains("Report"))reportUser(uid,name);
+            if(x.contains("View profile"))showRichProfile(uid,name,uid.equals(ownerUid));
+            else if(x.contains("Private"))openPrivateChat(uid,name);else if(x.contains("Send gift"))giftDialogFor(uid,name);else if(x.contains("Report"))reportUser(uid,name);
             else if(x.contains("Mute seat")||x.contains("Unmute seat"))hostToggleSeat(occupiedSeat);else if(x.contains("Move seat"))moveUserToSeatDialog(uid,name,occupiedSeat);else if(x.contains("Assign mic seat"))moveUserToSeatDialog(uid,name,-1);else if(x.contains("Remove from seat"))hostRemoveSeat(occupiedSeat);
             else if(x.contains("Kick"))kickUser(uid,name);else if(x.contains("Ban"))banUser(uid,name);else if(x.contains("Co-host"))coHostDialog(uid,name);else if(x.contains("Block"))blockUserLocally(uid,name);
         }).setNegativeButton("Close",null).show();
