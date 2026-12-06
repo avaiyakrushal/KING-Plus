@@ -2,11 +2,11 @@ package com.kingplus.social;
 
 /** Original KING Plus action/live emoji access map. No paid VIP entitlement spoofing.
  * 0..49 original, 50..99 action and celebration FREE, 100..109 level cosmetics,
- * 110..119 uses VIP from verified recharge; 120..127 live face and music moves are free.
+ * 110..119 uses VIP from verified recharge; 120..199 live face, music, party and social reactions are free.
  */
 public final class KingEmojiAccess993 {
     private KingEmojiAccess993(){}
-    public static final int CATALOG_SIZE=128;
+    public static final int CATALOG_SIZE=200;
     public static int requiredLevel(int id){
         if(id<100||id>109)return 0;
         final int[] req={3,5,7,10,12,15,18,20,25,30};
