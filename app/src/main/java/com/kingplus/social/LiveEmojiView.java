@@ -19,7 +19,8 @@ public final class LiveEmojiView extends View {
         "Heart Rain","Star Rain","Party Popper","Butterfly","Flame","Lightning","Rainbow","Moon","Sun","Gift","Cake","Music",
         "Clap","Thumbs Up","Victory","Hug","Angel","Devil","Ghost","Skull","Monkey","Bear","Rabbit","Peacock","Swan","Galaxy"
     ,
-        "Flying Kiss","Hug Attack","Heart Cannon","Love Shower","Rose Tornado","Wink Blast","Dance Party","Laugh Explosion","Cry Flood","Facepalm","High Five","Air Punch","Clap Storm","Thumb Fire","Rainbow Bridge","Bubble Rain","Selfie Flash","Cute Blush","Sleep Cloud","Flying Panda","Cat Dance","Puppy Jump","Tiger Roar","Dragon Flight","Rocket Ride","Firework Fountain","Meteor Rain","Star Shower","Diamond Fall","Crown Drop","Golden Confetti","Rose Parade","Party Trumpet","Drum Roll","Heartbeat","Magic Spell","Angel Wings","Butterfly Swarm","Disco Ball","Music Jam","Lion Dance","Rainbow Unicorn","Pirate Surprise","Snow Flurry","Lightning Flash","Storm Cloud","Water Splash","Beach Wave","Golden Trophy","Heart Proposal","Level Sparkle","Level Groove","Level Rose Fall","Level Fire Burst","Level Royal Clap","Level Rocket Lift","Level Golden Rain","Level Moonwalk","Level Star Gate","Level Diamond Flight","VIP Night","VIP Dream Car","VIP Kiss Storm","VIP Royal Entry","VIP Golden Dragon","VIP Ocean Palace","VIP Galaxy Portal","VIP Moon Parade","VIP Flying Throne","VIP King Universe"
+        "Flying Kiss","Hug Attack","Heart Cannon","Love Shower","Rose Tornado","Wink Blast","Dance Party","Laugh Explosion","Cry Flood","Facepalm","High Five","Air Punch","Clap Storm","Thumb Fire","Rainbow Bridge","Bubble Rain","Selfie Flash","Cute Blush","Sleep Cloud","Flying Panda","Cat Dance","Puppy Jump","Tiger Roar","Dragon Flight","Rocket Ride","Firework Fountain","Meteor Rain","Star Shower","Diamond Fall","Crown Drop","Golden Confetti","Rose Parade","Party Trumpet","Drum Roll","Heartbeat","Magic Spell","Angel Wings","Butterfly Swarm","Disco Ball","Music Jam","Lion Dance","Rainbow Unicorn","Pirate Surprise","Snow Flurry","Lightning Flash","Storm Cloud","Water Splash","Beach Wave","Golden Trophy","Heart Proposal","Level Sparkle","Level Groove","Level Rose Fall","Level Fire Burst","Level Royal Clap","Level Rocket Lift","Level Golden Rain","Level Moonwalk","Level Star Gate","Level Diamond Flight","VIP Night","VIP Dream Car","VIP Kiss Storm","VIP Royal Entry","VIP Golden Dragon","VIP Ocean Palace","VIP Galaxy Portal","VIP Moon Parade","VIP Flying Throne","VIP King Universe",
+        "Wink Live","Tongue Out Live","Flying Kiss Live","Guitar Solo","Tabla Beat","Manjira Rhythm","Banjo Jam","DJ Hands Up"
     };
     private static final String[] ICONS={
         "😊","😂","😍","😭","😉","😡","😲","😘","😎","😴","🥳","☺️",
@@ -27,7 +28,8 @@ public final class LiveEmojiView extends View {
         "💖","⭐","🎉","🦋","🔥","⚡","🌈","🌙","☀️","🎁","🎂","🎵",
         "👏","👍","✌️","🤗","😇","😈","👻","💀","🐵","🐻","🐰","🦚","🦢","🌌"
     ,
-        "💋","🤗","💖","💞","🌹","😉","💃","🤣","😭","🤦","🙌","👊","👏","👍","🌈","🫧","📸","🥰","💤","🐼","🐱","🐶","🐯","🐉","🚀","🎆","☄️","🌠","💎","👑","🎊","🌹","🎺","🥁","💓","🪄","🪽","🦋","🪩","🎵","🦁","🦄","🏴‍☠️","❄️","⚡","🌩️","💦","🌊","🏆","💍","✨","🕺","🌹","🔥","👏","🚀","🪙","🌙","🌌","💎","🌃","🏎️","💋","👑","🐲","🏰","🌌","🌙","🪑","✨"
+        "💋","🤗","💖","💞","🌹","😉","💃","🤣","😭","🤦","🙌","👊","👏","👍","🌈","🫧","📸","🥰","💤","🐼","🐱","🐶","🐯","🐉","🚀","🎆","☄️","🌠","💎","👑","🎊","🌹","🎺","🥁","💓","🪄","🪽","🦋","🪩","🎵","🦁","🦄","🏴‍☠️","❄️","⚡","🌩️","💦","🌊","🏆","💍","✨","🕺","🌹","🔥","👏","🚀","🪙","🌙","🌌","💎","🌃","🏎️","💋","👑","🐲","🏰","🌌","🌙","🪑","✨",
+        "😜","😛","😘","🎸","🪘","🪇","🪕","🎧"
     };
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int expression;
@@ -61,6 +63,8 @@ public final class LiveEmojiView extends View {
         boolean running=!staticPreview&&(duration==0||elapsed<duration);
         float t=staticPreview?0f:(running?elapsed/1000f:0f);
         if(expression<12)drawFace(c,t);
+        else if(expression>=120&&expression<=122)drawSpecialFace(c,t);
+        else if(expression>=123&&expression<=127)drawMusicAction(c,t);
         else if(expression<50)drawLiveIcon(c,t);
         else drawAction993(c,t);
         if(running&&attached&&getWindowVisibility()==VISIBLE&&isShown())
@@ -86,6 +90,70 @@ public final class LiveEmojiView extends View {
         if(expression==10){for(int i=0;i<9;i++){float f=(t*.6f+i*.12f)%1;color(i%2==0?0xfffa61a7:0xff57caff);c.drawRect(7+i*10,5+f*85,10+i*10,10+f*85,paint);}}
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
         if(expression==2){float f=(t%1.7f)/1.7f;heart(c,14,45-f*28,3+f*3);heart(c,86,51-f*32,4+f*2);}
+        c.restore();
+    }
+
+    private void drawSpecialFace(Canvas c,float t){
+        int kind=expression-120;
+        float scale=Math.min(getWidth(),getHeight())/100f;
+        c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);c.translate(-50,-50);
+        paint.setShader(new RadialGradient(35,28,66,new int[]{0xfffff3a0,0xffffce3c,0xffe89408},null,Shader.TileMode.CLAMP));
+        c.drawCircle(50,50,38,paint);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+        int dark=0xff65400c;
+        if(kind==0){
+            arc(c,29,34,44,45,190,155,dark,3);oval(c,58,35,72,47,dark);
+            arc(c,34,51,67,74,10,155,dark,4);
+            if((t%3.0f)>2.7f)oval(c,58,35,72,36,dark);
+        }else if(kind==1){
+            float tongue=(float)Math.sin(t*8f);
+            oval(c,30,34,43,46,dark);oval(c,57,34,70,46,dark);
+            oval(c,39,53,63,73,dark);oval(c,45,63,58,78+Math.max(0,tongue)*5,0xfff36a8f);
+            arc(c,45,66,58,82,5,165,0xffa9325b,2);
+        }else{
+            arc(c,28,35,45,47,190,155,dark,3);arc(c,56,35,73,47,190,155,dark,3);
+            oval(c,43,55,57,63,0xff8e451a);
+            float f=(t%1.4f)/1.4f;heart(c,72-f*22,48-f*18,5+f*4);
+            heart(c,24+f*15,55-f*22,3+f*3);
+        }
+        c.restore();
+    }
+
+    private void drawMusicAction(Canvas c,float t){
+        int kind=expression-123;float w=getWidth(),h=getHeight();
+        if(w<=0||h<=0)return;
+        float scale=Math.min(w,h)/100f,beat=(float)Math.sin(t*9.0f);
+        c.save();c.translate(w/2f,h/2f);c.scale(scale,scale);c.translate(-50,-50);
+        // A small crowned performer with independently moving arms and hands.
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0xff7a36b2);c.drawRoundRect(31,43,69,91,12,12,paint);
+        paint.setColor(0xffffca40);c.drawCircle(50,28,19,paint);
+        paint.setColor(0xff4d2b68);c.drawCircle(43,27,2.3f,paint);c.drawCircle(57,27,2.3f,paint);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xff4d2b68);
+        c.drawArc(43,31,57,40,15,150,false,paint);paint.setStyle(Paint.Style.FILL);
+        Path crown=new Path();crown.moveTo(37,14);crown.lineTo(39,5);crown.lineTo(46,11);crown.lineTo(51,3);crown.lineTo(56,11);crown.lineTo(63,5);crown.lineTo(64,15);crown.close();paint.setColor(0xffffd253);c.drawPath(crown,paint);
+        float leftX=kind==4?27+beat*9:39+beat*7, leftY=kind==4?48:57-beat*5;
+        float rightX=kind==4?73-beat*9:61-beat*7, rightY=kind==4?48:57+beat*5;
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(7);paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xffffc94b);
+        c.drawLine(34,52,leftX,leftY,paint);c.drawLine(66,52,rightX,rightY,paint);paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xffffe2a1);c.drawCircle(leftX,leftY,5,paint);c.drawCircle(rightX,rightY,5,paint);
+        if(kind==1){
+            paint.setColor(0xff8d4f30);c.drawOval(39,65,49,76,paint);c.drawOval(52,65,63,76,paint);
+            paint.setColor(0xffffd176);c.drawCircle(44,69,2,paint);c.drawCircle(57,69,2,paint);
+            c.drawCircle(leftX,65+Math.max(0,beat)*5,3,paint);c.drawCircle(rightX,65-Math.min(0,beat)*5,3,paint);
+        }else if(kind==2){
+            c.save();c.rotate(beat*24,45,70);paint.setColor(0xffffd85b);c.drawOval(39,65,50,71,paint);c.restore();
+            c.save();c.rotate(-beat*24,57,70);c.drawOval(51,65,62,71,paint);c.restore();
+            paint.setColor(0xff9e67d9);c.drawCircle(44,68,2,paint);c.drawCircle(57,68,2,paint);
+        }else{
+            paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(kind==4?23:29);paint.setColor(Color.WHITE);
+            paint.setShadowLayer(3,0,1,0xff8c4bd3);
+            String instrument=kind==0?"🎸":kind==3?"🪕":"🎧";c.drawText(instrument,50,78,paint);paint.clearShadowLayer();
+            if(kind==0||kind==3){
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);paint.setColor(0xfffff0c2);
+                c.drawLine(43,69,57,69,paint);c.drawLine(43,72,57,72,paint);paint.setStyle(Paint.Style.FILL);
+            }
+        }
+        paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(8);paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setColor(Color.WHITE);
+        c.drawText(LABELS[expression],50,98,paint);paint.setTypeface(Typeface.DEFAULT);
         c.restore();
     }
 
@@ -153,7 +221,7 @@ public final class LiveEmojiView extends View {
         paint.setTextSize(Math.max(11,size*.064f));
         paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         c.drawText(LABELS[expression],cx,h*.88f,paint);
-        if(expression>=110){
+        if(expression>=110&&expression<120){
             paint.setColor(0xffffd58c);
             c.drawText("VIP PREVIEW",cx,h*.13f,paint);
         }
