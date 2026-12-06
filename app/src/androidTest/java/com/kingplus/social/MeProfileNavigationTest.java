@@ -309,11 +309,44 @@ public class MeProfileNavigationTest {
 
     private static void capturePanel(String panel) throws Exception {
         if(!localProject())return;
-        SystemClock.sleep(400);
-        android.app.UiAutomation ui=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getUiAutomation();
-        try(java.io.InputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(
-            ui.executeShellCommand("screencap -p /sdcard/Download/king-"+panel+".png"))){
-            while(in.read()!=-1){}
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
+            panel.equals("emoji")?"Yellow Faces":"Gift tools";
+        android.graphics.Bitmap[] frame={null};
+        for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
+            SystemClock.sleep(400);
+            runner.runOnMainSync(()->{
+                View target=find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View root=target.getRootView();
+                if(root.getWidth()<1||root.getHeight()<1)return;
+                android.graphics.Bitmap shot=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+                root.draw(new android.graphics.Canvas(shot));
+                if(panel.equals("proposal")){
+                    int[] loc=new int[2];
+                    target.getLocationInWindow(loc);
+                    int bright=0;
+                    for(int y=target.getHeight()/4;y<target.getHeight()*2/3;y+=6)
+                        for(int x=target.getWidth()/3;x<target.getWidth()*2/3;x+=6)
+                            if(android.graphics.Color.red(shot.getPixel(loc[0]+x,loc[1]+y))>175)bright++;
+                    if(bright<30){shot.recycle();return;}
+                }
+                frame[0]=shot;
+            });
+        }
+        assertNotNull(frame[0]);
+        try(java.io.FileOutputStream out=runner.getTargetContext().openFileOutput("king-"+panel+".png",0)){
+            assertTrue(frame[0].compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        }
+        frame[0].recycle();
+        String file="king-"+panel+".png";
+        android.content.ContentResolver resolver=runner.getTargetContext().getContentResolver();
+        android.content.ContentValues values=new android.content.ContentValues();
+        values.put("_display_name",file);
+        values.put("mime_type","image/png");
+        android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        try(java.io.InputStream in=runner.getTargetContext().openFileInput(file);
+            java.io.OutputStream out=resolver.openOutputStream(uri)){
+            byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
         }
     }
 

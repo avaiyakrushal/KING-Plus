@@ -4741,7 +4741,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 GiftBurstView effect=new GiftBurstView(this,giftNames[index],giftIcons[index],
                     giftNames[index],"Preview",0xffd6a24d,value);
                 stage.addView(effect,new FrameLayout.LayoutParams(-1,dp(270)));
-                effect.start(null,3600L);
+                effect.startPreview();
             };
             preview.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->play.run());
             play.run();

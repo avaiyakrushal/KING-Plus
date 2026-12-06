@@ -15,6 +15,8 @@ public final class GiftBurstView extends View {
     private final int accent;
     private final KingGiftMotion motion;
     private final boolean proposal;
+    private boolean preview;
+    void startPreview(){preview=true;start(null,3600L);}
     private final Camera camera=new Camera();
     private final Matrix transform=new Matrix();
     private final float[] confettiX=new float[68],confettiY=new float[68],
@@ -119,6 +121,7 @@ public final class GiftBurstView extends View {
         long now=SystemClock.uptimeMillis();
         if(started<0L)started=now;
         progress=Math.min(1f,(now-started)/(float)duration);
+        if(preview)progress=Math.min(.78f,progress);
         if(progress>=1f&&!drewVisibleFrame){
             // A missed frame must not acknowledge a Gift the member never saw.
             started=now;
@@ -131,7 +134,7 @@ public final class GiftBurstView extends View {
             if(done!=null)post(()->{if(isAttachedToWindow())done.run();});
             return;
         }
-        postInvalidateOnAnimation();
+        if(!preview||progress<.78f)postInvalidateOnAnimation();
         float min=Math.min(w,h),cx=w*.5f,cy=h*.43f;
         float fadeIn=Math.min(1f,progress/.12f);
         float fadeOut=progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
