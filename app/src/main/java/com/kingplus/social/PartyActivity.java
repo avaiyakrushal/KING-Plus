@@ -726,7 +726,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(v==partyShell940&&cloudRoom&&roomId!=null){
                 int visibility10067=keyboard?View.GONE:View.VISIBLE;
                 if(seatsBox!=null)seatsBox.setVisibility(visibility10067);
-                if(roomActions10067!=null)roomActions10067.setVisibility(View.GONE);
+                if(roomActions10067!=null)roomActions10067.setVisibility(visibility10067);
                 if(roomBadges10067!=null)roomBadges10067.setVisibility(visibility10067);
                 if(roomStageControls!=null)roomStageControls.setVisibility(visibility10067);
             }
@@ -2411,8 +2411,32 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         HorizontalScrollView badgeScroll10067=new HorizontalScrollView(this);roomBadges10067=badgeScroll10067;
         badgeScroll10067.setHorizontalScrollBarEnabled(false);badgeScroll10067.addView(badges);
         roomRoot.addView(badgeScroll10067,new LinearLayout.LayoutParams(-1,-2));
-        // Extra shortcut row below the stage removed; core actions remain in the room controls.
-        roomActions10067=null;
+        // Primary room controls stay above the seats; the lower seat area remains clear.
+        HorizontalScrollView roomActions9916=new HorizontalScrollView(this);roomActions10067=roomActions9916;
+        roomActions9916.setHorizontalScrollBarEnabled(false);
+        LinearLayout actionRow9916=new LinearLayout(this);actionRow9916.setGravity(Gravity.CENTER_VERTICAL);
+        actionRow9916.setPadding(dp(10),0,dp(10),0);
+        String[] actionNames9916={"🎙 Seats","🎵 Music","🔗 Invite","🛡 Manage","🎮 Game","🎁 Gifts"};
+        Runnable[] actionCallbacks9916={this::roomSeatPanel,this::musicPanel,this::shareRealRoom996,
+            this::moderationPanel,this::openPartyGameChooser9915,this::giftShopPanel};
+        for(int i9916=0;i9916<actionNames9916.length;i9916++){
+            TextView action9916=(TextView)getLayoutInflater().inflate(
+                R.layout.king_party_host_action_10064,actionRow9916,false);
+            action9916.setText(actionNames9916[i9916]);
+            Runnable callback9916=actionCallbacks9916[i9916];
+            action9916.setOnClickListener(v->callback9916.run());
+            action9916.setBackground(partySurface());
+            action9916.setTextSize(KingNav.ACTION_TEXT_SP);
+            action9916.setTextColor(0xffffedcf);
+            action9916.setContentDescription(actionNames9916[i9916]);
+            action9916.setMinWidth(dp(82));
+            LinearLayout.LayoutParams actionLp9916=new LinearLayout.LayoutParams(
+                -2,dp(KingNav.ACTION_HEIGHT_DP));
+            actionLp9916.setMargins(dp(3),dp(2),dp(3),dp(2));
+            actionRow9916.addView(action9916,actionLp9916);
+        }
+        roomActions9916.addView(actionRow9916,new HorizontalScrollView.LayoutParams(-2,dp(48)));
+        roomRoot.addView(roomActions9916,new LinearLayout.LayoutParams(-1,dp(48)));
 
         voiceStatus10065=(TextView)getLayoutInflater().inflate(R.layout.king_party_voice_status_10065,roomRoot,false);voiceStatus10065.setText(voiceConferenceConnected10065?"Voice connected":"Voice • tap to connect");
         voiceStatus10065.setMinHeight(dp(44));voiceStatus10065.setOnClickListener(v->showVoiceConnection10065());
@@ -2462,9 +2486,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int displayDp9916=(int)(getResources().getDisplayMetrics().heightPixels/
             Math.max(1f,getResources().getDisplayMetrics().density));
         int seatsDp9916=displayDp9916<720?152:178;
+        roomRoot.addView(stageControls,new LinearLayout.LayoutParams(-1,dp(48)));
         roomRoot.addView(seatsBox,new LinearLayout.LayoutParams(-1,dp(seatsDp9916)));
         rebuildSeats(); // compute final row/avatar dimensions based on current screen
-        roomRoot.addView(stageControls,new LinearLayout.LayoutParams(-1,dp(48)));
 
         // Chat + safety section takes the remaining height.
         LinearLayout chatSection = new LinearLayout(this); chatSection.setOrientation(LinearLayout.VERTICAL); chatSection.setPadding(dp(12),0,dp(12),0);
