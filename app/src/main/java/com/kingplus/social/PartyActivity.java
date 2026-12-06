@@ -2411,33 +2411,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         HorizontalScrollView badgeScroll10067=new HorizontalScrollView(this);roomBadges10067=badgeScroll10067;
         badgeScroll10067.setHorizontalScrollBarEnabled(false);badgeScroll10067.addView(badges);
         roomRoot.addView(badgeScroll10067,new LinearLayout.LayoutParams(-1,-2));
-        // Visible actions open existing real Firebase-backed screens.
-        HorizontalScrollView roomActions9916=new HorizontalScrollView(this);roomActions10067=roomActions9916;
-        roomActions9916.setHorizontalScrollBarEnabled(false);
-        LinearLayout actionRow9916=new LinearLayout(this);
-        actionRow9916.setGravity(Gravity.CENTER_VERTICAL);
-        actionRow9916.setPadding(dp(12),0,dp(12),0);
-        String[] actionNames9916={"🎙 Seats","🎮 Games","👥 Members","🔗 Invite","🛡 Host","🎁 Gifts"};
-        Runnable[] actionCallbacks9916={this::roomSeatPanel,this::openPartyGameChooser9915,this::membersDialog,
-            this::shareRealRoom996,this::moderationPanel,this::giftShopPanel};
-        for(int i9916=0;i9916<actionNames9916.length;i9916++){
-            TextView action9916=(TextView)getLayoutInflater().inflate(R.layout.king_party_host_action_10064,actionRow9916,false);action9916.setText(actionNames9916[i9916]);final Runnable action10064=actionCallbacks9916[i9916];action9916.setOnClickListener(v->action10064.run());
-            action9916.setBackground(partySurface());
-            action9916.setTextSize(KingNav.ACTION_TEXT_SP);
-            action9916.setTextColor(0xffffedcf);
-            action9916.setContentDescription(actionNames9916[i9916]);
-            action9916.setMinWidth(dp(84));
-            LinearLayout.LayoutParams lp9916=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
-            lp9916.setMargins(dp(3),0,dp(3),0);
-            actionRow9916.addView(action9916,lp9916);
-        }
-        roomActions9916.addView(actionRow9916,new HorizontalScrollView.LayoutParams(-2,dp(48)));
+        // Extra shortcut row below the stage removed; core actions remain in the room controls.
+        roomActions10067=null;
 
         voiceStatus10065=(TextView)getLayoutInflater().inflate(R.layout.king_party_voice_status_10065,roomRoot,false);voiceStatus10065.setText(voiceConferenceConnected10065?"Voice connected":"Voice • tap to connect");
         voiceStatus10065.setMinHeight(dp(44));voiceStatus10065.setOnClickListener(v->showVoiceConnection10065());
         compactRoom=getResources().getConfiguration().screenHeightDp<680;
-        shortcutsOpen=false;
-        roomActions9916.setVisibility(View.GONE);
         LinearLayout stageControls=new LinearLayout(this);
         stageControls.setGravity(Gravity.CENTER_VERTICAL);
         stageControls.setPadding(dp(10),0,dp(10),0);
@@ -2486,7 +2465,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomRoot.addView(seatsBox,new LinearLayout.LayoutParams(-1,dp(seatsDp9916)));
         rebuildSeats(); // compute final row/avatar dimensions based on current screen
         roomRoot.addView(stageControls,new LinearLayout.LayoutParams(-1,dp(48)));
-        roomRoot.addView(roomActions9916,new LinearLayout.LayoutParams(-1,dp(50)));
 
         // Chat + safety section takes the remaining height.
         LinearLayout chatSection = new LinearLayout(this); chatSection.setOrientation(LinearLayout.VERTICAL); chatSection.setPadding(dp(12),0,dp(12),0);
@@ -2518,8 +2496,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composer.setGravity(Gravity.CENTER_VERTICAL);
         composer.setPadding(dp(4),dp(6),dp(4),dp(6));
         composer.setBackground(bg(0xe6191822,0));
-        composer.addView(partyIconAction("＋","Party tools",this::toolsPanel),
-            new LinearLayout.LayoutParams(iconTarget,iconTarget));
         composerBox=new EditText(this);
         composerBox.setHint("Chat");
         composerBox.setContentDescription("Type a room message");
@@ -2546,11 +2522,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             new LinearLayout.LayoutParams(iconTarget,iconTarget));
         micLabel=partyIconAction("🎙","Microphone",this::toggleMic);
         composer.addView(micLabel,new LinearLayout.LayoutParams(iconTarget,iconTarget));
-        TextView shortcuts=partyIconAction("⠿","Room shortcuts",()->{
-            shortcutsOpen=!shortcutsOpen;
-            roomActions9916.setVisibility(shortcutsOpen?View.VISIBLE:View.GONE);
-        });
-        composer.addView(shortcuts,new LinearLayout.LayoutParams(iconTarget,iconTarget));
         roomSendAction=partyIconAction("➤","Send message",()->sendMessage(composerBox));
         composer.addView(roomSendAction,new LinearLayout.LayoutParams(iconTarget,iconTarget));
         TextView giftButton=partyIconAction("🎁","Send a gift",this::giftShopPanel);
@@ -2564,7 +2535,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             public void onTextChanged(CharSequence value,int start,int before,int count){
                 boolean typing=value.length()>0;
                 sendButton.setVisibility(typing?View.VISIBLE:View.GONE);
-                shortcuts.setVisibility(typing?View.GONE:View.VISIBLE);
             }
         });
         refreshMicControl();
@@ -3240,7 +3210,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 case 16: pack=emojiSlice993(188,200);break;
                 default: pack=favorites.toArray(new String[0]);break;
             }
-            fillEmojiGrid610(grid,pack,Math.max(4,Math.min(7,getResources().getConfiguration().screenWidthDp/48)),entitlement[0],entitlement[1],favorites,dialog,token->{
+            fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
                 if(saved==null){toast("Sign in to save favorites.");return;}
                 Object change=favorites.contains(token)?FieldValue.arrayRemove(token):FieldValue.arrayUnion(token);
                 saved.set(java.util.Collections.singletonMap("partyEmojiFavorites",change),SetOptions.merge())
@@ -3332,8 +3302,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Set<String> favorites,AlertDialog origin,java.util.function.Consumer<String> onFavorite){
         grid.removeAllViews();
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
-        final int rowHeight=dp(50);
-        final int artSize=dp(37);
+        final int rowHeight=Math.max(dp(52),(getResources().getDisplayMetrics().widthPixels-dp(24))/Math.max(1,columns));
+        final int artSize=Math.round(rowHeight*.76f);
         LinearLayout row=null;
         for(int i=0;i<emojis.length;i++){
             if(i%columns==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);grid.addView(row,new LinearLayout.LayoutParams(-1,rowHeight));}
@@ -4814,7 +4784,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
             card.setSelected(selected);
-            card.setMinimumHeight(dp(92));
+            card.setMinimumHeight(dp(124));
             card.setPadding(dp(2),dp(5),dp(2),dp(5));
             card.setBackground(selected?royalNeon9924(0xff403246,0xff272333,0xffffce66,10):bg(Color.TRANSPARENT,10));
             FrameLayout artStage994=new FrameLayout(this);
@@ -4827,7 +4797,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 artStage994.addView(badge994,
                     new FrameLayout.LayoutParams(-1,dp(22),Gravity.TOP));
             }
-            card.addView(artStage994,new LinearLayout.LayoutParams(-1,dp(64)));
+            card.addView(artStage994,new LinearLayout.LayoutParams(-1,dp(58)));
             TextView name=tv(giftNames[i],11,0xfffff5e7,true);
             name.setGravity(Gravity.CENTER);
             name.setMaxLines(2);
@@ -4847,11 +4817,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     return;
                 }
                 if(idx!=giftSelectedIndex){giftSelectedIndex=idx;giftQuantity=1;rebuildGiftGrid();}
-            });LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(card,cp);col++;
+            });LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(124),1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(card,cp);col++;
         }
         // Keep incomplete rows at four equal columns so cards never stretch larger than the others.
         if(row!=null&&col>0&&col<4){
-            for(int i=col;i<4;i++){View spacer=new View(this);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,0,1);sp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(spacer,sp);}
+            for(int i=col;i<4;i++){View spacer=new View(this);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(124),1);sp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(spacer,sp);}
         }
     }
     private boolean paidGiftEvent10064(DocumentSnapshot event){
