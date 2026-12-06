@@ -138,7 +138,10 @@ print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live 
 # Reference-video-inspired compact Party sheets preserve the existing real send methods.
 emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
 gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
-assert 'fillEmojiGrid610(grid,pack,Math.max(4,Math.min(7,' in emoji_sheet and 'sheet.setBackground(bg(Color.WHITE,16))' in emoji_sheet
+assert 'fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,' in emoji_sheet and 'sheet.setBackground(bg(Color.WHITE,16))' in emoji_sheet
+emoji_grid=party.split("private void fillEmojiGrid610(",1)[1].split("private String[] stickerPack550(",1)[0]
+assert 'final int artSize=Math.round(rowHeight*.76f);' in emoji_grid
+assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
 assert 'KingPartyStickerView.DICE' in emoji_sheet and 'KingPartyStickerView.COIN' in emoji_sheet
 assert '"VIP 1","VIP 21"' in emoji_sheet and 'partyEmojiFavorites' in emoji_sheet
 assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityXp")' in emoji_sheet
