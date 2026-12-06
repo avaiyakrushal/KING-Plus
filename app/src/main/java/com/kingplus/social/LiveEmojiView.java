@@ -20,7 +20,8 @@ public final class LiveEmojiView extends View {
         "Clap","Thumbs Up","Victory","Hug","Angel","Devil","Ghost","Skull","Monkey","Bear","Rabbit","Peacock","Swan","Galaxy"
     ,
         "Flying Kiss","Hug Attack","Heart Cannon","Love Shower","Rose Tornado","Wink Blast","Dance Party","Laugh Explosion","Cry Flood","Facepalm","High Five","Air Punch","Clap Storm","Thumb Fire","Rainbow Bridge","Bubble Rain","Selfie Flash","Cute Blush","Sleep Cloud","Flying Panda","Cat Dance","Puppy Jump","Tiger Roar","Dragon Flight","Rocket Ride","Firework Fountain","Meteor Rain","Star Shower","Diamond Fall","Crown Drop","Golden Confetti","Rose Parade","Party Trumpet","Drum Roll","Heartbeat","Magic Spell","Angel Wings","Butterfly Swarm","Disco Ball","Music Jam","Lion Dance","Rainbow Unicorn","Pirate Surprise","Snow Flurry","Lightning Flash","Storm Cloud","Water Splash","Beach Wave","Golden Trophy","Heart Proposal","Level Sparkle","Level Groove","Level Rose Fall","Level Fire Burst","Level Royal Clap","Level Rocket Lift","Level Golden Rain","Level Moonwalk","Level Star Gate","Level Diamond Flight","VIP Night","VIP Dream Car","VIP Kiss Storm","VIP Royal Entry","VIP Golden Dragon","VIP Ocean Palace","VIP Galaxy Portal","VIP Moon Parade","VIP Flying Throne","VIP King Universe",
-        "Wink Live","Tongue Out Live","Flying Kiss Live","Guitar Solo","Tabla Beat","Manjira Rhythm","Banjo Jam","DJ Hands Up"
+        "Wink Live","Tongue Out Live","Flying Kiss Live","Guitar Solo","Tabla Beat","Manjira Rhythm","Banjo Jam","DJ Hands Up",
+        "Laugh Hard","Joy Tears","Sad Face","Angry Face","Blushing","Sleepy","Cool Shades","Confused","Big Shock","Relief","Mischief","Tongue Tease","Heart Eyes","Kiss","Warm Hug","Finger Heart","Beating Heart","Mended Heart","Love Letter","Soulmates","Proposal Ring","Couple Kiss","Couple Love","Love Shower","Applause","Hello Wave","Peace Sign","High Five","Praying Hands","Thumbs Up","Thumbs Down","OK Sign","Point Up","Point Here","Hand Heart","Fist Bump","Royal Crown","Golden Trophy","Victory Medal","Confetti Pop","Fireworks","Royal Star","Diamond Glow","Party Hat","Birthday Cake","Coin Shower","Fanfare","Royal Lion","Cheering Lion","Laughing Cat","Surprised Panda","Bashful Rabbit","Cool Fox","Sleepy Bear","Playful Puppy","Proud Tiger","Excited Frog","Shy Deer","Dancing Penguin","Happy Monkey","Singing Mic","Dance King","DJ Beat","Guitar Strum","Tabla Taal","Manjira Taal","Banjo Tune","Drum Roll Live","Disco Spin","Music Notes","Dance Step","Crowd Cheer"
     };
     private static final String[] ICONS={
         "😊","😂","😍","😭","😉","😡","😲","😘","😎","😴","🥳","☺️",
@@ -29,7 +30,8 @@ public final class LiveEmojiView extends View {
         "👏","👍","✌️","🤗","😇","😈","👻","💀","🐵","🐻","🐰","🦚","🦢","🌌"
     ,
         "💋","🤗","💖","💞","🌹","😉","💃","🤣","😭","🤦","🙌","👊","👏","👍","🌈","🫧","📸","🥰","💤","🐼","🐱","🐶","🐯","🐉","🚀","🎆","☄️","🌠","💎","👑","🎊","🌹","🎺","🥁","💓","🪄","🪽","🦋","🪩","🎵","🦁","🦄","🏴‍☠️","❄️","⚡","🌩️","💦","🌊","🏆","💍","✨","🕺","🌹","🔥","👏","🚀","🪙","🌙","🌌","💎","🌃","🏎️","💋","👑","🐲","🏰","🌌","🌙","🪑","✨",
-        "😜","😛","😘","🎸","🪘","🪇","🪕","🎧"
+        "😜","😛","😘","🎸","🪘","🪇","🪕","🎧",
+        "😂","😹","😢","😠","🥰","😴","😎","😕","😱","😌","😏","😜","😍","😘","🤗","🫰","💓","❤️‍🩹","💌","💞","💍","💏","💑","💕","👏","👋","✌️","🙌","🙏","👍","👎","👌","☝️","👆","🫶","👊","👑","🏆","🥇","🎊","🎆","⭐","💎","🥳","🎂","🪙","🎺","🦁","🦁","😹","🐼","🐰","🦊","🐻","🐶","🐯","🐸","🦌","🐧","🐵","🎤","🕺","🎧","🎸","🪘","🔔","🪕","🥁","🪩","🎶","👟","🙌"
     };
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int expression;
