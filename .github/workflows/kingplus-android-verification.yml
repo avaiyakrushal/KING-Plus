@@ -163,6 +163,7 @@ jobs:
 
             adb pull /sdcard/Download/king-emoji.png king-emoji.png
             adb pull /sdcard/Download/king-gifts.png king-gifts.png
+            adb pull /sdcard/Download/king-proposal.png king-proposal.png
 
       - name: Store Party screen previews
         uses: actions/upload-artifact@v4

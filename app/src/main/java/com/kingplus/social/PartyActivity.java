@@ -252,20 +252,45 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private String giftCategory = "All";
     private int giftQuantity = 1;
     private int giftSelectedIndex = 0;
-    private final String[] giftNames = {"Gold Rose","Love Heart","Diamond Ring","Sweet Kiss","Lucky Star","Birthday Cake","Magic Wand","Coffee Date","Ice Cream","Candy Box","Teddy Bear","Perfume","Gold Teapot","Gold Mask","Luxury Bag","Jeweled Box","Crystal Swan","Royal Throne","Moon Palace","Golden Horse","Golden Eagle","Royal Crown","Super Car","Sport Bike","Yacht","Private Jet","Helicopter","Rocket","Galaxy Ship","Flying Carpet","Royal Castle","Dream Villa","Firework","Party Bus","Music Stage","DJ Booth","Lucky Fish","Peacock","Butterfly","Unicorn","Panda","Tiger","Lionheart Glory","King Lion","White Wolf","Phoenix","King Dragon","Ice Dragon","Super Star","Diamond Rain","Heart Rain","Galaxy","Universe","Aurora","Meteor Shower","Moon Walk","VIP Crown","Emperor Crown","Royal Scepter","Golden Wings","Angel Wings","Fame Trophy","Champion Cup","KING Throne",
-        "Flying Kiss","Kiss Sound","Royal Horn","Heart Pulse","Rose Rain","Balloon Sky","Flying Hearts","Firework Music","Rocket Parade","Disco Dance","Panda Dance","Golden Confetti","VIP Night","Royal Kiss Show","Royal Car Show","Moon Palace Night","Royal Castle","Golden Dragon Sky","Galaxy Kingdom","Private Jet Parade","Crown Storm","Kiss Kingdom","Flying Throne","Universe Royal Entry"
+    static final String[] giftNames = {"Gold Rose","Love Heart","Diamond Ring","Sweet Kiss","Lucky Star","Birthday Cake","Magic Wand","Coffee Date","Ice Cream","Candy Box","Teddy Bear","Perfume","Gold Teapot","Gold Mask","Luxury Bag","Jeweled Box","Crystal Swan","Royal Throne","Moon Palace","Golden Horse","Golden Eagle","Royal Crown","Super Car","Sport Bike","Yacht","Private Jet","Helicopter","Rocket","Galaxy Ship","Flying Carpet","Royal Castle","Dream Villa","Firework","Party Bus","Music Stage","DJ Booth","Lucky Fish","Peacock","Butterfly","Unicorn","Panda","Tiger","Lionheart Glory","King Lion","White Wolf","Phoenix","King Dragon","Ice Dragon","Super Star","Diamond Rain","Heart Rain","Galaxy","Universe","Aurora","Meteor Shower","Moon Walk","VIP Crown","Emperor Crown","Royal Scepter","Golden Wings","Angel Wings","Fame Trophy","Champion Cup","KING Throne",
+        "Flying Kiss","Kiss Sound","Royal Horn","Heart Pulse","Rose Rain","Balloon Sky","Flying Hearts","Firework Music","Rocket Parade","Disco Dance","Panda Dance","Golden Confetti","VIP Night","Royal Kiss Show","Royal Car Show","Moon Palace Night","Royal Castle","Golden Dragon Sky","Galaxy Kingdom","Private Jet Parade","Crown Storm","Kiss Kingdom","Flying Throne","Universe Royal Entry",
+        "Velvet ring box", "Ruby rose", "Twin swans", "Heart lock", "Golden key", "Wedding arch", "Floral bouquet", "Pearl tiara", "Heart necklace", "Engagement bands", "Love letter", "Candle dinner", "Heart balloon", "Wedding carriage", "Honeymoon gondola", "Forever knot",
+        "Tulip basket", "Sunflower", "Lotus blossom", "Orchid", "Cherry branch", "Jasmine garland", "Blue lily", "Red poppy", "Lavender bouquet", "Peony", "Carnation", "Daisy", "Glowing mushroom", "Maple leaf", "Lucky bamboo", "Bonsai tree",
+        "Golden violin", "Electric guitar", "Grand piano", "Saxophone", "Harp", "Drum kit", "Gramophone", "Music box", "Gold headphones", "Sparkle disco ball", "Fiesta pinata", "Lantern festival", "Chocolate fountain", "Celebration cupcakes", "Wrapped present", "Masquerade fan",
+        "Butterfly fairy", "Mermaid", "Crystal owl", "Moon rabbit", "Winged horse", "Magic lamp", "Wizard hat", "Treasure map", "Pirate ship", "Rainbow bridge", "Crystal ball", "Magic mirror", "Fairy castle", "Dream catcher", "Golden compass", "Enchanted book",
+        "Corgi puppy", "Golden kitten", "Baby elephant", "Dolphin", "Penguin", "Baby seal", "Koala", "Golden deer", "Flamingo", "Red fox"
     };
     private final String[] giftIcons = {"🌹","💗","💍","💋","🌟","🎂","🪄","☕","🍦","🍬","🧸","🌸","🫖","🎭","👜","🎁","🦢","🪑","🌙","🐎","🦅","👑","🏎️","🏍️","🛥️","✈️","🚁","🚀","🛸","🧞","🏰","🏡","🎆","🚌","🎤","🎧","🐠","🦚","🦋","🦄","🐼","🐯","🦁","🦁","🐺","🔥","🐉","🐲","⭐","💎","💖","🌌","🪐","🌈","☄️","🌙","♛","👑","⚜️","🪽","😇","🏆","🥇","👑",
-        "💋","😘","📯","💓","🌹","🎈","💖","🎆","🚀","🪩","🐼","🎊","🌃","💋","🏎️","🌙","🏰","🐉","🌌","✈️","👑","💝","🪑","✨"
+        "💋","😘","📯","💓","🌹","🎈","💖","🎆","🚀","🪩","🐼","🎊","🌃","💋","🏎️","🌙","🏰","🐉","🌌","✈️","👑","💝","🪑","✨",
+        "💍", "🌹", "🦢", "🔒", "🔑", "💒", "💐", "👑", "💖", "💍", "💌", "🕯", "🎈", "🐴", "🚣", "🎀",
+        "🌷", "🌻", "🪷", "🌺", "🌸", "🌼", "💠", "🌹", "💐", "🌸", "🌺", "🌼", "🍄", "🍁", "🎋", "🌳",
+        "🎻", "🎸", "🎹", "🎷", "🎶", "🥁", "📯", "🎼", "🎧", "🪩", "🪅", "🏮", "🍫", "🧁", "🎁", "🎭",
+        "🧚", "🧜", "🦉", "🐇", "🦄", "🪔", "🧙", "🗺", "⛵", "🌈", "🔮", "🪞", "🏰", "🪶", "🧭", "📖",
+        "🐶", "🐱", "🐘", "🐬", "🐧", "🦭", "🐨", "🦌", "🦩", "🦊"
     };
     private final int[] giftCosts = {50,58,68,80,94,110,128,150,176,205,240,281,329,385,450,527,617,721,844,987,1155,1352,1581,1850,2165,2533,2963,3467,4057,4746,5553,6497,7602,8894,10406,12175,14245,16667,19500,22815,26693,31231,36541,42753,50020,58524,68473,80113,93733,109667,128311,150124,175645,205504,240440,281315,329138,385092,450557,520000,520000,520000,520000,520000,
-        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+        0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
-    private final String[] giftCategories = {"Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Filters","Filters","Filters","Filters","Filters","Filters","Parcel","Parcel","Parcel","Parcel","Parcel","Parcel",
-        "Voice","Voice","Voice","Voice","Relationship","Flying","Flying","Voice","Flying","Voice","Voice","Flying","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night"
+    static final String[] giftCategories = {"Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Filters","Filters","Filters","Filters","Filters","Filters","Parcel","Parcel","Parcel","Parcel","Parcel","Parcel",
+        "Voice","Voice","Voice","Voice","Relationship","Flying","Flying","Voice","Flying","Voice","Voice","Flying","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night",
+        "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal", "Proposal",
+        "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden",
+        "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration",
+        "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy",
+        "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals"
     };
     private final int[] giftVipRequired = {0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,10,10,10,10,10,11,11,
-        0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,3,4,5,6,7,8,9,10,11
+        0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,3,4,5,6,7,8,9,10,11,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
     private String pendingReplyName620 = "";
     private String pendingReplyText620 = "";
@@ -4746,7 +4771,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }).setNegativeButton("Close",null).show();
     }
     private void rebuildGiftCategories867(){
-        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Free","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","All","Voice","VIP Night"};
+        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Proposal","All","Free","Garden","Celebration","Fantasy","Animals","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","Voice","VIP Night"};
         for(String category:cs){
             TextView tab=tv(category,KingNav.ACTION_TEXT_SP,Color.WHITE,true);
             tab.setGravity(Gravity.CENTER);
@@ -4764,7 +4789,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean matchesGiftCategory(int index){
         if("Activity".equals(giftCategory)&&(index==0||index==42||index==48))return true;
         if("Free".equals(giftCategory))return index>=64&&giftVipRequired[index]==0;
-        return "All".equals(giftCategory)||giftCategory.equals(giftCategories[index]);
+        return ("All".equals(giftCategory)&&!"VIP Night".equals(giftCategories[index]))||giftCategory.equals(giftCategories[index]);
     }
 
     private void rebuildGiftGrid(){
@@ -4802,7 +4827,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             name.setPadding(dp(3),dp(3),dp(3),0);
             card.addView(name,new LinearLayout.LayoutParams(-1,-2));
-            TextView cost=tv(unlocked?(idx<64?"💎 "+giftCosts[idx]:"Free"):"VIP "+vipNeed,12,
+            TextView cost=tv(unlocked?(idx<64?"💎 "+giftCosts[idx]:idx>=88?("Proposal".equals(giftCategories[idx])?"Propose · Free":"Live · Free"):"Free"):"VIP "+vipNeed,12,
                 selected?0xffffce66:0xffead9ee,true);
             cost.setGravity(Gravity.CENTER);
             cost.setPadding(0,dp(2),0,0);

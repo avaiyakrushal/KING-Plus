@@ -11,20 +11,24 @@ import android.graphics.RectF;
 /** The shop and receipt look up the same original gift artwork by catalog name. */
 final class KingGiftPicture {
     private static final int[] PAGES={R.drawable.king_gifts_0,R.drawable.king_gifts_1,
-        R.drawable.king_gifts_2,R.drawable.king_gifts_3};
+        R.drawable.king_gifts_2,R.drawable.king_gifts_3,
+        R.drawable.king_gifts_4,R.drawable.king_gifts_5,R.drawable.king_gifts_6,R.drawable.king_gifts_7,R.drawable.king_gifts_8};
     private static final Bitmap[] sheets=new Bitmap[PAGES.length];
     private final Rect tile=new Rect();
     private final RectF bounds=new RectF();
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Bitmap bitmap;
 
+    private static final int[] LEGACY={50,32,27,105,40,4};
     static KingGiftPicture find(Resources res,String gift){
-        String[] names=KingGiftCatalog10064.NAMES;
+        String[] names=PartyActivity.giftNames;
         for(int i=0;i<names.length;i++){
             if(!names[i].equals(gift))continue;
-            int page=i/16;
+            if(i>=76&&i<88)return null;
+            int tile=i>=88?i-24:i>=70?LEGACY[i-70]:i>=64?i+74:i;
+            int page=tile/16;
             if(sheets[page]==null)sheets[page]=BitmapFactory.decodeResource(res,PAGES[page]);
-            return new KingGiftPicture(sheets[page],i%16);
+            return new KingGiftPicture(sheets[page],tile%16);
         }
         return null;
     }

@@ -14,6 +14,7 @@ public final class GiftBurstView extends View {
     private final KingGiftPicture picture;
     private final int accent;
     private final KingGiftMotion motion;
+    private final boolean proposal;
     private final Camera camera=new Camera();
     private final Matrix transform=new Matrix();
     private final float[] confettiX=new float[68],confettiY=new float[68],
@@ -39,7 +40,12 @@ public final class GiftBurstView extends View {
         this.subtitle=subtitle==null?"":subtitle;
         this.accent=accent;
         picture=KingGiftPicture.find(getResources(),gift);
-        motion=KingGiftMotion.forGift(gift,value);
+        int index=java.util.Arrays.asList(PartyActivity.giftNames).indexOf(gift);
+        String group=index<88?"":PartyActivity.giftCategories[index];
+        proposal="Proposal".equals(group);
+        motion=group.isEmpty()?KingGiftMotion.forGift(gift,value):
+            proposal||"Garden".equals(group)?KingGiftMotion.PETALS:
+            "Fantasy".equals(group)||"Animals".equals(group)?KingGiftMotion.FLIGHT:KingGiftMotion.CELEBRATION;
         Random r=new Random((this.title+this.icon).hashCode());
         for(int i=0;i<68;i++){
             confettiX[i]=r.nextFloat()*2-1;
@@ -53,7 +59,7 @@ public final class GiftBurstView extends View {
     }
     public void start(Runnable endAction,long durationMs){
         completed=endAction;
-        duration=motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
+        duration=proposal?4500L:motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
         started=-1L;
         drewVisibleFrame=false;
         playing=true;
@@ -236,7 +242,21 @@ public final class GiftBurstView extends View {
             else c.drawCircle(x,y,r,p);
         }
 
-        float titleY=h*.72f;
+        if(proposal){
+            float unit=Math.min(w,h);
+            float reveal=Math.min(1f,progress*5);
+            float gap=unit*(.48f-.15f*reveal);
+            centerText(c,"🧎",w*.5f+gap,h*.62f,unit*.19f,tinted(Color.WHITE,alpha),false,unit*.24f);
+            centerText(c,"🧍",w*.5f-gap,h*.62f,unit*.21f,tinted(Color.WHITE,alpha),false,unit*.24f);
+            for(int side=-1;side<=1;side+=2){
+                float rise=(progress*2)%1f;
+                centerText(c,"♥",w*.5f+side*gap,h*.40f-rise*unit*.22f,unit*.08f,
+                    tinted(0xffff96bf,alpha*(float)Math.sin(Math.PI*rise)),true,unit*.12f);
+            }
+            centerText(c,"Will you marry me?",w*.5f,h*.74f,unit*.084f,
+                tinted(0xffffdc88,alpha*reveal),true,w*.91f);
+        }
+        float titleY=h*(proposal?.84f:.72f);
         centerText(c,title,w*.5f,titleY,
            Math.max(19f,w*.055f),tinted(Color.WHITE,alpha),true,w*.92f);
         centerText(c,subtitle,w*.5f,titleY+Math.min(w,h)*.071f,

@@ -44,15 +44,19 @@ try {
   // A member can keep chatting after leaving the voice Party. Two phones using
   // that account read the same history and messages do not reach the Party feed.
   await assertSucceeds(deleteDoc(liveMember(bob,'bob')));
+  let listening;
+  const ready=new Promise(resolve=>{listening=resolve;});
   const observed=new Promise((resolve,reject)=>{
     let unsubscribe=()=>{};
     const timeout=setTimeout(()=>{unsubscribe();reject(new Error('Channel message did not reach Bob'));},10000);
     unsubscribe=onSnapshot(query(channels(otherPhone),orderBy('createdAt'),limitToLast(80)),
       {includeMetadataChanges:true},(snapshot)=>{
+        if(!snapshot.metadata.fromCache)listening();
         if(snapshot.metadata.fromCache||!snapshot.docs.some(row=>row.id==='hello'&&!row.metadata.hasPendingWrites))return;
         clearTimeout(timeout);unsubscribe();resolve();
       },error=>{clearTimeout(timeout);unsubscribe();reject(error);});
   });
+  await Promise.race([ready,observed]);
   await assertSucceeds(setDoc(message(alice,'hello'),content('alice','Alice')));
   await observed;
   await assertSucceeds(setDoc(message(bob,'after-party'),content('bob','Bob','Still in chat')));

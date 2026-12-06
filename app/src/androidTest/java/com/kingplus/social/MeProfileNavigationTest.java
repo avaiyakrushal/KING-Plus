@@ -338,10 +338,21 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->assertTrue(find("🎁 Gifts",View.FIND_VIEWS_WITH_TEXT).performClick()));
             capturePanel("gifts");
             scenario.onActivity(a->{
-                for(String name:KingGiftCatalog10064.NAMES)assertNotNull(KingGiftPicture.find(a.getResources(),name));
+                java.util.Set<String> gifts=new java.util.HashSet<>();
+                for(int i=0;i<PartyActivity.giftNames.length;i++){
+                    if("VIP Night".equals(PartyActivity.giftCategories[i]))continue;
+                    String name=PartyActivity.giftNames[i];
+                    assertTrue(gifts.add(name));
+                    assertNotNull(KingGiftPicture.find(a.getResources(),name));
+                }
+                assertEquals(150,gifts.size());
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
+                assertTrue(find("Proposal",View.FIND_VIEWS_WITH_TEXT).performClick());
+                assertTrue(find("Velvet ring box · Propose · Free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performLongClick());
             });
+            android.os.SystemClock.sleep(1050);
+            capturePanel("proposal");
         }
     }
 
