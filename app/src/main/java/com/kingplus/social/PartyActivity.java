@@ -131,7 +131,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private KingRoomFrame roomFrame=KingRoomFrame.NONE;
     private TextView roomThemeIndicator;
     private TextView roomSendAction;
-    private boolean shortcutsOpen;
+    
     private View roomQuickChat;
     private ListenerRegistration roomChannelAccessListener;
     private boolean moderatorsOnlyChat;
@@ -726,7 +726,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(v==partyShell940&&cloudRoom&&roomId!=null){
                 int visibility10067=keyboard?View.GONE:View.VISIBLE;
                 if(seatsBox!=null)seatsBox.setVisibility(visibility10067);
-                if(roomActions10067!=null)roomActions10067.setVisibility(keyboard||!shortcutsOpen?View.GONE:View.VISIBLE);
+                if(roomActions10067!=null)roomActions10067.setVisibility(View.GONE);
                 if(roomBadges10067!=null)roomBadges10067.setVisibility(visibility10067);
                 if(roomStageControls!=null)roomStageControls.setVisibility(visibility10067);
             }
