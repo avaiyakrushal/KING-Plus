@@ -143,6 +143,15 @@ jobs:
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KING-Plus-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build profile UI tests
         run: gradle --no-daemon -PprofileTestBuild=profileQa :app:assembleProfileQa :app:assembleProfileQaAndroidTest
 
@@ -172,11 +181,3 @@ jobs:
           path: king-*.png
           retention-days: 7
 
-      - name: Upload debug APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: KING-Plus-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
