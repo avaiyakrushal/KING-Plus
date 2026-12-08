@@ -64,30 +64,53 @@ public final class LiveEmojiView extends View {
         boolean staticPreview=duration<0;
         boolean running=!staticPreview&&(duration==0||elapsed<duration);
         float t=staticPreview?0f:(running?elapsed/1000f:0f);
-        if(expression<12)drawFace(c,t);
+        int face=faceKind();
+        if(face>=0)drawFace(c,t,face);
         else if(expression>=120&&expression<=122)drawSpecialFace(c,t);
         else if(expression>=123&&expression<=127)drawMusicAction(c,t);
         else if(expression<50)drawLiveIcon(c,t);
         else drawAction993(c,t);
         if(running&&attached&&getWindowVisibility()==VISIBLE&&isShown())
-            postInvalidateDelayed(66);
+            postInvalidateDelayed(33);
     }
 
-    private void drawFace(Canvas c,float t){
-        float wave=(float)Math.sin(t*6.2);float blink=(t%3.2f>2.95f)?0.12f:1f;
-        c.save();float scale=Math.min(getWidth(),getHeight())/100f;c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);c.translate(0,wave*1.8f);if(expression==1||expression==5)c.rotate(wave*5);c.translate(-50,-50);
-        paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(35,28,66,new int[]{0xfffff3a0,0xffffce3c,0xffe89408},null,Shader.TileMode.CLAMP));c.drawCircle(50,49,37,paint);paint.setShader(null);
-        int dark=0xff65400c;float eyeH=6*blink;
+    // Keep existing reaction IDs stable for messages and remote room events.
+    private int faceKind(){
+        if(expression<12)return expression;
+        String icon=ICONS[expression];
+        switch(icon){
+            case "😂": case "🤣": case "😹": return 1;
+            case "😭": case "😢": return 3;
+            case "😍": return 2;
+            case "😉": return 4;
+            case "😡": case "😠": return 5;
+            case "😱": case "😲": return 6;
+            case "😘": return 7;
+            case "😎": return 8;
+            case "😴": case "💤": return 9;
+            case "🥳": return 10;
+            case "🥰": case "☺️": return 11;
+            default:return -1;
+        }
+    }
+
+    private void drawFace(Canvas c,float t,int expression){
+        float wave=(float)Math.sin(t*6.2);float blink=1f-.92f*Math.max(0f,1f-Math.abs(t%3.2f-2.95f)/.16f);
+        c.save();float scale=Math.min(getWidth(),getHeight())/100f;c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);c.translate(0,wave*(expression==1?4.5f:1.8f));if(expression==1||expression==5)c.rotate(wave*5);c.translate(-50,-50);
+        paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(35,25,70,expression==5?new int[]{0xffffdc82,0xffff7940,0xffc62d12}:new int[]{0xfffffff0,0xffffdf35,0xffffa000,0xffd86b00},null,Shader.TileMode.CLAMP));c.drawCircle(50,49,37,paint);paint.setShader(null);
+        oval(c,27,17,53,25,0x80ffffff);
+        int dark=0xff48200b;float eyeH=6*blink;
         if(expression==2){heart(c,36,40,10);heart(c,64,40,10);}
         else if(expression==8){oval(c,23,32,47,48,0xff252635);oval(c,53,32,77,48,0xff252635);color(dark);paint.setStrokeWidth(4);c.drawLine(44,37,56,37,paint);}
-        else if(expression==9||expression==1){arc(c,26,33,44,44,190,160,dark,3);arc(c,56,33,74,44,190,160,dark,3);}
+        else if(expression==9||(expression==1&&t%1.8f>.25f)){arc(c,26,33,44,44,190,160,dark,3);arc(c,56,33,74,44,190,160,dark,3);}
         else{oval(c,31,39-eyeH,41,39+eyeH,dark);if(expression==4)arc(c,56,33,73,44,10,160,dark,3);else oval(c,59,39-eyeH,69,39+eyeH,dark);}
         if(expression==5){color(dark);paint.setStrokeWidth(4);c.drawLine(27,25,43,30,paint);c.drawLine(57,30,73,25,paint);arc(c,36,56,64,72,195,150,dark,3);}
         else if(expression==6||expression==9)oval(c,43,56,57,73+wave*2,dark);
         else if(expression==7){heart(c,51,63,7);float f=(t%1.5f)/1.5f;heart(c,69+f*13,51-f*20,4+f*4);}
         else if(expression==3){arc(c,34,60,66,76,195,150,dark,3);float drop=(t%0.8f)/.8f;oval(c,27,45+drop*22,34,55+drop*22,0xff54cafa);oval(c,66,45+((drop+.5f)%1)*22,73,55+((drop+.5f)%1)*22,0xff54cafa);}
-        else if(expression==1){oval(c,31,52,69,76+wave*2,dark);oval(c,38,66,63,77+wave*2,0xfff47577);color(Color.WHITE);c.drawRoundRect(35,53,65,59,2,2,paint);}
+        else if(expression==1){float bottom=76+wave*3;Path mouth=new Path();mouth.moveTo(25,50);mouth.quadTo(50,57,75,50);mouth.cubicTo(72,bottom,28,bottom,25,50);mouth.close();color(0xff4b1007);c.drawPath(mouth,paint);c.save();c.clipPath(mouth);oval(c,34,64,66,82,0xfff54d49);oval(c,41,65,57,72,0x66ffaaaa);c.restore();}
         else arc(c,32,47,68,71,8,165,dark,3.5f);
+        if(expression!=2&&expression!=8&&expression!=9&&expression!=1){if(blink>.4f){oval(c,33,35,36,38,Color.WHITE);if(expression!=4)oval(c,61,35,64,38,Color.WHITE);}}
         if(expression==11||expression==0){oval(c,22,49,36,55,0x80fa6c65);oval(c,64,49,78,55,0x80fa6c65);}
         if(expression==10){for(int i=0;i<9;i++){float f=(t*.6f+i*.12f)%1;color(i%2==0?0xfffa61a7:0xff57caff);c.drawRect(7+i*10,5+f*85,10+i*10,10+f*85,paint);}}
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
