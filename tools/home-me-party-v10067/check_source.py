@@ -142,7 +142,14 @@ assert 'fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,' in emoji_sheet and 's
 emoji_grid=party.split("private void fillEmojiGrid610(",1)[1].split("private String[] stickerPack550(",1)[0]
 assert 'final int artSize=Math.round(rowHeight*.76f);' in emoji_grid
 assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
-assert 'KingPartyStickerView.DICE' in emoji_sheet and 'KingPartyStickerView.COIN' in emoji_sheet
+# The replacement picker uses the live catalog, not legacy static packs.
+assert 'case 0: pack=emojiSlice993(0,12);' in emoji_sheet
+assert 'case 5: pack=emojiSlice993(50,100);' in emoji_sheet
+assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
+assert 'stickerPack550(0,67)' not in emoji_sheet
+assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
+assert 'sendLiveEmojiV530(KingPartyStickerView.roll(token),origin)' in emoji_grid
+assert 'lp=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);' in party
 assert '"VIP 1","VIP 21"' in emoji_sheet and 'partyEmojiFavorites' in emoji_sheet
 assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityXp")' in emoji_sheet
 assert 'ReferenceEmojiView' not in party
