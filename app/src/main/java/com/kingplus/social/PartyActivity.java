@@ -3215,18 +3215,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             int group=currentGroup[0];
             String[] pack;
             switch(group){
-                case 0: pack=new String[]{LiveEmojiView.token(0),LiveEmojiView.token(1),LiveEmojiView.token(2),
-                    LiveEmojiView.token(60),KingPartyStickerView.DICE,KingPartyStickerView.COIN,KingPartyStickerView.SIXES,
-                    LiveEmojiView.token(84)};pack=withExtras(SYMBOLS,pack);break;
-                case 1: pack=withExtras(emojiSlice993(0,12),EXTRA_FACES);break;
-                case 2: pack=new String[]{"[king:lion:0]","[king:lion:1]","[king:lion:2]","[king:lion:3]"};break;
+                case 0: pack=emojiSlice993(0,12);break;
+                case 1: pack=emojiSlice993(0,12);break;
+                case 2: pack=emojiSlice993(176,188);break;
                 case 3: pack=emojiSlice993(50,100);break;
                 case 4: pack=emojiSlice993(12,50);break;
-                case 5: pack=stickerPack550(0,67);break;
+                case 5: pack=emojiSlice993(50,100);break;
                 case 6: pack=emojiSlice993(100,110);break;
                 case 7: pack=emojiSlice993(110,119);break;
                 case 8: pack=emojiSlice993(119,120);break;
-                case 9: pack=PartyAffectionView.tokens();break;
+                case 9: pack=emojiSlice993(140,152);break;
                 case 10: pack=emojiSlice993(120,128);break;
                 case 11: pack=emojiSlice993(128,140);break;
                 case 12: pack=emojiSlice993(140,152);break;
@@ -3279,7 +3277,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(entries instanceof List<?>)for(Object value:(List<?>)entries){
                     if(value instanceof String&&favorites.size()<200){
                         String token=(String)value;
-                        if(customReactionIndex(token)>=0||PartyAffectionView.matches(token)||LiveEmojiView.parse(token)>=0||KingPartyStickerView.matches(token)||stickerResource550(token)!=0)
+                        if(LiveEmojiView.parse(token)>=0)
                             favorites.add(token);
                     }
                 }
@@ -3343,7 +3341,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             cell.setBackgroundColor(Color.TRANSPARENT);
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(artSize,artSize,Gravity.CENTER);
             cell.addView(art,ap);
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1);
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,rowHeight,1);
             cp.setMargins(0,0,0,0);
             row.addView(cell,cp);
             final int emojiId993=live;
@@ -3495,6 +3493,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             lp.leftMargin=Math.max(0,Math.min(stage.getWidth()-size,
                 seatXY[0]-stageXY[0]+(avatar.getWidth()-size)/2));
             lp.topMargin=Math.max(0,seatXY[1]-stageXY[1]+(avatar.getHeight()-size)/2);
+        }
+        // Live reactions use the entire room overlay; legacy messages retain seat placement.
+        if(live>=0){
+            lp=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
+            reaction.setClickable(false);reaction.setFocusable(false);
         }
         stage.addView(reaction,lp);
         reaction.setScaleX(.66f);
