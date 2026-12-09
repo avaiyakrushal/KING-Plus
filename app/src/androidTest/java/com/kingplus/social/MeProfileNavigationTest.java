@@ -417,6 +417,58 @@ public class MeProfileNavigationTest {
         assertEquals(-1,LiveEmojiView.parse("[live:00]"));
     }
 
+    @Test public void renderAll200EmojiPreviewSheets() throws Exception {
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        java.util.Set<Integer> animalSignatures=new java.util.HashSet<>();
+        android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
+        for(int sheet=0;sheet<4;sheet++){
+            final int start=sheet*50;
+            Bitmap grid=Bitmap.createBitmap(900,1220,Bitmap.Config.ARGB_8888);
+            try{
+                Canvas board=new Canvas(grid);board.drawColor(0xff241a35);
+                runner.runOnMainSync(()->{
+                    int[] pixels=new int[96*96];
+                    for(int n=0;n<50;n++){
+                        int id=start+n,x=(n%5)*180,y=(n/5)*122;
+                        LiveEmojiView view=new LiveEmojiView(runner.getTargetContext(),id,-1);
+                        view.layout(0,0,96,96);
+                        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+                        try{
+                            view.drawFrame(new Canvas(frame),.32f);
+                            frame.getPixels(pixels,0,96,0,0,96,96);
+                            int first=java.util.Arrays.hashCode(pixels),visible=0;
+                            for(int pixel:pixels)if(android.graphics.Color.alpha(pixel)>0)visible++;
+                            assertTrue("Blank emoji "+id,visible>20);
+                            board.drawBitmap(frame,x+42,y+2,null);
+                            if(id>=175&&id<=187){
+                                assertTrue("Duplicate animal portrait "+id,animalSignatures.add(first));
+                                frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                                view.drawFrame(new Canvas(frame),1.1f);
+                                frame.getPixels(pixels,0,96,0,0,96,96);
+                                assertNotEquals("Animal animation is static "+id,first,java.util.Arrays.hashCode(pixels));
+                            }
+                            label.setColor(android.graphics.Color.WHITE);
+                            board.drawText(id+" "+LiveEmojiView.LABELS[id],x+90,y+115,label);
+                        }finally{frame.recycle();}
+                    }
+                });
+                android.content.ContentResolver resolver=runner.getTargetContext().getContentResolver();
+                android.content.ContentValues values=new android.content.ContentValues();
+                values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"king-emoji-catalog-"+(sheet+1)+".png");
+                values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"image/png");
+                values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,android.os.Environment.DIRECTORY_DOWNLOADS);
+                android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                assertNotNull(uri);
+                try(java.io.OutputStream out=resolver.openOutputStream(uri)){
+                    assertNotNull(out);assertTrue(grid.compress(Bitmap.CompressFormat.PNG,100,out));
+                }
+            }finally{grid.recycle();}
+        }
+        assertEquals(13,animalSignatures.size());
+    }
+
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){
         java.util.Set<Integer> signatures=new java.util.HashSet<>();
         KingCityPatterns layers=new KingCityPatterns();
