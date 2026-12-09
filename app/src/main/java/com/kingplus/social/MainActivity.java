@@ -2009,7 +2009,7 @@ public class MainActivity extends Activity {
             ?getPreferences(0).getString("profile_photo_cloud",getPreferences(0).getString("google_photo_url","")):"";
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackground(KingRoyalTheme10021.page());
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(12),dp(5),dp(8),0);top.setBackground(KingRoyalTheme10021.header(this));
-        TextView menu=new TextView(this);menu.setText("☰");menu.setTextSize(27);menu.setTextColor(0xff222222);menu.setGravity(Gravity.CENTER);menu.setOnClickListener(v->sideMenu());top.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(50)));
+        TextView menu=new TextView(this);menu.setText("☰");menu.setTextSize(24);menu.setTextColor(0xff222222);menu.setGravity(Gravity.CENTER);menu.setContentDescription("Open all Me options");menu.setOnClickListener(v->sideMenu());top.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(50)));
         LinearLayout balances10067=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_balances_10067,top,false);
         TextView beans=balances10067.findViewById(R.id.me_diamonds_10067);profileTopBalance=beans;
         beans.setBackground(background(0xfffff7cc,14));beans.setOnClickListener(v->walletPage());
@@ -2027,6 +2027,7 @@ public class MainActivity extends Activity {
         avatarFrame730.setPadding(dp(4),dp(4),dp(4),dp(4));
         avatarFrame730.addView(profileAvatarView931(photo,remotePhoto931),new FrameLayout.LayoutParams(-1,-1));
         avatarFrame730.setOnClickListener(v->chooseProfilePhoto10067());
+        avatarFrame730.setContentDescription("Change profile photo");
         TextView name=header.findViewById(R.id.me_name_10064);liveMeName10064=name;
         name.setText(displayName+"  ›");name.setOnClickListener(v->editProfile());
         TextView id=header.findViewById(R.id.me_id_10064);id.setText("ID: "+uid);
@@ -2059,6 +2060,7 @@ public class MainActivity extends Activity {
         addMeTab(profileActions,"Share ID",this::shareMyProfile);
         identityCard.addView(profileActions,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout mediaActions=new LinearLayout(this);
+        addMeTab(mediaActions,"Change photo",this::chooseProfilePhoto10067);
         addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         addMeTab(mediaActions,"Gift history",()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
         identityCard.addView(mediaActions,new LinearLayout.LayoutParams(-1,-2));
@@ -2068,6 +2070,7 @@ public class MainActivity extends Activity {
         addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{this::walletPage,()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
         addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Privilege Shop","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("settings"),this::privacySafetyPage});
         addMeSectionHeader100155(content,"Social & profile");
+        addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Backpack","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),this::backpackPage,()->openDeepFlow810("data_center"),this::helpCenterPage});
 
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingRoyalTheme10021.card(this,16));TextView fi=new TextView(this);fi.setText("👑");fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         // Avoid truncating Me shortcuts on narrow phones or increased Android font scale.
@@ -2593,15 +2596,16 @@ public class MainActivity extends Activity {
         number.setTextColor(0xff211b27);
         number.setTypeface(null,Typeface.BOLD);
         number.setGravity(Gravity.CENTER);
-        box.addView(number,new LinearLayout.LayoutParams(-1,dp(30)));
+        number.setMinHeight(dp(30));box.addView(number,new LinearLayout.LayoutParams(-1,-2));
         TextView name=new TextView(this);
         name.setText(label);
         name.setTextSize(11);
         name.setTextColor(0xff77717e);
         name.setGravity(Gravity.CENTER);
-        box.addView(name,new LinearLayout.LayoutParams(-1,dp(25)));
+        name.setMinHeight(dp(25));name.setMaxLines(2);box.addView(name,new LinearLayout.LayoutParams(-1,-2));
         if(action!=null)box.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
-        row.addView(box,new LinearLayout.LayoutParams(0,dp(60),1));
+        box.setPadding(dp(2),dp(4),dp(2),dp(4));box.setMinimumHeight(dp(64));
+        row.addView(box,new LinearLayout.LayoutParams(0,-2,1));
         return number;
     }
 
