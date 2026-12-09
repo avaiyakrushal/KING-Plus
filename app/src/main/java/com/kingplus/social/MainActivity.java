@@ -1099,7 +1099,6 @@ public class MainActivity extends Activity {
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
         if(!KingNetwork.online(this)){photoStatus10067("Connect to upload your photo. Your current photo is unchanged.");return;}
         final FirebaseUser owner10067=firebaseAuth.getCurrentUser();
-        final TextView expectedStatus10067=photoStatus10067;
         photoUploadPending10067=true;photoStatus10067("Preparing profile photo…");
         new Thread(()->{
             try {
@@ -1124,7 +1123,7 @@ public class MainActivity extends Activity {
                             getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
                                 .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
                             owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build());
-                            if(expectedStatus10067==photoStatus10067)photoStatus10067("Profile photo saved online");
+                            photoStatus10067("Profile photo saved online");
                             if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
                                 editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
                             }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
@@ -1137,7 +1136,17 @@ public class MainActivity extends Activity {
                             if(currentGoogleIdentity10045(owner10067))photoStatus10067("Photo was not saved to your profile. Select the photo to retry.");
                         });
                     }).addOnFailureListener(error->{photoUploadPending10067=false;
-                        if(currentGoogleIdentity10045(owner10067))photoStatus10067("Photo upload failed. Your current photo is unchanged.");});
+                        if(currentGoogleIdentity10045(owner10067)){
+                            String message="Photo upload failed. Your current photo is unchanged.";
+                            if(error instanceof com.google.firebase.storage.StorageException){
+                                int code=((com.google.firebase.storage.StorageException)error).getErrorCode();
+                                if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED)message="Photo storage access denied. Contact KING Plus support.";
+                                else if(code==com.google.firebase.storage.StorageException.ERROR_BUCKET_NOT_FOUND)message="Photo storage is not configured. Contact KING Plus support.";
+                                else if(code==com.google.firebase.storage.StorageException.ERROR_QUOTA_EXCEEDED)message="Photo storage quota is exceeded. Contact KING Plus support.";
+                                else if(code==com.google.firebase.storage.StorageException.ERROR_RETRY_LIMIT_EXCEEDED)message="Photo upload timed out. Check your connection and retry.";
+                            }
+                            KingStability.nonFatal(this,"profile-photo-upload",error);photoStatus10067(message);
+                        }});
                 });
             }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{photoUploadPending10067=false;
                 if(currentGoogleIdentity10045(owner10067))photoStatus10067(error instanceof IllegalArgumentException?error.getMessage():"Photo could not be prepared. Choose another image.");});}
@@ -1603,6 +1612,12 @@ public class MainActivity extends Activity {
         if(owner==null){photoStatus10067("Sign in to change your profile photo");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
         photoPickerOwner10042=owner.getUid();
+        // Android 13+ system Photo Picker needs no broad storage permission.
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            try{Intent photos=new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);photos.setType("image/*");
+                photos.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(photos,24);return;
+            }catch(android.content.ActivityNotFoundException|SecurityException ignored){/* fall back to document provider */}
+        }
         Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("image/*");
         picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(picker,24);}
@@ -1621,7 +1636,8 @@ public class MainActivity extends Activity {
         String photo=profilePhoto10042();LinearLayout album=new LinearLayout(this);album.setGravity(Gravity.CENTER_VERTICAL);album.setPadding(dp(4),dp(10),dp(4),dp(10));TextView albLabel=new TextView(this);albLabel.setText("Album");albLabel.setTextSize(14);albLabel.setTextColor(0xff333333);album.addView(albLabel,new LinearLayout.LayoutParams(dp(88),dp(60)));View av=profileAvatarView931(photo,getPreferences(0).getString("profile_photo_cloud",""));
         av.setOnClickListener(v->chooseProfilePhoto10067());FrameLayout photoSlot10067=new FrameLayout(this);editPhotoSlot10067=photoSlot10067;photoSlot10067.setOnClickListener(v->chooseProfilePhoto10067());
         photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
-        photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Tap your photo to update it online");
+        TextView changePhoto=new TextView(this);changePhoto.setText("Change profile photo  ›");changePhoto.setTextSize(15);changePhoto.setTypeface(null,Typeface.BOLD);changePhoto.setTextColor(0xff654700);changePhoto.setGravity(Gravity.CENTER);changePhoto.setMinHeight(dp(48));changePhoto.setBackground(background(0xffffe57b,12));changePhoto.setOnClickListener(v->chooseProfilePhoto10067());body.addView(changePhoto,new LinearLayout.LayoutParams(-1,-2));
+        photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Choose a photo; it is saved online automatically.");
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
         TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView slotsLink=new TextView(this);
@@ -1675,6 +1691,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(this,"Sign in again before saving your profile",Toast.LENGTH_LONG).show();return;
             }
             if(!save.isEnabled())return;
+            if(photoUploadPending10067){photoStatus10067("Photo is uploading. Save your profile after it finishes.");return;}
             final String n=name.getText().toString().trim();
             if(n.isEmpty()||n.length()>60){name.setError("Use a name of 1–60 characters");return;}
             final String bioValue=bio.getText().toString().trim(),townValue=hometown.getText().toString().trim();
