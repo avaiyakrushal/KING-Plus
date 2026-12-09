@@ -64,6 +64,13 @@ public final class LiveEmojiView extends View {
         boolean staticPreview=duration<0;
         boolean running=!staticPreview&&(duration==0||elapsed<duration);
         float t=staticPreview?0f:(running?elapsed/1000f:0f);
+        drawFrame(c,t);
+        if(running&&attached&&getWindowVisibility()==VISIBLE&&isShown())
+            postInvalidateDelayed(33);
+    }
+
+    // Deterministic frame rendering is also used by the real Android preview test.
+    void drawFrame(Canvas c,float t){
         int face=faceKind();
         if(expression>=175&&expression<=187)drawAnimalPortrait(c,t,expression-175);
         else if(face>=0)drawFace(c,t,face);
@@ -71,8 +78,6 @@ public final class LiveEmojiView extends View {
         else if(expression>=123&&expression<=127)drawMusicAction(c,t);
         else if(expression<50)drawLiveIcon(c,t);
         else drawAction993(c,t);
-        if(running&&attached&&getWindowVisibility()==VISIBLE&&isShown())
-            postInvalidateDelayed(33);
     }
 
     // Keep existing reaction IDs stable for messages and remote room events.
