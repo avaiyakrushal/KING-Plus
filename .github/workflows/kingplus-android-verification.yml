@@ -173,6 +173,7 @@ jobs:
             adb pull /sdcard/Download/king-emoji.png king-emoji.png
             adb pull /sdcard/Download/king-gifts.png king-gifts.png
             adb pull /sdcard/Download/king-proposal.png king-proposal.png
+            for sheet in 1 2 3 4; do adb pull /sdcard/Download/king-emoji-catalog-$sheet.png king-emoji-catalog-$sheet.png; done
 
       - name: Store Party screen previews
         uses: actions/upload-artifact@v4
