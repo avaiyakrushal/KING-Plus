@@ -116,6 +116,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // The external gallery can recreate this Activity while a result is pending.
+        if(state!=null)photoPickerOwner10042=state.getString("king.profile.photo.picker.owner","");
         KingStability.install(this);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
             if(isFinishing()||isDestroyed())return;
@@ -1047,7 +1049,10 @@ public class MainActivity extends Activity {
             } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "ફોટો ખોલી શકાતો નથી", Toast.LENGTH_SHORT).show(); }
         }
 
-        if (requestCode == 24 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (requestCode == 24) {
+            final String expectedPhotoOwner=photoPickerOwner10042;
+            photoPickerOwner10042="";
+            if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
             Uri uri=data.getData();
             try {
                 if(!"content".equals(uri.getScheme())){photoStatus10067("Choose a photo from the file picker.");return;}
@@ -1056,7 +1061,7 @@ public class MainActivity extends Activity {
                 try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
                 catch(SecurityException ignored){/* A temporary read grant may still be valid. */}
                 FirebaseUser photoOwner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(photoOwner==null||!photoOwner.getUid().equals(photoPickerOwner10042)){
+                if(photoOwner==null||!photoOwner.getUid().equals(expectedPhotoOwner)){
                     Toast.makeText(this,"Account changed • choose photo again",Toast.LENGTH_LONG).show();return;}
                 uploadProfilePhoto868(uri);
             } catch (Exception ex) { Toast.makeText(this,"Profile photo could not be saved",Toast.LENGTH_SHORT).show(); }
@@ -1122,6 +1127,10 @@ public class MainActivity extends Activity {
                             if(expectedStatus10067==photoStatus10067)photoStatus10067("Profile photo saved online");
                             if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
                                 editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+                            }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
+                                liveMeAvatarUrl10067=url;
+                                liveMeAvatar10067.removeAllViews();
+                                liveMeAvatar10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
                             }
                         }).addOnFailureListener(error->{
                             photoUploadPending10067=false;
@@ -1564,6 +1573,10 @@ public class MainActivity extends Activity {
         }
     }
     private String photoPickerOwner10042="";
+    @Override protected void onSaveInstanceState(Bundle outState){
+        super.onSaveInstanceState(outState);
+        outState.putString("king.profile.photo.picker.owner",photoPickerOwner10042);
+    }
     private String profilePhoto10042(){
         FirebaseUser u=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
         if(u==null)return "";
