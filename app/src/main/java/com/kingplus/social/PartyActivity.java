@@ -721,10 +721,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Insets bars=insets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets ime=insets.getInsets(WindowInsetsCompat.Type.ime());
             boolean keyboard=insets.isVisible(WindowInsetsCompat.Type.ime());
-            // ADJUST_RESIZE already reduces the content height for the keyboard.
-            // Applying the entire IME inset again hid the composer on compact screens.
+            // Android edge-to-edge may deliver IME insets without resizing the room.
+            // Subtract space already removed by ADJUST_RESIZE to avoid double padding.
             int bottom=bars.bottom;
-            if(v==partyShell940&&cloudRoom&&roomId!=null){
+            if(keyboard&&v==partyShell940&&android.os.Build.VERSION.SDK_INT>=30){
+                android.graphics.Rect bounds=getWindowManager().getCurrentWindowMetrics().getBounds();
+                int[] xy=new int[2];v.getLocationOnScreen(xy);
+                int consumed=v.getHeight()>0?Math.max(0,bounds.bottom-xy[1]-v.getHeight()):0;
+                bottom=Math.max(0,Math.max(bars.bottom,ime.bottom)-consumed);
+            }
+            if(v==partyShell940&&roomId!=null){
                 int visibility10067=keyboard?View.GONE:View.VISIBLE;
                 if(seatsBox!=null)seatsBox.setVisibility(visibility10067);
                 if(roomActions10067!=null)roomActions10067.setVisibility(visibility10067);
@@ -734,6 +740,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             v.setPadding(l,t+bars.top,r,b+bottom);
             if(keyboard&&roomChatScroll!=null)roomChatScroll.post(()->roomChatScroll.fullScroll(View.FOCUS_DOWN));
             return insets;
+        });
+        root.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+            if(v==partyShell940&&(bottom-top!=oldBottom-oldTop))ViewCompat.requestApplyInsets(v);
         });
         ViewCompat.requestApplyInsets(root);
     }
@@ -2509,7 +2518,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         HorizontalScrollView quickScroll = new HorizontalScrollView(this); quickScroll.setHorizontalScrollBarEnabled(false); quickScroll.setFillViewport(false);
         LinearLayout quick = new LinearLayout(this); quick.setOrientation(LinearLayout.HORIZONTAL); quick.setGravity(Gravity.CENTER_VERTICAL);
         addQuickChipV532(quick,"Nice to meet everyone!",composerBox);
-        addQuickChipV532(quick,"😂😂😂😂😂",composerBox);
         addQuickChipV532(quick,"Hi",composerBox);
         addQuickChipV532(quick,"Nice",composerBox);
         quickScroll.addView(quick,new HorizontalScrollView.LayoutParams(-2,dp(34)));
@@ -2555,21 +2563,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftButton.setBackground(bg(0xffffd744,32));
         composer.addView(giftButton,new LinearLayout.LayoutParams(dp(42),dp(42)));
         TextView sendButton=roomSendAction;
-        sendButton.setVisibility(View.GONE);
+        sendButton.setVisibility(View.VISIBLE);
         composerBox.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence value,int start,int count,int after){}
             public void afterTextChanged(android.text.Editable value){}
             public void onTextChanged(CharSequence value,int start,int before,int count){
-                boolean typing=value.length()>0;
-                sendButton.setVisibility(typing?View.VISIBLE:View.GONE);
+                sendButton.setVisibility(View.VISIBLE);
+                sendButton.setAlpha(value.length()>0?1f:.65f);
             }
         });
         refreshMicControl();
         refreshRoomChatAccess();
         shell.addView(composer,new FrameLayout.LayoutParams(-1,dp(composerHeight),Gravity.BOTTOM));
 
-        setSafeContentView(shell);
         partyShell940=shell;
+        setSafeContentView(shell);
         // v9.5.7 diagnostic: native Jitsi must not start just because the room UI renders.
         if(roomVoiceOptedIn957)attachInRoomVoice940(shell);
 
@@ -3184,6 +3192,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
         EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(KingNav.ACTION_TEXT_SP);
         input.setHint("Chat");input.setPadding(dp(12),0,dp(12),0);
+        // Use the real room composer, not a second input inside a shrinking dialog.
+        input.setFocusable(false);input.setCursorVisible(false);input.setOnClickListener(v->{
+            if(!canSendRoomChat())return;
+            dialog.dismiss();if(composerBox!=null){composerBox.requestFocus();composerBox.postDelayed(()->keepRoomKeyboard881(composerBox),150);}
+        });
         input.setTextColor(KingRoyalTheme10021.INK);
         input.setHintTextColor(0xff65556a);
         input.setBackground(KingRoyalTheme10021.card(this,12));
@@ -3202,7 +3215,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         scroll.addView(grid);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(this);strip.addView(tabs);sheet.addView(strip,new LinearLayout.LayoutParams(-1,dp(48)));
-        final String[] groups={"Reactions","Yellow Faces","Little Lion","Party","Classic","Stickers","Level","VIP 1","VIP 21","Affection","Live Moves","Face Reactions","Love","Hands","Royal","Animals","Music","Favorites"};
+        final String[] groups={"Yellow Faces","Little Lion"};
         final int[] currentGroup={0};
         final int[] entitlement={1,0};
         final Set<String> favorites=new java.util.LinkedHashSet<>();
@@ -3217,23 +3230,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String[] pack;
             switch(group){
                 case 0: pack=emojiSlice993(0,12);break;
-                case 1: pack=emojiSlice993(0,12);break;
-                case 2: pack=emojiSlice993(176,188);break;
-                case 3: pack=emojiSlice993(50,100);break;
-                case 4: pack=emojiSlice993(12,50);break;
-                case 5: pack=emojiSlice993(50,100);break;
-                case 6: pack=emojiSlice993(100,110);break;
-                case 7: pack=emojiSlice993(110,119);break;
-                case 8: pack=emojiSlice993(119,120);break;
-                case 9: pack=emojiSlice993(140,152);break;
-                case 10: pack=emojiSlice993(120,128);break;
-                case 11: pack=emojiSlice993(128,140);break;
-                case 12: pack=emojiSlice993(140,152);break;
-                case 13: pack=emojiSlice993(152,164);break;
-                case 14: pack=emojiSlice993(164,176);break;
-                case 15: pack=emojiSlice993(176,188);break;
-                case 16: pack=emojiSlice993(188,200);break;
-                default: pack=favorites.toArray(new String[0]);break;
+                default: pack=emojiSlice993(176,188);break;
             }
             fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
                 if(saved==null){toast("Sign in to save favorites.");return;}
@@ -3242,7 +3239,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     .addOnFailureListener(error->{if(dialog.isShowing())toast("Could not save favorite. Try again.");});
             });
         };
-        String[] packIcons={"✨","🙂","🦁","🎉","😎","🐾","⭐","💎","👑","💞","🎭","😜","💗","👏","👑","🐯","🎶","♡"};
+        String[] packIcons={"🙂 Yellow Faces","🦁 Little Lion"};
         for(int i=0;i<groups.length;i++){
             final int group=i;
             TextView tab=tv(packIcons[i],19,KingRoyalTheme10021.INK,true);
@@ -3263,7 +3260,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{dialog.dismiss();giftShopPanel();});
         tabs.addView(giftsTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
-        tabs.getChildAt(1).performClick();
+        tabs.getChildAt(0).performClick();
         dialog.setOnDismissListener(d->{
             if(savedListener[0]!=null)savedListener[0].remove();
             if(liveEmojiSheet==dialog)liveEmojiSheet=null;
@@ -3327,7 +3324,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Set<String> favorites,AlertDialog origin,java.util.function.Consumer<String> onFavorite){
         grid.removeAllViews();
         // New picker accepts only live catalog IDs; legacy chat rendering remains unchanged.
-        if(emojis!=null)emojis=java.util.Arrays.stream(emojis).filter(token->LiveEmojiView.parse(token)>=0).toArray(String[]::new);
+        if(emojis!=null)emojis=java.util.Arrays.stream(emojis).filter(token->approvedSeatReaction(LiveEmojiView.parse(token))).toArray(String[]::new);
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
         final int rowHeight=Math.max(dp(52),(getResources().getDisplayMetrics().widthPixels-dp(24))/Math.max(1,columns));
         final int artSize=Math.round(rowHeight*.76f);
@@ -3383,8 +3380,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private android.widget.ImageView stickerImage852(int resource){android.widget.ImageView im=new android.widget.ImageView(this);im.setImageResource(resource);im.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);im.setContentDescription("Room sticker");return im;}
 
+    private static boolean approvedSeatReaction(int id){return (id>=0&&id<12)||(id>=176&&id<188);}
     private void sendLiveEmojiV530(String emoji,AlertDialog origin){
-        if(origin!=liveEmojiSheet||!origin.isShowing())return;
+        if(origin!=liveEmojiSheet||!origin.isShowing()||!approvedSeatReaction(LiveEmojiView.parse(emoji)))return;
         String visual=stickerFallback610(emoji);
         if(!cloudRoom){
             origin.dismiss();
@@ -3453,22 +3451,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         emoji=stickerFallback610(emoji);
         if(!cloudRoom)addChatRow(sender==null?"User":sender,emoji);
         final FrameLayout stage=liveEmojiStageV530;if(stage==null||!stage.isAttachedToWindow())return false;
+        final int approvedId=LiveEmojiView.parse(emoji);
+        if(!approvedSeatReaction(approvedId))return true; // Consume old events without displaying them.
+        final View avatar=seatReactionAvatar(uid);
+        if(avatar==null||!avatar.isShown()||avatar.getWidth()<1||avatar.getHeight()<1)return true;
         final String key=uid!=null?uid:(sender==null?"local":sender);
         View previous=activeReactions560.remove(key);if(previous!=null){previous.animate().cancel();stage.removeView(previous);}
-        int live=LiveEmojiView.parse(emoji);final View reaction;
-        if(PartyAffectionView.matches(emoji))reaction=new PartyAffectionView(this,emoji,true);
-        else if(KingPartyStickerView.matches(emoji))reaction=new KingPartyStickerView(this,emoji,true);
-        else if(stickerResource550(emoji)!=0){
-            reaction=stickerImage852(stickerResource550(emoji));
-            animateSeatSticker(reaction,Integer.parseInt(emoji.substring(9,11)));
-        }
-        else if(live>=0)reaction=new KingEmojiAuraView992(this,live,4000);
-        else{
-            TextView text=tv(emoji,42,Color.WHITE,false);
-            text.setPadding(0,0,0,0);text.setGravity(Gravity.CENTER);reaction=text;
-            int expression=customReactionIndex(emoji);
-            if(expression>=0)animateSeatSticker(reaction,expression);
-        }
+        final View reaction=new LiveEmojiView(this,approvedId,3400);
+        reaction.setContentDescription("Seat reaction "+LiveEmojiView.LABELS[approvedId]);
+        reaction.setClickable(false);reaction.setFocusable(false);
         activeReactions560.put(key,reaction);
         // Cap simultaneous visual effects. A room of many members can otherwise
         // accumulate full-screen animated views, increasing CPU/GPU/native memory.
@@ -3484,35 +3475,30 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
             }
         }
-        int size=dp(84);
+        int size=Math.min(dp(62),Math.min(avatar.getWidth(),avatar.getHeight()));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(size,size,Gravity.TOP|Gravity.LEFT);
-        lp.leftMargin=Math.max(0,(stage.getWidth()-size)/2);
-        lp.topMargin=dp(101);
-        View avatar=roomGiftFilterAvatar(uid);
-        if(avatar!=null&&avatar.isShown()&&avatar.getWidth()>0){
-            int[] seatXY=new int[2],stageXY=new int[2];
-            avatar.getLocationOnScreen(seatXY);
-            stage.getLocationOnScreen(stageXY);
-            lp.leftMargin=Math.max(0,Math.min(stage.getWidth()-size,
-                seatXY[0]-stageXY[0]+(avatar.getWidth()-size)/2));
-            lp.topMargin=Math.max(0,seatXY[1]-stageXY[1]+(avatar.getHeight()-size)/2);
-        }
-        // Live reactions use the entire room overlay; legacy messages retain seat placement.
-        if(live>=0){
-            lp=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
-            reaction.setClickable(false);reaction.setFocusable(false);
-        }
+        int[] seatXY=new int[2],stageXY=new int[2];
+        avatar.getLocationOnScreen(seatXY);stage.getLocationOnScreen(stageXY);
+        lp.leftMargin=Math.max(0,Math.min(stage.getWidth()-size,seatXY[0]-stageXY[0]+(avatar.getWidth()-size)/2));
+        lp.topMargin=Math.max(0,seatXY[1]-stageXY[1]+(avatar.getHeight()-size)/2);
         stage.addView(reaction,lp);
-        reaction.setScaleX(.66f);
-        reaction.setScaleY(.66f);
-        reaction.animate().scaleX(1f).scaleY(1f).setDuration(220)
-            .setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
-        reaction.postDelayed(()->{
-            reaction.animate().alpha(0f).translationY(-dp(16)).setDuration(260).withEndAction(()->{
-                stage.removeView(reaction);
-                if(activeReactions560.get(key)==reaction)activeReactions560.remove(key);
-            }).start();
-        },3350);
+        reaction.setScaleX(.85f);reaction.setScaleY(.85f);
+        reaction.animate().scaleX(1f).scaleY(1f).setDuration(350).start();
+        final String actor=uid;
+        final long expires=android.os.SystemClock.uptimeMillis()+3350;
+        reaction.postDelayed(new Runnable(){public void run(){
+            if(activeReactions560.get(key)!=reaction||reaction.getParent()!=stage)return;
+            View current=seatReactionAvatar(actor);
+            if(current==null||!current.isShown()||current.getWidth()<1||current.getHeight()<1
+                ||android.os.SystemClock.uptimeMillis()>=expires){
+                reaction.animate().cancel();stage.removeView(reaction);activeReactions560.remove(key);return;
+            }
+            int[] a=new int[2],b=new int[2];current.getLocationOnScreen(a);stage.getLocationOnScreen(b);
+            int left=Math.max(0,Math.min(stage.getWidth()-size,a[0]-b[0]+(current.getWidth()-size)/2));
+            int top=Math.max(0,a[1]-b[1]+(current.getHeight()-size)/2);
+            if(lp.leftMargin!=left||lp.topMargin!=top){lp.leftMargin=left;lp.topMargin=top;reaction.setLayoutParams(lp);}
+            reaction.postDelayed(this,100);
+        }},100);
         return true;
     }
 
@@ -4480,7 +4466,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         text=stickerFallback610(text);msg.setText(text);int live=LiveEmojiView.parse(text);
         if(KingPartyStickerView.matches(text)){KingPartyStickerView art=new KingPartyStickerView(this,text,true);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(64),dp(64));ap.gravity=Gravity.CENTER_HORIZONTAL;card.addView(art,ap);}
         else if(stickerResource550(text)!=0){android.widget.ImageView art=stickerImage852(stickerResource550(text));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(64),dp(64));ap.gravity=Gravity.CENTER_HORIZONTAL;card.addView(art,ap);}
-        else if(live>=0){LiveEmojiView art=new LiveEmojiView(this,live,4500);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(64),dp(64));ap.gravity=Gravity.CENTER_HORIZONTAL;card.addView(art,ap);}
+        else if(live>=0){msg.setText("Reaction · "+LiveEmojiView.LABELS[live]);card.addView(msg,new LinearLayout.LayoutParams(-1,-2));}
         else{card.addView(msg,new LinearLayout.LayoutParams(-1,-2));}
         final String actionText620=text;card.setOnLongClickListener(v->{roomChatMessageActions620(who,actionText620,senderUid);return true;});n.setOnClickListener(v->roomChatMessageActions620(who,actionText620,senderUid));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(bubbleWidth,-2);p.gravity=giftMessage?Gravity.CENTER_HORIZONTAL:Gravity.START;p.setMargins(dp(4),dp(2),dp(4),dp(2));card.setLayoutParams(p);
@@ -5077,6 +5063,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                  else playRoomReaction(event,recoveringUid9942);
              }
           }).addOnFailureListener(error->KingStability.nonFatal(this,"gift-reconnect",error));
+    }
+
+    private View seatReactionAvatar(String uid){
+        if(!cloudRoom){View cell=seatViews560.get(mySeat);return cell==null?null:cell.findViewById(R.id.party_seat_avatar_10064);}
+        return roomGiftFilterAvatar(uid);
     }
 
     private View roomGiftFilterAvatar(String uid){

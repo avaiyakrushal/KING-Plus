@@ -356,6 +356,9 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->a.openLocalRoom("Test stage","Host"));
             scenario.onActivity(a->{
                 find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View seat=find("Mic seat 4",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                if(seat.getContentDescription()!=null&&seat.getContentDescription().toString().contains("empty"))assertTrue(seat.performClick());
+                else if(seat.isClickable())seat.performClick();
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
             capturePanel("emoji");
@@ -371,10 +374,10 @@ public class MeProfileNavigationTest {
                 while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
                 assertTrue("New lion reaction must be clickable",lion.isClickable());
                 assertTrue(lion.performClick());
-                View effect=find("3D glow live emoji Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                assertTrue("New reaction must render in the room",effect instanceof KingEmojiAuraView992);
-                assertEquals("Reaction must cover the room overlay",ViewGroup.LayoutParams.MATCH_PARENT,effect.getLayoutParams().width);
-                assertEquals(ViewGroup.LayoutParams.MATCH_PARENT,effect.getLayoutParams().height);
+                View effect=find("Seat reaction Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue("New reaction must render on seat",effect instanceof LiveEmojiView);
+                assertTrue("Reaction must not cover room",effect.getLayoutParams().width>0&&effect.getLayoutParams().width<=Math.round(62*a.getResources().getDisplayMetrics().density));
+                assertEquals(effect.getLayoutParams().width,effect.getLayoutParams().height);
             });
             scenario.onActivity(a->{
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
