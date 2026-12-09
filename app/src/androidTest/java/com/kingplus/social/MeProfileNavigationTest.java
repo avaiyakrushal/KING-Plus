@@ -361,10 +361,20 @@ public class MeProfileNavigationTest {
             capturePanel("emoji");
             scenario.onActivity(a->{
                 assertTrue(find("Yellow Faces",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                find("Adoration",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                // The picker now sends stable [live:id] tokens rather than legacy
+                // Unicode Adoration and [king:lion:*] stickers. Verify the actual
+                // replacement controls and send a new reaction, not a legacy alias.
+                find("Preview Love",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 find("Preview Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                assertTrue(find("Lion wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                View lion=find("Preview Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
+                assertTrue("New lion reaction must be clickable",lion.isClickable());
+                assertTrue(lion.performClick());
+                View effect=find("3D glow live emoji Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue("New reaction must render in the room",effect instanceof KingEmojiAuraView992);
+                assertEquals("Reaction must cover the room overlay",ViewGroup.LayoutParams.MATCH_PARENT,effect.getLayoutParams().width);
+                assertEquals(ViewGroup.LayoutParams.MATCH_PARENT,effect.getLayoutParams().height);
             });
             scenario.onActivity(a->{
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
@@ -388,6 +398,23 @@ public class MeProfileNavigationTest {
             android.os.SystemClock.sleep(1050);
             capturePanel("proposal");
         }
+    }
+
+    @Test public void allLiveReactionIdsRoundTripWithoutChangingLegacyIds(){
+        assertEquals(200,LiveEmojiView.LABELS.length);
+        assertEquals(200,KingEmojiAccess993.CATALOG_SIZE);
+        java.util.Set<String> tokens=new java.util.HashSet<>();
+        for(int id=0;id<200;id++){
+            String token=LiveEmojiView.token(id);
+            assertEquals("[live:"+id+"]",token);
+            assertTrue("Duplicate reaction token "+id,tokens.add(token));
+            assertEquals(id,LiveEmojiView.parse(token));
+            assertFalse(LiveEmojiView.LABELS[id].trim().isEmpty());
+        }
+        assertEquals("Smile",LiveEmojiView.LABELS[0]);
+        assertEquals("Cry Flood",LiveEmojiView.LABELS[58]);
+        assertEquals(-1,LiveEmojiView.parse("[live:200]"));
+        assertEquals(-1,LiveEmojiView.parse("[live:00]"));
     }
 
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){
