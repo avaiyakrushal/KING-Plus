@@ -65,7 +65,8 @@ public final class LiveEmojiView extends View {
         boolean running=!staticPreview&&(duration==0||elapsed<duration);
         float t=staticPreview?0f:(running?elapsed/1000f:0f);
         int face=faceKind();
-        if(face>=0)drawFace(c,t,face);
+        if(expression>=175&&expression<=187)drawAnimalPortrait(c,t,expression-175);
+        else if(face>=0)drawFace(c,t,face);
         else if(expression>=120&&expression<=122)drawSpecialFace(c,t);
         else if(expression>=123&&expression<=127)drawMusicAction(c,t);
         else if(expression<50)drawLiveIcon(c,t);
@@ -115,6 +116,67 @@ public final class LiveEmojiView extends View {
         if(expression==10){for(int i=0;i<9;i++){float f=(t*.6f+i*.12f)%1;color(i%2==0?0xfffa61a7:0xff57caff);c.drawRect(7+i*10,5+f*85,10+i*10,10+f*85,paint);}}
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
         if(expression==2){float f=(t%1.7f)/1.7f;heart(c,14,45-f*28,3+f*3);heart(c,86,51-f*32,4+f*2);}
+        c.restore();
+    }
+
+    // Original vector portraits: no platform emoji glyphs for the animal pack.
+    // Keep the existing wire IDs 175..187 and animate independent facial parts.
+    private void drawAnimalPortrait(Canvas c,float t,int kind){
+        float s=Math.min(getWidth(),getHeight())/100f;
+        if(s<=0)return;
+        c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);
+        float bounce=(float)Math.sin(t*5.5f+kind*.19f);
+        c.translate(0,bounce*2.4f);
+        int[] fur={0xffe5a04d,0xfff4b944,0xffe28d61,0xfff4f3eb,0xfff1d9dc,
+            0xffe67d38,0xff9e6948,0xffc9905e,0xffffad38,0xff75ce75,0xffb78054,0xff49546c,0xffa9683e};
+        int[] shade={0xff90451c,0xffb5681b,0xffa54e31,0xff9c9faa,0xffbe849c,
+            0xffae421c,0xff613e2b,0xff815133,0xffbf5918,0xff2c8d55,0xff805032,0xff25293c,0xff663822};
+        int coat=fur[kind],deep=shade[kind],ink=0xff392421;
+        float earTilt=(float)Math.sin(t*4.1f)*8;
+        if(kind==0||kind==1){
+            for(int i=0;i<12;i++){double a=i*Math.PI/6;float x=(float)Math.cos(a)*32,y=(float)Math.sin(a)*31;
+                paint.setShader(new RadialGradient(x-3,y-5,17,new int[]{0xffffc36b,deep},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,15,paint);paint.setShader(null);}
+        }
+        for(int side=-1;side<=1;side+=2){
+            c.save();c.rotate(side*earTilt,side*24,-25);
+            if(kind==4){oval(c,side*24-8,-48,side*24+8,-12,coat);oval(c,side*24-4,-43,side*24+4,-17,0xffec97af);}
+            else if(kind==2||kind==5||kind==8){
+                Path ear=new Path();ear.moveTo(side*10,-20);ear.lineTo(side*29,-44);ear.lineTo(side*39,-15);ear.close();color(deep);c.drawPath(ear,paint);
+                Path inside=new Path();inside.moveTo(side*18,-20);inside.lineTo(side*28,-35);inside.lineTo(side*32,-19);inside.close();color(0xfff3b2a2);c.drawPath(inside,paint);
+            }else if(kind==9){oval(c,side*21-12,-37,side*21+12,-12,coat);}
+            else if(kind==7){oval(c,side*34-10,-24,side*34+10,14,deep);}
+            else if(kind==11){/* penguin has no external ears */}
+            else{oval(c,side*27-11,-35,side*27+11,-12,deep);oval(c,side*27-6,-30,side*27+6,-17,coat);}
+            c.restore();
+        }
+        if(kind==10){color(0xff83583a);paint.setStrokeWidth(4);paint.setStrokeCap(Paint.Cap.ROUND);for(int side=-1;side<=1;side+=2){c.drawLine(side*14,-24,side*20,-46,paint);c.drawLine(side*18,-36,side*29,-42,paint);c.drawLine(side*19,-39,side*14,-47,paint);}}
+        paint.setShader(new RadialGradient(-12,-18,56,new int[]{0xfffff8df,coat,deep},new float[]{0,.57f,1},Shader.TileMode.CLAMP));
+        c.drawOval(-35,-31,35,34,paint);paint.setShader(null);
+        if(kind==3||kind==11){oval(c,-27,-23,27,27,0xfff6f4e9);if(kind==3){oval(c,-24,-14,-7,9,0xff34343d);oval(c,7,-14,24,9,0xff34343d);}}
+        if(kind==8){color(deep);paint.setStrokeWidth(4);for(int i=0;i<3;i++){float y=-20+i*7;c.drawLine(-29,y,-21,y+3,paint);c.drawLine(29,y,21,y+3,paint);}c.drawLine(0,-27,0,-17,paint);}
+        if(kind==5||kind==12){oval(c,-26,-10,26,29,kind==5?0xffffe5c7:0xffefb77c);}
+        if(kind==9){oval(c,-31,-24,-9,0,0xffa6e99e);oval(c,9,-24,31,0,0xffa6e99e);}
+        float blink=1f-.92f*Math.max(0f,1f-Math.abs((t+kind*.12f)%2.8f-2.55f)/.17f);
+        if(kind==6)blink*=.44f;
+        for(int side=-1;side<=1;side+=2){
+            float x=side*13,y=-4,h=7*blink;
+            if(kind==1&&side==1){arc(c,x-8,y-4,x+8,y+6,8,165,ink,2.5f);}
+            else if(kind==4){oval(c,x-5,y-h,x+5,y+h,ink);}
+            else if(kind==2){arc(c,x-8,y-6,x+8,y+5,190,160,ink,3);}
+            else{oval(c,x-7,y-h-1,x+7,y+h+1,Color.WHITE);oval(c,x-4,y-h,x+4,y+h,ink);}
+            if(blink>.5f&&kind!=1&&kind!=2)oval(c,x-2,y-3,x,y-1,Color.WHITE);
+        }
+        if(kind==11){
+            Path beak=new Path();beak.moveTo(-9,7);beak.lineTo(9,7);beak.lineTo(0,18+bounce*2);beak.close();color(0xffffbc40);c.drawPath(beak,paint);
+        }else{
+            oval(c,-15,4,15,22,kind==9?0xffb8ef9d:0xffffe5c4);oval(c,-5,5,5,12,ink);
+            if(kind==1||kind==2||kind==7||kind==9||kind==12){oval(c,-10,13,10,20+Math.max(0,bounce)*5,ink);oval(c,-6,17,6,20+Math.max(0,bounce)*4,0xffef7793);}
+            else if(kind==3)oval(c,-4,16,4,22+Math.max(0,bounce)*2,ink);
+            else arc(c,-11,11,11,24,10,160,ink,2.4f);
+        }
+        if(kind==4||kind==10){oval(c,-27,5,-18,11,0x99f988a0);oval(c,18,5,27,11,0x99f988a0);}
+        if(kind==2||kind==5||kind==8){color(ink);paint.setStrokeWidth(1.3f);for(int j=0;j<2;j++){c.drawLine(-16,12+j*4,-31,10+j*6,paint);c.drawLine(16,12+j*4,31,10+j*6,paint);}}
+        if(kind==1||kind==7||kind==11||kind==12){for(int side=-1;side<=1;side+=2){float y=27+side*bounce*7;oval(c,side*29-8,y-8,side*29+8,y+8,coat);}}
         c.restore();
     }
 
