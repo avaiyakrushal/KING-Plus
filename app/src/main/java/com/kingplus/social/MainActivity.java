@@ -2001,7 +2001,7 @@ public class MainActivity extends Activity {
         top.addView(balances10067,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(top,new LinearLayout.LayoutParams(-1,dp(56)));
 
 
-        ScrollView sv=new ScrollView(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(14),dp(12),dp(14),dp(34));sv.addView(content);
+        ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(10),dp(12),dp(24));sv.addView(content);
         LinearLayout header=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_identity_10064,content,false);
         String equippedFrame730=KingCosmetics.frame(this);
         FrameLayout avatarFrame730=header.findViewById(R.id.me_avatar_10064);
@@ -2027,7 +2027,10 @@ public class MainActivity extends Activity {
         mini.addView(lv,new LinearLayout.LayoutParams(dp(65),dp(28)));
         liveMeGift10064=header.findViewById(R.id.me_gifts_10064);
         liveMeGift10064.setOnClickListener(v->openDeepFlow810("gift_wall"));
-        content.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout identityCard=new LinearLayout(this);identityCard.setOrientation(LinearLayout.VERTICAL);
+        identityCard.setPadding(dp(8),dp(8),dp(8),dp(8));identityCard.setBackground(KingRoyalTheme10021.card(this,16));
+        identityCard.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        content.addView(identityCard,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout profileActions=new LinearLayout(this);
         addMeTab(profileActions,"Edit profile",this::editProfile);
@@ -2037,13 +2040,17 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",viewer.getUid()));
         });
         addMeTab(profileActions,"Share ID",this::shareMyProfile);
-        content.addView(profileActions);
+        identityCard.addView(profileActions,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout mediaActions=new LinearLayout(this);
         addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         addMeTab(mediaActions,"Gift history",()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
-        content.addView(mediaActions);
+        identityCard.addView(mediaActions,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);content.addView(counts,new LinearLayout.LayoutParams(-1,dp(66)));
+        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
+        addMeSectionHeader100155(content,"Account & benefits");
+        addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{this::walletPage,()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
+        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Privilege Shop","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("settings"),this::privacySafetyPage});
+        addMeSectionHeader100155(content,"Social & profile");
 
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingRoyalTheme10021.card(this,16));TextView fi=new TextView(this);fi.setText("👑");fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         // Avoid truncating Me shortcuts on narrow phones or increased Android font scale.
@@ -2053,10 +2060,9 @@ public class MainActivity extends Activity {
         String[] hi={"👣 Visitors","📝 Moments","♡ Liked …","💞 CP","🎒 Collection"};String[] ht={"Visitors","Moments","Liked","Relationship","Collection"};
         for(int i=0;i<hi.length;i++){final String tab=ht[i];TextView x=new TextView(this);x.setText(hi[i]);x.setTextSize(12);x.setGravity(Gravity.CENTER);x.setTextColor(0xff41394b);x.setSingleLine(false);x.setMaxLines(2);x.setBackground(KingRoyalTheme10021.card(this,12));if("Visitors".equals(tab))profileVisitorsChip940=x;if("Liked".equals(tab))profileLikesChip10088=x;x.setOnClickListener(v->{if("Visitors".equals(tab))showProfileVisitors940();else openCommunityHub700(tab);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(100),dp(56));lp.setMargins(dp(4),0,dp(4),0);hub.addView(x,lp);}meMenuScroll10022.addView(hub);content.addView(meMenuScroll10022,new LinearLayout.LayoutParams(-1,dp(68)));
         addProfileVideoTabs940(content);
-        addProfileRecommendations940(content);
         TextView more9981=new TextView(this);
         more9981.setText("☰  All Me options  ›   Account • VIP • Family • Privacy • Help");
-        more9981.setTextSize(14);more9981.setTypeface(null,Typeface.BOLD);
+        more9981.setTextSize(14);more9981.setTypeface(null,Typeface.BOLD);more9981.setMinHeight(dp(56));more9981.setGravity(Gravity.CENTER_VERTICAL);
         more9981.setTextColor(0xff34254e);more9981.setPadding(dp(14),dp(12),dp(14),dp(12));
         more9981.setBackground(background(0xffffedbb,12));
         more9981.setOnClickListener(v->openDeepFlow810("profile_menu"));
@@ -2076,7 +2082,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        LinearLayout.LayoutParams moreLp9981=new LinearLayout.LayoutParams(-1,dp(60));
+        LinearLayout.LayoutParams moreLp9981=new LinearLayout.LayoutParams(-1,-2);
         moreLp9981.setMargins(0,dp(8),0,dp(10));content.addView(more9981,moreLp9981);
 
         LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);TextView fav=new TextView(this);fav.setText("Favorites");fav.setTextSize(14);fav.setTypeface(null,Typeface.BOLD);fav.setTextColor(0xff222222);fav.setGravity(Gravity.CENTER);fav.setBackground(background(0xfffff200,3));fav.setOnClickListener(v->showMeRoomHistory9981("favorites"));
@@ -2089,6 +2095,8 @@ public class MainActivity extends Activity {
         LinearLayout recordList=new LinearLayout(this);recordList.setOrientation(LinearLayout.VERTICAL);
         meHostedRoomsHost10018=recordList;
         content.addView(recordList,new LinearLayout.LayoutParams(-1,-2));loadPartyRecordsV600(recordList);
+        // Recommendations must not push essential owner/profile controls below the fold.
+        addProfileRecommendations940(content);
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));addBottomNav(root,5);setSafeContentView(root);loadRealProfileData();loadProfileLikesCount10088(currentProfileOwner10031);
     }
 
@@ -2264,7 +2272,7 @@ public class MainActivity extends Activity {
         final TextView badge=liveMeLevel10095;
         if(badge==null||ownerUid==null||ownerUid.isEmpty())return;
         badge.setText("Lv.…");
-        badge.setOnClickListener(v->loadServerActivityLevel10095(ownerUid));
+        badge.setOnClickListener(v->openDeepFlow810("level_center"));
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("getDailyCheckinStatus").call()
             .addOnSuccessListener(result->{
                 FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
@@ -2580,6 +2588,34 @@ public class MainActivity extends Activity {
         return number;
     }
 
+    private void addMeSectionHeader100155(LinearLayout host,String label){
+        TextView title=new TextView(this);title.setText(label);title.setTextSize(15);
+        title.setTextColor(0xff493820);title.setTypeface(null,Typeface.BOLD);
+        title.setPadding(dp(4),dp(15),dp(4),dp(7));
+        host.addView(title,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private void addMeShortcutRow100155(LinearLayout host,String[] icons,String[] labels,Runnable[] actions){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setBaselineAligned(false);
+        for(int i=0;i<labels.length;i++){
+            final int index=i;
+            LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);cell.setPadding(dp(3),dp(8),dp(3),dp(8));
+            cell.setBackground(KingRoyalTheme10021.card(this,12));
+            cell.setContentDescription(labels[i]);cell.setFocusable(true);
+            TextView icon=new TextView(this);icon.setText(icons[i]);icon.setTextSize(22);
+            icon.setGravity(Gravity.CENTER);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(icon,new LinearLayout.LayoutParams(-1,dp(32)));
+            TextView label=new TextView(this);label.setText(labels[i]);label.setTextSize(12);
+            label.setTextColor(0xff473819);label.setGravity(Gravity.CENTER);label.setMaxLines(2);
+            label.setMinHeight(dp(42));label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            cell.setOnClickListener(v->KingSafe.run(this,"me-shortcut:"+labels[index],actions[index]));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(cell,p);
+        }
+        host.addView(row,new LinearLayout.LayoutParams(-1,-2));
+    }
+
     private void addMeQuick(LinearLayout row,String icon,String label,Runnable action){
         LinearLayout box=new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -2613,7 +2649,8 @@ public class MainActivity extends Activity {
         v.setText(label); v.setTextSize(14); v.setTypeface(null,Typeface.BOLD); v.setTextColor(0xff30283a); v.setGravity(Gravity.CENTER);
         v.setBackground(background(Color.WHITE,14));
         if(action!=null)v.setOnClickListener(x->KingSafe.run(this,"ui-action",action));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(42),1); p.setMargins(dp(3),0,dp(3),0); row.addView(v,p);
+        v.setMinHeight(dp(48));v.setMaxLines(2);v.setPadding(dp(4),dp(6),dp(4),dp(6));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1); p.setMargins(dp(3),dp(4),dp(3),dp(4)); row.addView(v,p);
     }
 
     private void shareMyProfile(){
