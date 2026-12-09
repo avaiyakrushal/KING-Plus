@@ -348,6 +348,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private KingPartyVoiceMonitor10065 voiceMonitor10065;
     private KingRoomVoice10066 cloudflareVoice10066;
     private boolean cloudflareVoiceReady10066;
+    private boolean cloudflareVoiceConfigVerified10066;
     private boolean cloudflareVoiceConfigLoading10066;
     private String cloudflareVoiceConfigMessage10066="";
     private String cloudflareVoiceConfigSession10066="";
@@ -1454,7 +1455,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomEffectClock.reset();
         seenLiveEmojiEventsV530.clear();
         roomVoicePolicyVerified=false;
-        cloudflareVoiceReady10066=false;cloudflareVoiceConfigLoading10066=false;
+        cloudflareVoiceReady10066=false;cloudflareVoiceConfigVerified10066=false;cloudflareVoiceConfigLoading10066=false;
         cloudflareVoiceConfigMessage10066="";cloudflareVoiceConfigSession10066="";
         cloudflareVoiceConfigCheckedAt10066=0L;++cloudflareVoiceConfigGeneration10066;
         roomId=id.trim(); micTogglePending968=false; roomName=name; ownerUid=hostUid; ownerName=hostName; cloudRoom=true; mySeat=-1; micOn=false; coHost=false; roomPrivate=priv; roomHasPassword=password;roomEntranceMode9931=entranceMode;roomEntryEpoch9936=entryEpoch; memberSeen=false; localRemovedSeats.clear(); lockedSeats.clear();
@@ -3165,7 +3166,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         // Keep the room and seats visible; quick phrases and emoji share a compact bottom sheet.
         HorizontalScrollView quickScroll=new HorizontalScrollView(this);quickScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout quick=new LinearLayout(this);
-        for(String phrase:new String[]{"Nice to meet everyone!","😂😂😂😂😂","Hi","Nice"}){
+        for(String phrase:new String[]{"Nice to meet everyone!","Hi","Nice"}){
             TextView chip=tv(phrase,13,KingRoyalTheme10021.INK,true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(12),0,dp(12),0);
@@ -3325,6 +3326,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void fillEmojiGrid610(LinearLayout grid,String[] emojis,int columns,int level,int vip,
             Set<String> favorites,AlertDialog origin,java.util.function.Consumer<String> onFavorite){
         grid.removeAllViews();
+        // New picker accepts only live catalog IDs; legacy chat rendering remains unchanged.
+        if(emojis!=null)emojis=java.util.Arrays.stream(emojis).filter(token->LiveEmojiView.parse(token)>=0).toArray(String[]::new);
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
         final int rowHeight=Math.max(dp(52),(getResources().getDisplayMetrics().widthPixels-dp(24))/Math.max(1,columns));
         final int artSize=Math.round(rowHeight*.76f);
@@ -3865,7 +3868,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int expectedGeneration968=presenceGeneration967;
         final boolean desiredMic968=!micOn;
         if(desiredMic968&&!canConnectPartyVoice()){
-            if(roomVoicePolicyVerified&&(roomPrivate||roomHasPassword)&&user!=null)
+            if(roomVoicePolicyVerified&&user!=null)
                 checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,
                     roomListenerGeneration982,true);
             showPartyVoiceUnavailable();
@@ -9896,7 +9899,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceConfigCheckedAt10066=System.currentTimeMillis();
                 Object raw=result.getData();
                 Map<?,?> response=raw instanceof Map?(Map<?,?>)raw:java.util.Collections.emptyMap();
+                cloudflareVoiceConfigVerified10066=response.get("enabled") instanceof Boolean;
                 cloudflareVoiceReady10066=Boolean.TRUE.equals(response.get("enabled"));
+                // Do not leave different members on different RTC providers after a config change.
+                if(cloudflareVoiceReady10066&&inRoomVoiceView940!=null){
+                    micOn=false;revokeMicConsent9956();clearVoiceRejoin9957();
+                    if(mySeat>0)muteOwnedSeat9920("voice-provider-changed");
+                    stopInRoomVoice940(true);
+                    roomVoiceOptedIn957=false;soundOn=false;
+                }
                 Object message=response.get("message");
                 cloudflareVoiceConfigMessage10066=message instanceof String
                     ?safe((String)message,"Voice service is not ready"):"Voice service is not ready";
@@ -9916,20 +9927,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceConfigLoading10066=false;
                 cloudflareVoiceConfigCheckedAt10066=System.currentTimeMillis();
                 cloudflareVoiceReady10066=false;
+                cloudflareVoiceConfigVerified10066=false;
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
                 refreshMicControl();
                 if(roomPrivate||roomHasPassword)voiceState10065(cloudflareVoiceConfigMessage10066);
             });
     }
     private boolean canConnectPartyVoice(){
-        return roomVoicePolicyVerified&&(cloudflareVoiceReady10066
+        return roomVoicePolicyVerified&&cloudflareVoiceConfigVerified10066&&(cloudflareVoiceReady10066
             ||(!roomPrivate&&!roomHasPassword
                 &&("free".equals(roomEntranceMode9931)||"legacy".equals(roomEntranceMode9931))));
     }
 
     private void showPartyVoiceUnavailable(){
         String message=!roomVoicePolicyVerified?"Waiting for room settings • tap to retry"
-            :cloudflareVoiceConfigLoading10066?"Checking private room voice service…"
+            :cloudflareVoiceConfigLoading10066?"Checking room voice service…"
             :!cloudflareVoiceConfigMessage10066.isEmpty()?cloudflareVoiceConfigMessage10066
             :"Private voice requires the configured voice service";
         voiceState10065(message);
@@ -9939,7 +9951,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void showVoiceConnection10065(){
         if(!cloudRoom||!memberSeen||partyShell940==null)return;
         if(!canConnectPartyVoice()){
-            if(roomVoicePolicyVerified&&(roomPrivate||roomHasPassword)&&user!=null)
+            if(roomVoicePolicyVerified&&user!=null)
                 checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,
                     roomListenerGeneration982,true);
             showPartyVoiceUnavailable();
