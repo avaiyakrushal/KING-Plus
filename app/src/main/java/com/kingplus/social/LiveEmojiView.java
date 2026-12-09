@@ -109,7 +109,11 @@ public final class LiveEmojiView extends View {
         if(expression==2){heart(c,36,40,10);heart(c,64,40,10);}
         else if(expression==8){oval(c,23,32,47,48,0xff252635);oval(c,53,32,77,48,0xff252635);color(dark);paint.setStrokeWidth(4);c.drawLine(44,37,56,37,paint);}
         else if(expression==9||(expression==1&&t%1.8f>.25f)){arc(c,26,33,44,44,190,160,dark,3);arc(c,56,33,74,44,190,160,dark,3);}
-        else{oval(c,31,39-eyeH,41,39+eyeH,dark);if(expression==4)arc(c,56,33,73,44,10,160,dark,3);else oval(c,59,39-eyeH,69,39+eyeH,dark);}
+        else{
+            glossyEye(c,36,40,blink,wave);
+            if(expression==4)arc(c,56,33,73,44,10,160,dark,3);
+            else glossyEye(c,64,40,blink,-wave);
+        }
         if(expression==5){color(dark);paint.setStrokeWidth(4);c.drawLine(27,25,43,30,paint);c.drawLine(57,30,73,25,paint);arc(c,36,56,64,72,195,150,dark,3);}
         else if(expression==6||expression==9)oval(c,43,56,57,73+wave*2,dark);
         else if(expression==7){heart(c,51,63,7);float f=(t%1.5f)/1.5f;heart(c,69+f*13,51-f*20,4+f*4);}
@@ -121,7 +125,54 @@ public final class LiveEmojiView extends View {
         if(expression==10){for(int i=0;i<9;i++){float f=(t*.6f+i*.12f)%1;color(i%2==0?0xfffa61a7:0xff57caff);c.drawRect(7+i*10,5+f*85,10+i*10,10+f*85,paint);}}
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
         if(expression==2){float f=(t%1.7f)/1.7f;heart(c,14,45-f*28,3+f*3);heart(c,86,51-f*32,4+f*2);}
+        // Royal face artwork, with individually moving hands and polished highlights.
+        drawFaceCrown(c,50,16,wave);
+        if(expression==0||expression==1||expression==2||expression==3||expression==5||expression==6||expression==7||expression==11){
+            float y=expression==3||expression==6||expression==11?64:77;
+            drawFaceHand(c,17,y-wave*4, -1,expression);
+            drawFaceHand(c,83,y+wave*4,1,expression);
+        }
         c.restore();
+    }
+
+    private void glossyEye(Canvas c,float x,float y,float blink,float glance){
+        float h=10*blink;
+        if(h<2){arc(c,x-8,y-2,x+8,y+3,8,164,0xff512607,2.5f);return;}
+        oval(c,x-8,y-h,x+8,y+h,0xff6d360c);
+        oval(c,x-7,y-h+1,x+7,y+h-1,0xfffff6df);
+        float pupil=x+glance*1.2f;
+        paint.setShader(new RadialGradient(pupil-2,y-3,7,
+            new int[]{0xffa2652c,0xff47240e,0xff100b0c},null,Shader.TileMode.CLAMP));
+        c.drawOval(pupil-5.6f,y-h*.79f,pupil+5.6f,y+h*.79f,paint);paint.setShader(null);
+        oval(c,pupil-4,y-h*.57f,pupil-.5f,y-h*.14f,Color.WHITE);
+        oval(c,pupil+1,y+h*.20f,pupil+3,y+h*.42f,0x99ffffff);
+    }
+
+    private void drawFaceCrown(Canvas c,float x,float y,float wave){
+        c.save();c.rotate(wave*4,x,y);c.translate(x,y);
+        Path crown=new Path();crown.moveTo(-19,7);crown.lineTo(-22,-8);crown.lineTo(-10,-2);
+        crown.lineTo(0,-15);crown.lineTo(10,-2);crown.lineTo(22,-8);crown.lineTo(19,7);crown.close();
+        color(0xff774009);c.drawPath(crown,paint);
+        paint.setShader(new android.graphics.LinearGradient(0,-15,0,8,
+            new int[]{0xfffff4b4,0xffefb322,0xffa96205},null,Shader.TileMode.CLAMP));
+        c.drawPath(crown,paint);paint.setShader(null);
+        for(int i=-1;i<=1;i++){color(0xffffe7a1);c.drawCircle(i*21,i==0?-15:-8,2.6f,paint);}
+        Path jewel=new Path();jewel.moveTo(0,-6);jewel.lineTo(5,0);jewel.lineTo(0,6);jewel.lineTo(-5,0);jewel.close();
+        color(0xff6e269e);c.drawPath(jewel,paint);color(0xffe8c2ff);c.drawCircle(-1,-2,1.6f,paint);
+        c.restore();
+    }
+
+    private void drawFaceHand(Canvas c,float x,float y,int side,int mood){
+        c.save();c.translate(x,y);c.rotate(side*(mood==0?12:24));c.scale(side,1);
+        paint.setShader(new RadialGradient(-3,-5,15,new int[]{0xfffff0b1,0xffffc24a,0xffce790f},null,Shader.TileMode.CLAMP));
+        c.drawRoundRect(-9,-7,9,10,7,7,paint);paint.setShader(null);
+        if(mood==0||mood==7||mood==6){
+            paint.setShader(new RadialGradient(-5,-11,12,new int[]{0xffffefb5,0xffffc44c,0xffd48214},null,Shader.TileMode.CLAMP));
+            c.drawRoundRect(-11,-17,-3,4,4,4,paint);paint.setShader(null);
+        }else{
+            for(int i=0;i<3;i++)oval(c,-8+i*5,-10,-2+i*5,-1,0xffffd76a);
+        }
+        arc(c,-6,-1,8,7,8,110,0x88b67016,1.3f);c.restore();
     }
 
     // Original vector portraits: no platform emoji glyphs for the animal pack.
