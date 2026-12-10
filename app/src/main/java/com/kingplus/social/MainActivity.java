@@ -2173,6 +2173,28 @@ public class MainActivity extends Activity {
 
         LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
         addMeSectionHeader100155(content,"Account & benefits");
+        // The entry is visible only after a fresh Firebase admin claim for this account.
+        final FirebaseUser owner191=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(owner191!=null){
+            TextView ownerPanel191=new TextView(this);
+            ownerPanel191.setText("👑 Owner Console   ›");
+            ownerPanel191.setTextSize(16);ownerPanel191.setTypeface(null,Typeface.BOLD);
+            ownerPanel191.setTextColor(0xff34254e);ownerPanel191.setGravity(Gravity.CENTER_VERTICAL);
+            ownerPanel191.setPadding(dp(14),dp(10),dp(14),dp(10));
+            ownerPanel191.setBackground(background(0xffffedbb,12));
+            ownerPanel191.setVisibility(View.GONE);
+            LinearLayout.LayoutParams ownerLp191=new LinearLayout.LayoutParams(-1,dp(56));
+            ownerLp191.setMargins(0,dp(5),0,dp(10));content.addView(ownerPanel191,ownerLp191);
+            ownerPanel191.setOnClickListener(v->{
+                FirebaseUser now=firebaseAuth.getCurrentUser();
+                if(now!=null&&owner191.getUid().equals(now.getUid()))openAdminDashboard();
+            });
+            owner191.getIdToken(true).addOnSuccessListener(token->{
+                FirebaseUser now=firebaseAuth.getCurrentUser();
+                if(!isFinishing()&&!isDestroyed()&&ownerPanel191.isAttachedToWindow()&&"profile".equals(screen)&&now!=null&&owner191.getUid().equals(now.getUid())&&Boolean.TRUE.equals(token.getClaims().get("admin")))
+                    ownerPanel191.setVisibility(View.VISIBLE);
+            });
+        }
         addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{this::walletPage,()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
         addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Privilege Shop","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("settings"),this::privacySafetyPage});
         addMeSectionHeader100155(content,"Social & profile");

@@ -35,7 +35,9 @@ public class AdminActivity extends Activity {
         if (user == null) { base("Admin Dashboard", "Firebase sign-in required"); text("Sign in with a real Firebase account first.", Color.WHITE); return; }
         base("Owner Console", "Checking trusted owner claim…");
         user.getIdToken(true).addOnSuccessListener(token -> {
-            boolean admin = Boolean.TRUE.equals(token.getClaims().get("admin"));
+            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+            if(isFinishing()||isDestroyed())return;
+            boolean admin = current!=null && user.getUid().equals(current.getUid()) && Boolean.TRUE.equals(token.getClaims().get("admin"));
             if (!admin) {
                 base("Owner Console", "Access denied");
                 text("This account does not have the Firebase custom claim admin=true. Normal users cannot read moderation reports or alter server wallets.", Color.WHITE);
@@ -43,7 +45,13 @@ public class AdminActivity extends Activity {
                 return;
             }
             renderAdmin();
-        }).addOnFailureListener(e -> toast("Admin check failed: " + safe(e.getLocalizedMessage())));
+        }).addOnFailureListener(e -> {
+            if(isFinishing()||isDestroyed())return;
+            base("Owner Console","Permission verification failed");
+            text("Could not refresh trusted Firebase permissions. Check your connection and retry.",Color.WHITE);
+            button("Retry",PURPLE,v->recreate());
+            button("Close",CARD,v->finish());
+        });
     }
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }

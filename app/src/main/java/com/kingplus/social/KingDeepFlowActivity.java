@@ -310,7 +310,7 @@ public class KingDeepFlowActivity extends Activity {
         });
         if(me!=null){
             final String ownerUid=me.getUid();
-            me.getIdToken(false).addOnSuccessListener(token->{
+            me.getIdToken(true).addOnSuccessListener(token->{
                 FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
                 if(body==menu&&!isFinishing()&&!isDestroyed()&&current!=null&&ownerUid.equals(current.getUid())
                     &&Boolean.TRUE.equals(token.getClaims().get("admin")))
@@ -563,6 +563,11 @@ public class KingDeepFlowActivity extends Activity {
         row("📱","Login devices & history","Current device • "+android.os.Build.MODEL,"login_devices");
         row("🔑","Change / bind phone","Mobile identity flow","detail_bind_phone");
         section("Account Controls");
+        row("🔐","Check administrator access","Refresh server permissions and open Owner Console only if authorized",()->{
+            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+            if(current==null){toast("Sign in first");return;}
+            startActivity(new Intent(this,AdminActivity.class));
+        });
         row("🛡","Safety Center","Block, reports and account protection","detail_help_safety");
         accountExitRows189();
         row("🗑","Account deletion","Review consequences before deleting","detail_delete_account");
