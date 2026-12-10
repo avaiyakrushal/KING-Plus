@@ -167,6 +167,12 @@ jobs:
           javac -d "$RUNNER_TEMP/kingplus-role-safety" app/src/main/java/com/kingplus/social/KingPartyRole188.java app/src/main/java/com/kingplus/social/KingPartyActionVisit187.java tests/PartyRole188Test.java
           java -cp "$RUNNER_TEMP/kingplus-role-safety" com.kingplus.social.PartyRole188Test
 
+      - name: Verify unique Party seat roster
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-seat-roster"
+          javac -d "$RUNNER_TEMP/kingplus-seat-roster" app/src/main/java/com/kingplus/social/KingPartySeatRoster190.java tests/PartySeatRoster190Test.java
+          java -cp "$RUNNER_TEMP/kingplus-seat-roster" com.kingplus.social.PartySeatRoster190Test
+
       - name: Execute Party Mic queue tests
         run: |
           mkdir -p "$RUNNER_TEMP/kingplus-mic-queue"

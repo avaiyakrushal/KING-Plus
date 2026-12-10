@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 468; versionName '10.0.189-account-switch'
+        versionCode 469; versionName '10.0.190-seat-mic-gallery'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

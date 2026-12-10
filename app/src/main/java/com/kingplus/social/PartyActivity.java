@@ -93,6 +93,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private boolean canTransmitMic9956(){
         if(!partyVisualForeground995||partyMinimized)return false;
+        if(user==null||!KingPartySeatRoster190.unique(seatUids,user.getUid(),mySeat))return false;
         FirebaseUser signed10065=FirebaseAuth.getInstance().getCurrentUser();
         if(user==null||signed10065==null||!user.getUid().equals(signed10065.getUid()))return false;
         return KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
@@ -2876,17 +2877,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             for (int c=0;c<columns;c++) {
                 int no=r*columns+c+1; if(no>displaySeatsV532) break;
                 LinearLayout seat=(LinearLayout)getLayoutInflater().inflate(R.layout.king_party_mic_seat_10064,row,false);
-                String n=seatNames.get(no); boolean mine=cloudRoom?user!=null&&user.getUid().equals(seatUids.get(no)):no==mySeat; boolean seatLocked=cloudRoom&&lockedSeats.contains(no);
+                boolean duplicate=cloudRoom&&KingPartySeatRoster190.duplicate(seatUids,no);
+                String n=duplicate?null:seatNames.get(no); boolean mine=!duplicate&&(cloudRoom?user!=null&&user.getUid().equals(seatUids.get(no)):no==mySeat); boolean seatLocked=cloudRoom&&lockedSeats.contains(no);
                 boolean hostVisualV532 = n!=null && (cloudRoom ? ownerUid!=null && ownerUid.equals(seatUids.get(no)) : no==mySeat);
-                String icon = hostVisualV532 ? "👑" : (n==null?(seatLocked?"🔒":"＋"):(mine?"👑":avatarForSeat(no,n)));
+                String icon = duplicate?"🔒":hostVisualV532 ? "👑" : (n==null?(seatLocked?"🔒":"＋"):(mine?"👑":avatarForSeat(no,n)));
                 TextView av=seat.findViewById(R.id.party_seat_fallback_10064);av.setText(icon);av.setTextSize(hostVisualV532?25:(n==null?22:24));av.setTextColor(hostVisualV532?Color.WHITE:(n==null?0xbfffffff:Color.WHITE));
                 av.setGravity(Gravity.CENTER); av.setBackground(bg(hostVisualV532?0xff52b69a:(n==null?Color.TRANSPARENT:(mine?0xff2e9d83:seatColor(no))),27));
-                String seatUid720=seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":memberFrame730.get(seatUid720);
+                String seatUid720=duplicate?null:seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":memberFrame730.get(seatUid720);
                 if(frame730==null||frame730.trim().isEmpty())frame730=vip720>=10?"Crown Frame":vip720>=7?"Galaxy Frame":vip720>=4?"Royal Frame":"Minimal Frame";
                 if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;frame730=KingCosmetics.frame(this);}
                 FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?vipFrame720(0,false):vipFrame720(no%2==0?4:10,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);
                 String photoUrl=memberPhotos540.get(seatUids.get(no));if(mine){String localPhoto868=localProfilePhoto868();if(!localPhoto868.isEmpty())photoUrl=localPhoto868;else{String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())photoUrl=cloudPhoto868;else if(user!=null&&user.getPhotoUrl()!=null)photoUrl=user.getPhotoUrl().toString();}}if(n!=null&&photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,av,photoUrl);
-                boolean seatMicOpen=Boolean.TRUE.equals(seatMics.get(no));
+                boolean seatMicOpen=!duplicate&&Boolean.TRUE.equals(seatMics.get(no));
                 boolean animatedFrame=n!=null&&(hostVisualV532||!"Minimal Frame".equals(frame730));
                 if(n!=null&&(seatMicOpen||animatedFrame)){
                     KingSeatFrameView meter=new KingSeatFrameView(this,seatMicOpen,animatedFrame,
@@ -2896,11 +2898,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
                 String label;
                 if(hostVisualV532) label="👑 "+shortSeatName(n)+(vip720>0?" • V"+vip720:"");
+                else if(duplicate) label="Taken • sync";
                 else if(n==null) label=seatLocked?"🔒 "+no:"NO."+no;
                 else label=(mine?"👑 ":"")+shortSeatName(n)+(level720>0?" • Lv"+level720:"")+(vip720>0?" • V"+vip720:"")+(Boolean.FALSE.equals(seatMics.get(no))?" 🔇":"");
-                TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
+                TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(duplicate?"taken, duplicate seat needs repair":n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
                 lab.setBackground(royalNeon9924(0xff4d1a62,0xff140b25,0xffbb52d6,10));
-                TextView micBadge=tv(n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
+                TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
                 seatViews560.put(no,seat);final int seatNo=no; seat.setOnClickListener(v->seatAction(seatNo));
                 seat.setOnLongClickListener(v->{
                     if(cloudRoom&&canModerateSeatsV530()){
@@ -2930,6 +2933,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(mySeat>0){seatNames.put(mySeat,displayName);seatMics.put(mySeat,micOn);}rebuildSeats();
     }
     private void seatAction(int no) {
+        if(cloudRoom&&user!=null&&user.getUid().equals(seatUids.get(no))){
+            final String room=roomId,uid=user.getUid();final int visit=presenceGeneration967;
+            final boolean duplicate=!KingPartySeatRoster190.unique(seatUids,uid,no);
+            String[] actions=duplicate?new String[]{"Repair • keep this seat","Leave all my seats"}:
+                new String[]{micOn?"Mic OFF":"Mic ON","Leave seat","View profile"};
+            new AlertDialog.Builder(this).setTitle("Seat "+no+" • Taken by you").setItems(actions,(d,w)->{
+                if(!isActivePresence967(room,uid,visit)||!uid.equals(seatUids.get(no)))return;
+                if(duplicate){changeCloudSeat190(no,w==1);return;}
+                if(w==0&&mySeat==no)toggleMic();else if(w==1)changeCloudSeat190(no,true);else if(w==2)openSeatProfile(no);
+            }).setNegativeButton("Cancel",null).show();return;
+        }
+        if(cloudRoom&&KingPartySeatRoster190.duplicate(seatUids,no)&&!canModerateSeatsV530()){
+            toast("Seat taken. Ask the host to repair this seat.");return;
+        }
         if (cloudRoom && canModerateSeatsV530() && user != null) {
             String targetUidV530 = seatUids.get(no);
             if (targetUidV530 != null && !user.getUid().equals(targetUidV530)) { showOccupiedSeatMenuV530(no); return; }
@@ -3146,10 +3163,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void cloudSeatAction(int no) {
+        changeCloudSeat190(no,user!=null&&user.getUid().equals(seatUids.get(no)));
+    }
+    private void changeCloudSeat190(int no,boolean leave) {
         if(!cloudRoom||!memberSeen||user==null||db==null||roomId==null)return;
         if(!KingPartyLiveSeats9970.canOccupy(maxSeats,no,hostConsoleEnabled,isOwner())){
             toast("Mic seat unavailable.");return;
         }
+        // A move/leave invalidates an outstanding ON request before the transaction.
+        if(mySeat>0){++micRequestGeneration;micOn=false;revokeMicConsent9956();refreshMicControl();}
         final String expectedRoom9912=roomId, expectedUid9912=user.getUid();
         final int expectedGeneration9912=presenceGeneration967, oldSeat9912=mySeat;
         final String seatSession186=presenceSession967;
@@ -3186,22 +3208,31 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(i9970!=no-1&&seats9970.get(i9970).exists()
                    &&expectedUid9912.equals(seats9970.get(i9970).getString("uid")))
                     tx9912.delete(refs9970.get(i9970));
-            if(targetDoc9912.exists())tx9912.delete(target9912);
-            else{
+            if(leave){
+                if(!expectedUid9912.equals(occupant9912))throw new IllegalStateException("Seat ownership changed");
+                tx9912.delete(target9912);
+            }else if(targetDoc9912.exists()){
+                if(!expectedUid9912.equals(occupant9912))throw new IllegalStateException("Seat already taken");
+                // Explicit repair keeps the selected seat, but always starts muted.
+                tx9912.update(target9912,"micOn",false);
+            }else{
                 Map<String,Object> seat9912=new HashMap<>();
                 seat9912.put("uid",expectedUid9912);seat9912.put("name",safeName());
                 seat9912.put("micOn",false);
                 seat9912.put("joinedAt",FieldValue.serverTimestamp());
                 tx9912.set(target9912,seat9912);
             }
-            return targetDoc9912.exists()?"leave":"take";
+            return leave?"leave":"take";
         }).addOnSuccessListener(action9912->{
             if(!isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))return;
             String seat=no==KingPartyLiveSeats9970.CONSOLE_SEAT?" the Host Console":" mic seat "+no;
             addEvent("seat",safeName()+("leave".equals(action9912)?" left":" took")+seat);
+            toast("leave".equals(action9912)?"Mic seat released":"Seat taken • tap Mic to speak");
         }).addOnFailureListener(e->{
-            if(isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))
+            if(isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912)){
+                if(mySeat>0)muteOwnedSeat9920("seat-change-failed");
                 toast("Seat was not changed: "+msg(e));
+            }
         });
     }
 
@@ -3964,7 +3995,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void toggleMic() {
         if(!partyVisualForeground995||partyMinimized)return;
         if(mySeat<1){
-            if(cloudRoom){requestMicSeat940();return;}
+            if(cloudRoom){
+                int available=firstFreeMicSeat940();
+                if(available>0&&!roomLocked&&!lockedSeats.contains(available))cloudSeatAction(available);
+                else requestMicSeat940();return;
+            }
             toast("Take a Mic seat first");return;
         }
         if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
@@ -3974,7 +4009,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             seatMics.put(mySeat,micOn);rebuildSeats();refreshMicControl();
             return;
         }
-        if(micTogglePending968){toast("Waiting for Mic sync…");return;}
+        if(micTogglePending968){
+            // Cancel a pending ON without granting capture on its delayed response.
+            if(micOn||localMicConsent9956){suspendPartyMicrophone();}
+            else toast("Waiting for Mic sync…");return;
+        }
+        if(user!=null&&!KingPartySeatRoster190.unique(seatUids,user.getUid(),mySeat)){
+            suspendPartyMicrophone();toast("Duplicate mic seats. Tap your seat and choose Repair.");return;
+        }
         final String expectedRoom968=roomId;
         final String expectedUid968=user==null?null:user.getUid();
         final int expectedSeat968=mySeat;
@@ -3988,6 +4030,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return;
         }
         if(!desiredMic968)revokeMicConsent9956();
+        if(!desiredMic968){micOn=false;refreshMicControl();}
         if(desiredMic968 && android.os.Build.VERSION.SDK_INT>=23 &&
                 checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                   !=android.content.pm.PackageManager.PERMISSION_GRANTED){
@@ -4014,6 +4057,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!session.equals(member.getString("sessionId"))
                 ||!occupied968.exists()||!expectedUid968.equals(occupied968.getString("uid")))
                 throw new IllegalStateException("Mic seat is no longer assigned to this account");
+            if(desiredMic968){
+                int owned=0;
+                for(int n=1;n<=KingPartyLiveSeats9970.CONSOLE_SEAT;n++){
+                    DocumentSnapshot other=n==expectedSeat968?occupied968:transaction968.get(liveRoom.collection("seats").document(String.valueOf(n)));
+                    if(expectedUid968.equals(other.getString("uid")))owned++;
+                }
+                if(owned!=1)throw new IllegalStateException("Repair duplicate mic seats first");
+            }
             transaction968.update(seatRef968,"micOn",desiredMic968);
             return null;
         }).addOnSuccessListener(v->{
@@ -4113,9 +4164,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void refreshMicControl(){
         if(micLabel==null)return;
         boolean live10065=micOn&&voiceConferenceConnected10065;
-        micLabel.setText(micOn&&!voiceConferenceConnected10065?"…":"");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black);micArt.setBounds(0,0,dp(20),dp(20));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micLabel.setText(mySeat<1?"Take Seat":micOn&&!voiceConferenceConnected10065?"Connecting":live10065?"Mic ON":"Mic OFF");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black);micArt.setBounds(0,0,dp(20),dp(20));micLabel.setCompoundDrawables(null,micArt,null,null);
         micLabel.setSingleLine(true);
-        micLabel.setTextSize(18);
+        micLabel.setTextSize(9);
         micLabel.setPadding(0,0,0,0);
         micLabel.setGravity(Gravity.CENTER);
         micLabel.setTextColor(live10065?0xff008e6b:0xff666666);
@@ -6948,11 +6999,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         editingCoverRoom=roomId;editingCoverUid=user.getUid();
         editingCoverVisit=presenceGeneration967;editingCoverOriginal=roomCoverUrl;
-        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        picker.addCategory(Intent.CATEGORY_OPENABLE);
-        picker.setType("image/*");
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivityForResult(picker,EDIT_ROOM_COVER_REQUEST);
+        if(!KingGalleryPicker190.open(this,EDIT_ROOM_COVER_REQUEST)){
+            editingCoverRoom=null;editingCoverUid=null;editingCoverOriginal=null;toast("Photo picker unavailable");
+        }
     }
 
     private void saveLiveRoomCover(Uri photo,String room,String uid,int visit,String previous){
@@ -10066,17 +10115,22 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         seatsListener=room.collection("seats").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||e!=null||snap==null)return;
             // A cached seat cannot grant microphone transmission rights.
             if(snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites()){
-                micOn=false;setInlineAudioMuted940(true);return;
+                micOn=false;setInlineAudioMuted940(true);refreshMicControl();return;
             }
-            seatNames.clear();seatUids.clear();seatMics.clear();mySeat=-1;for(DocumentSnapshot d:snap.getDocuments()){int no;try{no=Integer.parseInt(d.getId());}catch(Exception ex){continue;}seatNames.put(no,str(d,"name","Guest"));seatUids.put(no,d.getString("uid"));seatMics.put(no,Boolean.TRUE.equals(d.getBoolean("micOn")));if(user.getUid().equals(d.getString("uid"))){
-                    mySeat=no;
-                    boolean serverMic9956=Boolean.TRUE.equals(d.getBoolean("micOn"));
-                    if(!serverMic9956)revokeMicConsent9956();
-                    micOn=KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
-                        roomId,consentRoom9956,mySeat,consentSeat9956,
-                        user.getUid(),d.getString("uid"),serverMic9956,muteAll,isModerator());
-                }}
-            if(mySeat<1){micOn=false;revokeMicConsent9956();}
+            seatNames.clear();seatUids.clear();seatMics.clear();mySeat=-1;
+            for(DocumentSnapshot d:snap.getDocuments()){
+                int no;try{no=Integer.parseInt(d.getId());}catch(Exception ex){continue;}
+                String uid=d.getString("uid");
+                if(uid==null||uid.trim().isEmpty()||no<1||no>KingPartyLiveSeats9970.CONSOLE_SEAT)continue;
+                seatNames.put(no,str(d,"name","Guest"));seatUids.put(no,uid);seatMics.put(no,Boolean.TRUE.equals(d.getBoolean("micOn")));
+            }
+            mySeat=KingPartySeatRoster190.canonical(seatUids,expectedUid982);
+            if(!KingPartyLiveSeats9970.canOccupy(maxSeats,mySeat,hostConsoleEnabled,isOwner()))mySeat=-1;
+            boolean unique=KingPartySeatRoster190.unique(seatUids,expectedUid982,mySeat);
+            boolean serverMic9956=Boolean.TRUE.equals(seatMics.get(mySeat));
+            if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
+            micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
+                roomId,consentRoom9956,mySeat,consentSeat9956,expectedUid982,seatUids.get(mySeat),serverMic9956,muteAll,isModerator());
             setInlineAudioMuted940(!canTransmitMic9956());rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}});
         // Reuses seatLocksListener for both views; no duplicate Firestore subscription.
         membersListener=room.collection("members").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||snap==null||e!=null)return;

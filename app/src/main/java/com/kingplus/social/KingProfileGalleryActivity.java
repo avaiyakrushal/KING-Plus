@@ -272,11 +272,9 @@ public final class KingProfileGalleryActivity extends Activity {
         if (busy || !owner || !currentAccount()) return;
         pendingSlot = slot;
         pendingPhoto = photoId(previous);
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        picker.addCategory(Intent.CATEGORY_OPENABLE);
-        picker.setType("image/*");
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivityForResult(picker,PHOTO_REQUEST);
+        if(!KingGalleryPicker190.open(this,PHOTO_REQUEST)){
+            pendingSlot=-1;pendingPhoto=null;toast("Photo picker unavailable.");
+        }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -292,7 +290,7 @@ public final class KingProfileGalleryActivity extends Activity {
         busy = true;
         new Thread(() -> {
             try {
-                byte[] sanitized = KingProfilePhoto10067.prepare(this,uri);
+                byte[] sanitized = KingProfilePhoto10067.prepareMePhoto10156(this,uri);
                 Bitmap image = BitmapFactory.decodeByteArray(sanitized,0,sanitized.length);
                 runOnUiThread(() -> {
                     busy = false;
@@ -301,7 +299,7 @@ public final class KingProfileGalleryActivity extends Activity {
                     else cropPhoto(image, selected, previous);
                 });
             } catch (Exception | OutOfMemoryError e) {
-                runOnUiThread(() -> { busy=false; if (currentAccount()) toast("Choose a readable image under 8 MB."); });
+                runOnUiThread(() -> { busy=false; if (currentAccount()) toast("Choose a readable image under 25 MB."); });
             }
         },"profile-gallery-photo").start();
     }
