@@ -76,8 +76,18 @@ public final class LiveEmojiView extends View {
     // Deterministic frame rendering is also used by the real Android preview test.
     void drawFrame(Canvas c,float t){
         if(!gifChecked){gifChecked=true;gifArt=KingGifArt.emoji(getContext(),expression);}
-        if(gifArt!=null && gifArt.draw(c,getWidth()/2f,getHeight()/2f,
-                Math.min(getWidth(),getHeight()),(long)(t*1000f),1f))return;
+        if(gifArt!=null){
+            float size=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;
+            if(duration>=0&&size>0){
+                float cycle=(t%1.25f)/1.25f;
+                paint.setShader(new RadialGradient(cx,cy,size*.48f,new int[]{0x55ffd76a,0x22ff9cce,0x00000000},null,Shader.TileMode.CLAMP));
+                paint.setStyle(Paint.Style.FILL);c.drawCircle(cx,cy,size*.48f,paint);paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1f,size*.018f));
+                paint.setColor(Color.argb((int)(110*(1-cycle)),255,218,120));
+                c.drawCircle(cx,cy,size*(.32f+.15f*cycle),paint);paint.setStyle(Paint.Style.FILL);
+            }
+            if(gifArt.draw(c,cx,cy,size*.94f,(long)(t*1000f),1f))return;
+        }
         int face=faceKind();
         if(expression>=175&&expression<=187)drawAnimalPortrait(c,t,expression-175);
         else if(face>=0)drawFace(c,t,face);

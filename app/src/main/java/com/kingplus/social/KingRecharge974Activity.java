@@ -99,6 +99,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     private String enteredPhone="";
     private View diamondUnderline,crystalUnderline;
     private TextView demoButtonView,demoSelectionView;
+    private boolean showDemo192=false;
     private long selectedDemoDiamonds=8800L,selectedDemoCrystals=590L;
 
 
@@ -134,6 +135,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         crystalSelected=getIntent()!=null&&getIntent().getBooleanExtra("KING_RECHARGE_CRYSTAL",false);
         if(state!=null){
             crystalSelected=state.getBoolean("recharge_crystal",crystalSelected);
+            showDemo192=state.getBoolean("recharge_show_demo",false);
             agreementAccepted=state.getBoolean("recharge_agreement",false);
             selectedMethod=state.getString("recharge_method","UPI");
             enteredPhone=state.getString("recharge_phone","");
@@ -215,6 +217,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     @Override protected void onSaveInstanceState(Bundle out){
         rememberShopForm();
         out.putBoolean("recharge_crystal",crystalSelected);
+        out.putBoolean("recharge_show_demo",showDemo192);
         out.putBoolean("recharge_agreement",agreementAccepted);
         out.putString("recharge_method",selectedMethod);
         out.putString("recharge_phone",enteredPhone);
@@ -265,11 +268,15 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         status=item(crystalSelected?"Crystal recharge is unavailable. No payment can start.":
             "Prices and payment methods are provided by the verified merchant.",12,0xff836b54,false);
         rechargeBody.addView(status);
+        TextView demoToggle192=item(showDemo192?"Hide test tools  ▴":"Open test / practice tools  ▾",14,0xff5941a0,true);
+        demoToggle192.setOnClickListener(v->{rememberShopForm();showDemo192=!showDemo192;renderRechargeShop();});
+        rechargeBody.addView(demoToggle192);
         demoSelectionView=item(selectedDemoSummary(),14,0xff5941a0,true);
         demoSelectionView.setBackground(bg(0xfff2efff));
         LinearLayout.LayoutParams selectedParams=new LinearLayout.LayoutParams(-1,-2);
         selectedParams.setMargins(dp(14),dp(6),dp(14),dp(8));
         rechargeBody.addView(demoSelectionView,selectedParams);
+        demoSelectionView.setVisibility(showDemo192?View.VISIBLE:View.GONE);
         if(crystalSelected){
             // The Crystal tab uses the same navigable payment-method accordion,
             // but must never pretend that a separate Crystal ledger or gateway exists.
@@ -362,6 +369,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     private void previewPackRows(boolean crystal){
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         list.setBackgroundColor(0xfff8f8fc);rechargeBody.addView(list);
+        list.setVisibility(showDemo192?View.VISIBLE:View.GONE);
         int[] examples=crystal?new int[]{590,900,2250,4500,9000,22500}:
             new int[]{100,600,1300,8800,17800,45000,90000,180000,450000};
         for(int count:examples){
@@ -554,7 +562,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             .setPositiveButton("OK",null).show());
         rechargeBody.addView(agreement);
         rechargeBody.addView(item("TEST mode • Real checkout disabled. Packages, methods and receipts can be tried with ₹0 DEMO; no wallet changes.",12,0xff9b7637,false));
-        addSafeDemoTrial();
+        if(showDemo192)addSafeDemoTrial();
     }
 
     /**
@@ -764,7 +772,8 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                         "₹"+String.format(java.util.Locale.US,"%,.2f",paise/100.0),
                         LIVE_CASHFREE_RECHARGE,()->{
                             if(!LIVE_CASHFREE_RECHARGE){
-                                chooseDemoPack(false,packDiamonds);return;
+                                if(showDemo192)chooseDemoPack(false,packDiamonds);
+                                else Toast.makeText(this,"Real checkout is not enabled. Open test tools to try a no-charge preview.",Toast.LENGTH_LONG).show();return;
                             }
                             if(rechargeAgreement==null||!rechargeAgreement.isChecked()){
                                 Toast.makeText(this,"Accept Recharge Agreement before continuing.",Toast.LENGTH_LONG).show();return;

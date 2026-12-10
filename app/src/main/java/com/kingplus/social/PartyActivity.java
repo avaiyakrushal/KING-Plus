@@ -3582,7 +3582,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final View avatar=seatReactionAvatar(uid);
         final String key=uid!=null?uid:(sender==null?"local":sender);
         View previous=activeReactions560.remove(key);if(previous!=null){previous.animate().cancel();if(previous.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)previous.getParent()).removeView(previous);}
-        final View reaction=new LiveEmojiView(this,approvedId,3400);
+        final View reaction=new LiveEmojiView(this,approvedId,4200);
         reaction.setContentDescription("Seat reaction "+LiveEmojiView.LABELS[approvedId]);
         reaction.setClickable(false);reaction.setFocusable(false);
         activeReactions560.put(key,reaction);
@@ -3600,14 +3600,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
             }
         }
-        int size=KingPartyReaction183.size(dp(62),stage.getWidth(),stage.getHeight(),usableReactionAvatar183(avatar)?avatar.getWidth():0,usableReactionAvatar183(avatar)?avatar.getHeight():0);
+        int size=KingPartyReaction183.size(dp(112),stage.getWidth(),stage.getHeight(),usableReactionAvatar183(avatar)?avatar.getWidth()*2:0,usableReactionAvatar183(avatar)?avatar.getHeight()*2:0);
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(size,size,Gravity.TOP|Gravity.LEFT);
         positionReaction183(stage,avatar,lp,size);
         stage.addView(reaction,lp);
         reaction.setScaleX(.85f);reaction.setScaleY(.85f);
         reaction.animate().scaleX(1f).scaleY(1f).setDuration(350).start();
         final String actor=uid;
-        final long expires=android.os.SystemClock.uptimeMillis()+3350;
+        final long expires=android.os.SystemClock.uptimeMillis()+4150;
         reaction.postDelayed(new Runnable(){public void run(){
             if(activeReactions560.get(key)!=reaction||reaction.getParent()!=stage)return;
             View current=seatReactionAvatar(actor);

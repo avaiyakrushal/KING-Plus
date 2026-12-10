@@ -121,9 +121,16 @@ public class KingGiftCenterActivity extends Activity {
         }
     }
     private void quantity(int index){
-        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]).setItems(KingGiftCatalog10064.QUANTITY_LABELS,(d,w)->{
-            int qty=KingGiftCatalog10064.QUANTITIES[w];long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
-            if(total>KingGiftCatalog10064.MAX_TOTAL){Toast.makeText(this,"Choose a smaller quantity",Toast.LENGTH_SHORT).show();return;}
+        final java.util.List<Integer> quantities=new java.util.ArrayList<>();
+        final java.util.List<String> labels=new java.util.ArrayList<>();
+        for(int qty:KingGiftCatalog10064.QUANTITIES){
+            long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
+            if(total>KingGiftCatalog10064.MAX_TOTAL)continue;
+            quantities.add(qty);
+            labels.add("×"+qty+"  •  💎 "+String.format(java.util.Locale.US,"%,d",total));
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]+" • "+String.format(java.util.Locale.US,"%,d",KingGiftCatalog10064.COSTS[index])+" Diamonds each").setItems(labels.toArray(new String[0]),(d,w)->{
+            int qty=quantities.get(w);long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
             new android.app.AlertDialog.Builder(this).setMessage("Send "+qty+" × "+KingGiftCatalog10064.NAMES[index]+" for "+total+" Diamonds?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Send",(dialog,which)->send(index,qty,(int)total)).show();
         }).setNegativeButton("Cancel",null).show();
