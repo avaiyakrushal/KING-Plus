@@ -3600,7 +3600,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 }
             }
         }
-        int size=KingPartyReaction183.size(dp(112),stage.getWidth(),stage.getHeight(),usableReactionAvatar183(avatar)?avatar.getWidth()*2:0,usableReactionAvatar183(avatar)?avatar.getHeight()*2:0);
+        boolean anchored = usableReactionAvatar183(avatar);
+        int size = KingPartyReaction183.size(dp(62), stage.getWidth(), stage.getHeight(),
+                anchored ? avatar.getWidth() : 0, anchored ? avatar.getHeight() : 0);
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(size,size,Gravity.TOP|Gravity.LEFT);
         positionReaction183(stage,avatar,lp,size);
         stage.addView(reaction,lp);
