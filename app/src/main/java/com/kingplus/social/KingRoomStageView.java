@@ -17,6 +17,8 @@ public final class KingRoomStageView extends View {
     private final KingCityPatterns patterns=new KingCityPatterns();
     private KingCityPatterns.Pattern fixedPattern;
     private boolean preview;
+    private boolean royalStage;
+    void setRoyalStage(boolean value){royalStage=value;invalidate();}
     void setStillPreview(){preview=true;}
     private final RectF cityBounds=new RectF();
     private final Paint cityPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
@@ -149,11 +151,21 @@ public final class KingRoomStageView extends View {
         super.onAttachedToWindow();
         invalidate();
     }
+    private void drawRoyalStage(Canvas c,float w,float h,float t){
+        p.setStyle(Paint.Style.FILL);p.setAlpha(255);p.setShader(new LinearGradient(0,0,0,h,new int[]{0xff08040f,0xff321050,0xff11071e,0xff06040f},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+        light(c,w*.5f,h*.26f,w*.65f,0xffbc27e6,.43f);light(c,w*.25f,h*.48f,w*.48f,0xff0b8cfb,.35f);
+        ray(c,w*.06f,w*.39f,w*.11f,h*.65f,0x44c939ff);ray(c,w*.94f,w*.61f,w*.11f,h*.65f,0x4425b9ff);
+        // Curtain edges, gold architectural columns and illuminated platforms.
+        for(int side=0;side<2;side++){float x=side==0?0:w*.94f;p.setColor(0xff4f1467);c.drawRect(x,0,x+w*.06f,h*.48f,p);p.setColor(0xffc6933d);c.drawRect(side==0?w*.045f:w*.95f,0,side==0?w*.052f:w*.957f,h*.48f,p);}
+        float stage=h*.51f;for(int i=0;i<3;i++){float y=stage-i*h*.022f;p.setStyle(Paint.Style.FILL);p.setColor(0xff21112e);c.drawOval(w*.035f+i*w*.025f,y-h*.062f,w*.965f-i*w*.025f,y+h*.015f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(2,w*.008f));p.setColor(i==0?0xffffc95e:i==1?0xfff83eef:0xff30c5ff);c.drawOval(w*.035f+i*w*.025f,y-h*.062f,w*.965f-i*w*.025f,y+h*.015f,p);}
+        p.setStyle(Paint.Style.FILL);for(int i=0;i<48;i++){float x=stars[i*3]*w,y=(stars[i*3+1]+t*velocity[i])%1f*h;p.setColor(((int)(100+65*Math.sin(t*2+i))<<24)|0x00ffde9b);c.drawCircle(x,y,w*.0025f+stars[i*3+2],p);}
+    }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return;
         float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
+        if(royalStage&&("Classic".equals(theme)||"Royal".equals(theme))){drawRoyalStage(c,w,h,t);drawFrame(c,w,h,t);if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(100);return;}
         if("Classic".equals(theme)||fixedPattern!=null){
             drawCity(c,w,h,t);
             drawFrame(c,w,h,t);

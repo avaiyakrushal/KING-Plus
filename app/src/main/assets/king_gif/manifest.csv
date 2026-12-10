@@ -1,0 +1,113 @@
+type,id,name,diamonds,file,frames,artwork
+emoji,0,Smile,,emoji/000.gif,18,Existing KING Plus artwork; new motion
+emoji,1,Laugh,,emoji/001.gif,6,Generated animated 3D frames
+emoji,2,Love,,emoji/002.gif,18,Existing KING Plus artwork; new motion
+emoji,3,Cry,,emoji/003.gif,18,Existing KING Plus artwork; new motion
+emoji,4,Wink,,emoji/004.gif,6,Generated animated 3D frames
+emoji,5,Angry,,emoji/005.gif,6,Generated animated 3D frames
+emoji,6,Surprise,,emoji/006.gif,18,Existing KING Plus artwork; new motion
+emoji,7,Kiss,,emoji/007.gif,18,Existing KING Plus artwork; new motion
+emoji,8,Cool,,emoji/008.gif,18,Existing KING Plus artwork; new motion
+emoji,9,Sleep,,emoji/009.gif,18,Existing KING Plus artwork; new motion
+emoji,10,Celebrate,,emoji/010.gif,18,Existing KING Plus artwork; new motion
+emoji,11,Blush,,emoji/011.gif,18,Existing KING Plus artwork; new motion
+emoji,176,Cheering Lion,,emoji/176.gif,18,New 3D character artwork; new motion
+emoji,177,Laughing Cat,,emoji/177.gif,18,New 3D character artwork; new motion
+emoji,178,Surprised Panda,,emoji/178.gif,18,New 3D character artwork; new motion
+emoji,179,Bashful Rabbit,,emoji/179.gif,18,New 3D character artwork; new motion
+emoji,180,Cool Fox,,emoji/180.gif,18,New 3D character artwork; new motion
+emoji,181,Sleepy Bear,,emoji/181.gif,18,New 3D character artwork; new motion
+emoji,182,Playful Puppy,,emoji/182.gif,18,New 3D character artwork; new motion
+emoji,183,Proud Tiger,,emoji/183.gif,18,New 3D character artwork; new motion
+emoji,184,Excited Frog,,emoji/184.gif,18,New 3D character artwork; new motion
+emoji,185,Shy Deer,,emoji/185.gif,18,New 3D character artwork; new motion
+emoji,186,Dancing Penguin,,emoji/186.gif,18,New 3D character artwork; new motion
+emoji,187,Happy Monkey,,emoji/187.gif,18,New 3D character artwork; new motion
+gift,63,KING Throne,520000,gift/063.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,62,Champion Cup,520000,gift/062.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,61,Fame Trophy,520000,gift/061.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,60,Angel Wings,520000,gift/060.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,59,Golden Wings,520000,gift/059.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,58,Royal Scepter,450557,gift/058.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,57,Emperor Crown,385092,gift/057.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,56,VIP Crown,329138,gift/056.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,55,Moon Walk,281315,gift/055.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,54,Meteor Shower,240440,gift/054.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,53,Aurora,205504,gift/053.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,52,Universe,175645,gift/052.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,51,Galaxy,150124,gift/051.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,50,Heart Rain,128311,gift/050.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,49,Diamond Rain,109667,gift/049.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,48,Super Star,93733,gift/048.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,47,Ice Dragon,80113,gift/047.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,46,King Dragon,68473,gift/046.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,45,Phoenix,58524,gift/045.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,44,White Wolf,50020,gift/044.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,43,King Lion,42753,gift/043.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,42,Lionheart Glory,36541,gift/042.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,41,Tiger,31231,gift/041.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,40,Panda,26693,gift/040.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,39,Unicorn,22815,gift/039.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,38,Butterfly,19500,gift/038.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,37,Peacock,16667,gift/037.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,36,Lucky Fish,14245,gift/036.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,35,DJ Booth,12175,gift/035.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,34,Music Stage,10406,gift/034.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,33,Party Bus,8894,gift/033.gif,24,Existing KING Plus premium artwork; new cinematic motion
+gift,32,Firework,7602,gift/032.gif,24,Existing KING Plus premium artwork; new cinematic motion
+emoji,200,Crown Chameleon,,emoji/200.gif,9,Generated KING Plus mascot animation
+emoji,201,Sapphire Rose Angel,,emoji/201.gif,9,Generated KING Plus mascot animation
+emoji,202,Royal Heart Hug,,emoji/202.gif,16,Generated royal character pose with new animated effects
+emoji,203,Royal Flying Kiss,,emoji/203.gif,16,Generated royal character pose with new animated effects
+emoji,204,Royal Hand Heart,,emoji/204.gif,16,Generated royal character pose with new animated effects
+emoji,205,Royal Sweet Gaze,,emoji/205.gif,16,Generated royal character pose with new animated effects
+emoji,206,Royal Giggle,,emoji/206.gif,16,Generated royal character pose with new animated effects
+emoji,207,Royal Thumbs Up,,emoji/207.gif,16,Generated royal character pose with new animated effects
+emoji,208,Royal Selfie,,emoji/208.gif,16,Generated royal character pose with new animated effects
+emoji,209,Royal Namaste,,emoji/209.gif,16,Generated royal character pose with new animated effects
+emoji,210,Royal Celebration,,emoji/210.gif,16,Generated royal character pose with new animated effects
+emoji,211,Golden Shy Glow,,emoji/211.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,212,Wink Comet,,emoji/212.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,213,Surprise Lightning,,emoji/213.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,214,Nervous Orbit,,emoji/214.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,215,Blush Meteor,,emoji/215.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,216,Silent Seal,,emoji/216.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,217,Dream Bubble,,emoji/217.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,218,Purr Bounce,,emoji/218.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,219,Ruby Rage,,emoji/219.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,220,Flame Cheer,,emoji/220.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,221,Tongue Twister,,emoji/221.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,222,Golden Grin,,emoji/222.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,223,Rolling Laugh,,emoji/223.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,224,Blue Sigh,,emoji/224.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,225,Neon Shades,,emoji/225.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,226,Tear Comet,,emoji/226.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,227,Victory Giggle,,emoji/227.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,228,Sea Breeze,,emoji/228.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,229,Think Galaxy,,emoji/229.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,230,Zen Halo,,emoji/230.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,231,Tiny Whistle,,emoji/231.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,232,Skeptic Spark,,emoji/232.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,233,Sleepy Droplet,,emoji/233.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,234,Midnight Snooze,,emoji/234.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,235,Thermometer Panic,,emoji/235.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,236,Crystal Tear,,emoji/236.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,237,Royal Grin,,emoji/237.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,238,Sunshine Laugh,,emoji/238.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,239,Warrior Cheer,,emoji/239.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,240,Laugh Splash,,emoji/240.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,241,Confused Burst,,emoji/241.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,242,Secret Whisper,,emoji/242.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,243,Hypno Orbit,,emoji/243.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,244,Storm Cry,,emoji/244.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,245,Midnight Pearl,,emoji/245.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,246,Ghost Gem,,emoji/246.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,247,Impact Stars,,emoji/247.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,248,Grumpy Thunder,,emoji/248.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,249,Whoa Portal,,emoji/249.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,250,Tired Yawn,,emoji/250.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,251,Pink Surprise,,emoji/251.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,252,Brilliant Smile,,emoji/252.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,253,Side Eye Spark,,emoji/253.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,254,Tiny Kiss,,emoji/254.gif,16,Existing KING Plus character art with new custom motion and effects
+emoji,255,Cozy Pout,,emoji/255.gif,16,Existing KING Plus character art with new custom motion and effects

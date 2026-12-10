@@ -41,10 +41,48 @@ final class KingProfilePhoto10067 {
         }finally{bitmap.recycle();}
     }
 
+    // The Me picker accepts larger camera photos without holding the source file in RAM.
+    static byte[] prepareMePhoto10156(Context context,Uri uri) throws Exception {
+        String mime=context.getContentResolver().getType(uri);
+        // Some document providers report generic binary MIME; validate by decoding instead.
+        if(mime!=null&&!mime.startsWith("image/")&&!mime.equals("application/octet-stream"))throw new IllegalArgumentException("Choose an image.");
+        java.io.File temporary=java.io.File.createTempFile("king-me-photo-",".tmp",context.getCacheDir());
+        try{
+            try(InputStream input=context.getContentResolver().openInputStream(uri);
+                java.io.FileOutputStream output=new java.io.FileOutputStream(temporary)){
+                if(input==null)throw new IllegalArgumentException("Photo cannot be opened.");
+                byte[] block=new byte[16384];int n;long total=0;
+                while((n=input.read(block))!=-1){total+=n;if(total>25L*1024*1024)throw new IllegalArgumentException("Choose a photo smaller than 25 MB.");output.write(block,0,n);}
+            }
+            BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
+            BitmapFactory.decodeFile(temporary.getAbsolutePath(),options);
+            if(options.outWidth<1||options.outHeight<1||options.outWidth>32768||options.outHeight>32768)
+                throw new IllegalArgumentException("This photo format cannot be read.");
+            options.inSampleSize=1;
+            while(options.outWidth/options.inSampleSize>640||options.outHeight/options.inSampleSize>640)options.inSampleSize*=2;
+            options.inJustDecodeBounds=false;options.inPreferredConfig=Bitmap.Config.ARGB_8888;
+            Bitmap bitmap=BitmapFactory.decodeFile(temporary.getAbsolutePath(),options);
+            if(bitmap==null)throw new IllegalArgumentException("Photo could not be decoded.");
+            try{
+                int orientation=ExifInterface.ORIENTATION_NORMAL;
+                try{orientation=new ExifInterface(temporary.getAbsolutePath()).getAttributeInt(ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL);}catch(Exception ignored){}
+                bitmap=orient(bitmap,orientation);
+                try(ByteArrayOutputStream result=new ByteArrayOutputStream()){
+                    if(!bitmap.compress(Bitmap.CompressFormat.JPEG,85,result))throw new IllegalArgumentException("Photo could not be prepared.");
+                    return result.toByteArray();
+                }
+            }finally{bitmap.recycle();}
+        }finally{temporary.delete();}
+    }
+
     static Bitmap orient(Bitmap bitmap,byte[] source){
-        Matrix matrix=new Matrix();
         int orientation=ExifInterface.ORIENTATION_NORMAL;
         try{orientation=new ExifInterface(new ByteArrayInputStream(source)).getAttributeInt(ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL);}catch(Exception ignored){}
+        return orient(bitmap,orientation);
+    }
+
+    private static Bitmap orient(Bitmap bitmap,int orientation){
+        Matrix matrix=new Matrix();
         switch(orientation){
             case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:matrix.setScale(-1,1);break;
             case ExifInterface.ORIENTATION_ROTATE_180:matrix.setRotate(180);break;

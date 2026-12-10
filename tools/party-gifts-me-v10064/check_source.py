@@ -52,7 +52,11 @@ print('PASS Party Filters share the server catalog and render only after a verif
 
 emoji_receiver=p.split('private void playRoomReaction(',1)[1].split('private long roomEffectNow()',1)[0]
 assert 'event.getMetadata().isFromCache()||event.getMetadata().hasPendingWrites()' in emoji_receiver
-assert emoji_receiver.index('if(showLiveEmojiEffect560(') < emoji_receiver.index('seenLiveEmojiEventsV530.add(')
+assert emoji_receiver.index('if(showLiveEmojiEffect560(') < emoji_receiver.index('KingPartyReaction183.remember(')
+assert 'seenLiveEmojiEventsV530.contains(id)' in emoji_receiver
+assert 'playConfirmedReaction183(event.getId()' in emoji_receiver
+assert 'playConfirmedReaction183(reactionEvent183.getId()' in p
+assert 'actor.equals(viewer)' not in emoji_receiver
 assert 'roomEffectClock.recentReaction(' in emoji_receiver
 assert 'roomEffectClock.observe(' in p and 'recoverRecentGifts9942();' in p
 assert 'private boolean matchesGiftCategory(int index)' in p

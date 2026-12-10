@@ -42,6 +42,7 @@ jobs:
           python3 tools/me-profile-gift-history-v10093/check_source.py
           for check in tools/me-profile-parity-*/check_source.py; do python3 "$check"; done
           python3 tools/production_smoke_check.py
+          python3 tools/account-switch-v10189/check_source.py
 
       - name: Set up Node.js for backend tests
         uses: actions/setup-node@v4
@@ -60,9 +61,24 @@ jobs:
 
       - name: Run Home and Party Firestore emulator regressions
         run: |
-          for suite in tests/firestore/home-me-party-v10067.test.mjs \
+          for suite in tests/firestore/party-random165.test.mjs \
+              tests/firestore/carrom-party162.test.mjs \
+              tests/firestore/bingo171.test.mjs \
+              tests/firestore/social172.test.mjs \
+              tests/firestore/real-all-games-participants-firestore.test.mjs \
+              tests/firestore/real-rps-dice-firestore.test.mjs \
+              tests/firestore/ttt-ready-firestore.test.mjs \
+              tests/firestore/draw-round-firestore.test.mjs \
+              tests/firestore/social-party-firestore.test.mjs \
+              tests/firestore/sheep-firestore.test.mjs \
+              tests/firestore/forged-score-firestore.test.mjs \
+              tests/firestore/stale-history-rematch-firestore.test.mjs \
+              tests/firestore/party-ludo-firestore.test.mjs \
+              tests/firestore/bingo-two-clients-firestore.test.mjs \
+              tests/firestore/home-me-party-v10067.test.mjs \
               tests/firestore/me-home-party-security.test.mjs \
               tests/firestore/mic-consent-firestore.test.mjs \
+              tests/firestore/party-mic-queue186.test.mjs \
               tests/firestore/room_exit_firestore.test.mjs \
               tests/firestore/party-seat-capacity-firestore.test.mjs \
               tests/firestore/party-channel-chat.test.mjs \
@@ -85,6 +101,10 @@ jobs:
             fi
           done
 
+      - name: Run real concurrent Firestore game service transactions
+        run: |
+          ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/concurrent-games178.test.mjs"
+
       - name: Package complete source ZIP
         run: git archive --format=zip --output "KING-Plus-source-${GITHUB_SHA}.zip" HEAD
 
@@ -101,6 +121,87 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Execute Ludo and Carrom rule regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-games"
+          javac -d "$RUNNER_TEMP/kingplus-games" app/src/main/java/com/kingplus/social/KingLocalLudo159.java app/src/main/java/com/kingplus/social/KingCarrom159.java app/src/main/java/com/kingplus/social/KingGameRoutes980.java app/src/main/java/com/kingplus/social/KingLudoDiceEntropy999.java tools/games-v100159/KingGames159Test.java tools/ludo-production-v10069/KingLudoServerDice10069Test.java
+          java -cp "$RUNNER_TEMP/kingplus-games" com.kingplus.social.KingGames159Test
+          java -cp "$RUNNER_TEMP/kingplus-games" com.kingplus.social.KingLudoServerDice10069Test
+
+      - name: Execute Domino, match and navigation regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-game-rules"
+          javac -d "$RUNNER_TEMP/kingplus-game-rules" app/src/main/java/com/kingplus/social/KingGameMatch161.java app/src/main/java/com/kingplus/social/KingDomino161.java app/src/main/java/com/kingplus/social/KingGameRoutes980.java tools/games-v100161/KingGames161Test.java tests/RouteTest.java
+          java -cp "$RUNNER_TEMP/kingplus-game-rules" com.kingplus.social.KingGames161Test
+          java -cp "$RUNNER_TEMP/kingplus-game-rules" RouteTest
+
+      - name: Verify every Party route and result feedback
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-party-routes"
+          javac -d "$RUNNER_TEMP/kingplus-party-routes" app/src/main/java/com/kingplus/social/KingGameRoutes980.java app/src/main/java/com/kingplus/social/KingRoundFeedback163.java tests/PartyRoutes163Test.java
+          java -cp "$RUNNER_TEMP/kingplus-party-routes" com.kingplus.social.PartyRoutes163Test
+
+      - name: Verify completed Mini Game results display
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-series-results"
+          javac -d "$RUNNER_TEMP/kingplus-series-results" app/src/main/java/com/kingplus/social/KingSeriesResults176.java tests/KingSeriesResults176Test.java
+          java -ea -cp "$RUNNER_TEMP/kingplus-series-results" com.kingplus.social.KingSeriesResults176Test
+
+      - name: Verify server-generated Carrom trajectory in Android Java decoder
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-carrom-replay"
+          javac -d "$RUNNER_TEMP/kingplus-carrom-replay" app/src/main/java/com/kingplus/social/KingCarromReplay164.java tests/CarromReplay164Test.java
+          node -e "const {initial,shoot}=require('./functions/carrom-online162');shoot(initial(),{position:.5,x:.5,y:.5,power:1},console.log)" > "$RUNNER_TEMP/carrom-frames.txt"
+          java -cp "$RUNNER_TEMP/kingplus-carrom-replay" com.kingplus.social.CarromReplay164Test "$RUNNER_TEMP/carrom-frames.txt"
+
+      - name: Execute Party action visit tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-action-visit"
+          javac -d "$RUNNER_TEMP/kingplus-action-visit" app/src/main/java/com/kingplus/social/KingPartyActionVisit187.java tests/PartyActionVisit187Test.java
+          java -cp "$RUNNER_TEMP/kingplus-action-visit" com.kingplus.social.PartyActionVisit187Test
+
+      - name: Execute Party role and visit regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-role-safety"
+          javac -d "$RUNNER_TEMP/kingplus-role-safety" app/src/main/java/com/kingplus/social/KingPartyRole188.java app/src/main/java/com/kingplus/social/KingPartyActionVisit187.java tests/PartyRole188Test.java
+          java -cp "$RUNNER_TEMP/kingplus-role-safety" com.kingplus.social.PartyRole188Test
+
+      - name: Execute Party Mic queue tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-mic-queue"
+          javac -d "$RUNNER_TEMP/kingplus-mic-queue" app/src/main/java/com/kingplus/social/KingPartyMic968.java app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyMicQueue186Test.java
+          java -cp "$RUNNER_TEMP/kingplus-mic-queue" com.kingplus.social.PartyMicQueue186Test
+
+      - name: Execute Party chat safety tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-chat-safety"
+          javac -d "$RUNNER_TEMP/kingplus-chat-safety" app/src/main/java/com/kingplus/social/KingRoomPresence967.java app/src/main/java/com/kingplus/social/KingPartyChat185.java tests/PartyChat185Test.java
+          java -cp "$RUNNER_TEMP/kingplus-chat-safety" com.kingplus.social.PartyChat185Test
+
+      - name: Execute Party reaction policy tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-reactions"
+          javac -d "$RUNNER_TEMP/kingplus-reactions" app/src/main/java/com/kingplus/social/KingPartyReaction183.java tests/PartyReaction183Test.java
+          java -cp "$RUNNER_TEMP/kingplus-reactions" com.kingplus.social.PartyReaction183Test
+
+      - name: Execute Party presence session tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-presence"
+          javac -d "$RUNNER_TEMP/kingplus-presence" app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyPresence184Test.java
+          java -cp "$RUNNER_TEMP/kingplus-presence" com.kingplus.social.PartyPresence184Test
+
+      - name: Execute Party seat visit safety tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-seat-safety"
+          javac -d "$RUNNER_TEMP/kingplus-seat-safety" app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartySeatSafety182Test.java
+          java -cp "$RUNNER_TEMP/kingplus-seat-safety" com.kingplus.social.PartySeatSafety182Test
+
+      - name: Execute Party music sync policy tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-music-policy"
+          javac -d "$RUNNER_TEMP/kingplus-music-policy" app/src/main/java/com/kingplus/social/KingPartyMusicSync181.java tests/KingPartyMusicSync181Test.java
+          java -cp "$RUNNER_TEMP/kingplus-music-policy" com.kingplus.social.KingPartyMusicSync181Test
 
       - name: Execute Party voice policy tests
         run: |

@@ -183,6 +183,57 @@ public class MeProfileNavigationTest {
         }
     }
 
+    private static void clickAccountDialog189(String text){
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            for(View window:WindowInspector.getGlobalWindowViews()){
+                ArrayList<View> matches=new ArrayList<>();
+                window.findViewsWithText(matches,text,View.FIND_VIEWS_WITH_TEXT);
+                for(View view:matches)if(view instanceof android.widget.Button && view.isShown()
+                        &&text.equals(((android.widget.Button)view).getText().toString())){
+                    assertTrue(view.performClick());return;
+                }
+            }
+            fail("Missing account confirmation button: "+text);
+        });
+    }
+
+    @Test public void settingsExposesBothExitActionsAndCancelDoesNotSignOut() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","settings");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertNotNull(row(root,"Log out"));
+                assertNotNull(row(root,"Switch Account"));
+                assertTrue(row(root,"Account & Security").performClick());
+                assertNotNull(row(root,"Log out"));
+                assertTrue(row(root,"Switch Account").performClick());
+            });
+            clickAccountDialog189("Cancel");
+            assertEquals(uid,auth.getCurrentUser().getUid());
+        } finally { auth.signOut(); }
+    }
+
+    @Test public void logoutClearsFirebaseSessionWithoutDeletingAccount() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String email="logout-"+System.nanoTime()+"@example.test", password="test-password-189";
+        String uid=Tasks.await(auth.createUserWithEmailAndPassword(email,password),30,TimeUnit.SECONDS).getUser().getUid();
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","settings_account");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->assertTrue(row(activity.findViewById(android.R.id.content),"Log out").performClick()));
+            clickAccountDialog189("Log out");
+            long deadline=SystemClock.elapsedRealtime()+10000;
+            while(auth.getCurrentUser()!=null&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(100);
+            assertNull(auth.getCurrentUser());
+            assertEquals(uid,Tasks.await(auth.signInWithEmailAndPassword(email,password),30,TimeUnit.SECONDS).getUser().getUid());
+        } finally { auth.signOut(); }
+    }
+
     @Test public void phoneVerificationLinksToExistingAccount() throws Exception {
         Assume.assumeTrue(localProject());
         FirebaseAuth auth=FirebaseAuth.getInstance();
@@ -404,10 +455,10 @@ public class MeProfileNavigationTest {
     }
 
     @Test public void allLiveReactionIdsRoundTripWithoutChangingLegacyIds(){
-        assertEquals(200,LiveEmojiView.LABELS.length);
-        assertEquals(200,KingEmojiAccess993.CATALOG_SIZE);
+        assertEquals(256,LiveEmojiView.LABELS.length);
+        assertEquals(256,KingEmojiAccess993.CATALOG_SIZE);
         java.util.Set<String> tokens=new java.util.HashSet<>();
-        for(int id=0;id<200;id++){
+        for(int id=0;id<256;id++){
             String token=LiveEmojiView.token(id);
             assertEquals("[live:"+id+"]",token);
             assertTrue("Duplicate reaction token "+id,tokens.add(token));
@@ -416,8 +467,41 @@ public class MeProfileNavigationTest {
         }
         assertEquals("Smile",LiveEmojiView.LABELS[0]);
         assertEquals("Cry Flood",LiveEmojiView.LABELS[58]);
-        assertEquals(-1,LiveEmojiView.parse("[live:200]"));
+        assertEquals(-1,LiveEmojiView.parse("[live:256]"));
         assertEquals(-1,LiveEmojiView.parse("[live:00]"));
+    }
+
+    @Test public void all80PartyGifsDecodeAndAnimate() throws Exception {
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        runner.runOnMainSync(()->{
+            java.util.Set<Integer> ids=new java.util.HashSet<>();
+            for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
+                for(int id:KingPartyGifCatalog158.ids(group)){
+                    assertTrue(ids.add(id));
+                    assertTrue(KingEmojiAccess993.canSend(id,1,0));
+                    KingGifArt gif=KingGifArt.emoji(runner.getTargetContext(),id);
+                    assertNotNull("Missing or undecodable GIF "+id,gif);
+                    Bitmap bitmap=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+                    try{
+                        Canvas canvas=new Canvas(bitmap);int[] pixels=new int[96*96];
+                        assertTrue(gif.draw(canvas,48,48,96,0,1));
+                        bitmap.getPixels(pixels,0,96,0,0,96,96);
+                        int first=java.util.Arrays.hashCode(pixels),visible=0;
+                        for(int pixel:pixels)if(android.graphics.Color.alpha(pixel)>0)visible++;
+                        assertTrue("Blank GIF "+id,visible>20);
+                        boolean moves=false;
+                        for(int time=130;time<=1300;time+=130){
+                            bitmap.eraseColor(android.graphics.Color.TRANSPARENT);
+                            assertTrue(gif.draw(canvas,48,48,96,time,1));
+                            bitmap.getPixels(pixels,0,96,0,0,96,96);
+                            if(first!=java.util.Arrays.hashCode(pixels)){moves=true;break;}
+                        }
+                        assertTrue("Static GIF "+id,moves);
+                    }finally{bitmap.recycle();}
+                }
+            }
+            assertEquals(80,ids.size());
+        });
     }
 
     @Test public void renderAll200EmojiPreviewSheets() throws Exception {

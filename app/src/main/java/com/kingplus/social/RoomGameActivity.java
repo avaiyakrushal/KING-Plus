@@ -45,6 +45,52 @@ public class RoomGameActivity extends Activity {
     private FirebaseFirestore db; private FirebaseUser me;
     private String roomId="",roomName="Live Room",displayName="KING User",requestedGame="";
     private boolean moderator;
+    private boolean trustedSocial172, socialBusy172;
+    private long socialPendingRound172=-1;
+    private int socialAttempts172=0;
+    private boolean socialVoted172=false;
+    private boolean wolfNight174,wolfEligible174;
+    private long wolfRevision174=-1,wolfLoaded174=-1;
+    private final java.util.ArrayList<String> wolfTargets174=new java.util.ArrayList<>();
+    private void socialCall172(String game,String action,String choice,long expected){
+        if(me==null||socialBusy172||!gameMemberVerified992||!gameStateVerified9943)return;
+        if(!"start".equals(action)&&(!trustedSocial172||!frozenRoster9947.contains(me.getUid())||!"active".equals(status)))return;
+        Map<String,Object> data=new HashMap<>();data.put("roomId",roomId);data.put("type",game);data.put("action",action);data.put("roundId",expected);data.put("choice",choice);data.put("revision",wolfNight174?wolfRevision174:socialAttempts172);if("start".equals(action)&&"werewolf".equals(game))data.put("night174",true);
+        socialBusy172=true;socialPendingRound172=expected;
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partySocial172").call(data).addOnCompleteListener(task->{
+            if(socialPendingRound172==expected){socialBusy172=false;socialPendingRound172=-1;}
+            if(isFinishing()||isDestroyed()||expected!=roundId)return;
+            if(!task.isSuccessful()){if("view".equals(action)){privateFetchPending9966=false;privateFetchFailed9966=true;}toast("Social game: "+(task.getException()==null?"Retry":task.getException().getMessage()));renderControls();return;}
+            if("start".equals(action))return;
+            try{Map<?,?> v=(Map<?,?>)task.getResult().getData();privateRoleRound866=expected;privateRole866=String.valueOf(v.get("role"));privateSecret866=String.valueOf(v.get("secret"));socialVoted172=Boolean.TRUE.equals(v.get("voted"));socialAttempts172=((Number)v.get("attempts")).intValue();if(wolfNight174){Object rev=v.get("revision");wolfLoaded174=rev instanceof Number?((Number)rev).longValue():-1;wolfEligible174=Boolean.TRUE.equals(v.get("eligible"));wolfTargets174.clear();Object targets=v.get("targets");if(targets instanceof java.util.List)for(Object t:(java.util.List<?>)targets)if(t instanceof String)wolfTargets174.add((String)t);}privateFetchPending9966=false;privateFetchFailed9966=false;}
+            catch(Exception e){privateFetchPending9966=false;privateFetchFailed9966=true;toast("Invalid server response");}
+            if("guess".equals(action)&&"active".equals(status))toast("Guess checked by server");
+            renderControls();
+        });
+    }
+    private boolean trustedRandom165, randomBusy165;
+    private long randomRequest176;
+    private String seriesResults176="";
+    private boolean series174;
+    private long seriesStage174=1;
+    private final java.util.ArrayList<String> seriesLocked174=new java.util.ArrayList<>();
+    private static boolean seriesGame174(String g){return "dice".equals(g)||"wheel".equals(g)||"slot".equals(g)||"zoo".equals(g)||"coin".equals(g)||"number".equals(g)||"highlow".equals(g)||"rps".equals(g)||"treasure".equals(g);}
+    private static boolean randomGame165(String g){return "dice".equals(g)||"wheel".equals(g)||"slot".equals(g)||"zoo".equals(g)||"coin".equals(g)||"number".equals(g)||"highlow".equals(g)||"rps".equals(g)||"treasure".equals(g)||"memory".equals(g)||"domino".equals(g)||"reaction".equals(g)||"sheep".equals(g);}
+    private void randomMove165(String choice){
+        if(randomBusy165||!trustedRandom165||!gameMemberVerified992||!gameStateVerified9943||!"active".equals(status)||me==null||!frozenRoster9947.contains(me.getUid()))return;
+        final long expected=roundId;
+        Map<String,Object> request=new HashMap<>();request.put("roomId",roomId);request.put("roundId",expected);request.put("type",type);request.put("choice",choice);if(series174)request.put("stage",seriesStage174);
+        randomBusy165=true;
+        final long requestToken=++randomRequest176;
+        renderControls();
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(request).addOnCompleteListener(task->{
+            if(requestToken!=randomRequest176||isFinishing()||isDestroyed()||expected!=roundId)return;
+            randomBusy165=false;
+            if(!task.isSuccessful())toast("Server move failed: "+(task.getException()==null?"Retry":task.getException().getMessage()));
+            renderControls();
+        });
+    }
+    private final KingRoundFeedback163 roundFeedback163=new KingRoundFeedback163();
     private long roundId; private String type="",prompt="",result="",status="closed"; private String tttBoard864=".........",tttTurnUid864="",tttXUid864="",tttOUid864="",tttXName864="X",tttOName864="O"; private boolean tttProcessing864; private String memoryLayout865=""; private long memoryRound865; private int memoryFirst865=-1,memoryPairs865,memoryAttempts865,dominoTarget865,treasureChest10100; private boolean memoryComparing865; private boolean[] memoryDone865=new boolean[8]; private Button[] memoryButtons865=new Button[8]; private long memoryStart865;
     private ListenerRegistration stateListener,movesListener,readyListener,moderatorRoleListener;
     // A state metadata update is NOT a new round. Re-subscribing game_moves
@@ -64,10 +110,11 @@ public class RoomGameActivity extends Activity {
         new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable settlementRetryTask9954;
 
-    @Override public void onCreate(Bundle b){super.onCreate(b);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception e){db=null;me=null;}
+    @Override public void onCreate(Bundle b){super.onCreate(b);KingSoundFx.prepare(this);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception e){db=null;me=null;}
         roomId=s(getIntent().getStringExtra("roomId"));roomName=s(getIntent().getStringExtra("roomName"));displayName=s(getIntent().getStringExtra("displayName"));requestedGame=s(getIntent().getStringExtra("requestedGame"));if(roomName.isEmpty())roomName="Live Room";if(displayName.isEmpty())displayName="KING User";
         build(); if(db==null||me==null||roomId.isEmpty()){stateText.setText("Sign in and open this from a live Party room.");if(syncSpinner950!=null)syncSpinner950.setVisibility(View.GONE);if(connection950!=null)connection950.setText("Party room connection unavailable");if(phaseHint950!=null)phaseHint950.setText("Open Games from a live Party room to play with room members.");return;} ensureMembership900(); }
     @Override protected void onDestroy(){
+        timedHandler170.removeCallbacks(timedTick170);
         clearScheduledSettlement9954();
         autoSettlementInFlight9954=false;
         // Closing Games does not unready the other phone in the SAME Party.
@@ -79,7 +126,7 @@ public class RoomGameActivity extends Activity {
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);} private String s(String x){return x==null?"":x.trim();}
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private TextView tv(String x,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(x);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(null,Typeface.BOLD);v.setPadding(dp(12),dp(8),dp(12),dp(8));return v;}
-    private Button button(String x){Button b=new Button(this);b.setText(x);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setAllCaps(false);b.setBackground(bg(PURPLE,16));return b;}
+    private Button button(String x){Button b=new KingGameFeedback162(this);b.setText(x);b.setTextColor(Color.WHITE);b.setTextSize(14);b.setAllCaps(false);b.setBackground(bg(PURPLE,16));return b;}
     private void toast(String x){Toast.makeText(this,x,Toast.LENGTH_SHORT).show();}
 
     private void build(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);ScrollView sc=new ScrollView(this);page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(16),dp(12),dp(16),dp(28));sc.addView(page);root.addView(sc,new LinearLayout.LayoutParams(-1,-1));
@@ -211,7 +258,16 @@ public class RoomGameActivity extends Activity {
                     if(participant9947 instanceof String)
                         frozenRoster9947.add((String)participant9947);
         }
+        trustedSocial172=d.exists()&&Boolean.TRUE.equals(d.getBoolean("trustedSocial172"));
+        wolfNight174=trustedSocial172&&Boolean.TRUE.equals(d.getBoolean("night174"));Long wolfRev=d.getLong("wolfRevision174");wolfRevision174=wolfRev==null?-1:wolfRev;
+        trustedRandom165=d.exists()&&Boolean.TRUE.equals(d.getBoolean("trustedRandom165"));
+        series174=trustedRandom165&&Boolean.TRUE.equals(d.getBoolean("series174"));
+        Long stage174=d.getLong("seriesStage174");seriesStage174=stage174==null?1:stage174;
+        seriesResults176=series174?KingSeriesResults176.format(d.get("seriesResults176")):"";
+        seriesLocked174.clear();Object locked174=d.get("seriesLocked174");if(locked174 instanceof java.util.List)for(Object p174:(java.util.List<?>)locked174)if(p174 instanceof String)seriesLocked174.add((String)p174);
         final long priorRound9954=roundId;
+        Long nextSocialRound172=d.getLong("roundId");
+        if(nextSocialRound172==null||nextSocialRound172!=roundId){randomBusy165=false;randomRequest176++;socialBusy172=false;socialPendingRound172=-1;socialAttempts172=0;socialVoted172=false;wolfLoaded174=-1;wolfEligible174=false;wolfTargets174.clear();privateFetchPending9966=false;privateFetchFailed9966=false;privateFetchRound9966=-1;}
         if(!d.exists()){roundId=0;type="";prompt="";result="";status="closed";resetTttState864();resetMemoryState865("",0);dominoTarget865=0;treasureChest10100=0;resetSocialState866();}else{Long r=d.getLong("roundId");roundId=r==null?0:r;type=s(d.getString("type"));prompt=s(d.getString("prompt"));result=s(d.getString("result"));status=s(d.getString("status"));if("ttt".equals(type)){tttBoard864=s(d.getString("board"));if(tttBoard864.length()!=9)tttBoard864=".........";tttTurnUid864=s(d.getString("turnUid"));tttXUid864=s(d.getString("xUid"));tttOUid864=s(d.getString("oUid"));tttXName864=s(d.getString("xName"));tttOName864=s(d.getString("oName"));}else resetTttState864();if("memory".equals(type)){String ml=s(d.getString("memoryLayout"));if(roundId!=memoryRound865||!ml.equals(memoryLayout865))resetMemoryState865(ml,roundId);}else resetMemoryState865("",0);Long dt=d.getLong("dominoTarget");dominoTarget865=dt==null?0:Math.max(0,Math.min(6,dt.intValue()));Long tc=d.getLong("treasureChest");treasureChest10100=tc==null?0:Math.max(0,Math.min(3,tc.intValue()));if("draw".equals(type)){drawerUid866=s(d.getString("drawerUid"));drawerName866=s(d.getString("drawerName"));drawSketch866=s(d.getString("sketch"));if(privateRoleRound866!=roundId){privateRoleRound866=roundId;privateRole866="";privateSecret866="";}}else if("werewolf".equals(type)||"spy".equals(type)){drawerUid866="";drawerName866="";drawSketch866="";if(privateRoleRound866!=roundId){privateRoleRound866=roundId;privateRole866="";privateSecret866="";fetchPrivateRole866();} }else resetSocialState866();}
         if(priorRound9954!=roundId||!"active".equals(status)){
             clearScheduledSettlement9954();
@@ -220,7 +276,13 @@ public class RoomGameActivity extends Activity {
             autoRetryFailures9954=0;
             lastAutoSettlementAttempt9953=-1L;
         }
-        renderState();updatePhase950();listenMoves();renderControls();});}
+        renderState();
+        if(roundFeedback163.observe(roundId,status,result,d.exists()&&Boolean.TRUE.equals(d.getBoolean("cancelled")))&&hasWindowFocus()){
+            stateText.animate().cancel();stateText.setScaleX(.96f);stateText.setScaleY(.96f);
+            stateText.animate().scaleX(1f).scaleY(1f).setDuration(200).start();
+            if(stateText.isSoundEffectsEnabled())stateText.playSoundEffect(android.view.SoundEffectConstants.CLICK);
+        }
+        updatePhase950();listenMoves();renderControls();if("domino".equals(type)&&trustedRandom165&&"active".equals(status)){Long rev=d.getLong("dominoRevision169");dominoPublicRevision169=rev==null?0:rev;if(dominoServerRound169==roundId&&dominoLoaded169&&!dominoBusy169&&dominoPublicRevision169>dominoRevision169)dominoRequest169("view");}});}
     private void listenMoves(){
         if(!KingPartyMoveSubscription9979.needsNewListener(movesListener!=null,
               observedMoveRound9979,observedMoveType9979,roundId,type)){
@@ -308,21 +370,21 @@ public class RoomGameActivity extends Activity {
         if(roundId==0||!"active".equals(status)){stateText.setText(result.isEmpty()?"No active multiplayer round":"Last result\n"+result);return;}if("ttt".equals(type)){String turn=tttTurnUid864.equals(tttXUid864)?tttXName864:tttTurnUid864.equals(tttOUid864)?tttOName864:"Player";stateText.setText("❌⭕  "+tttXName864+" vs "+tttOName864+"\nTurn: "+turn+"\n"+tttBoardText864());return;}stateText.setText(gameIcon(type)+"  "+prompt+(result.isEmpty()?"":"\n"+result));}
     private String gameIcon(String t){if("rps".equals(t))return "✊";if("dice".equals(t))return "🎲";if("number".equals(t))return "🔢";if("coin".equals(t))return "🪙";if("wheel".equals(t))return "🎡";if("bingo".equals(t))return "🎯";if("slot".equals(t))return "🎰";if("reaction".equals(t))return "⚡";if("highlow".equals(t))return "🃏";if("sheep".equals(t))return "🐑";if("zoo".equals(t))return "🦁";if("memory".equals(t))return "🧠";if("domino".equals(t))return "🁣";if("treasure".equals(t))return "💎";if("werewolf".equals(t))return "🐺";if("spy".equals(t))return "🕵";if("draw".equals(t))return "🎨";if("ttt".equals(t))return "❌⭕";return "🎮";}
 
-    private boolean hasMyMove(){if(me==null)return false;for(DocumentSnapshot d:currentMoves)if(me.getUid().equals(d.getString("uid")))return true;return false;}
+    private boolean hasMyMove(){if(me==null)return false;if(series174&&"active".equals(status))return seriesLocked174.contains(me.getUid());for(DocumentSnapshot d:currentMoves)if(me.getUid().equals(d.getString("uid")))return true;return false;}
 
     private void renderControls(){
         if(!"sheep".equals(type)||!"active".equals(status)||sheepRound9925!=roundId){
             sheepClock9925.removeCallbacks(sheepTick9925);
         }
         controls.removeAllViews();
+        if(series174&&!seriesResults176.isEmpty()){
+            Button history=button("📊 Completed round results");
+            history.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Completed rounds • server results").setMessage(seriesResults176).setPositiveButton("Close",null).show());
+            controls.addView(history,new LinearLayout.LayoutParams(-1,dp(50)));
+        }
         // REAL multiplayer 5x5 Bingo, not legacy one-tap Pick Number 1..9.
         Button realBingo9980=button("🎱 LIVE BINGO 5×5 • Real Party Match");
-        realBingo9980.setOnClickListener(v->{
-            android.content.Intent play=new android.content.Intent(
-                this, KingLiveBingo9980Activity.class);
-            play.putExtra("roomId",roomId);play.putExtra("roomName",roomName);
-            startActivity(play);
-        });
+        realBingo9980.setOnClickListener(v->openPartyBingo162());
         controls.addView(realBingo9980,new LinearLayout.LayoutParams(-1,dp(52)));
 
         Button ready=button("✅ Ready / Not Ready");ready.setOnClickListener(v->toggleReady750());controls.addView(ready,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -334,6 +396,7 @@ public class RoomGameActivity extends Activity {
             controls.addView(cancel9947,clp9947);
         }
         Button ludo=button("🎲 Online Ludo • Party Room");ludo.setOnClickListener(v->openPartyLudo862());LinearLayout.LayoutParams ludoLp=new LinearLayout.LayoutParams(-1,dp(52));ludoLp.setMargins(0,dp(6),0,dp(4));controls.addView(ludo,ludoLp);
+        Button carrom159=button("Carrom • Online Party Match");carrom159.setOnClickListener(v->openPartyCarrom162());controls.addView(carrom159,new LinearLayout.LayoutParams(-1,dp(52)));
         Button chess9917=button("♟ Live Chess • Two Party Players");
         chess9917.setOnClickListener(v->{
             if(!gameMemberVerified992||db==null||me==null||roomId.isEmpty()){toast("Join the Party to play Chess");return;}
@@ -355,7 +418,7 @@ public class RoomGameActivity extends Activity {
         flp9923.setMargins(0,dp(4),0,dp(4));controls.addView(flying9923,flp9923);
         TextView allGames=tv("All playable Party games",15,Color.WHITE,true);allGames.setPadding(dp(2),dp(10),0,dp(5));controls.addView(allGames);
         String[] localCodes={"tic_tac_toe","rps","dice","guess","slot","coin","memory","reaction","highlow","wheel","sheep","werewolf","spy","draw","bingo","zoo","domino","treasure"};
-        String[] localNames={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice","🔢 Guess","🎰 Slot","🪙 Coin","🧠 Memory","⚡ Reaction","🃏 High/Low","🎡 Wheel","🐑 Sheep","🐺 Werewolf","🕵 Spy","🎨 Draw & Guess","🎯 Pick 1–9","🦁 Crazy Zoo","🁣 Domino","💎 Treasure Hunt"};
+        String[] localNames={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice","🔢 Guess","🎰 Slot","🪙 Coin","🧠 Memory","⚡ Reaction","🃏 High/Low","🎡 Wheel","🐑 Sheep","🐺 Werewolf","🕵 Spy","🎨 Draw & Guess","🎱 Live Bingo 5×5","🦁 Crazy Zoo","🁣 Domino","💎 Treasure Hunt"};
         for(int base=0;base<localCodes.length;base+=3){
             LinearLayout row=new LinearLayout(this);
             for(int j=0;j<3&&base+j<localCodes.length;j++){int k=base+j;final String code=localCodes[k];Button g=button(localNames[k]);g.setTextSize(11);g.setOnClickListener(v->openPlayableRoomGame(code));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(50),1);gp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(g,gp);}
@@ -363,7 +426,7 @@ public class RoomGameActivity extends Activity {
         }
         if(moderator){
             TextView h=tv("Start a synchronized room round",15,Color.WHITE,true);controls.addView(h);
-            String[] n={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice Duel","🔢 Pick Number","🪙 Coin Pick","🎡 Lucky Wheel","🎯 Pick 1–9","🎰 Slot Clash","⚡ Reaction Tap","🃏 High / Low","🐑 Live Sheep Sprint","🦁 Crazy Zoo","🧠 Memory Duel","🁣 Domino Match","🐺 Werewolf","🕵 Spy Game","🎨 Draw & Guess","💎 Treasure Hunt"};String[] t={"ttt","rps","dice","number","coin","wheel","bingo","slot","reaction","highlow","sheep","zoo","memory","domino","werewolf","spy","draw","treasure"};
+            String[] n={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice Duel","🔢 Pick Number","🪙 Coin Pick","🎡 Lucky Wheel","🎱 Live Bingo 5×5","🎰 Slot Clash","⚡ Reaction Tap","🃏 High / Low","🐑 Live Sheep Sprint","🦁 Crazy Zoo","🧠 Memory Duel","🁣 Domino Match","🐺 Werewolf","🕵 Spy Game","🎨 Draw & Guess","💎 Treasure Hunt"};String[] t={"ttt","rps","dice","number","coin","wheel","bingo","slot","reaction","highlow","sheep","zoo","memory","domino","werewolf","spy","draw","treasure"};
             for(int base=0;base<n.length;base+=3){LinearLayout row=new LinearLayout(this);for(int j=0;j<3&&base+j<n.length;j++){int i=base+j;final String gt=t[i];Button b=button(n[i]);b.setEnabled(!"active".equals(status));b.setOnClickListener(v->startRound(gt));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,lp);}controls.addView(row);}
             if(roundId>0&&!"active".equals(status)){LinearLayout rr=new LinearLayout(this);Button rem=button("↻ Rematch");rem.setOnClickListener(v->rematch750());rr.addView(rem,new LinearLayout.LayoutParams(0,dp(50),1));Button reset=button("Clear Ready");reset.setOnClickListener(v->clearReady750());LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(50),1);rp.setMargins(dp(6),0,0,0);rr.addView(reset,rp);controls.addView(rr);}
         }
@@ -377,9 +440,10 @@ public class RoomGameActivity extends Activity {
                     &&KingPartyRoundRoster9972.valid(frozenRoster9947)
                     &&(me==null||!frozenRoster9947.contains(me.getUid()))){
                     controls.addView(tv("👀 Spectating this round • tap Ready for the next match",13,MUTED,false));
-                }else if(!hasMyMove()){if("treasure".equals(type))treasureControls10100();else if("rps".equals(type))rpsControls();else if("dice".equals(type))diceControls();else if("number".equals(type))numberControls();else if("coin".equals(type))coinControls();else if("wheel".equals(type))wheelControls();else if("bingo".equals(type))bingoControls();else if("slot".equals(type))slotControls863();else if("reaction".equals(type))reactionControls863();else if("highlow".equals(type))highLowControls863();else if("sheep".equals(type))sheepControls863();else if("zoo".equals(type))zooControls863();else if("memory".equals(type))memoryControls865();else if("domino".equals(type))dominoControls865();}
-                else controls.addView(tv("Submitted for this round • wait for the host/co-host to finish",13,MUTED,false));
-                if(moderator){
+                }else if(randomBusy165){controls.addView(tv("Sending move to server…",13,MUTED,true));}
+                else if(!hasMyMove()){if("treasure".equals(type))treasureControls10100();else if("rps".equals(type))rpsControls();else if("dice".equals(type))diceControls();else if("number".equals(type))numberControls();else if("coin".equals(type))coinControls();else if("wheel".equals(type))wheelControls();else if("bingo".equals(type))bingoControls();else if("slot".equals(type))slotControls863();else if("reaction".equals(type))reactionControls863();else if("highlow".equals(type))highLowControls863();else if("sheep".equals(type))sheepControls863();else if("zoo".equals(type))zooControls863();else if("memory".equals(type))memoryControls865();else if("domino".equals(type))dominoControls865();}
+                else controls.addView(tv(trustedRandom165?(series174?"Choice locked • waiting for all players in this round":"Submitted • server settles when all Ready players finish"):"Submitted for this round • wait for the host/co-host to finish",13,MUTED,false));
+                if(moderator&&!trustedRandom165){
                     java.util.ArrayList<String> verifiedMoves9973=new java.util.ArrayList<>();
                     for(DocumentSnapshot move9973:currentMoves){
                         if(type.equals(s(move9973.getString("type")))
@@ -405,39 +469,31 @@ public class RoomGameActivity extends Activity {
             }
         }
     }
-    private String normalizeRoomGame940(String code){
-        String g=code==null?"":code.toLowerCase(java.util.Locale.US).trim();
-        if("tic_tac_toe".equals(g)||"tic tac toe".equals(g))return "ttt";
-        if("guess".equals(g)||"guess number".equals(g))return "number";
-        if(g.contains("ludo"))return "ludo";
-        if(g.contains("treasure")||g.contains("hunt"))return "treasure";
-        if(g.contains("werewolf"))return "werewolf";
-        if(g.contains("spy"))return "spy";
-        if(g.contains("draw"))return "draw";
-        if(g.contains("bingo"))return "bingo";
-        if(g.contains("domino"))return "domino";
-        if(g.contains("sheep"))return "sheep";
-        if(g.contains("zoo"))return "zoo";
-        if(g.contains("memory"))return "memory";
-        if(g.contains("reaction"))return "reaction";
-        if(g.contains("high"))return "highlow";
-        if(g.contains("wheel"))return "wheel";
-        if(g.contains("slot"))return "slot";
-        if(g.contains("coin"))return "coin";
-        if(g.contains("rock")||g.contains("rps"))return "rps";
-        if(g.contains("dice"))return "dice";
-        if(g.contains("number"))return "number";
-        return g;
-    }
     private void startRequestedGame940(String code){
-        String gt=normalizeRoomGame940(code);
+        String gt=KingGameRoutes980.partyDestination(code);
+        if(gt==null){toast("Unsupported Party game");return;}
+        if(!roleSessionCurrent10046(me==null?"":me.getUid(),roomId)){toast("Join the Party first");return;}
         if("ludo".equals(gt)){openPartyLudo862();return;}
+        if("bingo".equals(gt)){openPartyBingo162();return;}
+        if("carrom".equals(gt)){openPartyCarrom162();return;}
+        if(!gameStateVerified9943){toast("Waiting for live game state");return;}
+        if("active".equals(status)){
+            toast(gt.equals(type)?"This game is already running • use the current controls":"Finish the current round first");return;
+        }
         if(!moderator){toast("Tap Ready • host/co-host starts "+code+" for the room");return;}
         startRound(gt);
     }
     private void openPlayableRoomGame(String code){startRequestedGame940(code);}
+    private void openPartyBingo162(){
+        if(!roleSessionCurrent10046(me==null?"":me.getUid(),roomId)){toast("Join the Party first");return;}
+        Intent i=new Intent(this,KingLiveBingo9980Activity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);
+    }
+    private void openPartyCarrom162(){
+        if(!roleSessionCurrent10046(me==null?"":me.getUid(),roomId)){toast("Join the Party first");return;}
+        Intent i=new Intent(this,KingOnlineCarrom162Activity.class);i.putExtra("roomId",roomId);startActivity(i);
+    }
     private void openPartyLudo862(){
-        if(roomId.isEmpty()){toast("Open Ludo from a live Party room");return;}
+        if(!roleSessionCurrent10046(me==null?"":me.getUid(),roomId)){toast("Open Ludo from a live Party room");return;}
         String code=partyLudoCode862(roomId);
         Intent i=new Intent(this,OnlineLudoActivity.class);
         i.putExtra("ludoCode",code);
@@ -469,9 +525,9 @@ public class RoomGameActivity extends Activity {
         String uid=me==null?"":me.getUid();String symbol=uid.equals(tttXUid864)?"X":uid.equals(tttOUid864)?"O":"";boolean myTurn=uid.equals(tttTurnUid864)&&!symbol.isEmpty();
         TextView info=tv(symbol.isEmpty()?"Spectating • "+tttXName864+" (X) vs "+tttOName864+" (O)":("You are "+symbol+(myTurn?" • Your turn":" • Wait for opponent")),14,myTurn?GOLD:MUTED,true);controls.addView(info);
         String b=tttBoard864==null||tttBoard864.length()!=9?".........":tttBoard864;
-        for(int r=0;r<3;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<3;c++){final int idx=r*3+c;char cell=b.charAt(idx);Button v=button(cell=='.'?"":String.valueOf(cell));v.setTextSize(28);v.setEnabled(myTurn&&cell=='.'&&!hasMyMove());v.setOnClickListener(x->submitTtt864(idx));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(68),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(v,lp);}controls.addView(row);}
+        for(int r=0;r<3;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<3;c++){final int idx=r*3+c;char cell=b.charAt(idx);Button v=button(cell=='.'?"":String.valueOf(cell));v.setTextSize(28);v.setEnabled(myTurn&&cell=='.'&&!hasMyMove()&&!randomBusy165);v.setOnClickListener(x->submitTtt864(idx));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(68),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(v,lp);}controls.addView(row);}
         if(hasMyMove())controls.addView(tv("Move sent • waiting for room host to confirm",13,MUTED,false));
-        if(moderator&&hasPendingTttMove9951()){
+        if(!trustedRandom165&&moderator&&hasPendingTttMove9951()){
             Button retry9951=button("↻ Confirm pending Tic Tac Toe turn");
             retry9951.setOnClickListener(v->processTttMove864());
             controls.addView(retry9951,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -548,6 +604,7 @@ public class RoomGameActivity extends Activity {
                 value9951.put("status","active");
                 value9951.put("roundId",next9951);
                 value9951.put("board",".........");
+                value9951.put("trustedRandom165",true);
                 value9951.put("turnUid",xu9951);
                 value9951.put("xUid",xu9951);
                 value9951.put("oUid",ou9951);
@@ -571,10 +628,10 @@ public class RoomGameActivity extends Activity {
     private void submitTtt864(int idx){
         if(me==null||db==null||!gameMemberVerified992||!gameStateVerified9943||
             !"ttt".equals(type)||!"active".equals(status)||idx<0||idx>8){
-            toast("Reconnecting — wait for the live Party turn");return;}if(!me.getUid().equals(tttTurnUid864)){toast("Wait for your turn");return;}String b=tttBoard864==null?"":tttBoard864;if(b.length()!=9||b.charAt(idx)!='.'){toast("Choose an empty square");return;}final long expected=roundId;DocumentReference mine=room().collection("game_moves").document(me.getUid());db.runTransaction(tx->{DocumentSnapshot active=tx.get(state()),existing=tx.get(mine);Long r=active.getLong("roundId");String board=s(active.getString("board"));if(!active.exists()||r==null||r!=expected||!"active".equals(active.getString("status"))||!"ttt".equals(active.getString("type"))||!me.getUid().equals(active.getString("turnUid"))||board.length()!=9||board.charAt(idx)!='.')throw new IllegalStateException("Turn changed");if(existing.exists())throw new IllegalStateException("Previous move is still pending");Map<String,Object>d=new HashMap<>();d.put("uid",me.getUid());d.put("name",displayName.length()>80?displayName.substring(0,80):displayName);d.put("roundId",expected);d.put("type","ttt");d.put("move","cell:"+idx);d.put("score",idx);d.put("updatedAt",FieldValue.serverTimestamp());tx.set(mine,d);return null;}).addOnSuccessListener(v->toast("Move sent ✓")).addOnFailureListener(e->toast("Move failed: "+e.getMessage()));
+            toast("Reconnecting — wait for the live Party turn");return;}if(!me.getUid().equals(tttTurnUid864)){toast("Wait for your turn");return;}String b=tttBoard864==null?"":tttBoard864;if(b.length()!=9||b.charAt(idx)!='.'){toast("Choose an empty square");return;}if(trustedRandom165){randomMove165("cell:"+idx+":"+b);return;}final long expected=roundId;DocumentReference mine=room().collection("game_moves").document(me.getUid());db.runTransaction(tx->{DocumentSnapshot active=tx.get(state()),existing=tx.get(mine);Long r=active.getLong("roundId");String board=s(active.getString("board"));if(!active.exists()||r==null||r!=expected||!"active".equals(active.getString("status"))||!"ttt".equals(active.getString("type"))||!me.getUid().equals(active.getString("turnUid"))||board.length()!=9||board.charAt(idx)!='.')throw new IllegalStateException("Turn changed");if(existing.exists())throw new IllegalStateException("Previous move is still pending");Map<String,Object>d=new HashMap<>();d.put("uid",me.getUid());d.put("name",displayName.length()>80?displayName.substring(0,80):displayName);d.put("roundId",expected);d.put("type","ttt");d.put("move","cell:"+idx);d.put("score",idx);d.put("updatedAt",FieldValue.serverTimestamp());tx.set(mine,d);return null;}).addOnSuccessListener(v->toast("Move sent ✓")).addOnFailureListener(e->toast("Move failed: "+e.getMessage()));
     }
     private void processTttMove864(){
-        if(tttProcessing864||!moderator||!"ttt".equals(type)||!"active".equals(status)||tttTurnUid864.isEmpty())return;DocumentSnapshot pick=null;for(DocumentSnapshot d:currentMoves){if(tttTurnUid864.equals(s(d.getString("uid")))&&s(d.getString("move")).startsWith("cell:")){pick=d;break;}}if(pick==null)return;final DocumentReference moveRef=pick.getReference();final long expected=roundId;tttProcessing864=true;db.runTransaction(tx->{DocumentSnapshot st=tx.get(state()),mv=tx.get(moveRef);if(!st.exists()||!mv.exists())throw new IllegalStateException("Move disappeared");Long r=st.getLong("roundId");String uid=s(mv.getString("uid")),turn=s(st.getString("turnUid")),board=s(st.getString("board")),move=s(mv.getString("move"));if(r==null||r!=expected||!"active".equals(st.getString("status"))||!"ttt".equals(st.getString("type"))||!uid.equals(turn)||board.length()!=9||!move.startsWith("cell:"))throw new IllegalStateException("Stale move");int idx;try{idx=Integer.parseInt(move.substring(5));}catch(Exception e){throw new IllegalStateException("Bad move");}if(idx<0||idx>8||board.charAt(idx)!='.')throw new IllegalStateException("Square unavailable");String xu=s(st.getString("xUid")),ou=s(st.getString("oUid")),xn=s(st.getString("xName")),on=s(st.getString("oName"));char mark=uid.equals(xu)?'X':uid.equals(ou)?'O':'?';if(mark=='?')throw new IllegalStateException("Not a player");char[] a=board.toCharArray();a[idx]=mark;String nb=new String(a);boolean win=tttWin864(nb,mark),draw=!win&&tttFull864(nb);Map<String,Object> u=new HashMap<>();u.put("board",nb);u.put("turnUid",win||draw?"":(mark=='X'?ou:xu));u.put("status",win||draw?"closed":"active");u.put("result",win?("🏆 "+(mark=='X'?xn:on)+" wins Tic Tac Toe"):draw?"🤝 Tic Tac Toe draw":"");u.put("prompt",xn+" (X) vs "+on+" (O)");u.put("actorUid",me.getUid());u.put("updatedAt",FieldValue.serverTimestamp());tx.update(state(),u);tx.delete(moveRef);return null;}).addOnSuccessListener(v->{tttProcessing864=false;}).addOnFailureListener(e->{
+        if(trustedRandom165||tttProcessing864||!moderator||!"ttt".equals(type)||!"active".equals(status)||tttTurnUid864.isEmpty())return;DocumentSnapshot pick=null;for(DocumentSnapshot d:currentMoves){if(tttTurnUid864.equals(s(d.getString("uid")))&&s(d.getString("move")).startsWith("cell:")){pick=d;break;}}if(pick==null)return;final DocumentReference moveRef=pick.getReference();final long expected=roundId;tttProcessing864=true;db.runTransaction(tx->{DocumentSnapshot st=tx.get(state()),mv=tx.get(moveRef);if(!st.exists()||!mv.exists())throw new IllegalStateException("Move disappeared");Long r=st.getLong("roundId");String uid=s(mv.getString("uid")),turn=s(st.getString("turnUid")),board=s(st.getString("board")),move=s(mv.getString("move"));if(r==null||r!=expected||!"active".equals(st.getString("status"))||!"ttt".equals(st.getString("type"))||!uid.equals(turn)||board.length()!=9||!move.startsWith("cell:"))throw new IllegalStateException("Stale move");int idx;try{idx=Integer.parseInt(move.substring(5));}catch(Exception e){throw new IllegalStateException("Bad move");}if(idx<0||idx>8||board.charAt(idx)!='.')throw new IllegalStateException("Square unavailable");String xu=s(st.getString("xUid")),ou=s(st.getString("oUid")),xn=s(st.getString("xName")),on=s(st.getString("oName"));char mark=uid.equals(xu)?'X':uid.equals(ou)?'O':'?';if(mark=='?')throw new IllegalStateException("Not a player");char[] a=board.toCharArray();a[idx]=mark;String nb=new String(a);boolean win=tttWin864(nb,mark),draw=!win&&tttFull864(nb);Map<String,Object> u=new HashMap<>();u.put("board",nb);u.put("turnUid",win||draw?"":(mark=='X'?ou:xu));u.put("status",win||draw?"closed":"active");u.put("result",win?("🏆 "+(mark=='X'?xn:on)+" wins Tic Tac Toe"):draw?"🤝 Tic Tac Toe draw":"");u.put("prompt",xn+" (X) vs "+on+" (O)");u.put("actorUid",me.getUid());u.put("updatedAt",FieldValue.serverTimestamp());tx.update(state(),u);tx.delete(moveRef);return null;}).addOnSuccessListener(v->{tttProcessing864=false;}).addOnFailureListener(e->{
             // Do NOT silently delete the real player's valid move when a Host
             // momentarily loses connection. The Host can retry in this room.
             tttProcessing864=false;
@@ -582,14 +639,14 @@ public class RoomGameActivity extends Activity {
         });
     }
 
-    private void treasureControls10100(){TextView hint=tv("💎 Find the hidden chest • one pick per Ready player • no paid reward",13,MUTED,true);controls.addView(hint);LinearLayout row=new LinearLayout(this);for(int chest=1;chest<=3;chest++){final int pick=chest;Button b=button("🧰 Chest "+chest);b.setOnClickListener(v->submit("Chest "+pick,0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(3),0,dp(3),0);row.addView(b,lp);}controls.addView(row);}
-    private void rpsControls(){LinearLayout row=new LinearLayout(this);String[] m={"Rock","Paper","Scissors"},e={"✊","✋","✌"};for(int i=0;i<3;i++){final String x=m[i];Button b=button(e[i]+" "+x);b.setOnClickListener(v->submit(x,0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);}controls.addView(row);}
-    private void diceControls(){Button b=button("🎲 Roll my dice");b.setOnClickListener(v->{int n=KingPartyGameFairPlay9949.dice();submit("Rolled "+n,n);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
-    private void numberControls(){LinearLayout row=new LinearLayout(this);EditText in=new EditText(this);in.setHint("1–30");in.setTextColor(Color.WHITE);in.setHintTextColor(0xff9e94ad);in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);in.setSingleLine(true);in.setBackground(bg(CARD,14));in.setPadding(dp(14),0,dp(14),0);row.addView(in,new LinearLayout.LayoutParams(0,dp(52),1));Button b=button("Submit");b.setOnClickListener(v->{try{int n=Integer.parseInt(in.getText().toString().trim());if(n<1||n>30){toast("Choose 1–30");return;}submit(String.valueOf(n),n);}catch(Exception e){toast("Choose 1–30");}});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(100),dp(52));bp.setMargins(dp(8),0,0,0);row.addView(b,bp);controls.addView(row);}
-    private void coinControls(){LinearLayout row=new LinearLayout(this);Button h=button("🪙 Heads");h.setOnClickListener(v->submit("Heads",1));Button t=button("🪙 Tails");t.setOnClickListener(v->submit("Tails",0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(h,lp);row.addView(t,lp);controls.addView(row);}
-    private void wheelControls(){Button b=button("🎡 Spin my wheel");b.setOnClickListener(v->{int n=KingPartyGameFairPlay9949.wheel();submit("Spin "+n,n);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
+    private void treasureControls10100(){TextView hint=tv("💎 Find the hidden chest • one pick per round • no paid reward",13,MUTED,true);controls.addView(hint);LinearLayout row=new LinearLayout(this);for(int chest=1;chest<=3;chest++){final int pick=chest;Button b=button("🧰 Chest "+chest);b.setOnClickListener(v->{if(trustedRandom165)randomMove165("Chest "+pick);else submit("Chest "+pick,0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(3),0,dp(3),0);row.addView(b,lp);}controls.addView(row);}
+    private void rpsControls(){LinearLayout row=new LinearLayout(this);String[] m={"Rock","Paper","Scissors"},e={"✊","✋","✌"};for(int i=0;i<3;i++){final String x=m[i];Button b=button(e[i]+" "+x);b.setOnClickListener(v->{if(trustedRandom165)randomMove165(x);else submit(x,0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);}controls.addView(row);}
+    private void diceControls(){Button b=button("🎲 Roll my dice");b.setOnClickListener(v->{if(trustedRandom165){randomMove165("");return;}int n=KingPartyGameFairPlay9949.dice();submit("Rolled "+n,n);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
+    private void numberControls(){LinearLayout row=new LinearLayout(this);EditText in=new EditText(this);in.setHint("1–30");in.setTextColor(Color.WHITE);in.setHintTextColor(0xff9e94ad);in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);in.setSingleLine(true);in.setBackground(bg(CARD,14));in.setPadding(dp(14),0,dp(14),0);row.addView(in,new LinearLayout.LayoutParams(0,dp(52),1));Button b=button("Submit");b.setOnClickListener(v->{try{int n=Integer.parseInt(in.getText().toString().trim());if(n<1||n>30){toast("Choose 1–30");return;}if(trustedRandom165){randomMove165(String.valueOf(n));return;}submit(String.valueOf(n),n);}catch(Exception e){toast("Choose 1–30");}});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(100),dp(52));bp.setMargins(dp(8),0,0,0);row.addView(b,bp);controls.addView(row);}
+    private void coinControls(){LinearLayout row=new LinearLayout(this);Button h=button("🪙 Heads");h.setOnClickListener(v->{if(trustedRandom165){randomMove165("Heads");return;}submit("Heads",1);});Button t=button("🪙 Tails");t.setOnClickListener(v->{if(trustedRandom165){randomMove165("Tails");return;}submit("Tails",0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(h,lp);row.addView(t,lp);controls.addView(row);}
+    private void wheelControls(){Button b=button("🎡 Spin my wheel");b.setOnClickListener(v->{if(trustedRandom165){randomMove165("");return;}int n=KingPartyGameFairPlay9949.wheel();submit("Spin "+n,n);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
     private void bingoControls(){LinearLayout row=new LinearLayout(this);for(int n=1;n<=9;n++){if(n==4||n==7){controls.addView(row);row=new LinearLayout(this);}final int x=n;Button b=button(String.valueOf(n));b.setOnClickListener(v->submit("Pick "+x,x));row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));}controls.addView(row);}
-    private void slotControls863(){Button b=button("🎰 Spin once");b.setOnClickListener(v->{int a=KingPartyGameFairPlay9949.slotDigit(),c=KingPartyGameFairPlay9949.slotDigit(),d=KingPartyGameFairPlay9949.slotDigit();int score=a+c+d+(a==c&&c==d?50:(a==c||c==d||a==d?20:0));submit("Spin "+a+"-"+c+"-"+d,score);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
+    private void slotControls863(){Button b=button("🎰 Spin");b.setOnClickListener(v->{if(trustedRandom165){randomMove165("");return;}int a=KingPartyGameFairPlay9949.slotDigit(),c=KingPartyGameFairPlay9949.slotDigit(),d=KingPartyGameFairPlay9949.slotDigit();int score=a+c+d+(a==c&&c==d?50:(a==c||c==d||a==d?20:0));submit("Spin "+a+"-"+c+"-"+d,score);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
     // Never count a reaction until a delayed GO. The phase survives
     // Firebase snapshots that recreate controls for the same live round.
     private final android.os.Handler reactionClock9927=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -612,7 +669,56 @@ public class RoomGameActivity extends Activity {
             if(reactionText9927!=null)reactionText9927.setText("🟢 GO! Tap once. Fastest real reaction wins.");
         }
     };
+    // Online timed games use server-receipt times, not a client-supplied score.
+    private final android.os.Handler timedHandler170=new android.os.Handler(android.os.Looper.getMainLooper());
+    private long timedRound170=-1,timedRevision170,timedGo170,timedEnd170;
+    private boolean timedLoaded170,timedBusy170,timedDone170;
+    private int timedTaps170;
+    private String timedResult170="";
+    private TextView timedText170;
+    private Button timedButton170;
+    private final Runnable timedTick170=new Runnable(){public void run(){
+        if(isFinishing()||isDestroyed()||roundId!=timedRound170||!"active".equals(status)||!trustedRandom165||!("reaction".equals(type)||"sheep".equals(type))||hasMyMove())return;
+        timedPaint170();if(timedLoaded170&&!timedDone170)timedHandler170.postDelayed(this,100);
+    }};
+    private void timedPaint170(){
+        if(timedText170==null||timedButton170==null)return;
+        long now=android.os.SystemClock.elapsedRealtime();boolean reaction="reaction".equals(type);
+        if(timedDone170){timedText170.setText(timedResult170+" • waiting for players");timedButton170.setText("Submitted");}
+        else if(!timedLoaded170){timedText170.setText("Server timed match • network speed can affect score");timedButton170.setText("Start / Resume");}
+        else if(now>=timedEnd170){timedText170.setText(reaction?"Time expired":"Race ended • "+timedTaps170+" verified strides");timedButton170.setText("Submit result");}
+        else if(reaction){boolean go=now>=timedGo170;timedText170.setText(go?"🟢 GO!":"Wait for GREEN • early tap loses");timedButton170.setText(go?"TAP NOW":"WAIT");timedButton170.setBackground(bg(go?0xff087e4e:0xff964080,16));}
+        else {timedText170.setText(timedTaps170+" verified strides • "+Math.max(0,(timedEnd170-now+999)/1000)+"s");timedButton170.setText("🐑 TAP TO RUN");}
+        timedButton170.setEnabled(!timedBusy170&&!timedDone170&&!hasMyMove());
+    }
+    private void timedRequest170(String choice){
+        if(timedBusy170||!trustedRandom165||!gameMemberVerified992||!gameStateVerified9943||!"active".equals(status)||me==null||!frozenRoster9947.contains(me.getUid()))return;
+        final long expected=roundId;final String game=type,uid=me.getUid();
+        Map<String,Object> data=new HashMap<>();data.put("roomId",roomId);data.put("roundId",expected);data.put("type",game);data.put("choice",choice);data.put("revision",timedRevision170);
+        timedBusy170=true;timedPaint170();
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(data).addOnCompleteListener(task->{
+            if(isFinishing()||isDestroyed()||expected!=roundId||!game.equals(type)||!roleSessionCurrent10046(uid,roomId))return;
+            timedBusy170=false;
+            if(!task.isSuccessful()){toast("Timed game: retry / refresh");timedPaint170();return;}
+            try{Map<?,?> response=(Map<?,?>)task.getResult().getData();
+                if(Boolean.TRUE.equals(response.get("notStarted"))){timedLoaded170=false;timedPaint170();return;}
+                timedRevision170=((Number)response.get("revision")).longValue();timedTaps170=((Number)response.get("taps")).intValue();
+                long now=android.os.SystemClock.elapsedRealtime();timedGo170=now+((Number)response.get("remainingMs")).longValue();timedEnd170=now+((Number)response.get("expiresInMs")).longValue();
+                timedDone170=Boolean.TRUE.equals(response.get("finished"));timedResult170=String.valueOf(response.get("move"));timedLoaded170=true;
+            }catch(Exception e){toast("Invalid timed game response");}
+            timedHandler170.removeCallbacks(timedTick170);timedTick170.run();
+        });
+    }
+    private void timedControls170(){
+        if(timedRound170!=roundId){timedHandler170.removeCallbacks(timedTick170);timedRound170=roundId;timedRevision170=0;timedLoaded170=false;timedBusy170=false;timedDone170=false;timedTaps170=0;timedResult170="";}
+        timedText170=tv("",15,GOLD,true);timedText170.setGravity(Gravity.CENTER);controls.addView(timedText170,new LinearLayout.LayoutParams(-1,dp(62)));
+        timedButton170=button("Start / Resume");controls.addView(timedButton170,new LinearLayout.LayoutParams(-1,dp(64)));
+        timedButton170.setOnClickListener(v->timedRequest170(!timedLoaded170?"start":android.os.SystemClock.elapsedRealtime()>=timedEnd170?"finish":"tap"));
+        Button refresh=button("Refresh server state");refresh.setOnClickListener(v->timedRequest170("view"));controls.addView(refresh);
+        timedHandler170.removeCallbacks(timedTick170);timedTick170.run();
+    }
     private void reactionControls863(){
+        if(trustedRandom165){timedControls170();return;}
         if(reactionRound9927!=roundId){
             reactionClock9927.removeCallbacks(reactionGo9927);
             reactionRound9927=roundId;reactionGreenAt9927=0L;reactionPhase9927=0;
@@ -662,7 +768,7 @@ public class RoomGameActivity extends Activity {
             reactionButton9927.setText("✓ Reaction submitted for this round");
         }
     }
-    private void highLowControls863(){LinearLayout row=new LinearLayout(this);Button h=button("⬆ High 51–100");Button l=button("⬇ Low 1–50");h.setOnClickListener(v->submit("High",1));l.setOnClickListener(v->submit("Low",0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(h,lp);row.addView(l,lp);controls.addView(row);}
+    private void highLowControls863(){LinearLayout row=new LinearLayout(this);Button h=button("⬆ High 51–100");Button l=button("⬇ Low 1–50");h.setOnClickListener(v->{if(trustedRandom165){randomMove165("High");return;}submit("High",1);});l.setOnClickListener(v->{if(trustedRandom165){randomMove165("Low");return;}submit("Low",0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(h,lp);row.addView(l,lp);controls.addView(row);}
     // v9.9.25: A real timed tap-to-run Sheep Battle. The old implementation
     // simply used Math.random() and claimed the sheep had raced. Players now
     // actually race for eight seconds before submitting their measured taps
@@ -702,6 +808,7 @@ public class RoomGameActivity extends Activity {
         if(sheepProgress9925!=null)sheepProgress9925.setProgress(KingSheepRace9925.progress(sheepTaps9925));
     }
     private void sheepControls863(){
+        if(trustedRandom165){timedControls170();return;}
         if(sheepRound9925!=roundId){
             sheepClock9925.removeCallbacks(sheepTick9925);
             sheepRound9925=roundId;sheepStart9925=0L;sheepTaps9925=0;sheepFinished9925=false;sheepStartPending9940=false;
@@ -762,7 +869,7 @@ public class RoomGameActivity extends Activity {
         if(sheepStart9925>0&&!sheepFinished9925)updateSheepDisplay9925(android.os.SystemClock.elapsedRealtime()-sheepStart9925);
         if(sheepFinished9925)sheepLive9925.setText("✅ "+sheepTaps9925+" actual taps submitted • waiting for other racers");
     }
-    private void zooControls863(){LinearLayout row=new LinearLayout(this);String[] animal={"🦁 Lion","🐯 Tiger","🐼 Panda"};for(String a:animal){final String choice=a;Button b=button(a);b.setOnClickListener(v->{int power=25+(int)(Math.random()*76);submit(choice+" power "+power,power);});row.addView(b,new LinearLayout.LayoutParams(0,dp(54),1));}controls.addView(row);}
+    private void zooControls863(){LinearLayout row=new LinearLayout(this);String[] animal={"🦁 Lion","🐯 Tiger","🐼 Panda"};for(String a:animal){final String choice=a;Button b=button(a);b.setOnClickListener(v->{if(trustedRandom165){randomMove165(choice);return;}int power=25+(int)(Math.random()*76);submit(choice+" power "+power,power);});row.addView(b,new LinearLayout.LayoutParams(0,dp(54),1));}controls.addView(row);}
 
 
 
@@ -774,7 +881,36 @@ public class RoomGameActivity extends Activity {
         List<Character>a=new ArrayList<>();for(char c='A';c<='D';c++){a.add(c);a.add(c);}
         java.util.Random r=new java.util.Random(seed^0x6b696e67706c7573L);Collections.shuffle(a,r);StringBuilder b=new StringBuilder(8);for(char c:a)b.append(c);return b.toString();
     }
+    private long memoryServerRound168=-1, memoryRevision168=0;
+    private String memoryVisible168="????????",memoryMatched168="";
+    private int memoryFirst168=-1,memoryAttempts168=0;
+    private boolean memoryLoaded168=false,memoryBusy168=false;
+    private void memoryServerRequest168(String choice){
+        if(memoryBusy168||!trustedRandom165||!gameMemberVerified992||!gameStateVerified9943||!"active".equals(status)||!"memory".equals(type)||me==null||!frozenRoster9947.contains(me.getUid()))return;
+        final long expected=roundId;final String expectedUid=me.getUid();
+        Map<String,Object> data=new HashMap<>();data.put("roomId",roomId);data.put("roundId",expected);data.put("type","memory");data.put("choice",choice);data.put("revision",memoryRevision168);
+        memoryBusy168=true;renderControls();
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(data).addOnCompleteListener(task->{
+            if(isFinishing()||isDestroyed()||expected!=roundId||!"memory".equals(type)||!roleSessionCurrent10046(expectedUid,roomId))return;
+            memoryBusy168=false;
+            if(!task.isSuccessful()){toast("Memory server unavailable • retry");renderControls();return;}
+            Object raw=task.getResult().getData();if(!(raw instanceof Map)){toast("Invalid memory response");renderControls();return;}
+            Map<?,?> response=(Map<?,?>)raw;Object v=response.get("visible"),r=response.get("revision"),a=response.get("attempts"),f=response.get("first"),m=response.get("matched");
+            if(!(v instanceof String)||!((String)v).matches("[A-D?]{8}")||!(r instanceof Number)||!(a instanceof Number)||!(f instanceof Number)||!(m instanceof String)){toast("Invalid memory board");renderControls();return;}
+            memoryVisible168=(String)v;memoryRevision168=((Number)r).longValue();memoryAttempts168=((Number)a).intValue();memoryFirst168=((Number)f).intValue();memoryMatched168=(String)m;memoryLoaded168=true;renderControls();
+        });
+    }
+    private void memoryServerControls168(){
+        if(memoryServerRound168!=roundId){memoryServerRound168=roundId;memoryRevision168=0;memoryVisible168="????????";memoryMatched168="";memoryFirst168=-1;memoryAttempts168=0;memoryLoaded168=false;memoryBusy168=false;}
+        controls.addView(tv("Server Memory • match all 4 pairs • fewest attempts wins. Ties share the win.",13,MUTED,false));
+        if(!memoryLoaded168){Button load=button(memoryBusy168?"Loading…":"Start / Resume Memory");load.setEnabled(!memoryBusy168);load.setOnClickListener(v->memoryServerRequest168("view"));controls.addView(load);return;}
+        java.util.Set<String> matched=new java.util.HashSet<>(java.util.Arrays.asList(memoryMatched168.split(",")));
+        for(int r=0;r<2;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<4;c++){final int i=r*4+c;Button b=button(String.valueOf(memoryVisible168.charAt(i)));b.setTextSize(24);b.setEnabled(!memoryBusy168&&!matched.contains(String.valueOf(i))&&i!=memoryFirst168&&!hasMyMove());b.setOnClickListener(v->memoryServerRequest168("card:"+i));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(66),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);}controls.addView(row);}
+        controls.addView(tv("Attempts: "+memoryAttempts168+" • Pairs: "+(memoryMatched168.isEmpty()?0:matched.size()/2)+"/4",13,GOLD,true));
+        if(memoryBusy168)controls.addView(tv("Waiting for server…",13,MUTED,false));
+    }
     private void memoryControls865(){
+        if(trustedRandom165){memoryServerControls168();return;}
         if(memoryLayout865==null||memoryLayout865.length()!=8){controls.addView(tv("Memory board unavailable • host can rematch",13,MUTED,false));return;}
         if(memoryStart865==0)memoryStart865=android.os.SystemClock.elapsedRealtime();
         controls.addView(tv("Find all 4 pairs • everyone gets the same shuffled board",13,MUTED,false));
@@ -787,7 +923,42 @@ public class RoomGameActivity extends Activity {
         if(memoryLayout865.charAt(first)==memoryLayout865.charAt(idx)){memoryDone865[first]=memoryDone865[idx]=true;memoryPairs865++;if(memoryPairs865>=4){long ms=Math.max(1,android.os.SystemClock.elapsedRealtime()-memoryStart865);int score=(int)Math.max(1,100000-Math.min(85000,ms)-Math.min(12000,memoryAttempts865*600));submit("Cleared in "+memoryAttempts865+" attempts • "+ms+" ms",score);}return;}
         memoryComparing865=true;b.postDelayed(()->{try{if(!memoryDone865[first]&&memoryButtons865[first]!=null){memoryButtons865[first].setText("?");memoryButtons865[first].setEnabled(true);}if(!memoryDone865[idx]&&memoryButtons865[idx]!=null){memoryButtons865[idx].setText("?");memoryButtons865[idx].setEnabled(true);}}finally{memoryComparing865=false;}},650);
     }
+    private long dominoServerRound169=-1,dominoRevision169=0,dominoPublicRevision169=0;
+    private boolean dominoLoaded169,dominoBusy169,dominoDraw169,dominoPass169;
+    private String dominoTurn169="";
+    private int dominoLeft169=-1,dominoRight169=-1,dominoStock169=0;
+    private java.util.List<String> dominoHand169=new java.util.ArrayList<>(),dominoChain169=new java.util.ArrayList<>();
+    private String dominoCounts169="";
+    private void dominoRequest169(String choice){
+        if(dominoBusy169||!trustedRandom165||!gameMemberVerified992||!gameStateVerified9943||!"active".equals(status)||!"domino".equals(type)||me==null||!frozenRoster9947.contains(me.getUid()))return;
+        final long expected=roundId;final String uid=me.getUid();
+        Map<String,Object> data=new HashMap<>();data.put("roomId",roomId);data.put("roundId",expected);data.put("type","domino");data.put("choice",choice);data.put("revision",dominoRevision169);
+        dominoBusy169=true;renderControls();
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(data).addOnCompleteListener(task->{
+            if(isFinishing()||isDestroyed()||expected!=roundId||!"domino".equals(type)||!roleSessionCurrent10046(uid,roomId))return;
+            dominoBusy169=false;
+            if(!task.isSuccessful()){toast("Domino: "+(task.getException()==null?"Retry":task.getException().getMessage()));renderControls();return;}
+            try{Map<?,?> v=(Map<?,?>)task.getResult().getData();long revision=((Number)v.get("revision")).longValue();if(revision<dominoRevision169){renderControls();return;}
+                java.util.List<String> hand=new java.util.ArrayList<>(),chain=new java.util.ArrayList<>();
+                for(Object t:(java.util.List<?>)v.get("hand")){if(!(t instanceof String)||!((String)t).matches("[0-6]{2}"))throw new IllegalArgumentException();hand.add((String)t);}
+                for(Object t:(java.util.List<?>)v.get("chain")){if(!(t instanceof String)||!((String)t).matches("[0-6]{2}"))throw new IllegalArgumentException();chain.add((String)t);}
+                dominoHand169=hand;dominoChain169=chain;dominoRevision169=revision;dominoTurn169=(String)v.get("turnUid");dominoLeft169=((Number)v.get("left")).intValue();dominoRight169=((Number)v.get("right")).intValue();dominoStock169=((Number)v.get("stock")).intValue();dominoCounts169=String.valueOf(v.get("counts"));dominoDraw169=Boolean.TRUE.equals(v.get("canDraw"));dominoPass169=Boolean.TRUE.equals(v.get("canPass"));dominoLoaded169=true;
+            }catch(Exception e){toast("Invalid Domino response");renderControls();return;}renderControls();if(dominoPublicRevision169>dominoRevision169&&"active".equals(status))dominoRequest169("view");
+        });
+    }
+    private void dominoServerControls169(){
+        if(dominoServerRound169!=roundId){dominoServerRound169=roundId;dominoRevision169=0;dominoLoaded169=false;dominoBusy169=false;dominoHand169.clear();dominoChain169.clear();}
+        controls.addView(tv("Double-six Domino • 2–4 players • empty your hand. Draw only if no match; pass if stock is empty.",13,MUTED,false));
+        Button refresh=button(dominoBusy169?"Syncing…":dominoLoaded169?"Refresh board":"Start / Resume Domino");refresh.setEnabled(!dominoBusy169);refresh.setOnClickListener(v->dominoRequest169("view"));controls.addView(refresh);
+        if(!dominoLoaded169)return;
+        boolean mine=me!=null&&me.getUid().equals(dominoTurn169)&&!dominoBusy169;
+        controls.addView(tv((mine?"Your turn":"Waiting for opponent")+" • Stock: "+dominoStock169+" • Hand counts: "+dominoCounts169,14,GOLD,true));
+        StringBuilder chain=new StringBuilder();for(String t:dominoChain169)chain.append("[").append(t.charAt(0)).append("|").append(t.charAt(1)).append("] ");controls.addView(tv(chain.length()==0?"Empty chain":chain.toString(),16,Color.WHITE,true));
+        for(String tile:dominoHand169){LinearLayout row=new LinearLayout(this);row.addView(tv("["+tile.charAt(0)+"|"+tile.charAt(1)+"]",18,GOLD,true),new LinearLayout.LayoutParams(0,dp(48),1));Button l=button("← Left"),r=button("Right →");l.setEnabled(mine&&(dominoLeft169<0||tile.indexOf((char)('0'+dominoLeft169))>=0));r.setEnabled(mine&&(dominoRight169<0||tile.indexOf((char)('0'+dominoRight169))>=0));l.setOnClickListener(v->dominoRequest169("play:"+tile+":L"));r.setOnClickListener(v->dominoRequest169("play:"+tile+":R"));row.addView(l,new LinearLayout.LayoutParams(0,dp(48),1));row.addView(r,new LinearLayout.LayoutParams(0,dp(48),1));controls.addView(row);}
+        Button draw=button("Draw tile"),pass=button("Pass turn");draw.setEnabled(mine&&dominoDraw169);pass.setEnabled(mine&&dominoPass169);draw.setOnClickListener(v->dominoRequest169("draw"));pass.setOnClickListener(v->dominoRequest169("pass"));controls.addView(draw);controls.addView(pass);
+    }
     private void dominoControls865(){
+        if(trustedRandom165){dominoServerControls169();return;}
         controls.addView(tv("Chain end: [ "+dominoTarget865+" ] • choose the tile whose LEFT side matches",14,GOLD,true));
         int correct=(int)(Math.abs(roundId)%6);for(int base=0;base<6;base+=3){LinearLayout row=new LinearLayout(this);for(int j=0;j<3;j++){final int i=base+j;int left=i==correct?dominoTarget865:(dominoTarget865+i+1)%7;int right=(dominoTarget865*3+i*2+2)%7;final int fleft=left;final String label="["+left+"|"+right+"]";Button b=button(label);b.setTextSize(18);b.setOnClickListener(v->submit(label,fleft==dominoTarget865?100:0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(58),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);}controls.addView(row);}
     }
@@ -808,6 +979,10 @@ public class RoomGameActivity extends Activity {
         if(me==null||db==null||roundId<=0||
            !("werewolf".equals(type)||"spy".equals(type)||
              ("draw".equals(type)&&me.getUid().equals(drawerUid866))))return;
+        if(trustedSocial172){
+            if(!gameMemberVerified992||!gameStateVerified9943||!frozenRoster9947.contains(me.getUid())||!"active".equals(status)||socialBusy172||privateFetchPending9966)return;
+            privateFetchPending9966=true;socialCall172(type,"view","",roundId);return;
+        }
         final long expected=roundId;final String expectedType=type;
         final String uid=me.getUid();
         if(privateRoleRound866!=expected){
@@ -863,6 +1038,15 @@ public class RoomGameActivity extends Activity {
         fetchPrivateRole866();
     }
     private void hiddenRoleControls866(){
+        if(trustedSocial172){
+            if(me==null||!frozenRoster9947.contains(me.getUid())){controls.addView(tv("Spectating • join next round",13,MUTED,false));return;}
+            if((privateRole866.isEmpty()||(wolfNight174&&wolfLoaded174!=wolfRevision174))&&!privateFetchPending9966&&!privateFetchFailed9966)fetchPrivateRole866();
+            controls.addView(tv(privateRole866.isEmpty()?"Loading your private role…":"Your private role: "+privateRole866+(privateSecret866.isEmpty()?"":"\nSecret: "+privateSecret866),16,GOLD,true));
+            if(privateFetchFailed9966){Button retry=button("Retry private role");retry.setOnClickListener(v->retryPrivateRole9966());controls.addView(retry);}
+            if(wolfNight174){controls.addView(tv("Night: Werewolf, Seer and Doctor act privately. Day: living players vote. Eliminated players spectate.",13,MUTED,false));Button action=button(socialVoted172?"Action locked ✓":wolfEligible174?"Choose privately":"Wait / spectate");action.setEnabled(wolfLoaded174==wolfRevision174&&wolfEligible174&&!socialVoted172&&!socialBusy172);action.setOnClickListener(v->wolfChoose174());controls.addView(action);return;}
+            controls.addView(tv("Discuss in Party voice/chat. One private vote each. The server reveals the result after everyone votes.",13,MUTED,false));
+            Button vote=button(socialVoted172?"Vote locked ✓":"Vote privately");vote.setEnabled(!socialVoted172&&!socialBusy172&&!privateRole866.isEmpty());vote.setOnClickListener(v->votePlayer866());controls.addView(vote);return;
+        }
         String title="werewolf".equals(type)?"🐺 Werewolf":"🕵 Spy Game";
         if(privateRole866.isEmpty())controls.addView(tv("Loading your private role…",14,MUTED,true));
         else{String text="Your private role: "+privateRole866;if(!privateSecret866.isEmpty())text+="\nSecret: "+privateSecret866;controls.addView(tv(text,16,GOLD,true));}
@@ -874,6 +1058,13 @@ public class RoomGameActivity extends Activity {
         controls.addView(tv("Use the Party Room voice/chat to discuss. Your role is only shown on your screen.",13,MUTED,false));
         Button vote=button("🗳 Vote / change vote");vote.setOnClickListener(v->votePlayer866());LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,dp(54));vp.setMargins(0,dp(6),0,0);controls.addView(vote,vp);
         if(moderator){Button finish=button("🏁 Finish vote & reveal result");finish.setOnClickListener(v->finishHiddenRound866());LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(54));fp.setMargins(0,dp(7),0,0);controls.addView(finish,fp);}
+    }
+    private void wolfChoose174(){
+        if(!wolfNight174||wolfLoaded174!=wolfRevision174||!wolfEligible174||socialBusy172)return;
+        final long revision=wolfRevision174,expected=roundId;
+        final java.util.ArrayList<String> choices=new java.util.ArrayList<>(wolfTargets174);
+        String[] labels=new String[choices.size()];for(int i=0;i<choices.size();i++){String name=memberNames9971.get(choices.get(i));labels[i]=name==null?"Player":name;}
+        new AlertDialog.Builder(this).setTitle("Choose privately").setItems(labels,(dlg,index)->{if(expected==roundId&&revision==wolfRevision174&&wolfLoaded174==revision&&index>=0&&index<choices.size())socialCall172(type,"vote",choices.get(index),expected);}).show();
     }
     /** Actual active members of this frozen Party round, not stale Ready docs. */
     private void votePlayer866(){
@@ -913,6 +1104,7 @@ public class RoomGameActivity extends Activity {
                     if(which<0||which>=choices.size())return;
                     final String target=choices.get(which),targetName=labels.get(which);
                     if(me==null||!voter.equals(me.getUid())||roundId!=expected)return;
+                    if(trustedSocial172){if(voter.equals(target)){toast("Choose another player");return;}socialCall172(game,"vote",target,expected);return;}
                     // A Party room / player may leave between list and tap.
                     // Fresh transaction prevents a ghost or spectator vote.
                     db.runTransaction(tx->{
@@ -947,6 +1139,7 @@ public class RoomGameActivity extends Activity {
     }
     /** Ignore ghosts, spectators and forged voter IDs at round settlement. */
     private void finishHiddenRound866(){
+        if(trustedSocial172)return;
         if(!moderator||me==null||db==null||
           !("werewolf".equals(type)||"spy".equals(type))||roundId<=0)return;
         final long expected=roundId;
@@ -1017,6 +1210,7 @@ public class RoomGameActivity extends Activity {
           }).addOnFailureListener(e->toast("Party game changed; refresh"));
     }
     private void submitDrawGuess866(EditText box){
+        if(trustedSocial172){String guess=box==null?"":s(box.getText().toString()).trim();if(guess.isEmpty()||guess.length()>80){toast("Enter a guess of 1–80 characters");return;}if(socialAttempts172>=3){toast("Three guesses used");return;}if(!socialBusy172){socialCall172(type,"guess",guess,roundId);box.setText("");}return;}
         if(me==null||roundId<=0||("draw".equals(type)
             &&me.getUid().equals(drawerUid866)))return;String guess=box==null?"":s(box.getText().toString());if(guess.isEmpty()){toast("Enter a guess");return;}if(guess.length()>80)guess=guess.substring(0,80);Map<String,Object>v=new HashMap<>();v.put("uid",me.getUid());v.put("name",displayName);v.put("roundId",roundId);v.put("choice",guess);v.put("updatedAt",FieldValue.serverTimestamp());final String sent=guess;room().collection("game_votes").document(me.getUid()).set(v).addOnSuccessListener(x->{box.setText("");toast("Guess sent: "+sent);}).addOnFailureListener(e->toast("Guess failed: "+e.getMessage()));
     }
@@ -1024,6 +1218,7 @@ public class RoomGameActivity extends Activity {
      * All recorded guesses must be current-round, signed-UID participants.
      */
     private void finishDraw866(){
+        if(trustedSocial172)return;
         if(!moderator||me==null||db==null||!"draw".equals(type)||roundId<=0)return;
         final long expected=roundId;
         final String drawer=drawerUid866;
@@ -1075,6 +1270,7 @@ public class RoomGameActivity extends Activity {
           }).addOnFailureListener(e->toast("Active draw round unavailable"));
     }
     private void closeSocialRound866(String out){
+        if(trustedSocial172)return;
         if(!moderator||me==null||db==null||roundId<=0)return;
         final long expected=roundId; final String expectedType=type;
         final String expectedUid=me.getUid();
@@ -1099,6 +1295,18 @@ public class RoomGameActivity extends Activity {
           .addOnFailureListener(e->toast("Finish denied: "+e.getMessage()));
     }
     private void drawGuessControls866(){
+        if(trustedSocial172){
+            boolean drawer=me!=null&&me.getUid().equals(drawerUid866);
+            boolean enrolled=me!=null&&frozenRoster9947.contains(me.getUid());
+            if(enrolled&&privateRole866.isEmpty()&&!privateFetchPending9966&&!privateFetchFailed9966){
+                if(drawer)fetchPrivateRole866();else if(gameMemberVerified992&&gameStateVerified9943&&!socialBusy172){privateFetchPending9966=true;socialCall172(type,"view","",roundId);}}
+            controls.addView(tv(drawer?"Your secret word: "+privateSecret866:drawerName866+" is drawing • guess the word",15,GOLD,true));
+            if(enrolled&&privateFetchFailed9966){Button retry=button("Refresh private game");retry.setOnClickListener(v->{privateFetchPending9966=false;privateFetchFailed9966=false;privateRole866="";renderControls();});controls.addView(retry);}
+            drawPad866=new DrawPad866(drawSketch866,drawer&&moderator&&!privateSecret866.isEmpty());drawPad866.setBackgroundColor(Color.WHITE);controls.addView(drawPad866,new LinearLayout.LayoutParams(-1,dp(260)));
+            if(drawer&&moderator){Button clear=button("Clear canvas");clear.setOnClickListener(v->publishDrawSketch866(""));controls.addView(clear);}
+            else if(enrolled){controls.addView(tv("Guesses used: "+socialAttempts172+" / 3",13,MUTED,false));EditText guess=new EditText(this);guess.setSingleLine(true);guess.setTextColor(Color.WHITE);guess.setHint("Type your guess");guess.setHintTextColor(MUTED);controls.addView(guess);Button send=button("Guess");send.setEnabled(!socialBusy172&&!privateRole866.isEmpty()&&socialAttempts172<3);send.setOnClickListener(v->submitDrawGuess866(guess));controls.addView(send);}
+            else controls.addView(tv("Spectating",13,MUTED,false));return;
+        }
         boolean drawer=me!=null&&me.getUid().equals(drawerUid866);controls.addView(tv(drawer?("🎨 You are drawing • secret word: "+
             (privateRoleRound866==roundId&&!privateSecret866.isEmpty()?
              privateSecret866:"Loading your private word…")):("🎨 "+(drawerName866.isEmpty()?"Host":drawerName866)+" is drawing • guess the word"),15,drawer?GOLD:Color.WHITE,true));
@@ -1164,134 +1372,13 @@ public class RoomGameActivity extends Activity {
     }
     /** Start hidden-role and drawing games only with live authenticated Party players. */
     private void startSocialRound866(String game){
-        if(!moderator||!gameMemberVerified992||!gameStateVerified9943||
-           me==null||db==null||!"closed".equals(status)){
-            toast("Wait for a verified Host and a finished round");return;
-        }
-        final long previous9958=roundId;
-        final long next9958=Math.max(System.currentTimeMillis(),previous9958+1);
-        final String hostUid9958=me.getUid();
-        room().collection("game_ready")
-           .whereEqualTo("ready",true)
-           .get(com.google.firebase.firestore.Source.SERVER)
-           .addOnSuccessListener(readySnap9958->{
-            java.util.ArrayList<DocumentSnapshot> readyDocs9958=new java.util.ArrayList<>(readySnap9958.getDocuments());
-            Collections.sort(readyDocs9958,(x,y)->x.getId().compareTo(y.getId()));
-            if(readyDocs9958.size()>40){toast("Up to 40 Ready Party members per social game");return;}
-            db.runTransaction(tx->{
-                DocumentSnapshot last9958=tx.get(state());
-                if(last9958.exists()){
-                    Long stored9958=last9958.getLong("roundId");
-                    if(stored9958==null||stored9958.longValue()!=previous9958||
-                       !"closed".equals(s(last9958.getString("status"))))
-                        throw new IllegalStateException("Another Party game started; refresh");
-                }else if(previous9958!=0L)
-                    throw new IllegalStateException("Party game state changed");
-                java.util.ArrayList<String> liveUids9958=new java.util.ArrayList<>();
-                java.util.HashMap<String,String> liveNames9958=new java.util.HashMap<>();
-                // All transaction reads BEFORE any role or game-state writes.
-                for(DocumentSnapshot candidate9958:readyDocs9958){
-                    final String uid9958=candidate9958.getId();
-                    if(uid9958.isEmpty())continue;
-                    DocumentSnapshot freshReady9958=tx.get(
-                        room().collection("game_ready").document(uid9958));
-                    DocumentSnapshot actualMember9958=tx.get(
-                        room().collection("members").document(uid9958));
-                    if(KingPartySocialRoster9959.isEligible(uid9958,
-                           freshReady9958.exists(),s(freshReady9958.getString("uid")),
-                           freshReady9958.getBoolean("ready"),
-                           actualMember9958.exists(),s(actualMember9958.getString("uid")))){
-                        liveUids9958.add(uid9958);
-                        String nm9958=s(freshReady9958.getString("name"));
-                        liveNames9958.put(uid9958,nm9958.isEmpty()?"Player":nm9958);
-                    }
-                }
-                // Host/drawer must be an actual explicitly Ready Party participant.
-                if(!liveUids9958.contains(hostUid9958))
-                    throw new IllegalStateException("Host must join Party and tap Ready first");
-                if(!KingPartySocialRoster9958.valid(game,liveUids9958))
-                    throw new IllegalStateException("Not enough live Ready members for "+game+
-                        " • ask players in the Party to tap Ready");
-                // Fair play: Host can also draw Werewolf/Spy, not only other players.
-                final String target9958="draw".equals(game)?"":
-                    KingPartySocialRoster9959.pickHiddenRole(liveUids9958,
-                        new java.security.SecureRandom());
-                final String secret9958="spy".equals(game)?KingPartyHiddenWord9965.spy(new java.security.SecureRandom()):"";
-                String hostRole9958="Moderator / observer",hostSecret9958="";
-                if(!"draw".equals(game)){
-                    for(String uid9958:liveUids9958){
-                        String role9958="werewolf".equals(game)?
-                            (uid9958.equals(target9958)?"Werewolf":"Villager"):
-                            (uid9958.equals(target9958)?"Spy":"Player");
-                        String personal9958="spy".equals(game)&&!uid9958.equals(target9958)?secret9958:"";
-                        if(uid9958.equals(hostUid9958)){
-                            // The Host is a real participant too. Cache for immediate UI,
-                            // but DO NOT skip their private recipient-only Firestore invite.
-                            // This is needed when Android re-creates the Host Activity.
-                            hostRole9958=role9958;hostSecret9958=personal9958;
-                        }
-                        java.util.Map<String,Object> invite9958=new HashMap<>();
-                        invite9958.put("senderUid",hostUid9958);
-                        invite9958.put("senderName",displayName);
-                        invite9958.put("recipientUid",uid9958);
-                        invite9958.put("recipientName",liveNames9958.get(uid9958));
-                        invite9958.put("kind","game_role");invite9958.put("gameType",game);
-                        invite9958.put("roundId",next9958);invite9958.put("role",role9958);
-                        invite9958.put("secret",personal9958);
-                        invite9958.put("createdAt",FieldValue.serverTimestamp());
-                        tx.set(room().collection("room_invites").document(roleDocId866(next9958,uid9958)),invite9958);
-                    }
-                }
-                if("draw".equals(game)){
-                    // Make a secret ONCE for this accepted transaction; no
-                    // public roomId/roundId hash can reveal it to spectators.
-                    String word9965=KingPartyHiddenWord9965.draw(
-                        new java.security.SecureRandom());
-                    hostRole9958="Drawer";
-                    hostSecret9958=word9965;
-                    // Only the actual drawer receives the secret word. The
-                    // invite remains retrievable after Activity recreation.
-                    Map<String,Object> privateWord9965=new HashMap<>();
-                    privateWord9965.put("senderUid",hostUid9958);
-                    privateWord9965.put("senderName",displayName);
-                    privateWord9965.put("recipientUid",hostUid9958);
-                    privateWord9965.put("recipientName",liveNames9958.get(hostUid9958));
-                    privateWord9965.put("kind","game_role");
-                    privateWord9965.put("gameType","draw");
-                    privateWord9965.put("roundId",next9958);
-                    privateWord9965.put("role","Drawer");
-                    privateWord9965.put("secret",word9965);
-                    privateWord9965.put("createdAt",FieldValue.serverTimestamp());
-                    tx.set(room().collection("room_invites")
-                         .document(roleDocId866(next9958,hostUid9958)),privateWord9965);
-                }
-                java.util.Map<String,Object> st9958=new HashMap<>();
-                st9958.put("actorUid",hostUid9958);st9958.put("actorName",displayName);
-                st9958.put("type",game);st9958.put("status","active");
-                st9958.put("roundId",next9958);st9958.put("result","");
-                st9958.put("participantUids",liveUids9958);
-                st9958.put("prompt","draw".equals(game)?"Draw & Guess • "+displayName+" is drawing":
-                  "werewolf".equals(game)?"Discuss in Party voice/chat, then vote for Werewolf":
-                    "Secret location • ask questions and vote for the Spy");
-                if("draw".equals(game)){
-                    st9958.put("drawerUid",hostUid9958);
-                    st9958.put("drawerName",displayName);
-                    st9958.put("sketch","");
-                }
-                st9958.put("updatedAt",FieldValue.serverTimestamp());
-                tx.set(state(),st9958);
-                return new String[]{hostRole9958,hostSecret9958,String.valueOf(liveUids9958.size())};
-            }).addOnSuccessListener(started9958->{
-                if(isFinishing()||isDestroyed())return;
-                privateRoleRound866=next9958;
-                privateRole866=started9958[0];
-                privateSecret866=started9958[1];
-                postGameEvent750("🎮 "+displayName+" started "+game+" with "+started9958[2]+" live Party players");
-            }).addOnFailureListener(e->toast("Could not start real Party game: "+e.getMessage()));
-        }).addOnFailureListener(e->toast("Live Party Ready list unavailable: "+e.getMessage()));
+        if(!moderator||!gameMemberVerified992||!gameStateVerified9943||me==null||db==null||!"closed".equals(status)){toast("Wait for a verified Host and a finished round");return;}
+        socialCall172(game,"start","",roundId);
     }
 
     private void startRound(String game){
+        if(!roleSessionCurrent10046(me==null?"":me.getUid(),roomId)||!gameStateVerified9943){toast("Waiting for verified Party connection");return;}
+        if("bingo".equals(game)){openPartyBingo162();return;}
         if(socialGame866(game)){startSocialRound866(game);return;}
         if("ttt".equals(game)){startTtt864();return;}
         if(!moderator||!"closed".equals(status)){toast("Finish the current round first");return;}
@@ -1330,17 +1417,20 @@ public class RoomGameActivity extends Activity {
            &&!KingRoomRoster9946.valid(frozenPlayers9946)){
             toast("Ready participants changed; reopen round");return;
         }
+        if("domino".equals(game)&&frozenPlayers9946.size()>4){toast("Domino needs 2–4 Ready players");return;}
         final long previous=roundId;
         // No unbounded collection read or hundreds of ghost-move deletions.
         // Only the verified Ready roster needs previous per-UID moves cleared.
         {
             long next=Math.max(System.currentTimeMillis(),previous+1);
-            String p="treasure".equals(game)?"Choose one of three chests • no paid prize":"rps".equals(game)?"Choose Rock, Paper or Scissors":"dice".equals(game)?"Roll once • highest roll wins":"number".equals(game)?"Pick 1–30 • closest to a shared draw wins":"coin".equals(game)?"Pick Heads or Tails":"wheel".equals(game)?"Spin once • highest score wins":"bingo".equals(game)?"Pick 1–9 • closest to a shared draw wins":"slot".equals(game)?"Spin once • best reel score wins":"reaction".equals(game)?"Tap as fast as you can when the control appears":"highlow".equals(game)?"Pick High 51–100 or Low 1–50":"sheep".equals(game)?"Run once • highest sheep speed wins":"memory".equals(game)?"Memory Duel • clear the same 4-pair board":"domino".equals(game)?"Domino Match • match the shared chain end":"Release one animal • highest power wins";
+            String p="treasure".equals(game)?"Choose one of three chests • no paid prize":"rps".equals(game)?"Choose Rock, Paper or Scissors":"dice".equals(game)?"Roll once • highest roll wins":"number".equals(game)?"Pick 1–30 • closest to a shared draw wins":"coin".equals(game)?"Pick Heads or Tails":"wheel".equals(game)?"Spin once • highest score wins":"bingo".equals(game)?"Pick 1–9 • closest to a shared draw wins":"slot".equals(game)?"Spin once • best reel score wins":"reaction".equals(game)?"Tap as fast as you can when the control appears":"highlow".equals(game)?"Pick High 51–100 or Low 1–50":"sheep".equals(game)?"Run once • highest sheep speed wins":"memory".equals(game)?"Memory Duel • clear 4 pairs in the fewest attempts":"domino".equals(game)?"Domino Match • 2–4 players • empty your hand":"Release one animal • highest power wins";
             Map<String,Object> value=new HashMap<>();
             value.put("actorUid",me.getUid());value.put("actorName",displayName);value.put("type",game);value.put("prompt",p);value.put("result","");value.put("status","active");value.put("roundId",next);
             if(KingPartyRoundRoster9972.isOrdinaryGame(game))
                 value.put("participantUids",new java.util.ArrayList<>(frozenPlayers9946));
-            if("memory".equals(game))value.put("memoryLayout",memoryLayoutForRound865(next));if("domino".equals(game))value.put("dominoTarget",new java.security.SecureRandom().nextInt(7));if("treasure".equals(game))value.put("treasureChest",1+new java.security.SecureRandom().nextInt(3));value.put("updatedAt",FieldValue.serverTimestamp());
+            if(randomGame165(game))value.put("trustedRandom165",true);
+            if(seriesGame174(game)){value.put("series174",true);value.put("seriesStage174",1);value.put("seriesLocked174",new java.util.ArrayList<String>());value.put("prompt","Round 1/5 • 1 point per round win");}
+            if("memory".equals(game)&&!randomGame165(game))value.put("memoryLayout",memoryLayoutForRound865(next));if("domino".equals(game)&&!randomGame165(game))value.put("dominoTarget",new java.security.SecureRandom().nextInt(7));value.put("updatedAt",FieldValue.serverTimestamp());
             db.runTransaction(tx->{
                 DocumentSnapshot current=tx.get(state());
                 if(current.exists()){
@@ -1585,6 +1675,7 @@ public class RoomGameActivity extends Activity {
      * writes still use finishRound's fresh SERVER reads and Firestore transaction.
      */
     private void maybeAutoFinish9953(){
+        if(trustedRandom165||trustedSocial172)return;
         if(autoSettlementInFlight9954||settlementRetryTask9954!=null||
            lastAutoSettlementAttempt9953==roundId||me==null||isFinishing()||isDestroyed())return;
         java.util.ArrayList<String> submitted9953=new java.util.ArrayList<>();
@@ -1647,6 +1738,8 @@ public class RoomGameActivity extends Activity {
 
     private void finishRound(){finishRound(false);}
     private void finishRound(boolean automatic9954){
+        if(trustedSocial172)return;
+        if(trustedRandom165){toast("Server calculates this round automatically");return;}
         if(!gameMemberVerified992||!gameStateVerified9943||!moderator||
            me==null||roundId==0||!"active".equals(status)){
             autoSettlementInFlight9954=false;

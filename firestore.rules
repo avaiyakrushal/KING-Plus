@@ -93,6 +93,7 @@ service cloud.firestore {
     function partyEmojiAllowed(token) {
       return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
         || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
+        || token.matches('^\\[live:(17[6-9]|18[0-7]|2[0-4][0-9]|25[0-5])\\]$')
         || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
         || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
         || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
@@ -291,8 +292,8 @@ service cloud.firestore {
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn'])
             && (request.resource.data.get('micOn',false) != true
-                || roomData(roomId).get('muteAll',false) != true
-                || roomModerator(roomId)))
+                || (roomMember(roomId) && (roomData(roomId).get('muteAll',false) != true
+                    || roomModerator(roomId)))))
           || (roomModerator(roomId)
             && request.resource.data.uid == resource.data.uid
             && request.resource.data.get('micOn',false) == false
@@ -312,6 +313,7 @@ service cloud.firestore {
         allow read: if roomAccess(roomId);
         allow create: if roomAccess(roomId)
           && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
@@ -451,18 +453,29 @@ service cloud.firestore {
       }
 
       match /seat_requests/{requestId} {
-        allow read: if signedIn()
-          && (roomModerator(roomId)
-              || (roomAccess(roomId) && resource.data.uid == request.auth.uid));
-        allow create: if roomAccess(roomId)
-          && roomMember(roomId)
-          && requestId == request.auth.uid
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.name is string
-          && request.resource.data.seatNo is int
-          && request.resource.data.seatNo >= 1
-          && request.resource.data.seatNo <= 12;
-        allow update: if false;
+        function memberVisit() {
+          return get(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid)).data.get('sessionId','');
+        }
+        function validSeatRequest() {
+          let next = request.resource.data;
+          return roomAccess(roomId) && roomMember(roomId)
+            && roomData(roomId).get('closed',false) != true
+            && requestId == request.auth.uid && next.uid == request.auth.uid
+            && next.name is string && next.name.size() <= 120
+            && next.seatNo is int && next.seatNo >= 1
+            && next.seatNo <= roomData(roomId).get('maxSeats',8) && next.seatNo <= 12
+            && next.get('sessionId','') == memberVisit()
+            && (memberVisit() == '' || next.createdAt == request.time);
+        }
+        // A first-time request transaction must be able to read its missing document.
+        allow get: if signedIn() && (roomModerator(roomId)
+          || (roomAccess(roomId) && requestId == request.auth.uid));
+        allow list: if signedIn() && (roomModerator(roomId)
+          || (roomAccess(roomId) && resource.data.uid == request.auth.uid));
+        allow create: if validSeatRequest();
+        // A new visit may replace its own stale request, never another current request.
+        allow update: if validSeatRequest() && resource.data.uid == request.auth.uid
+          && resource.data.get('sessionId','') != memberVisit();
         allow delete: if signedIn()
           && (roomModerator(roomId) || resource.data.uid == request.auth.uid);
       }
@@ -631,6 +644,16 @@ service cloud.firestore {
       // Per-room game, real signed-in member cards; only a room moderator can
       // begin or call balls. A Bingo claim must be a COMPLETE row/col/diagonal
       // from the immutable card and the server's actual called ball history.
+      // Server-only Bingo: no client can select cards, balls or winners.
+      match /live_bingo171/{bingoId} {
+        allow read: if bingoId == 'current' && roomAccess(roomId) && roomMember(roomId);
+        allow write: if false;
+        match /cards/{playerUid} {
+          allow read: if request.auth != null && playerUid == request.auth.uid
+            && bingoId == 'current' && roomAccess(roomId) && roomMember(roomId);
+          allow write: if false;
+        }
+      }
       match /live_bingo9980/{bingoId} {
         function bingoDoc9980() {
           return /databases/$(database)/documents/live_rooms/$(roomId)/live_bingo9980/current;
@@ -774,6 +797,13 @@ service cloud.firestore {
         }
       }
 
+      // RPS commitments are readable only by the trusted Admin SDK.
+      match /game_server_boards/{boardId} {
+        allow read, write: if false;
+      }
+      match /game_private_choices/{playerUid} {
+        allow read, write: if false;
+      }
       match /game_moves/{playerUid} {
         allow read: if roomAccess(roomId) && roomMember(roomId);
         // Immutable move = a player cannot revise a Dice/RPS/etc. choice after
@@ -783,7 +813,9 @@ service cloud.firestore {
           && roomMember(roomId)
           && playerUid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('trustedRandom165',false) != true
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+          && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedRandom165',false) != true
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == request.resource.data.type
@@ -905,24 +937,117 @@ service cloud.firestore {
                   && request.resource.data.score >= 0
                   && request.resource.data.score <= 8));
         allow update: if false; // published game choices cannot be changed
-        allow delete: if roomModerator(roomId);
+        allow delete: if roomModerator(roomId)
+          && (!exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+              || get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedRandom165',false) != true
+              || get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status != 'active');
       }
 
       match /game_state/{stateId} {
         allow read: if roomAccess(roomId) && roomMember(roomId);
         allow create: if roomModerator(roomId)
+          && request.resource.data.get('trustedSocial172',false) != true
           && request.resource.data.get('cancelled',false) == false
+          && request.resource.data.get('seriesResults176',[]) == []
+          && (request.resource.data.get('series174',false) != true
+              || (request.resource.data.get('trustedRandom165',false) == true
+                  && request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure']
+                  && request.resource.data.get('seriesStage174',0) == 1
+                  && request.resource.data.get('seriesLocked174',[]) == []
+                  && request.resource.data.get('result','') == ''))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || (request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure','memory','domino','ttt','reaction','sheep']
+                  && request.resource.data.get('participantUids',[]).size() >= 2
+                  && (request.resource.data.type != 'domino' || request.resource.data.get('participantUids',[]).size() <= 4)
+                  && (request.resource.data.status == 'active' || request.resource.data.get('cancelled',false) == true)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'treasure'
+              || request.resource.data.get('treasureChest',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'memory'
+              || request.resource.data.get('memoryLayout','') == '')
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'domino'
+              || request.resource.data.get('dominoRevision169',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'ttt'
+              || (request.resource.data.get('participantUids',[]).size() == 2
+                  && request.resource.data.get('xUid','') != request.resource.data.get('oUid','')
+                  && request.resource.data.get('xUid','') in request.resource.data.participantUids
+                  && request.resource.data.get('oUid','') in request.resource.data.participantUids
+                  && request.resource.data.get('board','') == '.........'
+                  && request.resource.data.get('turnUid','') == request.resource.data.xUid
+                  && request.resource.data.get('result','') == ''))
           && request.resource.data.get('participantUids',[]) is list
           && request.resource.data.get('participantUids',[]).size() <= 50
           && (request.resource.data.get('type','') != 'treasure'
+              || (request.resource.data.get('trustedRandom165',false) == true
+                  && request.resource.data.get('treasureChest',0) == 0)
               || (request.resource.data.get('status','') == 'active'
                   && request.resource.data.get('treasureChest',0) is int
                   && request.resource.data.treasureChest >= 1
                   && request.resource.data.treasureChest <= 3));
         allow update: if roomModerator(roomId)
+          && (resource.data.get('status','') == 'active'
+              ? request.resource.data.get('seriesResults176',[]) == resource.data.get('seriesResults176',[])
+              : request.resource.data.get('seriesResults176',[]) == [])
+          && (resource.data.get('status','') == 'active' || request.resource.data.get('series174',false) != true
+              || (request.resource.data.get('trustedRandom165',false) == true
+                  && request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure']
+                  && request.resource.data.get('seriesStage174',0) == 1
+                  && request.resource.data.get('seriesLocked174',[]) == []
+                  && request.resource.data.get('result','') == ''))
+          && (resource.data.get('trustedSocial172',false) == true
+              ? (resource.data.status == 'active'
+                  ? (request.resource.data.get('trustedSocial172',false) == true
+                     && (request.resource.data.get('cancelled',false) == true
+                         || (resource.data.type == 'draw' && request.auth.uid == resource.data.drawerUid
+                             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sketch','actorUid','updatedAt']))))
+                  : (request.resource.data.get('trustedSocial172',false) != true
+                     && request.resource.data.status == 'active' && request.resource.data.roundId > resource.data.roundId))
+              : request.resource.data.get('trustedSocial172',false) != true)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || resource.data.get('trustedRandom165',false) == true
+              || (resource.data.status == 'closed' && request.resource.data.status == 'active'
+                  && request.resource.data.roundId > resource.data.roundId))
+          && (resource.data.get('trustedRandom165',false) != true
+              || (resource.data.status == 'active'
+                  ? (request.resource.data.get('trustedRandom165',false) == true
+                     && request.resource.data.type == resource.data.type
+                     && request.resource.data.roundId == resource.data.roundId
+                     && request.resource.data.get('cancelled',false) == true)
+                  : (request.resource.data.status == 'active'
+                     && request.resource.data.roundId > resource.data.roundId)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || (request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure','memory','domino','ttt','reaction','sheep']
+                  && request.resource.data.get('participantUids',[]).size() >= 2
+                  && (request.resource.data.type != 'domino' || request.resource.data.get('participantUids',[]).size() <= 4)
+                  && (request.resource.data.status == 'active' || request.resource.data.get('cancelled',false) == true)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'treasure'
+              || request.resource.data.get('treasureChest',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'memory'
+              || request.resource.data.get('memoryLayout','') == '')
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'domino'
+              || request.resource.data.get('cancelled',false) == true
+              || request.resource.data.get('dominoRevision169',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'ttt'
+              || request.resource.data.get('cancelled',false) == true
+              || (request.resource.data.get('participantUids',[]).size() == 2
+                  && request.resource.data.get('xUid','') != request.resource.data.get('oUid','')
+                  && request.resource.data.get('xUid','') in request.resource.data.participantUids
+                  && request.resource.data.get('oUid','') in request.resource.data.participantUids
+                  && request.resource.data.get('board','') == '.........'
+                  && request.resource.data.get('turnUid','') == request.resource.data.xUid
+                  && request.resource.data.get('result','') == ''))
           && request.resource.data.get('participantUids',[]) is list
           && request.resource.data.get('participantUids',[]).size() <= 50
           && (request.resource.data.get('type','') != 'treasure'
+              || (request.resource.data.get('trustedRandom165',false) == true
+                  && request.resource.data.get('treasureChest',0) == 0)
               || (request.resource.data.get('treasureChest',0) is int
                   && request.resource.data.treasureChest >= 1
                   && request.resource.data.treasureChest <= 3))
@@ -983,7 +1108,7 @@ service cloud.firestore {
                  && request.resource.data.roundId > resource.data.roundId
              )
           );
-        allow delete: if roomModerator(roomId);
+        allow delete: if roomModerator(roomId) && resource.data.get('trustedRandom165',false) != true && resource.data.get('trustedSocial172',false) != true;
       }
 
       // Two actual signed-in Party members share a turn-based Chess board.
@@ -1057,6 +1182,13 @@ service cloud.firestore {
           && request.resource.data.plays == resource.data.plays + 1
           && request.resource.data.updatedAt == request.time;
         allow delete: if false;
+      }
+
+      // Server-authoritative free Carrom: the callable owns every state change.
+      match /carrom162/{matchId} {
+        allow get: if matchId == "current" && roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get("closed",false) != true;
+        allow list, create, update, delete: if false;
       }
 
       match /chess_games/{chessId} {
@@ -1154,6 +1286,7 @@ service cloud.firestore {
           && playerUid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+          && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedSocial172',false) != true
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
           // Open room votes accept all current room members, but ONLY published choices.

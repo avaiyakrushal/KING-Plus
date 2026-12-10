@@ -99,6 +99,12 @@ try{
  assert.equal((await assertSucceeds(getDoc(event(B,'dice')))).get('emoji'),'[king:dice:6]');
  assert.equal((await assertSucceeds(getDoc(chat(B,'dice')))).get('text'),'[king:dice:6]');
  await assertFails(reaction('bad-dice','[king:dice:9]'));
+ for (const id of [176,187,200,214,228,242,255]) {
+  await assertSucceeds(reaction('gif-'+id,'[live:'+id+']'));
+  assert.equal((await assertSucceeds(getDoc(event(B,'gif-'+id)))).get('emoji'),'[live:'+id+']');
+ }
+ await assertFails(reaction('invalid-gif','[live:256]'));
+ await assertFails(reaction('invalid-gif-zero','[live:0200]'));
  // Check-in XP and settled recharge totals are authoritative. Public VIP is not.
  await assertFails(reaction('locked-level','[live:100]'));
  await assertFails(reaction('unverified-vip','[live:110]'));

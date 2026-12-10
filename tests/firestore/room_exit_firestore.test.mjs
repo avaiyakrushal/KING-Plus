@@ -21,12 +21,11 @@ const same=(joined,session,device)=>{
   return data?.sessionId ? data.sessionId===session : data?.deviceId===device;
 };
 async function leave(db,uid,session,device){
-  const q=await getDocs(query(collection(db,'live_rooms','exit-test','seats'),where('uid','==',uid),limit(16)));
-  const refs=q.docs.map(d=>d.ref);
+  const refs=Array.from({length:13},(_,i)=>seat(db,i+1));
   return runTransaction(db,async tx=>{
     const joined=await tx.get(mem(db,uid));
-    const held=[];for(const ref of refs)held.push(await tx.get(ref));
     if(!joined.exists()||joined.data().uid!==uid||!same(joined,session,device))return 0;
+    const held=[];for(const ref of refs)held.push(await tx.get(ref));
     let deleted=0;for(let i=0;i<held.length;i++){
       if(held[i].exists()&&held[i].data().uid===uid){tx.delete(refs[i]);deleted++;}
     }
@@ -44,7 +43,9 @@ try {
   await assertSucceeds(heartbeat(a,'alice','session-a','device-a'));
   assert((await getDoc(mem(a,'alice'))).get('joinedAt').isEqual(firstJoined));
   await assertFails(heartbeat(a,'alice','session-a','different-device'));
-  assert.equal(await assertSucceeds(leave(a,'alice','session-a','device-a')),1);
+  await assertSucceeds(setDoc(seat(a,4),{uid:'alice',name:'Alice',micOn:false}));
+  assert.equal(await assertSucceeds(leave(a,'alice','session-a','device-a')),2);
+  assert.equal((await assertSucceeds(getDoc(seat(a,4)))).exists(),false);
   assert.equal((await assertSucceeds(getDoc(seat(a,1)))).exists(),false);
   assert.equal((await assertSucceeds(getDoc(mem(a,'alice')))).exists(),false);
   assert.equal((await assertSucceeds(getDoc(seat(b,2)))).data().uid,'bob');

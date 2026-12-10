@@ -25,6 +25,8 @@
         <activity android:name=".AssetPackActivity" android:exported="false" />
         <activity android:name=".CommunityHubActivity" android:exported="false" />
         <activity android:name=".GamePlayActivity" android:exported="false" />
+        <activity android:name=".KingCarromActivity" android:exported="false" />
+        <activity android:name=".KingOnlineCarrom162Activity" android:exported="false" />
         <activity android:name=".KingLudoLobbyActivity" android:exported="false" />
         <activity android:name=".KingVipIdentityShopActivity" android:exported="false" />
         <activity android:name=".KingVipVisualActivity" android:exported="false" />

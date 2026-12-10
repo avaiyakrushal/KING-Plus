@@ -697,6 +697,7 @@ public class MainActivity extends Activity {
     private void clearCrossAccountIdentity931(String uid){
         SharedPreferences p=getPreferences(0);String previous=p.getString("firebase_uid","");
         if(!uid.equals(previous)){
+            clearPendingPhoto10157();
             p.edit().remove("name").remove("profile_photo").remove("profile_photo_cloud").remove("google_photo_url").remove("google_email").remove("bio").remove("tags").remove("hometown").remove("birthday").remove("gender").apply();
             displayName="";
         }
@@ -781,8 +782,34 @@ public class MainActivity extends Activity {
     }
     private FrameLayout liveMeAvatar10067, editPhotoSlot10067;
     private String liveMeAvatarUrl10067="";
-    private TextView photoStatus10067;
+    private TextView photoStatus10067, mePhotoStatus10156;
+    // Cache only the authenticated user's server-confirmed avatar, keyed by UID and URL.
+    private final android.util.LruCache<String,android.graphics.Bitmap> meAvatarCache10156 =
+        new android.util.LruCache<String,android.graphics.Bitmap>(4*1024*1024){
+            @Override protected int sizeOf(String key,android.graphics.Bitmap value){return value.getByteCount();}
+        };
+    private String avatarKey10156(String uid,String url){return uid+"\n"+url;}
     private boolean photoUploadPending10067;
+    // Keep only the current Activity's prepared JPEG, never a different account's selection.
+    private String pendingPhotoOwner10157="";
+    private byte[] pendingPhotoJpeg10157;
+    private Uri pendingPhotoUrl10157;
+    private StorageReference pendingPhotoRef10157;
+    private int photoAttempt10157;
+    private void clearPendingPhoto10157(){
+        ++photoAttempt10157;pendingPhotoOwner10157="";pendingPhotoJpeg10157=null;
+        pendingPhotoUrl10157=null;pendingPhotoRef10157=null;photoUploadPending10067=false;
+    }
+    private boolean photoAttemptActive10157(FirebaseUser owner,int attempt){
+        return currentGoogleIdentity10045(owner)&&attempt==photoAttempt10157&&owner.getUid().equals(pendingPhotoOwner10157);
+    }
+    private boolean canRetryPhoto10157(){
+        FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        return owner!=null&&owner.getUid().equals(pendingPhotoOwner10157)&&pendingPhotoJpeg10157!=null&&!photoUploadPending10067;
+    }
+    private String photoIdleStatus10157(String normal){
+        return photoUploadPending10067?"Photo upload in progress…":canRetryPhoto10157()?"Tap here to retry your selected photo":normal;
+    }
     private final java.util.concurrent.ThreadPoolExecutor profileImages10067=new java.util.concurrent.ThreadPoolExecutor(
         1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<>(3),
         new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
@@ -791,6 +818,10 @@ public class MainActivity extends Activity {
         final String source=url.trim();
         final String account10067=firebaseAuth==null||firebaseAuth.getCurrentUser()==null?"":firebaseAuth.getCurrentUser().getUid();
         image.setTag(source);
+        android.graphics.Bitmap cached10156=meAvatarCache10156.get(avatarKey10156(account10067,source));
+        if(cached10156!=null&&!account10067.isEmpty()){
+            image.setImageBitmap(cached10156);if(fallback!=null)fallback.setVisibility(View.GONE);return;
+        }
         profileImages10067.execute(()->{
             try {
                 java.net.URLConnection connection=new java.net.URL(source).openConnection();
@@ -813,6 +844,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     FirebaseUser now=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
                     if(!isFinishing()&&!isDestroyed()&&source.equals(image.getTag())&&now!=null&&account10067.equals(now.getUid())){
+                        meAvatarCache10156.put(avatarKey10156(account10067,source),bitmap);
                         image.setImageBitmap(bitmap);if(fallback!=null)fallback.setVisibility(View.GONE);
                     }else bitmap.recycle();
                 });
@@ -1089,68 +1121,125 @@ public class MainActivity extends Activity {
         }
     }
     private void photoStatus10067(String message){
-        if(photoStatus10067!=null&&photoStatus10067.isAttachedToWindow())photoStatus10067.setText(message);
+        updatePhotoStatus10156(message);
         Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+    }
+    private void updatePhotoStatus10156(String message){
+        if(photoStatus10067!=null&&photoStatus10067.isAttachedToWindow())photoStatus10067.setText(message);
+        if(mePhotoStatus10156!=null&&mePhotoStatus10156.isAttachedToWindow())mePhotoStatus10156.setText(message);
     }
     private void uploadProfilePhoto868(Uri uri){
         if(uri==null){photoStatus10067("Choose a photo first.");return;}
         if(firebaseAuth==null||firebaseAuth.getCurrentUser()==null){photoStatus10067("Sign in to save your profile photo.");return;}
         if(firestore==null){photoStatus10067("Profile service is unavailable. Please try again.");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
-        if(!KingNetwork.online(this)){photoStatus10067("Connect to upload your photo. Your current photo is unchanged.");return;}
+        // Network capability is only a hint, not a reason to reject a valid selection.
+        // Firebase's actual result decides whether the upload succeeded.
+        clearPendingPhoto10157();
         final FirebaseUser owner10067=firebaseAuth.getCurrentUser();
+        pendingPhotoOwner10157=owner10067.getUid();
+        final int attempt=photoAttempt10157;
         photoUploadPending10067=true;photoStatus10067("Preparing profile photo…");
         new Thread(()->{
-            try {
-                byte[] jpeg=KingProfilePhoto10067.prepare(getApplicationContext(),uri);
+            try{
+                byte[] jpeg=KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri);
                 runOnUiThread(()->{
-                    if(!currentGoogleIdentity10045(owner10067)){photoUploadPending10067=false;return;}
-                    photoStatus10067("Uploading profile photo…");
-                    StorageReference ref=FirebaseStorage.getInstance().getReference().child("chat_media/"+owner10067.getUid()+"/profile/avatar_"+java.util.UUID.randomUUID()+".jpg");
-                    com.google.firebase.storage.StorageMetadata metadata=new com.google.firebase.storage.StorageMetadata.Builder().setContentType("image/jpeg").build();
-                    ref.putBytes(jpeg,metadata).continueWithTask(task->{
-                        if(!task.isSuccessful())throw task.getException()==null?new IllegalStateException("Upload failed"):task.getException();
-                        return ref.getDownloadUrl();
-                    }).addOnSuccessListener(download->{
-                        if(!currentGoogleIdentity10045(owner10067)){photoUploadPending10067=false;return;}
-                        String url=download.toString();
-                        Map<String,Object> update=new HashMap<>();update.put("uid",owner10067.getUid());update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
-                        com.google.firebase.firestore.WriteBatch batch=firestore.batch();
-                        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
-                        batch.set(firestore.collection("users").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
-                        batch.commit().addOnSuccessListener(done->{
-                            photoUploadPending10067=false;if(!currentGoogleIdentity10045(owner10067))return;
-                            getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
-                                .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
-                            owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build());
-                            photoStatus10067("Profile photo saved online");
-                            if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
-                                editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
-                            }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
-                                liveMeAvatarUrl10067=url;
-                                liveMeAvatar10067.removeAllViews();
-                                liveMeAvatar10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
-                            }
-                        }).addOnFailureListener(error->{
-                            photoUploadPending10067=false;
-                            if(currentGoogleIdentity10045(owner10067))photoStatus10067("Photo was not saved to your profile. Select the photo to retry.");
-                        });
-                    }).addOnFailureListener(error->{photoUploadPending10067=false;
-                        if(currentGoogleIdentity10045(owner10067)){
-                            String message="Photo upload failed. Your current photo is unchanged.";
-                            if(error instanceof com.google.firebase.storage.StorageException){
-                                int code=((com.google.firebase.storage.StorageException)error).getErrorCode();
-                                if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED)message="Photo storage access denied. Contact KING Plus support.";
-                                else if(code==com.google.firebase.storage.StorageException.ERROR_BUCKET_NOT_FOUND)message="Photo storage is not configured. Contact KING Plus support.";
-                                else if(code==com.google.firebase.storage.StorageException.ERROR_QUOTA_EXCEEDED)message="Photo storage quota is exceeded. Contact KING Plus support.";
-                                else if(code==com.google.firebase.storage.StorageException.ERROR_RETRY_LIMIT_EXCEEDED)message="Photo upload timed out. Check your connection and retry.";
-                            }
-                            KingStability.nonFatal(this,"profile-photo-upload",error);photoStatus10067(message);
-                        }});
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    pendingPhotoJpeg10157=jpeg;
+                    uploadPreparedPhoto10157(owner10067,attempt,false);
                 });
-            }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{photoUploadPending10067=false;
-                if(currentGoogleIdentity10045(owner10067))photoStatus10067(error instanceof IllegalArgumentException?error.getMessage():"Photo could not be prepared. Choose another image.");});}
+            }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{
+                if(!photoAttemptActive10157(owner10067,attempt))return;
+                clearPendingPhoto10157();
+                KingStability.nonFatal(this,"profile-photo-prepare",error);
+                photoStatus10067(error instanceof SecurityException?"Photo access expired. Choose the photo again.":error instanceof IllegalArgumentException?error.getMessage():"Photo could not be read. Choose a local JPG or PNG. Your old photo is unchanged.");
+            });}
         },"king-profile-photo").start();
+    }
+    private void retryProfilePhoto10157(){
+        if(!canRetryPhoto10157())return;
+        FirebaseUser owner=firebaseAuth.getCurrentUser();
+        int attempt=++photoAttempt10157;photoUploadPending10067=true;
+        if(pendingPhotoUrl10157!=null)commitPreparedPhoto10157(owner,attempt);
+        else uploadPreparedPhoto10157(owner,attempt,false);
+    }
+    private void uploadPreparedPhoto10157(FirebaseUser owner10067,int attempt,boolean refreshed){
+        if(!photoAttemptActive10157(owner10067,attempt)||pendingPhotoJpeg10157==null)return;
+        photoStatus10067("Connecting to photo storage…");
+        owner10067.getIdToken(refreshed).addOnSuccessListener(token->{
+            if(!photoAttemptActive10157(owner10067,attempt))return;
+            try{
+                byte[] jpeg=pendingPhotoJpeg10157;
+                if(pendingPhotoRef10157==null)pendingPhotoRef10157=FirebaseStorage.getInstance().getReference()
+                    .child("chat_media/"+owner10067.getUid()+"/profile/avatar_"+java.util.UUID.randomUUID()+".jpg");
+                final StorageReference ref=pendingPhotoRef10157;
+                com.google.firebase.storage.StorageMetadata metadata=new com.google.firebase.storage.StorageMetadata.Builder().setContentType("image/jpeg").build();
+                photoStatus10067("Uploading profile photo…");
+                ref.putBytes(jpeg,metadata).addOnProgressListener(snapshot->{
+                    if(!photoAttemptActive10157(owner10067,attempt)||!photoUploadPending10067)return;
+                    long total=snapshot.getTotalByteCount();
+                    if(total>0)updatePhotoStatus10156("Uploading profile photo… "+Math.min(100L,snapshot.getBytesTransferred()*100L/total)+"%");
+                }).continueWithTask(task->{
+                    if(!task.isSuccessful())throw task.getException()==null?new IllegalStateException("Upload failed"):task.getException();
+                    return ref.getDownloadUrl();
+                }).addOnSuccessListener(download->{
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    pendingPhotoUrl10157=download;commitPreparedPhoto10157(owner10067,attempt);
+                }).addOnFailureListener(error->{
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    int code=error instanceof com.google.firebase.storage.StorageException?((com.google.firebase.storage.StorageException)error).getErrorCode():0;
+                    if(!refreshed&&code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHENTICATED){
+                        uploadPreparedPhoto10157(owner10067,attempt,true);return;
+                    }
+                    String message="Photo upload failed";
+                    if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED)message="Photo storage access denied (check deployed Firebase Storage rules)";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_BUCKET_NOT_FOUND)message="Photo storage bucket is unavailable";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_QUOTA_EXCEEDED)message="Photo storage quota exceeded";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_RETRY_LIMIT_EXCEEDED)message="Photo upload timed out";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHENTICATED)message="Firebase session expired; sign in again";
+                    failPreparedPhoto10157(owner10067,attempt,message+(code==0?"":" ("+code+")"),error);
+                });
+            }catch(Exception error){failPreparedPhoto10157(owner10067,attempt,"Photo storage could not start",error);}
+        }).addOnFailureListener(error->failPreparedPhoto10157(owner10067,attempt,"Could not verify your KING account",error));
+    }
+    private void failPreparedPhoto10157(FirebaseUser owner,int attempt,String message,Throwable error){
+        if(!photoAttemptActive10157(owner,attempt))return;
+        photoUploadPending10067=false;
+        KingStability.nonFatal(this,"profile-photo-upload",error);
+        photoStatus10067(message+". Old photo kept. Tap here to retry.");
+    }
+    private void commitPreparedPhoto10157(FirebaseUser owner10067,int attempt){
+        if(!photoAttemptActive10157(owner10067,attempt)||pendingPhotoUrl10157==null)return;
+        final Uri download=pendingPhotoUrl10157;
+        final byte[] jpeg=pendingPhotoJpeg10157;
+        final String url=download.toString();
+        photoStatus10067("Saving your new profile photo…");
+        Map<String,Object> update=new HashMap<>();update.put("uid",owner10067.getUid());update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+        com.google.firebase.firestore.WriteBatch batch=firestore.batch();
+        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
+        batch.set(firestore.collection("users").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
+        batch.commit().addOnSuccessListener(done->{
+            if(!photoAttemptActive10157(owner10067,attempt))return;
+            clearPendingPhoto10157();
+            try{
+                android.graphics.Bitmap confirmed10156=android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length);
+                if(confirmed10156!=null)meAvatarCache10156.put(avatarKey10156(owner10067.getUid(),url),confirmed10156);
+            }catch(OutOfMemoryError ignored){/* server photo remains saved */}
+            getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
+                .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
+            owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build())
+                .addOnFailureListener(error->KingStability.nonFatal(this,"profile-photo-auth-mirror",error));
+            photoStatus10067("Profile photo saved online");
+            if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
+                editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+            }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
+                liveMeAvatarUrl10067=url;liveMeAvatar10067.removeAllViews();
+                liveMeAvatar10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+            }
+        }).addOnFailureListener(error->{
+            String detail=error instanceof com.google.firebase.firestore.FirebaseFirestoreException?((com.google.firebase.firestore.FirebaseFirestoreException)error).getCode().name():"UNKNOWN";
+            failPreparedPhoto10157(owner10067,attempt,"Profile save failed ("+detail+")",error);
+        });
     }
 
     private void showPosts() {
@@ -1196,13 +1285,13 @@ public class MainActivity extends Activity {
 
     private void roomGames(){
         final String[] labels={
-            "🎲 Ludo","🐑 Sheep Fight","🐺 Werewolf",
+            "🎲 Ludo","Carrom • offline","🐑 Sheep Fight","🐺 Werewolf",
             "🕵 Spy","🎨 Draw & Guess","🎱 Bingo",
             "🦁 Crazy Zoo","🧠 Memory","✊ Rock Paper Scissors",
             "🎲 Dice Duel","🁢 Domino","❎ Tic Tac Toe"
         };
         final String[] codes={
-            "ludo","sheep","werewolf","spy","draw","bingo",
+            "ludo","carrom","sheep","werewolf","spy","draw","bingo",
             "zoo","memory","rps","dice","domino","tic_tac_toe"
         };
         new AlertDialog.Builder(this).setTitle("🎮 Play a real game")
@@ -1387,12 +1476,18 @@ public class MainActivity extends Activity {
         instructions.setPadding(dp(6),dp(8),dp(6),dp(10));host.addView(instructions);
 
         TextView multiplayer=new TextView(this);
-        multiplayer.setText("👥  PLAY ONLINE IN PARTY ROOM\nRPS • Dice • Bingo • Coin • Wheel • Number Pick");
+        multiplayer.setText("👥  PLAY WITH PARTY MEMBERS\nChoose from 20 games • boards or shared rounds");
         multiplayer.setTextColor(Color.WHITE);multiplayer.setTextSize(14);
         multiplayer.setGravity(Gravity.CENTER);multiplayer.setTypeface(null,Typeface.BOLD);
         multiplayer.setPadding(dp(12),dp(12),dp(12),dp(12));
         multiplayer.setBackground(KingRoyalTheme10021.violetCard(this,18));
-        multiplayer.setOnClickListener(v->kingOpenGameRoom("rps"));
+        multiplayer.setOnClickListener(v->{
+            final String[] codes={"ludo","carrom","bingo","tic_tac_toe","rps","dice","guess","coin","memory","reaction","highlow","wheel","sheep","werewolf","spy","draw","zoo","domino","slot","hunt"};
+            final String[] names={"Ludo • board","Carrom • board preview","Bingo • live board","Tic Tac Toe","Rock Paper Scissors","Dice Duel","Number Guess","Coin Toss","Memory Duel","Reaction Tap","High / Low","Lucky Wheel","Sheep Sprint","Werewolf","Spy Game","Draw & Guess","Crazy Zoo","Domino challenge","Lucky Slot","Treasure Hunt"};
+            new android.app.AlertDialog.Builder(this).setTitle("Choose Party game • free play")
+                .setItems(names,(dialog,index)->kingOpenGameRoom(codes[index]))
+                .setNegativeButton("Cancel",null).show();
+        });
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(102));
         mp.setMargins(0,0,0,dp(12));host.addView(multiplayer,mp);
 
@@ -1403,12 +1498,12 @@ public class MainActivity extends Activity {
         LinearLayout highlights=new LinearLayout(this);
         highlights.setGravity(Gravity.TOP);
         addGameVideoCard940(highlights,"ludo","Ludo","Online + solo");
-        addGameVideoCard940(highlights,"werewolf","Werewolf","Play now");
+        addGameVideoCard940(highlights,"carrom","Carrom","Offline + bot");
         addGameVideoCard940(highlights,"draw","Draw & Guess","Draw now");
         host.addView(highlights,new LinearLayout.LayoutParams(-1,-2));
 
         TextView next=new TextView(this);
-        next.setText("18 playable games • free practice, no cash prizes");
+        next.setText("20 playable games • free practice, no cash prizes");
         next.setTextSize(16);next.setTypeface(null,Typeface.BOLD);
         next.setTextColor(0xff28232f);
         next.setPadding(dp(3),dp(10),0,dp(8));
@@ -1420,7 +1515,7 @@ public class MainActivity extends Activity {
             {"rps","Rock Paper Scissors"},{"dice","Dice Duel"},{"wheel","Wheel"},
             {"guess","Number Guess"},{"coin","Coin Toss"},{"reaction","Reaction Tap"},
             {"highlow","High / Low"},{"tic_tac_toe","Tic Tac Toe"},{"slot","Lucky Slot"},
-            {"werewolf","Werewolf"},{"draw","Draw & Guess"},{"ludo","Ludo"}
+            {"werewolf","Werewolf"},{"draw","Draw & Guess"},{"ludo","Ludo"},{"carrom","Carrom"},{"hunt","Treasure Hunt"}
         };
         LinearLayout row=null;
         for(int i=0;i<games.length;i++){
@@ -1429,7 +1524,7 @@ public class MainActivity extends Activity {
                 host.addView(row,new LinearLayout.LayoutParams(-1,-2));
             }
             addGameVideoCard940(row,games[i][0],games[i][1],
-                "ludo".equals(games[i][0])?"Online + solo":"Play now");
+                "ludo".equals(games[i][0])?"Online + solo":"carrom".equals(games[i][0])?"Offline + bot":"Play now");
         }
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         addBottomNav(root,2);setSafeContentView(root);
@@ -1622,7 +1717,13 @@ public class MainActivity extends Activity {
         picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(picker,24);}
         catch(android.content.ActivityNotFoundException|SecurityException error){
-            photoPickerOwner10042="";photoStatus10067("A photo picker is unavailable.");
+            try{
+                Intent fallback=new Intent(Intent.ACTION_GET_CONTENT);fallback.setType("image/*");
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(fallback,24);
+            }catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+                photoPickerOwner10042="";photoStatus10067("A photo picker is unavailable.");
+            }
         }
     }
     private Runnable leaveProfileEditor;
@@ -1637,7 +1738,7 @@ public class MainActivity extends Activity {
         av.setOnClickListener(v->chooseProfilePhoto10067());FrameLayout photoSlot10067=new FrameLayout(this);editPhotoSlot10067=photoSlot10067;photoSlot10067.setOnClickListener(v->chooseProfilePhoto10067());
         photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
         TextView changePhoto=new TextView(this);changePhoto.setText("Change profile photo  ›");changePhoto.setTextSize(15);changePhoto.setTypeface(null,Typeface.BOLD);changePhoto.setTextColor(0xff654700);changePhoto.setGravity(Gravity.CENTER);changePhoto.setMinHeight(dp(48));changePhoto.setBackground(background(0xffffe57b,12));changePhoto.setOnClickListener(v->chooseProfilePhoto10067());body.addView(changePhoto,new LinearLayout.LayoutParams(-1,-2));
-        photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Choose a photo; it is saved online automatically.");
+        photoStatus10067=new TextView(this);photoStatus10067.setText(photoIdleStatus10157("Choose a photo; it is saved online automatically."));photoStatus10067.setOnClickListener(v->retryProfilePhoto10157());
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
         TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView slotsLink=new TextView(this);
@@ -1956,7 +2057,8 @@ public class MainActivity extends Activity {
         button("🔊 Room sounds: "+(getPreferences(0).getBoolean("setting_room_sounds",true)?"ON":"OFF"),CARD,()->toggleSetting("setting_room_sounds","Room sounds",this::settingsPage));
         button("Privacy & Safety",CARD,this::privacySafetyPage);
         button("Help & Feedback",CARD,this::helpCenterPage);
-        button("Log out",0xffb23a48,()->new AlertDialog.Builder(this).setTitle("Log out?").setMessage("Your local KING Plus session will be cleared. Saved local content will remain on this device.").setNegativeButton("Cancel",null).setPositiveButton("Log out",(d,w)->{if(firebaseAuth!=null)firebaseAuth.signOut();if(googleSignInClient!=null)googleSignInClient.signOut();getPreferences(0).edit().remove("name").apply();displayName="";login();}).show());
+        button("Switch Account",CARD,()->KingAccountExit189.confirm(this,true));
+        button("Log out",0xffb23a48,()->KingAccountExit189.confirm(this,false));
         button("Back",PURPLE,this::profile);
     }
 
@@ -1973,7 +2075,8 @@ public class MainActivity extends Activity {
             .setPositiveButton("Request deletion",(d,w)->CloudBackend.requestAccountDeletion((ok,message)->runOnUiThread(()->{
                 Toast.makeText(this,message,Toast.LENGTH_LONG).show();
                 if(ok){
-                    if(firebaseAuth!=null) firebaseAuth.signOut();
+                    clearPendingPhoto10157();
+        if(firebaseAuth!=null) firebaseAuth.signOut();
                     if(googleSignInClient!=null) googleSignInClient.signOut();
                     getPreferences(0).edit().remove("name").apply();
                     displayName="";
@@ -2064,6 +2167,9 @@ public class MainActivity extends Activity {
         addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         addMeTab(mediaActions,"Gift history",()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
         identityCard.addView(mediaActions,new LinearLayout.LayoutParams(-1,-2));
+        mePhotoStatus10156=new TextView(this);mePhotoStatus10156.setText(photoIdleStatus10157("Tap Change photo to update your public photo"));mePhotoStatus10156.setOnClickListener(v->retryProfilePhoto10157());
+        mePhotoStatus10156.setTextSize(12);mePhotoStatus10156.setTextColor(0xff725d00);mePhotoStatus10156.setPadding(dp(6),dp(4),dp(6),dp(6));
+        identityCard.addView(mePhotoStatus10156,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
         addMeSectionHeader100155(content,"Account & benefits");
@@ -2072,6 +2178,9 @@ public class MainActivity extends Activity {
         addMeSectionHeader100155(content,"Social & profile");
         addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Backpack","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),this::backpackPage,()->openDeepFlow810("data_center"),this::helpCenterPage});
 
+        addMeSectionHeader100155(content,"Activity & rewards");
+        addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","Dress & Effects","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("discover_center")});
+        addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Visitors","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::showProfileVisitors940,()->openCommunityHub700("Moments")});
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingRoyalTheme10021.card(this,16));TextView fi=new TextView(this);fi.setText("👑");fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         // Avoid truncating Me shortcuts on narrow phones or increased Android font scale.
         android.widget.HorizontalScrollView meMenuScroll10022=new android.widget.HorizontalScrollView(this);
@@ -3346,7 +3455,7 @@ public class MainActivity extends Activity {
             showMyCloudGallery9992(meCloudGalleryHost9993);
     }
     @Override protected void onPause() { ++visitorCountGeneration10007; ++visitorDialogGeneration10004; stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); super.onPause(); stopMic(); }
-    @Override protected void onDestroy() { profileImages10067.shutdownNow(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
+    @Override protected void onDestroy() { clearPendingPhoto10157(); profileImages10067.shutdownNow(); meAvatarCache10156.evictAll(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
     private void notificationsCenter(){
         // The legacy Preferences-only list had dead "Opened" buttons and a
         // local read flag unrelated to actual Firebase notification items.

@@ -143,13 +143,14 @@ emoji_grid=party.split("private void fillEmojiGrid610(",1)[1].split("private Str
 assert 'final int artSize=Math.round(rowHeight*.76f);' in emoji_grid
 assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
 # The replacement picker uses the live catalog, not legacy static packs.
-assert 'case 0: pack=emojiSlice993(0,12);' in emoji_sheet
-assert 'default: pack=emojiSlice993(176,188);' in emoji_sheet
+assert 'String[] pack=KingPartyGifCatalog158.tokens(group);' in emoji_sheet
+catalog=(java/'KingPartyGifCatalog158.java').read_text()
+assert '{{0,12},{176,188},{200,214},{214,228},{228,242},{242,256}}' in catalog
 assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
 assert 'stickerPack550(0,67)' not in emoji_sheet
 assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
 assert 'sendLiveEmojiV530(KingPartyStickerView.roll(token),origin)' in emoji_grid
-assert 'final String[] groups={"Yellow Faces","Little Lion"};' in emoji_sheet
+assert 'final String[] groups=KingPartyGifCatalog158.GROUPS;' in emoji_sheet
 assert 'approvedSeatReaction' in emoji_grid
 seat_effect=party.split('private boolean showLiveEmojiEffect560(',1)[1].split('private void showEmptySeatMenuV530',1)[0]
 assert 'seatReactionAvatar(uid)' in seat_effect and 'new FrameLayout.LayoutParams(size,size' in seat_effect
@@ -293,7 +294,11 @@ assert saved_route.index('cancelRoomLookup()') < saved_route.index('return hasWi
 assert saved.count('if(!roomLookupReady(account,ticket))return;') == 2
 print('PASS Saved Rooms uses confirmed account sync and restores room actions after superseded lookups')
 
-assert 'final int composerHeight=64' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+# Royal layout intentionally replaces the old 64dp fixed composer with a stacked, IME-aware footer.
+assert 'final int composerHeight=166' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+assert 'bottom.addView(composer,new LinearLayout.LayoutParams(-1,dp(50)))' in party
+assert 'royalGiftRibbon.setVisibility(visibility10067)' in party and 'royalFooter.setVisibility(visibility10067)' in party
+assert 'SOFT_INPUT_ADJUST_RESIZE' in party
 assert 'fontScale>1.25f?2:3' in party and 'partyToolTile(item)' in party
 assert 'new android.widget.Switch(this)' in party and 'Hide room from Home' in party
 assert '.getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId())' in hub

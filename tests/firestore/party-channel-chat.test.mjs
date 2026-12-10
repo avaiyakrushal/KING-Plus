@@ -86,7 +86,9 @@ try {
   );
   await assertFails(getDoc(message(otherPhone,'hello')));
   await assertFails(getDocs(collection(room(otherPhone),'channel_members')));
+  await assertSucceeds(setDoc(doc(room(alice),'messages','before-close'),{senderUid:'alice',text:'Before close'}));
   await assertSucceeds(setDoc(room(alice),{closed:true},{merge:true}));
+  await assertFails(setDoc(doc(room(alice),'messages','after-close'),{senderUid:'alice',text:'After close'}));
   await assertFails(getDoc(message(alice,'hello')));
   await assertFails(setDoc(message(alice,'closed'),content('alice','Alice')));
   console.log('PASS Party channel history, cross-account live delivery, durable membership and read/write permissions');

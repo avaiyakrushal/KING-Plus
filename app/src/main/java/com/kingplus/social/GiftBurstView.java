@@ -12,6 +12,7 @@ public final class GiftBurstView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String icon,title,subtitle;
     private final KingGiftPicture picture;
+    private final KingGifArt gifArt;
     private final int accent;
     private final KingGiftMotion motion;
     private final boolean proposal;
@@ -43,6 +44,7 @@ public final class GiftBurstView extends View {
         this.accent=accent;
         picture=KingGiftPicture.find(getResources(),gift);
         int index=java.util.Arrays.asList(PartyActivity.giftNames).indexOf(gift);
+        gifArt=KingGifArt.gift(c,index);
         String group=index<88?"":PartyActivity.giftCategories[index];
         proposal="Proposal".equals(group);
         motion=group.isEmpty()?KingGiftMotion.forGift(gift,value):
@@ -219,8 +221,10 @@ public final class GiftBurstView extends View {
         p.setTextSize(radius*1.57f);
         p.setColor(tinted(Color.WHITE,alpha));
         p.setShadowLayer(radius*.13f,0,radius*.11f,0x99000000);
-        if(picture!=null)picture.draw(c,cx,cy,radius*2f,alpha);
-        else c.drawText(icon,cx,cy+radius*.53f,p);
+        if(gifArt==null || !gifArt.draw(c,cx,cy,radius*2.4f,(long)(progress*duration),alpha)){
+            if(picture!=null)picture.draw(c,cx,cy,radius*2f,alpha);
+            else c.drawText(icon,cx,cy+radius*.53f,p);
+        }
         p.clearShadowLayer();c.restore();
 
         // Upward bursting glitter and moving confetti.

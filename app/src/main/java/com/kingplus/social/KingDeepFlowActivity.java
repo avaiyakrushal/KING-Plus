@@ -548,6 +548,12 @@ public class KingDeepFlowActivity extends Activity {
         row("ℹ","About KING Plus","Version, terms and policies","detail_about");
         row("❓","Help Center","Login, Party, gifts, games and safety","help");
         row("📜","Rules & Policies","Community, privacy, terms and fair play","rules");
+        section("Sign in & out");
+        accountExitRows189();
+    }
+    private void accountExitRows189(){
+        row("🔄","Switch Account","Sign out and choose another Gmail or mobile account",()->KingAccountExit189.confirm(this,true));
+        row("🚪","Log out","Sign out of this device without deleting your account",()->KingAccountExit189.confirm(this,false));
     }
     private void settingsAccount(){
         com.google.firebase.auth.FirebaseUser u955=null;try{u955=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}
@@ -558,6 +564,7 @@ public class KingDeepFlowActivity extends Activity {
         row("🔑","Change / bind phone","Mobile identity flow","detail_bind_phone");
         section("Account Controls");
         row("🛡","Safety Center","Block, reports and account protection","detail_help_safety");
+        accountExitRows189();
         row("🗑","Account deletion","Review consequences before deleting","detail_delete_account");
     }
     private void loginDevices940(){
@@ -802,17 +809,14 @@ public class KingDeepFlowActivity extends Activity {
         row("🎁","Gift Center","Open available verified free gift catalog",this::openGiftCenter);
     }
 
-    private void gameCenter(){hero("🎮 Game","Playable local games + realtime room multiplayer");row("🔥","Hot","Quick playable games","game_hot");row("🎲","LUDO","Ludo and board games",()->openGame("ludo"));row("🎉","Party","Sheep, Werewolf, Spy, Draw, Bingo and more","game_party");row("👥","Team / Live Room","Realtime ready/start/result/rematch","game_team");}
+    private void gameCenter(){hero("🎮 Game","Playable local games + realtime room multiplayer");row("🔥","Hot","Quick playable games","game_hot");row("🎲","LUDO","Ludo and board games",()->openGame("ludo"));row("🎯","Carrom","Offline and Bot",()->openGame("carrom"));row("🎉","Party","Sheep, Werewolf, Spy, Draw, Bingo and more","game_party");row("👥","Team / Live Room","Realtime ready/start/result/rematch","game_team");}
     private void gameHot(){String[][] g={{"🎰","Slot","slot"},{"🪙","Coin Toss","coin"},{"✊","RPS","rps"},{"🎲","Dice","dice"},{"🔢","Guess","guess"},{"🧠","Memory","memory"},{"⚡","Reaction","reaction"},{"🃏","High / Low","highlow"},{"🎡","Lucky Wheel","wheel"},{"💎","Hunt","hunt"},{"⭕","Tic Tac Toe","tic_tac_toe"}};for(String[] x:g)row(x[0],x[1],"Play now",()->openGame(x[2]));}
     private void gameParty(){String[][] g={{"🐑","Sheep Fight","sheep"},{"🐺","Werewolf","werewolf"},{"🕵","Spy Game","spy"},{"🎨","Draw & Guess","draw"},{"🎯","Bingo","bingo"},{"🦁","Crazy Zoo","zoo"},{"🀄","Domino","domino"}};for(String[] x:g)row(x[0],x[1],"Play now",()->openGame(x[2]));}
     private void gameTeam(){hero("👥 Realtime Room Games","Players join the same Firebase room, tap Ready, host starts a round, results are shared and Rematch starts the next round.");row("✊","Room RPS","Realtime synchronized round",this::openRoomGame);row("🎲","Dice Duel","Realtime synchronized round",this::openRoomGame);row("🔢","Pick Number","Realtime synchronized round",this::openRoomGame);row("🪙","Coin Pick","Realtime synchronized round",this::openRoomGame);row("🎡","Lucky Wheel","Realtime synchronized round",this::openRoomGame);row("🎯","Bingo Pick","Realtime synchronized round",this::openRoomGame);row("🎤","Return to Party","Invite more players",()->KingNav.openRoot(this,1));}
     private void openGame(String code){
-        if("hunt".equalsIgnoreCase(code)){Intent i=new Intent(this,GamePlayActivity.class);i.putExtra("game","hunt");startActivity(i);return;}
-        if("ludo".equalsIgnoreCase(code)){startActivity(new Intent(this,KingLudoLobbyActivity.class));return;}
-        if(roomId!=null&&!roomId.trim().isEmpty()){
-            Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));i.putExtra("requestedGame",code);startActivity(i);return;
-        }
-        Intent i=new Intent(this,PartyActivity.class);i.putExtra("requestedGame",code);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));KingNav.openParty(this,i);
+        String local=KingGameRoutes980.localGame(code);
+        if(local==null){toast("Game unavailable");return;}
+        Intent i=new Intent(this,GamePlayActivity.class);i.putExtra("game",local);startActivity(i);
     }
     private void openRoomGame(){if(roomId.isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
 
