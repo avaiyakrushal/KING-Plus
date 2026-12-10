@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 471; versionName '10.0.192-ludo-gif-shop'
+        versionCode 472; versionName '10.0.193-game-search-gallery'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

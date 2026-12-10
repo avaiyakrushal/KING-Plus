@@ -981,11 +981,8 @@ public class MainActivity extends Activity {
         EditText caption = input("શું ચાલી રહ્યું છે?", "");
         caption.setSingleLine(false); caption.setMinLines(3);
         button("ગેલેરીમાંથી ફોટો પસંદ કરો", CARD, () -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("image/*");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(intent, PHOTO_REQUEST);
+            if(!KingGalleryPicker190.open(this,PHOTO_REQUEST))
+                Toast.makeText(this,"Photo picker unavailable. Try a local image.",Toast.LENGTH_LONG).show();
         });
         photoPreview = new ImageView(this);
         photoPreview.setAdjustViewBounds(true);
@@ -1463,7 +1460,7 @@ public class MainActivity extends Activity {
         head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));
         TextView search=new TextView(this);search.setText("⌕");
         search.setTextSize(26);search.setTextColor(0xff4f4a57);
-        search.setGravity(Gravity.CENTER);search.setOnClickListener(v->discover());
+        search.setGravity(Gravity.CENTER);search.setContentDescription("Search KING Games");search.setOnClickListener(v->searchGames193());
         head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(50)));
         root.addView(head,new LinearLayout.LayoutParams(-1,dp(78)));
 
@@ -1528,6 +1525,39 @@ public class MainActivity extends Activity {
         }
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         addBottomNav(root,2);setSafeContentView(root);
+    }
+    private void searchGames193(){
+        final String[] codes={"ludo","carrom","domino","tic_tac_toe","rps","dice","coin","guess","memory","reaction","highlow","wheel","slot","sheep","werewolf","spy","draw","bingo","zoo","hunt"};
+        final String[] labels={"Ludo","Carrom","Domino","Tic Tac Toe","Rock Paper Scissors","Dice Duel","Coin Toss","Number Guess","Memory","Reaction Tap","High / Low","Lucky Wheel","Lucky Slot","Sheep Fight","Werewolf","Spy Game","Draw & Guess","Bingo","Crazy Zoo","Treasure Hunt"};
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search 20 games");panel.addView(query,new LinearLayout.LayoutParams(-1,dp(54)));
+        TextView status=new TextView(this);status.setTextColor(0xff645e70);panel.addView(status,new LinearLayout.LayoutParams(-1,dp(32)));
+        android.widget.ListView results=new android.widget.ListView(this);panel.addView(results,new LinearLayout.LayoutParams(-1,dp(300)));
+        java.util.ArrayList<String> shownLabels=new java.util.ArrayList<>();
+        java.util.ArrayList<String> shownCodes=new java.util.ArrayList<>();
+        android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_list_item_1,shownLabels);results.setAdapter(adapter);
+        Runnable update=()->{
+            String q=query.getText().toString().toLowerCase(java.util.Locale.ROOT).trim().replaceAll("[^a-z0-9]","");
+            shownLabels.clear();shownCodes.clear();
+            for(int n=0;n<codes.length;n++){
+                String label=labels[n].toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]","");
+                String code=codes[n].replaceAll("[^a-z0-9]","");
+                if(label.contains(q)||code.contains(q)){shownLabels.add(labels[n]);shownCodes.add(codes[n]);}
+            }
+            adapter.notifyDataSetChanged();status.setText(shownLabels.isEmpty()?"No games found":shownLabels.size()+" games found");
+        };
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        update.run();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Find a KING game").setView(panel).setNegativeButton("Close",null).create();
+        results.setOnItemClickListener((parent,view,position,id)->{
+            if(position<0||position>=shownCodes.size())return;
+            String code=shownCodes.get(position);dialog.dismiss();openPlayableGame(code);
+        });
+        dialog.show();
     }
     private void addGameVideoCard940(LinearLayout row,String code,String title,String badge){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(4),dp(4),dp(4),dp(6));card.setBackground(KingRoyalTheme10021.card(this,14));card.setOnClickListener(v->openPlayableGame(code));
