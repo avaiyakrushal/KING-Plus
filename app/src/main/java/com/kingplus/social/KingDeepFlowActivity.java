@@ -812,13 +812,36 @@ public class KingDeepFlowActivity extends Activity {
     private void gameCenter(){hero("🎮 Game","Playable local games + realtime room multiplayer");row("🔥","Hot","Quick playable games","game_hot");row("🎲","LUDO","Ludo and board games",()->openGame("ludo"));row("🎯","Carrom","Offline and Bot",()->openGame("carrom"));row("🎉","Party","Sheep, Werewolf, Spy, Draw, Bingo and more","game_party");row("👥","Team / Live Room","Realtime ready/start/result/rematch","game_team");}
     private void gameHot(){String[][] g={{"🎰","Slot","slot"},{"🪙","Coin Toss","coin"},{"✊","RPS","rps"},{"🎲","Dice","dice"},{"🔢","Guess","guess"},{"🧠","Memory","memory"},{"⚡","Reaction","reaction"},{"🃏","High / Low","highlow"},{"🎡","Lucky Wheel","wheel"},{"💎","Hunt","hunt"},{"⭕","Tic Tac Toe","tic_tac_toe"}};for(String[] x:g)row(x[0],x[1],"Play now",()->openGame(x[2]));}
     private void gameParty(){String[][] g={{"🐑","Sheep Fight","sheep"},{"🐺","Werewolf","werewolf"},{"🕵","Spy Game","spy"},{"🎨","Draw & Guess","draw"},{"🎯","Bingo","bingo"},{"🦁","Crazy Zoo","zoo"},{"🀄","Domino","domino"}};for(String[] x:g)row(x[0],x[1],"Play now",()->openGame(x[2]));}
-    private void gameTeam(){hero("👥 Realtime Room Games","Players join the same Firebase room, tap Ready, host starts a round, results are shared and Rematch starts the next round.");row("✊","Room RPS","Realtime synchronized round",this::openRoomGame);row("🎲","Dice Duel","Realtime synchronized round",this::openRoomGame);row("🔢","Pick Number","Realtime synchronized round",this::openRoomGame);row("🪙","Coin Pick","Realtime synchronized round",this::openRoomGame);row("🎡","Lucky Wheel","Realtime synchronized round",this::openRoomGame);row("🎯","Bingo Pick","Realtime synchronized round",this::openRoomGame);row("🎤","Return to Party","Invite more players",()->KingNav.openRoot(this,1));}
+    private void gameTeam(){
+        hero("👥 Realtime Room Games","Choose a game for your current Party room.");
+        String[][] games = {
+            {"🎲","Ludo"}, {"🎯","Carrom"}, {"🀄","Domino"}, {"⭕","Tic Tac Toe"},
+            {"✊","Rock Paper Scissors"}, {"🎲","Dice Duel"}, {"🪙","Coin Toss"}, {"🔢","Number Guess"},
+            {"🧠","Memory"}, {"⚡","Reaction Tap"}, {"🃏","High/Low"}, {"🎡","Lucky Wheel"},
+            {"🎰","Lucky Slot"}, {"🐑","Sheep Fight"}, {"🐺","Werewolf"}, {"🕵","Spy Game"},
+            {"🎨","Draw & Guess"}, {"🎱","Bingo"}, {"🦁","Crazy Zoo"}, {"💎","Treasure Hunt"}
+        };
+        for(String[] game : games){
+            String title = game[1];
+            row(game[0],title,"Play in this room",()->openRoomGame(title));
+        }
+        row("🎤","Return to Party","Invite more players",()->KingNav.openRoot(this,1));
+    }
     private void openGame(String code){
         String local=KingGameRoutes980.localGame(code);
         if(local==null){toast("Game unavailable");return;}
         Intent i=new Intent(this,GamePlayActivity.class);i.putExtra("game",local);startActivity(i);
     }
-    private void openRoomGame(){if(roomId.isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
+    private void openRoomGame(){openRoomGame("");}
+    private void openRoomGame(String game){
+        if(roomId.isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}
+        Intent intent = new Intent(this,RoomGameActivity.class);
+        intent.putExtra("roomId",roomId);
+        intent.putExtra("roomName",roomName);
+        intent.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));
+        intent.putExtra("requestedGame",game);
+        startActivity(intent);
+    }
 
     private void musicCenter(){row("🎵","Music Library","Browse room music and songs","detail_music_library");row("🎤","Song Request","KTV request queue","detail_song_request");row("📋","KTV Queue","Requested / playing / completed","detail_ktv_queue");row("📻","Radio Mic Queue","Loop mic and radio queue","detail_radio_queue");row("🎚","Audio Settings","Mic, music and room audio","detail_audio_settings");}
     private void videoCenter(){hero("🎙 Voice & Video","Native Jitsi/WebRTC engine with fallback");row("🎙","Voice Room","Open native voice session",()->openMeet(false));row("📹","Multi Video","Open native video session",()->openMeet(true));row("🎚","Voice Filter","Original KING Plus filter presets","detail_voice_filter");row("✨","Beauty / Camera","Video camera and beauty controls","detail_beauty");row("🎛","Audio Focus & Reconnect","Fallback reconnect and permission recovery","detail_media_recovery");}
