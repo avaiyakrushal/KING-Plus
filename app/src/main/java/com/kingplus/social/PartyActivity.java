@@ -3397,12 +3397,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         Runnable renderGrid=()->{
             int group=currentGroup[0];
             String[] pack=KingPartyGifCatalog158.tokens(group);
+            if(group==groups.length)pack=favorites.toArray(new String[0]);
+            final int previousY=scroll.getScrollY();
             fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
-                if(saved==null){toast("Sign in to save favorites.");return;}
+                FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+                if(dialog!=liveEmojiSheet||!dialog.isShowing()||partyUiDead()
+                    ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
+                if(saved==null||active==null||!account.equals(active.getUid())){toast("Sign in to save favorites.");return;}
+                if(!approvedSeatReaction(LiveEmojiView.parse(token)))return;
                 Object change=favorites.contains(token)?FieldValue.arrayRemove(token):FieldValue.arrayUnion(token);
                 saved.set(java.util.Collections.singletonMap("partyEmojiFavorites",change),SetOptions.merge())
-                    .addOnFailureListener(error->{if(dialog.isShowing())toast("Could not save favorite. Try again.");});
+                    .addOnFailureListener(error->{if(dialog==liveEmojiSheet&&dialog.isShowing())toast("Could not save favorite. Try again.");});
             });
+            scroll.post(()->{if(dialog==liveEmojiSheet&&dialog.isShowing()&&currentGroup[0]==group)scroll.scrollTo(0,previousY);});
         };
         String[] packIcons=KingPartyGifCatalog158.ICONS;
         for(int i=0;i<groups.length;i++){
@@ -3416,14 +3423,26 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             tabs.addView(tab,lp);
             tab.setOnClickListener(v->{
                 currentGroup[0]=group;
-                renderGrid.run();
                 scroll.scrollTo(0,0);
-                for(int n=0;n<tabs.getChildCount();n++){
+                renderGrid.run();
+                for(int n=0;n<=groups.length&&n<tabs.getChildCount();n++){
                     stylePartyTab((TextView)tabs.getChildAt(n),n==group,false);
                 }
             });
         }
-        TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{dialog.dismiss();giftShopPanel();});
+        TextView favoriteTab=tv("★ Favorites",19,KingRoyalTheme10021.INK,true);
+        favoriteTab.setContentDescription("Favorite animated reactions");
+        favoriteTab.setGravity(Gravity.CENTER);favoriteTab.setPadding(dp(12),0,dp(12),0);
+        tabs.addView(favoriteTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
+        favoriteTab.setOnClickListener(v->{
+            currentGroup[0]=groups.length;scroll.scrollTo(0,0);renderGrid.run();
+            for(int n=0;n<=groups.length;n++)stylePartyTab((TextView)tabs.getChildAt(n),n==groups.length,false);
+        });
+        TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{
+            if(dialog!=liveEmojiSheet||!dialog.isShowing()||partyUiDead()
+                ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
+            dialog.dismiss();giftShopPanel();
+        });
         tabs.addView(giftsTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
         tabs.getChildAt(0).performClick();
         dialog.setOnDismissListener(d->{
@@ -3433,14 +3452,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(saved!=null){
             savedListener[0]=saved.addSnapshotListener((data,error)->{
                 FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
-                if(!dialog.isShowing()||active==null||!account.equals(active.getUid())
+                if(dialog!=liveEmojiSheet||!dialog.isShowing()||active==null||!account.equals(active.getUid())
+                    ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration))
                     ||error!=null||data==null)return;
                 Object entries=data.get("partyEmojiFavorites");
                 favorites.clear();
                 if(entries instanceof List<?>)for(Object value:(List<?>)entries){
                     if(value instanceof String&&favorites.size()<200){
                         String token=(String)value;
-                        if(LiveEmojiView.parse(token)>=0)
+                        if(approvedSeatReaction(LiveEmojiView.parse(token)))
                             favorites.add(token);
                     }
                 }
@@ -3547,7 +3567,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private static boolean approvedSeatReaction(int id){return KingPartyGifCatalog158.contains(id);}
     private void sendLiveEmojiV530(String emoji,AlertDialog origin){
-        if(origin!=liveEmojiSheet||!origin.isShowing()||!approvedSeatReaction(LiveEmojiView.parse(emoji)))return;
+        if(origin==null||origin!=liveEmojiSheet||!origin.isShowing()||partyUiDead()
+            ||partyMinimized||!partyVisualForeground995||!approvedSeatReaction(LiveEmojiView.parse(emoji)))return;
         String visual=stickerFallback610(emoji);
         if(!cloudRoom){
             origin.dismiss();

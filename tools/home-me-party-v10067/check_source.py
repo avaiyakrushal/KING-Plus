@@ -357,3 +357,12 @@ assert 'KingNetwork.online(this)' in send
 assert send.index('verifiedMemberSessions.containsKey(giftTargetUid)') < send.index('sendPaidPartyGift10064()')
 assert 'scroll.scrollTo(0,oldY)' in party
 print('PASS gift quantity dialog ownership, verified recipient, online guard and preserved gift grid position')
+
+# Visible Favorites category uses only approved animated tokens and cannot act on stale dialogs.
+assert 'if(group==groups.length)pack=favorites.toArray(new String[0])' in emoji_sheet
+assert 'favoriteTab.setOnClickListener' in emoji_sheet and 'currentGroup[0]=groups.length' in emoji_sheet
+assert 'if(approvedSeatReaction(LiveEmojiView.parse(token)))' in emoji_sheet
+assert 'scroll.scrollTo(0,previousY)' in emoji_sheet
+assert 'dialog!=liveEmojiSheet||!dialog.isShowing()' in emoji_sheet
+assert 'partyMinimized||!partyVisualForeground995||!approvedSeatReaction' in reaction_send
+print('PASS approved Favorites tab, stable picker scroll and foreground reaction send guards')
