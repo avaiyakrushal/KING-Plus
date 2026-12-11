@@ -4344,6 +4344,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("rename".equals(panel))renameRoomDialog();
         else if("category".equals(panel))changeCategoryDialog();
         else if("privacy".equals(panel))roomSettingsPanel();
+        else if("entrance_settings".equals(panel)){if(isOwner())channelEntranceSettings9931();else toast("Only the room owner changes entrance privacy");}
+        else if("room_password".equals(panel)){if(isOwner())setRoomPasswordDialog();else toast("Only the room owner changes passwords");}
+        else if("moderation".equals(panel)){if(isModerator())moderationPanel();else toast("Host or administrator permission required");}
+        else if("close_room".equals(panel)){if(isOwner())closeRoom();else toast("Only the room owner can close the room");}
+        else if("seat_requests".equals(panel)){if(isModerator())allSeatRequestsDialog();else requestMicSeat940();}
+        else if("announcement".equals(panel)){if(isModerator())editAnnouncement();else roomBillboardDialog();}
         else if("data".equals(panel))partyDataPanel();
         else if("atmosphere".equals(panel))atmospherePanel();
         else if("host".equals(panel))hostProfileDialog();
@@ -4352,6 +4358,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("channel_zone".equals(panel))openChannelZone();
         else if("ranking".equals(panel))roomRankingDialog();
         else if("broadcast".equals(panel))friendBroadcast610();
+        else toast("Room action unavailable. Open All Party tools.");
     }
 
     private boolean canControlRoomMusic(){

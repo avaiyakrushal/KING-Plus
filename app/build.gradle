@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 491; versionName '10.0.212-voice-reaction-pricing'
+        versionCode 492; versionName '10.0.213-functional-navigation'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

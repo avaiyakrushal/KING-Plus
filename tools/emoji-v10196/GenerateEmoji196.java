@@ -75,7 +75,7 @@ public class GenerateEmoji196 {
             if(a==2||a==4){
                 arc(g,-23,0,46,29,190,160,INK,4);
                 Graphics2D hand=(Graphics2D)g.create();int side=a==2?1:-1;hand.translate(side*43,15);hand.rotate(side*(.5+.35*s));round(hand,-9,-15,18,29,10,col(0xffd0a0));for(int j=0;j<4;j++)round(hand,-10+j*5,-28,5,21,4,col(0xffd0a0));hand.dispose();
-                g.setFont(new Font("SansSerif",Font.BOLD,a==2?19:16));g.setColor(a==2?INK:col(0x764363));g.drawString(a==2?"HI":"HELLO",a==2?-12:-26,-52-4*b);
+                g.setFont(new Font("SansSerif",Font.BOLD,a==2?19:16));g.setColor(a==2?INK:col(0x764363));g.drawString(a==2?"HI":"HELLO",a==2?-12f:-26f,(float)(-52-4*b));
             }
             else if(a==5){heart(g,0,19,13,RUBY);for(int j=0;j<3;j++){double q=(t/(2*Math.PI)+j/3.0)%1;heart(g,18+40*q,18-45*q,5+7*q,RUBY);}}
             else arc(g,-23,0,46,29,190,160,INK,4);

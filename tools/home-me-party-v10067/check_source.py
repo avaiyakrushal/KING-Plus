@@ -423,3 +423,19 @@ assert 'MetadataChanges.INCLUDE' in music_read209 and 'activeRoomCallback982' in
 assert 'd.getMetadata().isFromCache()||d.getMetadata().hasPendingWrites()' in music_read209
 assert 'activeMusicPlayer181(mp)&&canControlRoomMusic()' in party
 print('PASS online session-bound music control, server-confirmed playback and stale player guards')
+
+# V213 nested Party routes
+_deep213=(java/'KingDeepFlowActivity.java').read_text()
+assert 'case "detail_room_privacy": openPartyPanel940("entrance_settings");break;' in _deep213
+assert 'else if("entrance_settings".equals(panel))' in party
+assert 'case "detail_room_password": openPartyPanel940("room_password");break;' in _deep213
+assert 'else if("room_password".equals(panel))' in party
+assert 'case "detail_mute": openPartyPanel940("moderation");break;' in _deep213
+assert 'else if("moderation".equals(panel))' in party
+assert 'case "detail_close_room": openPartyPanel940("close_room");break;' in _deep213
+assert 'else if("close_room".equals(panel))' in party
+assert 'case "detail_seat_requests": openPartyPanel940("seat_requests");break;' in _deep213
+assert 'else if("seat_requests".equals(panel))' in party
+assert 'case "detail_room_announcement": openPartyPanel940("announcement");break;' in _deep213
+assert 'else if("announcement".equals(panel))' in party
+assert 'showGiftCatalog213()' in (java/'KingGiftCenterActivity.java').read_text()
