@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
-import {doc,setDoc,updateDoc,getDoc,writeBatch,serverTimestamp} from 'firebase/firestore';
+import {doc,setDoc,updateDoc,getDoc,deleteDoc,writeBatch,serverTimestamp} from 'firebase/firestore';
 
 // No production credentials or production data are used in these probes.
 const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -42,6 +42,21 @@ try{
  await probe('Host music control',true,()=>setDoc(child(host,'music_state','current'),music));
  await probe('Member reads music',true,()=>getDoc(child(member,'music_state','current')));
  await probe('Outsider music control',false,()=>setDoc(child(outsider,'music_state','current'),{...music,actorUid:'audit-outsider'}));
+ // Separate host/member accounts exercise real Firestore authorization, not microphone hardware.
+ const lock=()=>({locked:true,byUid:'audit-host',updatedAt:serverTimestamp()});
+ await probe('Host locks seat 2',true,()=>setDoc(child(host,'seat_locks','2'),lock()));
+ await probe('Member sees seat lock',true,async()=>{if((await getDoc(child(member,'seat_locks','2'))).get('locked')!==true)throw Error('Lock not visible');});
+ await probe('Member cannot claim locked seat',false,()=>setDoc(child(member,'seats','2'),{uid:'audit-member',name:'Member',micOn:false}));
+ await probe('Host unlocks seat 2',true,()=>deleteDoc(child(host,'seat_locks','2')));
+ await probe('Member claims unlocked seat',true,()=>setDoc(child(member,'seats','2'),{uid:'audit-member',name:'Member',micOn:false}));
+ await probe('Host cannot activate another member microphone',false,()=>updateDoc(child(host,'seats','2'),{micOn:true}));
+ await probe('Member activates own mic state',true,()=>updateDoc(child(member,'seats','2'),{micOn:true}));
+ await probe('Host mutes member',true,()=>updateDoc(child(host,'seats','2'),{micOn:false}));
+ await probe('Member sees mute',true,async()=>{if((await getDoc(child(member,'seats','2'))).get('micOn')!==false)throw Error('Mute not visible');});
+ await probe('Host removes member from seat',true,()=>deleteDoc(child(host,'seats','2')));
+ await probe('Member sees seat removed',true,async()=>{if((await getDoc(child(member,'seats','2'))).exists())throw Error('Seat still exists');});
+ await probe('Member shares song request',true,()=>setDoc(child(member,'events','song-request'),{actorUid:'audit-member',actorName:'Member',type:'song',text:'Member requested Test Song',createdAt:serverTimestamp()}));
+ await probe('Host receives song request',true,async()=>{if((await getDoc(child(host,'events','song-request'))).get('type')!=='song')throw Error('Missing song request');});
  await env.withSecurityRulesDisabled(c=>updateDoc(room(c.firestore()),{closed:true}));
  await probe('Closed room reaction',false,()=>send(member,'audit-member','closed','[live:256]'));
  console.log('Audit mismatches: '+mismatches);
