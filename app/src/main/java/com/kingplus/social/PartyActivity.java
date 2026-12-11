@@ -6576,7 +6576,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void localVotePanel(){
-        String[] options={"👍 Yes","👎 No","❤️ Love it","😂 Funny"};new AlertDialog.Builder(this).setTitle("💌 Room Vote").setItems(options,(d,w)->{addEvent("vote",safeName()+" voted "+options[w]);toast("Vote sent: "+options[w]);}).setNegativeButton("Close",null).show();
+        String[] options={"👍 Yes","👎 No","❤️ Love it","😂 Funny"};new AlertDialog.Builder(this).setTitle("💌 Local vote preview (not shared)").setItems(options,(d,w)->{addFeed("Local preview: "+options[w]);toast("Local selection only. Join a live room to vote.");}).setNegativeButton("Close",null).show();
     }
 
     private void roomSeatPanel(){
@@ -8880,49 +8880,37 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
      * A successful write syncs the block list; it does NOT by itself enforce
      * blocking in every chat/room screen. Never report offline fake success.
      */
+    private boolean blockPartyPending=false;
     private void blockHost(){
         if(!cloudRoom||db==null||user==null||ownerUid==null||ownerUid.trim().isEmpty()){
-            toast("Sign in to a real Party Room to block its host");
-            return;
+            toast("Sign in to a real Party Room to block its host");return;
         }
-        final String hostUid=ownerUid.trim();
-        if(hostUid.equals(user.getUid())){toast("You cannot block yourself");return;}
-        new AlertDialog.Builder(this)
-            .setTitle("🚫 Block this host?")
-            .setMessage("Save this host to your KING Plus account block list? "+
-                "This will sync with Profile Block/Unblock. "+
-                "Existing Party voice/chat filtering is not automatic.")
-            .setNegativeButton("Cancel",null)
-            .setPositiveButton("Block",(dialog,which)->{
-                final String accountUid=user.getUid();
-                final DocumentReference blockedRef=db.collection("blocks")
-                    .document(accountUid+"_"+hostUid);
-                blockedRef.get(com.google.firebase.firestore.Source.SERVER)
-                    .addOnSuccessListener(snapshot->{
-                        if(isFinishing()||isDestroyed())return;
-                        if(snapshot.exists()){
-                            toast("Already on your account's blocked list");
-                            return;
-                        }
-                        Map<String,Object> values=new HashMap<>();
-                        values.put("ownerUid",accountUid);
-                        values.put("targetUid",hostUid);
-                        values.put("createdAt",FieldValue.serverTimestamp());
-                        blockedRef.set(values).addOnSuccessListener(ignored->{
-                            if(isFinishing()||isDestroyed())return;
-                            Set<String> local=new HashSet<>(
-                                prefs.getStringSet("blocked",new HashSet<>()));
-                            local.add(hostUid);
-                            prefs.edit().putStringSet("blocked",local).apply();
-                            toast("Host added to account Block List");
-                        }).addOnFailureListener(error->{
-                            if(!isFinishing()&&!isDestroyed())
-                                toast("Could not save host block. Check connection and retry.");
-                        });
-                    }).addOnFailureListener(error->{
-                        if(!isFinishing()&&!isDestroyed())
-                            toast("Could not verify block list from server. Retry.");
-                    });
+        blockPartyAccount(ownerUid.trim(),ownerName);
+    }
+    private void blockPartyAccount(String target,String name){
+        if(!cloudRoom||db==null||user==null||target==null||target.trim().isEmpty()){
+            toast("Join a live Party to block an account");return;
+        }
+        final String accountUid=user.getUid();
+        if(accountUid.equals(target)){toast("You cannot block yourself");return;}
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        if(!activeActionVisit187(visit)||blockPartyPending)return;
+        new AlertDialog.Builder(this).setTitle("Block "+(name==null?"member":name)+"?")
+            .setMessage("Save to your account Block List and prevent new private messages. This does not kick the member or mute their Party audio.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Block",(dialog,which)->{
+                if(!activeActionVisit187(visit)||blockPartyPending)return;
+                if(!KingNetwork.online(this)){toast("Connect to save the block");return;}
+                blockPartyPending=true;
+                db.collection("blocks").whereEqualTo("ownerUid",accountUid).whereEqualTo("targetUid",target)
+                    .limit(1).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(existing->{
+                        if(!activeActionVisit187(visit)){blockPartyPending=false;return;}
+                        if(!existing.isEmpty()){blockPartyPending=false;toast("Already on your account's blocked list");return;}
+                        Map<String,Object> values=new HashMap<>();values.put("ownerUid",accountUid);
+                        values.put("targetUid",target);values.put("createdAt",FieldValue.serverTimestamp());
+                        db.collection("blocks").document(accountUid+"_"+target).set(values)
+                            .addOnSuccessListener(saved->{blockPartyPending=false;if(activeActionVisit187(visit))toast("Account Block List updated");})
+                            .addOnFailureListener(error->{blockPartyPending=false;if(activeActionVisit187(visit))toast("Block not confirmed. Retry online.");});
+                    }).addOnFailureListener(error->{blockPartyPending=false;if(activeActionVisit187(visit))toast("Block list unavailable. Retry online.");});
             }).show();
     }
     private void editAnnouncement(){final KingPartyActionVisit187 visit187=captureActionVisit187();final EditText e=new EditText(this);e.setText(announcement);new AlertDialog.Builder(this).setTitle("Room announcement").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{if(!activeActionVisit187(visit187)||!isModerator())return;String s=e.getText().toString().trim();if(s.isEmpty())return;if(s.length()>220)s=s.substring(0,220);final String notice940=s;if(cloudRoom){saveRoomValue215("announcement",notice940,()->addEvent("notice",safeName()+" • "+notice940));}else{announcement=notice940;prefs.edit().putString("notice_"+roomId,notice940).apply();if(announcementLabel!=null)announcementLabel.setText("📢  "+notice940);}}).show();}
@@ -9785,7 +9773,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void blockUserLocally(String uid,String name){
-        Set<String>b=new HashSet<>(prefs.getStringSet("blocked",new HashSet<>()));b.add(uid);prefs.edit().putStringSet("blocked",b).apply();toast(name+" blocked locally");
+        blockPartyAccount(uid,name);
     }
     private String memberNameForUid(String uid){
         if(uid==null)return "User"; if(uid.equals(ownerUid))return ownerName==null?"Host":ownerName;
