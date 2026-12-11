@@ -1,0 +1,68 @@
+name: Audit active Party Firebase rules (read only)
+on:
+  push:
+    branches: [audit/party-live-rules-v209]
+    paths:
+      - '.github/workflows/party-live-rules-audit.yml'
+      - 'tests/firestore/party-live-rules-audit.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Read active rules without changing production
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const {initializeApp}=require('firebase-admin/app');
+          const {getSecurityRules}=require('firebase-admin/security-rules');
+          initializeApp({projectId:'king-plus-2f365'});
+          (async()=>{
+            const live=await getSecurityRules().getFirestoreRuleset();
+            if(live.source.length!==1)throw Error('Expected one live rules source');
+            const source=live.source[0].content,desired=fs.readFileSync('../firestore.rules','utf8');
+            const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
+            console.log('Active rules SHA256: '+digest(source));
+            console.log('Repository rules SHA256: '+digest(desired));
+            console.log('Identical: '+(source===desired));
+            for(const marker of ['partyEmojiAllowed','roomMember','roomAccess','canManageRoomMusic','sessionId','music_state','music_playlist','gift_receipts','live_rooms']){
+              console.log('Marker '+marker+': '+(source.includes(marker)?'present':'absent'));
+            }
+            fs.mkdirSync('../party-rules-audit',{recursive:true});
+            fs.writeFileSync('../party-rules-audit/active.rules',source);
+            fs.writeFileSync('../party-rules-audit/repository.rules',desired);
+            fs.writeFileSync('../firestore.rules',source);
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Compare active and repository rules
+        run: |
+          diff -u party-rules-audit/active.rules party-rules-audit/repository.rules > party-rules-audit/rules.diff || test "$?" -eq 1
+      - name: Exercise active rules using isolated demo emulator
+        run: |
+          set -o pipefail
+          ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/party-live-rules-audit.mjs" | tee party-rules-audit/emulator-results.txt
+      - name: Save private diagnostic artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: party-active-rules-audit-v209
+          path: party-rules-audit/
+          retention-days: 3
+          if-no-files-found: warn
