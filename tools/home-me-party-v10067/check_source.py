@@ -485,9 +485,18 @@ assert 'if(mirror)tx.get(profile)' in _priv_save
 for _protected in ('vipLevel','vipPoints','nobleLevel'):
     assert 'visible.put("'+_protected+'"' not in _priv_save
 assert 'tx.set(profile,visible,' in _priv_save
-assert _privacy.count('db.runTransaction(tx->')>=3
+assert _privacy.count('db.runTransaction(tx->')>=2
+assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _privacy
 assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
 assert 'db.runTransaction(tx->' in _wardrobe and 'tx.get(profile)' in _wardrobe
 assert 'tx.set(profile,m,SetOptions.merge())' in _wardrobe
 print('PASS live privacy, block and wardrobe transaction source guards')
+
+# Public profile safety routes use authorized owner queries and atomic report receipts.
+_public_safety=(java/'KingPublicProfileActivity.java').read_text()
+assert 'batch.set(reportRef,m);batch.set(receiptRef,receipt);' in _public_safety
+assert '.collection("user_report_history").document(owner).collection("items")' in _public_safety
+assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _public_safety
+assert 'safetyAccount(owner,target)' in _public_safety
+print('PASS report receipts and owner-scoped profile safety actions')
