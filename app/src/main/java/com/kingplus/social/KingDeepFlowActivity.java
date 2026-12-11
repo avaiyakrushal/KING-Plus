@@ -835,8 +835,12 @@ public class KingDeepFlowActivity extends Activity {
             Map<String,Object> data=new HashMap<>();
             data.put("uid",signedUid);data.put("wish",option);
             data.put("updatedAt",FieldValue.serverTimestamp());
-            db.collection("king_me_wishes").document(signedUid).set(data)
-                .addOnSuccessListener(this,v->{
+            com.google.firebase.firestore.DocumentReference wishRef=db.collection("king_me_wishes").document(signedUid);
+            db.runTransaction(tx->{
+                FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+                if(active==null||!signedUid.equals(active.getUid()))throw new IllegalStateException("Account changed");
+                tx.get(wishRef);tx.set(wishRef,data);return null;
+            }).addOnSuccessListener(this,v->{
                     if(!currentWishPage(signedUid,current))return;
                     pending[0]=false;saved[0]=option;showSaved.accept("  ✓ Synced online");
                 }).addOnFailureListener(this,e->{
