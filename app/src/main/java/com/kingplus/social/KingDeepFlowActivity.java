@@ -403,15 +403,15 @@ public class KingDeepFlowActivity extends Activity {
         section("Not available yet");
         body.addView(tv("Sound Wave · Couple Entrance Effect · Unique ID · Bowler Hat · Profile Background · Voucher · Dynamic Personal Page · Seat Dynamic Effect · Keepsake · Relationship Card · Room Frame · Emoji Collection · Nickname Effects. No purchases or entitlements are granted by this list.",13,sub(),false));
     }
-    private void privilegeShop(){hero("🛍 Privilege Shop","Equip unlocked KING Plus cosmetics. Selection persists on this device and cloud profile.");String[] frames={"Minimal Frame","Music Frame","Heart Frame","Royal Frame","Galaxy Frame","Crown Frame"};section("ID Frames");for(String f:frames)row(KingCosmetics.frameEmoji(f),f,"Required: "+KingCosmetics.requirementFrame(f),()->equipFrame(f));section("Entrance Effects");String[] eff={"Welcome Sparkle","Crown Drop","Rose Shower","Galaxy Portal","Royal Arrival"};for(String e:eff)row(KingCosmetics.effectEmoji(e),e,"Required: "+KingCosmetics.requirementEffect(e),()->equipEffect(e));section("Chat Bubbles");for(String b:KingCosmetics.BUBBLES)row("💬",b,"Required: "+KingCosmetics.requirementBubble(b),()->equipBubble940(b));}
-    private LevelSystem.Snapshot freeActivityOnly9988(){
-        LevelSystem.Snapshot raw=LevelSystem.read(this);
-        return new LevelSystem.Snapshot(raw.level,raw.xp,0,0);
+    private void privilegeShop(){
+        hero("🛍 Privilege Shop","Preview or equip account-verified KING Plus cosmetics.");
+        section("Collections");
+        row("🖼","Avatar Frames","Preview and equip verified frames",()->openWardrobe("Frames",false));
+        row("✨","Entrance Effects","Preview and equip verified entrance effects",()->openWardrobe("Entrances",false));
+        row("💬","Chat Bubbles","Preview and equip verified bubbles",()->openWardrobe("Bubbles",false));
+        row("🏷","Name Badges","Preview and equip verified badges",()->openWardrobe("Badges",false));
+        row("🎭","All Cosmetics","Open your cloud-confirmed wardrobe",()->openWardrobe("All",false));
     }
-    private void equipFrame(String f){if(!KingCosmetics.unlockedFrame(f,freeActivityOnly9988())){toast("Locked • "+KingCosmetics.requirementFrame(f));return;}KingCosmetics.setFrame(this,f);syncCosmetics();toast(f+" frame equipped");}
-    private void equipEffect(String e){if(!KingCosmetics.unlockedEffect(e,freeActivityOnly9988())){toast("Locked • "+KingCosmetics.requirementEffect(e));return;}KingCosmetics.setEffect(this,e);syncCosmetics();toast(e+" equipped");}
-    private void equipBubble940(String b){if(!KingCosmetics.unlockedBubble(b,freeActivityOnly9988())){toast("Locked • "+KingCosmetics.requirementBubble(b));return;}KingCosmetics.setBubble(this,b);syncCosmetics();toast(b+" chat bubble equipped");}
-    private void syncCosmetics(){if(me==null||db==null)return;Map<String,Object>m=new HashMap<>();m.put("equippedFrame",KingCosmetics.frame(this));m.put("entranceEffect",KingCosmetics.effect(this));m.put("chatBubble",KingCosmetics.bubble(this));m.put("updatedAt",FieldValue.serverTimestamp());db.collection("public_profiles").document(me.getUid()).set(m,com.google.firebase.firestore.SetOptions.merge());}
 
     private void vipCenter(){LevelSystem.Snapshot s=LevelSystem.read(this);hero("💎 VIP "+s.vipLevel+" / "+LevelSystem.MAX_VIP,LevelSystem.vipName(s.vipLevel)+" • "+s.vipPoints+" VIP points");long from=LevelSystem.vipThreshold(s.vipLevel),to=s.nextVipPoints();int pc=s.vipLevel>=LevelSystem.MAX_VIP?100:(int)Math.max(0,Math.min(100,(s.vipPoints-from)*100/Math.max(1,to-from)));ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pc);body.addView(p,new LinearLayout.LayoutParams(-1,dp(24)));TextView progress=tv(s.vipLevel>=LevelSystem.MAX_VIP?"MAX VIP 50":pc+"% to VIP "+(s.vipLevel+1)+" • next at "+to,12,sub(),false);body.addView(progress);section("VIP level cards");for(int start=0;start<=50;start+=5){int end=Math.min(50,start+4);final int a=start,b=end;row("💠","VIP "+a+" – "+b,"Tap to preview privileges",()->showVipRange(a,b,s.vipLevel));}section("Privileges");row("👑","Identity","VIP badge, name styling and profile card","detail_vip_identity");row("✨","Entrance","VIP linked entrance effect","privilege_shop");row("🖼","Frames","VIP linked profile / ID frame","privilege_shop");row("🪑","VIP Seat","Room seat styling and identity","detail_vip_seat");row("🎁","Gift privileges","VIP gift catalog unlocks","gift_center");row("ⓘ","VIP Rules","Progression and maintenance rules","vip_rules");}
     private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));r.setMinimumHeight(dp(62));
@@ -801,33 +801,49 @@ public class KingDeepFlowActivity extends Activity {
             .addOnFailureListener(e->{failed[0]=true;onPage.accept(null);});
     }
 
+    private boolean currentWishPage(String uid,TextView state){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing()&&!isDestroyed()&&"gift_wish".equals(route)
+            &&state.getParent()==body&&current!=null&&uid.equals(current.getUid());
+    }
+
     private void giftWish(){
-        hero("💫 My Live Gift Wish","This gift wish is saved to your KING Plus Firebase account and visible on your public profile.");
-        if(db==null||me==null){chip("Sign in to choose a wish",null);return;}
-        final String signedUid=me.getUid();
+        hero("💫 My Live Gift Wish","Save a public Gift Wish to your KING Plus Firebase account.");
+        FirebaseUser currentUser=FirebaseAuth.getInstance().getCurrentUser();
+        if(db==null||currentUser==null){chip("Sign in to choose a wish",null);return;}
+        final String signedUid=currentUser.getUid();
         final TextView current=tv("Loading current Wish from Firebase…",13,sub(),true);
         body.addView(current,new LinearLayout.LayoutParams(-1,dp(50)));
+        final boolean[] pending={true};
+        final String[] saved={null};
+        final java.util.function.Consumer<String> showSaved=note->current.setText(
+            (saved[0]==null?"No saved Gift Wish yet":"🎁 Current wish: "+saved[0])+note);
         db.collection("king_me_wishes").document(signedUid)
             .get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(d->{
-                if(isFinishing()||isDestroyed()||!"gift_wish".equals(route)||me==null||
-                    !signedUid.equals(me.getUid()))return;
-                String wish=d.exists()?d.getString("wish"):null;
-                current.setText(wish==null?"No saved Gift Wish yet":"🎁 Current wish: "+wish);
-            }).addOnFailureListener(e->current.setText("Gift Wish unavailable online. Nothing changed."));
+            .addOnSuccessListener(this,d->{
+                if(!currentWishPage(signedUid,current))return;
+                pending[0]=false;saved[0]=d.exists()?d.getString("wish"):null;showSaved.accept("");
+            }).addOnFailureListener(this,e->{
+                if(!currentWishPage(signedUid,current))return;
+                pending[0]=false;current.setText("Gift Wish unavailable online. Choose a wish to retry.");
+            });
         final String[] options={"Royal Castle","Galaxy Ship","King Dragon","VIP Crown","Diamond Rain"};
         for(String option:options)row("🎁",option,"Save as my public Gift Wish",()->{
-            if(!KingMeGiftSummary9983.validWish(option)||me==null||
-               !signedUid.equals(me.getUid())){toast("Sign in again");return;}
+            if(!KingMeGiftSummary9983.validWish(option)||!currentWishPage(signedUid,current)){toast("Sign in again");return;}
+            if(pending[0]){toast("A Gift Wish request is already in progress");return;}
+            pending[0]=true;current.setText("Saving Gift Wish… awaiting server confirmation");
             Map<String,Object> data=new HashMap<>();
             data.put("uid",signedUid);data.put("wish",option);
             data.put("updatedAt",FieldValue.serverTimestamp());
             db.collection("king_me_wishes").document(signedUid).set(data)
-                .addOnSuccessListener(v->{
-                    if(!isFinishing()&&!isDestroyed()&&"gift_wish".equals(route))
-                        current.setText("🎁 Current wish: "+option+"  ✓ Synced online");
-                })
-                .addOnFailureListener(e->toast("Gift Wish not saved online: "+safe(e.getMessage(),"Permission")));
+                .addOnSuccessListener(this,v->{
+                    if(!currentWishPage(signedUid,current))return;
+                    pending[0]=false;saved[0]=option;showSaved.accept("  ✓ Synced online");
+                }).addOnFailureListener(this,e->{
+                    if(!currentWishPage(signedUid,current))return;
+                    pending[0]=false;current.setText("Gift Wish not confirmed online. Retry.");
+                    toast("Gift Wish not saved online");
+                });
         });
         chip("Wish is a profile preference only. It gives no free Diamonds or paid Gifts.",null);
     }
