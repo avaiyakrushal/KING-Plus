@@ -140,6 +140,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private final Map<String,View> liveChatRows=new HashMap<>();
     private final Map<String,String> chatRoles197=new HashMap<>(),chatMedals197=new HashMap<>();
     private final Map<String,ListenerRegistration> chatRoleWatches198=new HashMap<>(),chatMedalWatches198=new HashMap<>();
+    private final Map<String,ListenerRegistration> chatProfileWatches199=new HashMap<>(),chatPrestigeWatches199=new HashMap<>();
+    private final Map<String,String> chatProfilePhotos199=new HashMap<>();
+    private final Map<String,Integer> chatVerifiedVip199=new HashMap<>(),chatVerifiedNoble199=new HashMap<>();
     private View partyPromo198;
     private TextView roomAudio198;
     private String displayedRoomCover="";
@@ -837,6 +840,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(ListenerRegistration watch:chatRoleWatches198.values())watch.remove();
         for(ListenerRegistration watch:chatMedalWatches198.values())watch.remove();
         chatRoleWatches198.clear();chatMedalWatches198.clear();chatRoles197.clear();chatMedals197.clear();
+        for(ListenerRegistration watch:chatProfileWatches199.values())watch.remove();
+        for(ListenerRegistration watch:chatPrestigeWatches199.values())watch.remove();
+        chatProfileWatches199.clear();chatPrestigeWatches199.clear();chatProfilePhotos199.clear();chatVerifiedVip199.clear();chatVerifiedNoble199.clear();
         partyPromo198=null;roomAudio198=null;
         if(memberRecoveryDialog184!=null){memberRecoveryDialog184.dismiss();memberRecoveryDialog184=null;}
         memberRecoveryDialogOpen10077=false;
@@ -4768,7 +4774,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private static final class ChatRow197 {
-        String uid; KingProfileAvatar avatar; TextView role,vip,level,medal;
+        String uid; KingProfileAvatar avatar; TextView role,vip,level,medal,noble;
     }
     private TextView chatBadge197(String label,int fg,int a,int b,int stroke){
         TextView v=tv(label,11,fg,true);v.setPadding(dp(7),0,dp(7),0);v.setGravity(Gravity.CENTER);
@@ -4776,19 +4782,22 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void updateChatIdentity197(ChatRow197 row){
         String uid=row.uid; boolean self=user!=null&&user.getUid().equals(uid);
-        String source=memberPhotos540.get(uid);
-        if(self&&!cloudProfilePhoto868().isEmpty())source=cloudProfilePhoto868();
+        String source=chatProfilePhotos199.containsKey(uid)?chatProfilePhotos199.get(uid):memberPhotos540.get(uid);
+        if(!cloudRoom&&self&&!cloudProfilePhoto868().isEmpty())source=cloudProfilePhoto868();
         if(source!=null&&!source.isEmpty()&&!source.equals(row.avatar.getTag())){
             row.avatar.setTag(source);applyProfilePhoto868(row.avatar.photo,row.avatar.initial,source);
+        }else if((source==null||source.isEmpty())&&row.avatar.getTag()!=null){
+            row.avatar.setTag(null);row.avatar.photo.setTag(null);row.avatar.photo.setImageDrawable(null);row.avatar.initial.setVisibility(View.VISIBLE);
         }
         String role=uid!=null&&!uid.isEmpty()&&uid.equals(ownerUid)?"Owner":
             self&&isOwner()?"Owner":(self&&coHost||"cohost".equals(chatRoles197.get(uid)))?"Admin":"";
         row.role.setText(role);row.role.setVisibility(role.isEmpty()?View.GONE:View.VISIBLE);
         row.role.setBackground(royalNeon9924(role.equals("Owner")?0xffdd9b20:0xff159e9a,role.equals("Owner")?0xff93510c:0xff096766,0xfff6dc8c,10));
-        Integer lv=memberLevel720.get(uid),vip=memberVip720.get(uid);
+        Integer lv=memberLevel720.get(uid),vip=chatVerifiedVip199.get(uid);
         if(self&&lv==null&&!cloudRoom){LevelSystem.Snapshot me=LevelSystem.read(this);lv=me.level;}
         row.level.setText(lv==null?"":"Lv."+Math.max(1,lv));row.level.setVisibility(lv==null?View.GONE:View.VISIBLE);
         row.vip.setText(vip!=null&&vip>0?"VIP "+vip:"");row.vip.setVisibility(vip!=null&&vip>0?View.VISIBLE:View.GONE);
+        Integer noble=chatVerifiedNoble199.get(uid);row.noble.setText(noble!=null&&noble>0?"♛ "+noble:"");row.noble.setContentDescription(noble!=null&&noble>0?"Verified Noble "+noble:"");row.noble.setVisibility(noble!=null&&noble>0?View.VISIBLE:View.GONE);
         KingMedals medal=KingMedals.find(chatMedals197.get(uid));
         row.medal.setText(medal==null?"":medal.icon);row.medal.setContentDescription(medal==null?"":medal.label);row.medal.setVisibility(medal==null?View.GONE:View.VISIBLE);
     }
@@ -4799,6 +4808,26 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void requestChatBadges197(String uid){
         if(!cloudRoom||db==null||user==null||uid==null||uid.isEmpty())return;
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;
+        if(chatProfileWatches199.size()<60&&!chatProfileWatches199.containsKey(uid))
+            chatProfileWatches199.put(uid,db.collection("public_profiles").document(uid)
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
+                    if(!activeRoomCallback982(room,viewer,visit,binding)||error!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
+                    String photo=doc.getString("photoUrl");chatProfilePhotos199.put(uid,photo==null?"":photo);refreshChatIdentities197();
+                }));
+        if(chatPrestigeWatches199.size()<60&&!chatPrestigeWatches199.containsKey(uid))
+            chatPrestigeWatches199.put(uid,db.collection("king_public_prestige").document(uid)
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
+                    if(!activeRoomCallback982(room,viewer,visit,binding))return;
+                    if(error==null&&(doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites()))return;
+                    chatVerifiedVip199.remove(uid);chatVerifiedNoble199.remove(uid);
+                    if(error==null&&doc.exists()){
+                        Long v=doc.getLong("vipLevel"),n=doc.getLong("nobleLevel"),total=doc.getLong("rechargeTotal");
+                        if(v!=null&&n!=null&&total!=null&&KingPrestigeIdentity9988.allowedVerifiedPublic(v.intValue(),n.intValue(),total.longValue())){
+                            chatVerifiedVip199.put(uid,v.intValue());chatVerifiedNoble199.put(uid,n.intValue());
+                        }
+                    }
+                    refreshChatIdentities197();
+                }));
         if(chatMedalWatches198.size()<60&&!chatMedalWatches198.containsKey(uid))
             chatMedalWatches198.put(uid,db.collection("king_worn_medals").document(uid)
                 .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
@@ -4832,7 +4861,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         identity.vip=chatBadge197("",0xffffe391,0xff402170,0xff1b1038,0xffdca94c);
         identity.level=chatBadge197("",Color.WHITE,0xff245eba,0xff142e70,0xff75cfff);
         identity.medal=chatBadge197("",Color.WHITE,0xff78422e,0xff332039,0xffffce6c);
-        for(TextView badge:new TextView[]{identity.vip,identity.level,identity.medal}){LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(22));bp.setMarginEnd(dp(4));badges.addView(badge,bp);}
+        identity.noble=chatBadge197("",0xffffe5a6,0xff6b321e,0xff372045,0xffffcc5f);
+        for(TextView badge:new TextView[]{identity.vip,identity.level,identity.noble,identity.medal}){LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(22));bp.setMarginEnd(dp(4));badges.addView(badge,bp);}
         updateChatIdentity197(identity);requestChatBadges197(identity.uid);
         text=stickerFallback610(text);int live=LiveEmojiView.parse(text);
         if(live>=0&&approvedSeatReaction(live)){
@@ -4885,7 +4915,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(row.getParent()==chatBox)chatBox.removeView(row);
             chatBox.addView(row,index);
         }
+        pruneChatWatches199();
         if(follow)scrollRoomChatToEnd();
+    }
+
+    private void pruneChatWatches199(){
+        if(chatBox==null)return;
+        Set<String> active=new java.util.LinkedHashSet<>();
+        for(int i=chatBox.getChildCount()-1;i>=0&&active.size()<60;i--){Object tag=chatBox.getChildAt(i).getTag();if(tag instanceof ChatRow197){String uid=((ChatRow197)tag).uid;if(uid!=null&&!uid.isEmpty())active.add(uid);}}
+        for(Map<String,ListenerRegistration> map:java.util.Arrays.asList(chatRoleWatches198,chatMedalWatches198,chatProfileWatches199,chatPrestigeWatches199)){
+            java.util.Iterator<Map.Entry<String,ListenerRegistration>> it=map.entrySet().iterator();while(it.hasNext()){Map.Entry<String,ListenerRegistration> watch=it.next();if(!active.contains(watch.getKey())){watch.getValue().remove();it.remove();}}
+        }
+        chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
+        for(String uid:active)requestChatBadges197(uid);
     }
 
     private String chatIdentity750(String who,String senderUid){String uid=senderUid==null?memberUids.get(who):senderUid;int lv=1,vip=0;if(user!=null&&(uid==null?who.equals(safeName()):user.getUid().equals(uid))){LevelSystem.Snapshot me=LevelSystem.read(this);lv=me.level;vip=me.vipLevel;}else if(uid!=null){Integer l=memberLevel720.get(uid),v=memberVip720.get(uid);if(l!=null)lv=l;if(v!=null)vip=v;}return (vip>0?"💎VIP"+vip+"  ":"")+"Lv."+lv+"  "+who;}

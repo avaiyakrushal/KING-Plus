@@ -402,7 +402,7 @@ service cloud.firestore {
         // Admitted, non-banned room members may resolve a current member's badge.
         // Only self/moderators retain the original access, and only moderators may list.
         allow get: if signedIn() && (roleUid == request.auth.uid || roomModerator(roomId)
-          || (roomMember(roomId) && !roomBanned(roomId, request.auth.uid)
+          || (roomMember(roomId) && roomAccess(roomId) && !roomBanned(roomId, request.auth.uid)
             && roomData(roomId).get('closed',false) == false
             && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(roleUid))));
         allow list: if signedIn() && roomModerator(roomId);
