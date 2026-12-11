@@ -475,3 +475,19 @@ assert 'if(!currentWishPage(signedUid,current))return;' in _wish
 assert 'uid.equals(current.getUid())' in _deep_confirmed
 assert 'showSaved.accept("  ✓ Synced online")' in _wish
 print('PASS verified cosmetics routing and account-scoped Gift Wish confirmation')
+
+
+# Privacy and cosmetic operations must never queue a stale offline write or reset VIP.
+_privacy=(java/'KingMePrivacy9984Activity.java').read_text()
+_priv_save=_privacy.split('private void saveOption(',1)[1].split('private void renderBlocked()',1)[0]
+assert 'db.runTransaction(tx->' in _priv_save and 'tx.get(prefDoc)' in _priv_save
+assert 'if(mirror)tx.get(profile)' in _priv_save
+for _protected in ('vipLevel','vipPoints','nobleLevel'):
+    assert 'visible.put("'+_protected+'"' not in _priv_save
+assert 'tx.set(profile,visible,' in _priv_save
+assert _privacy.count('db.runTransaction(tx->')>=3
+assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
+_wardrobe=(java/'KingWardrobeActivity.java').read_text()
+assert 'db.runTransaction(tx->' in _wardrobe and 'tx.get(profile)' in _wardrobe
+assert 'tx.set(profile,m,SetOptions.merge())' in _wardrobe
+print('PASS live privacy, block and wardrobe transaction source guards')
