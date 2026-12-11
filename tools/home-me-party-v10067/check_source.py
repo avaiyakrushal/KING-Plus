@@ -333,3 +333,16 @@ assert 'micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=true;soundOn=true
 assert 'partyVisualForeground995&&!partyMinimized&&memberSeen' in voice_config
 assert 'refreshRoomAudio200();' in voice_config
 print('PASS Party voice configuration recovery retains explicit listen-only consent and room binding guards')
+
+# Reactions must commit against the current room member session, never as queued offline batches.
+reaction_send=party.split('private void sendLiveEmojiV530(',1)[1].split('private void showLiveEmojiEffectV530(',1)[0]
+assert 'db.runTransaction(tx->' in reaction_send and 'KingPartyChat185.serverAllows(' in reaction_send
+assert 'expectedSession201,m.getString("uid"),m.getString("sessionId")' in reaction_send
+assert 'tx.set(message201,msg971);tx.set(reactionEvent183,ev971)' in reaction_send
+assert 'batch971.commit()' not in reaction_send
+reaction_retry=party.split('private void playConfirmedReaction183(',1)[1].split('private long roomEffectNow(',1)[0]
+assert 'pendingReaction201.size()>=40||!pendingReaction201.add(id)' in reaction_retry
+assert 'activeRoomCallback982(room,viewer,visit,binding)' in reaction_retry
+assert '++attempts<12' in reaction_retry
+assert 'reactionHandler201.removeCallbacksAndMessages(null);pendingReaction201.clear()' in party
+print('PASS session-bound atomic reaction sends and bounded visit-safe overlay retry')

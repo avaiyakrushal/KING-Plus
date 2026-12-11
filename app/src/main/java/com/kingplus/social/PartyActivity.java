@@ -352,6 +352,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private DocumentSnapshot pendingSeatInvite;
     private String lastSeatInviteKeyV530 = "";
     private final Set<String> seenLiveEmojiEventsV530=new java.util.LinkedHashSet<>();
+    private final Set<String> pendingReaction201=new java.util.HashSet<>();
+    private final android.os.Handler reactionHandler201=new android.os.Handler(android.os.Looper.getMainLooper());
     private final KingRoomEffectClock roomEffectClock=new KingRoomEffectClock();
     private final android.os.Handler onlineHandler900 = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable onlineTick900 = new Runnable(){@Override public void run(){heartbeat900();if(cloudRoom&&roomId!=null&&user!=null)onlineHandler900.postDelayed(this,20000);}};
@@ -797,6 +799,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
      * can be removed when Room becomes invisible without affecting Firebase.
      */
     private void clearPartyVisuals995(){
+        reactionHandler201.removeCallbacksAndMessages(null);pendingReaction201.clear();
         roomGiftFilters.clear();
         roomGiftFilterOverlay=null;
         for(View v995:new ArrayList<>(activeReactions560.values())){
@@ -3563,6 +3566,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         lastLiveEmojiSend971=now971;
         final String expectedRoom971=roomId,expectedUid971=user.getUid();
         final int expectedGeneration971=presenceGeneration967;
+        final String expectedSession201=presenceSession967;
         Map<String,Object> ev971=new HashMap<>();
         ev971.put("actorUid",expectedUid971);
         ev971.put("actorName",safeName());
@@ -3576,11 +3580,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         msg971.put("text",visual);
         msg971.put("createdAt",FieldValue.serverTimestamp());
         DocumentReference room971=db.collection("live_rooms").document(expectedRoom971);
-        WriteBatch batch971=db.batch();
-        batch971.set(room971.collection("messages").document(),msg971);
+        final DocumentReference message201=room971.collection("messages").document();
+        final DocumentReference member201=room971.collection("members").document(expectedUid971);
         final DocumentReference reactionEvent183=room971.collection("events").document();
-        batch971.set(reactionEvent183,ev971);
-        batch971.commit().addOnSuccessListener(v->{
+        // A transaction cannot queue the reaction for delivery after the member leaves offline.
+        db.runTransaction(tx->{
+            DocumentSnapshot r=tx.get(room971),m=tx.get(member201);
+            if(!KingPartyChat185.serverAllows(r.exists(),Boolean.TRUE.equals(r.getBoolean("closed")),m.exists(),
+                expectedUid971,expectedSession201,m.getString("uid"),m.getString("sessionId")))
+                throw new com.google.firebase.firestore.FirebaseFirestoreException("Room session is no longer active",com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            tx.set(message201,msg971);tx.set(reactionEvent183,ev971);return true;
+        }).addOnSuccessListener(v->{
             if(!isActivePresence967(expectedRoom971,expectedUid971,expectedGeneration971))return;
             // A late acknowledgement must leave any newer picker open.
             if(origin==liveEmojiSheet&&origin.isShowing())origin.dismiss();
@@ -3901,9 +3911,29 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         playConfirmedReaction183(event.getId(),emoji,str(event,"actorName","Member"),actor);
     }
     private void playConfirmedReaction183(String id,String emoji,String sender,String actor){
-        if(!memberSeen||partyMinimized||!partyVisualForeground995||seenLiveEmojiEventsV530.contains(id))return;
-        if(showLiveEmojiEffect560(emoji,sender,actor))
-            KingPartyReaction183.remember(seenLiveEmojiEventsV530,id);
+        if(!memberSeen||partyMinimized||!partyVisualForeground995||seenLiveEmojiEventsV530.contains(id)||user==null||roomId==null)return;
+        if(showLiveEmojiEffect560(emoji,sender,actor)){
+            KingPartyReaction183.remember(seenLiveEmojiEventsV530,id);return;
+        }
+        // Firestore may deliver an event before the new room overlay has its first layout.
+        // Coalesce listener/ack retries, bound memory and never replay into another visit.
+        if(pendingReaction201.size()>=40||!pendingReaction201.add(id))return;
+        final String room=roomId,viewer=user.getUid();
+        final int visit=presenceGeneration967,binding=roomListenerGeneration982;
+        reactionHandler201.postDelayed(new Runnable(){
+            private int attempts=0;
+            @Override public void run(){
+                if(!pendingReaction201.contains(id))return;
+                if(!activeRoomCallback982(room,viewer,visit,binding)||!memberSeen||partyMinimized||!partyVisualForeground995||seenLiveEmojiEventsV530.contains(id)){
+                    pendingReaction201.remove(id);return;
+                }
+                if(showLiveEmojiEffect560(emoji,sender,actor)){
+                    KingPartyReaction183.remember(seenLiveEmojiEventsV530,id);pendingReaction201.remove(id);return;
+                }
+                if(++attempts<12)reactionHandler201.postDelayed(this,125);
+                else pendingReaction201.remove(id);
+            }
+        },125);
     }
 
     private long roomEffectNow(){
