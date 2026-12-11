@@ -580,21 +580,29 @@ public class MeProfileNavigationTest {
         assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
     }
 
-    @Test public void classicBackgroundMovesBetweenFrames(){
+    @Test public void eachPartyAtmosphereMovesBetweenFrames(){
+        String[] themes = {"Classic","Midnight Auto","KTV","PK","Love","Game","Royal","Neon",
+                "Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
-            Bitmap[] frames=new Bitmap[2];
-            KingRoomStageView[] stage=new KingRoomStageView[1];
-            scenario.onActivity(a->{stage[0]=new KingRoomStageView(a,"Classic");stage[0].layout(0,0,160,320);});
-            for(int i=0;i<2;i++){
-                int index=i;
-                scenario.onActivity(a->{
-                    frames[index]=Bitmap.createBitmap(160,320,Bitmap.Config.ARGB_8888);
-                    stage[0].draw(new Canvas(frames[index]));
-                });
-                if(i==0)SystemClock.sleep(500);
+            for(String theme : themes){
+                KingRoomStageView[] stage = new KingRoomStageView[1];
+                Bitmap first = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888);
+                Bitmap second = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888);
+                try{
+                    scenario.onActivity(activity -> {
+                        stage[0] = new KingRoomStageView(activity, theme);
+                        stage[0].setRoyalStage(true);
+                        stage[0].layout(0, 0, 160, 320);
+                        stage[0].draw(new Canvas(first));
+                    });
+                    SystemClock.sleep(500);
+                    scenario.onActivity(activity -> stage[0].draw(new Canvas(second)));
+                    assertFalse(theme, first.sameAs(second));
+                }finally{
+                    first.recycle();
+                    second.recycle();
+                }
             }
-            try{assertFalse(frames[0].sameAs(frames[1]));}
-            finally{frames[0].recycle();frames[1].recycle();}
         }
     }
 }
