@@ -841,6 +841,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void clearListeners() {
+        clearPending219();
         // Invalidate in-flight configuration calls tied to the old listener binding.
         if(cloudflareVoiceConfigLoading10066){++cloudflareVoiceConfigGeneration10066;cloudflareVoiceConfigLoading10066=false;cloudflareVoiceConfigCheckedAt10066=0L;}
         listenAfterVoiceCheck200=false;
@@ -1467,7 +1468,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void createCloudRoom(String name,String category,int seats,boolean priv){
         if(user==null||db==null){requireSignInForCreate();return;}
         if(roomCreateInFlight921)return;
-        roomCreateInFlight921=true;toast("Creating Party…");renderCreateRoomPage();
+        roomCreateInFlight921=true; toast("Creating Party…");
         DocumentReference ref=db.collection("live_rooms").document();
         String joinCode=shortId(ref.getId());
         String entranceMode=priv?"invite":"free";
@@ -1848,6 +1849,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return;
         }
         Runnable verifyMembership=()->{
+            // Start the required room read in parallel with the membership read.
+            final com.google.android.gms.tasks.Task<DocumentSnapshot> openingRoom219=
+                requestedRoomRef966.get(com.google.firebase.firestore.Source.SERVER);
             ref.get(com.google.firebase.firestore.Source.SERVER)
                 .addOnSuccessListener(oldDoc->{
                     if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;
@@ -1855,10 +1859,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     String now=deviceId891();
                     if(oldDevice!=null&&!oldDevice.isEmpty()&&!oldDevice.equals(now)){
                         toast("Both phones use the same KING account: one member ID. Use separate Google accounts to appear as different people.");
-                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
+                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write,openingRoom219);
                     }else if(oldDoc!=null&&oldDoc.exists())
-                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
-                    else checkCrowdCapacity930(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write);
+                        verifyExistingRoomOpen10037(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write,openingRoom219);
+                    else checkCrowdCapacity930(requestedRoomRef966,requestedRoom966,requestedUid966,requestToken966,write,openingRoom219);
                 })
                 .addOnFailureListener(error->{
                     // The user may have returned to the lobby or switched rooms
@@ -1918,9 +1922,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }else verifyMembership.run();
     }
     private void verifyExistingRoomOpen10037(DocumentReference expectedRoom10037,String id10037,
-                                            String uid10037,int token10037,Runnable proceed10037){
+                                            String uid10037,int token10037,Runnable proceed10037,com.google.android.gms.tasks.Task<DocumentSnapshot> openingRoom219){
         if(!isCurrentPartyJoin966(id10037,uid10037,token10037))return;
-        expectedRoom10037.get(com.google.firebase.firestore.Source.SERVER)
+        openingRoom219
             .addOnSuccessListener(room10037->{
                 if(!isCurrentPartyJoin966(id10037,uid10037,token10037))return;
                 if(room10037==null||!room10037.exists()
@@ -1939,18 +1943,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void checkCrowdCapacity930(DocumentReference expectedRoom966,
                                         String expectedId966,String expectedUid966,int token966,
-                                        Runnable join){
+                                        Runnable join,com.google.android.gms.tasks.Task<DocumentSnapshot> openingRoom219){
         if(!isCurrentPartyJoin966(expectedId966,expectedUid966,token966))return;
         // This reference was created from a nonempty room ID BEFORE scheduling
         // any callback. Never read mutable roomId from this async method.
         if(expectedRoom966==null){
             showPartyJoinFailure977("Invalid Party Room reference");return;
         }
-        if(isOwner()){verifyExistingRoomOpen10037(expectedRoom966,expectedId966,expectedUid966,token966,join);return;}
+        if(isOwner()){verifyExistingRoomOpen10037(expectedRoom966,expectedId966,expectedUid966,token966,join,openingRoom219);return;}
         // Fetch room state and member capacity together, not in two serial server
         // round-trips. Keep the existing signed-in room+generation guards.
         com.google.android.gms.tasks.Task<DocumentSnapshot> roomRead=
-            expectedRoom966.get(com.google.firebase.firestore.Source.SERVER);
+            openingRoom219;
         com.google.android.gms.tasks.Task<com.google.firebase.firestore.AggregateQuerySnapshot> memberRead=
             expectedRoom966.collection("members").count().get(com.google.firebase.firestore.AggregateSource.SERVER);
         com.google.android.gms.tasks.Tasks.whenAll(roomRead,memberRead)
@@ -2307,8 +2311,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         waiting964.setOrientation(LinearLayout.VERTICAL);
         waiting964.setPadding(dp(20),dp(20),dp(20),dp(20));
         waiting964.setGravity(Gravity.CENTER);
-        waiting964.setBackgroundColor(0xff172b36);
-        TextView label964=tv("Connecting to Party…\nVerifying your account and room access",
+        waiting964.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff110e25,0xff30204b,0xff111126}));
+        TextView crown219=tv("♛   KING PLUS",22,0xffffd68a,true);
+        crown219.setGravity(Gravity.CENTER);waiting964.addView(crown219);
+        TextView label964=tv("Opening your Party…",
             17,Color.WHITE,true);
         label964.setGravity(Gravity.CENTER);
         waiting964.addView(label964,new LinearLayout.LayoutParams(-1,dp(110)));
@@ -2324,7 +2330,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         waiting964.addView(hint977,hintParams977);
         TextView diagnose985=tv("🔌  Test Firebase / Room connection",15,Color.WHITE,true);
         diagnose985.setGravity(Gravity.CENTER);
-        diagnose985.setBackgroundColor(0xff146e72);
+        diagnose985.setBackground(royalNeon9924(0xff392a53,0xff241939,0xffb8935d,18));
+        diagnose985.setVisibility(View.GONE);hint977.setVisibility(View.GONE);
+        waiting964.postDelayed(()->{if(waiting964.isAttachedToWindow()){
+            diagnose985.setVisibility(View.VISIBLE);hint977.setVisibility(View.VISIBLE);
+        }},4000);
         LinearLayout.LayoutParams diagnoseParams985=
             new LinearLayout.LayoutParams(-1,dp(52));
         diagnoseParams985.setMargins(0,dp(14),0,0);
@@ -3229,6 +3239,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String expectedRoom9912=roomId, expectedUid9912=user.getUid();
         final int expectedGeneration9912=presenceGeneration967, oldSeat9912=mySeat;
         final String seatSession186=presenceSession967;
+        final int seatTicket219=pendingTicket219;
         final DocumentReference room9912=db.collection("live_rooms").document(expectedRoom9912);
         final DocumentReference target9912=room9912.collection("seats").document(String.valueOf(no));
         db.runTransaction(tx9912->{
@@ -3281,10 +3292,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))return;
             String seat=no==KingPartyLiveSeats9970.CONSOLE_SEAT?" the Host Console":" mic seat "+no;
             addEvent("seat",safeName()+("leave".equals(action9912)?" left":" took")+seat);
+            if(!leave&&pendingSeat219==no&&seatTicket219==pendingTicket219){
+                confirmedSeat219=true;continueMic219();return;
+            }
             toast("leave".equals(action9912)?"Mic seat released":"Seat taken • tap Mic to speak");
         }).addOnFailureListener(e->{
             if(isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912)){
                 if(mySeat>0)muteOwnedSeat9920("seat-change-failed");
+                if(pendingSeat219==no&&seatTicket219==pendingTicket219){clearPending219();refreshMicControl();}
                 toast("Seat was not changed: "+msg(e));
             }
         });
@@ -3536,7 +3551,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(PartyAffectionView.matches(token))art=new PartyAffectionView(this,token,false);
             else if(KingPartyStickerView.matches(token)){art=new KingPartyStickerView(this,token,false);}
             else if(stickerResource550(token)!=0){android.widget.ImageView im=new android.widget.ImageView(this);im.setImageResource(stickerResource550(token));im.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);im.setAdjustViewBounds(false);im.setContentDescription("Sticker "+token);art=im;}
-            else if(live>=0){art=new LiveEmojiView(this,live,-1);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
+            else if(live>=0){art=new LiveEmojiView(this,live,0);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
             else{TextView text=tv(token,32,KingRoyalTheme10021.INK,false);text.setGravity(Gravity.CENTER);text.setPadding(0,0,0,0);text.setContentDescription("Send "+token);art=text;}
             FrameLayout cell=new FrameLayout(this);
             cell.setBackground(bg(0xfff6f2fa,10));
@@ -4100,16 +4115,80 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         });
     }
 
+    // One foreground tap can span a permission prompt, voice config and a seat claim.
+    // Never resume an old request after navigating away or changing accounts.
+    private int pendingSeat219=-1, pendingVisit219, pendingTicket219;
+    private String pendingUid219="", pendingRoom219="";
+    private boolean permission219, confirmedSeat219;
+    private void clearPending219(){
+        pendingSeat219=-1;permission219=false;confirmedSeat219=false;++pendingTicket219;
+    }
+    private void continueMic219(){
+        if(pendingSeat219<1)return;
+        if(!partyVisualForeground995||partyMinimized||!memberSeen||user==null||
+            !isActivePresence967(pendingRoom219,pendingUid219,pendingVisit219)||
+            (muteAll&&!isModerator())||micOn||micTogglePending968){
+            clearPending219();refreshMicControl();return;
+        }
+        if(permission219||!confirmedSeat219||mySeat!=pendingSeat219||!canConnectPartyVoice())return;
+        if(!KingPartySeatRoster190.unique(seatUids,pendingUid219,mySeat))return;
+        clearPending219();toggleMic();
+    }
+    private void startMic219(){
+        if(!memberSeen||user==null||db==null){toast("Joining the room…");return;}
+        if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
+        int seat=mySeat>0?mySeat:isOwner()&&hostConsoleEnabled?KingPartyLiveSeats9970.CONSOLE_SEAT:firstFreeMicSeat940();
+        if(mySeat<1&&(seat<1||(seat!=KingPartyLiveSeats9970.CONSOLE_SEAT&&(roomLocked||lockedSeats.contains(seat))))){
+            requestMicSeat940();return;
+        }
+        pendingSeat219=seat;pendingVisit219=presenceGeneration967;pendingUid219=user.getUid();pendingRoom219=roomId;
+        int ticket=++pendingTicket219;
+        confirmedSeat219=mySeat==seat;
+        permission219=checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED;
+        refreshMicControl();
+        partyJoinHandler977.postDelayed(()->{
+            if(ticket!=pendingTicket219)return;
+            clearPending219();refreshMicControl();
+            if(partyVisualForeground995&&!partyMinimized)toast("Mic still off • tap to retry");
+        },20000);
+        if(permission219){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},2190);return;}
+        prepareMic219();
+    }
+    private void prepareMic219(){
+        if(pendingSeat219<1||!partyVisualForeground995||partyMinimized||
+            !isActivePresence967(pendingRoom219,pendingUid219,pendingVisit219)){clearPending219();return;}
+        if(!roomVoicePolicyVerified)retryPolicy219();
+        else if(!canConnectPartyVoice())checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,roomListenerGeneration982,true);
+        if(!confirmedSeat219)changeCloudSeat190(pendingSeat219,false);
+        continueMic219();
+    }
+    private void retryPolicy219(){
+        if(!cloudRoom||!memberSeen||db==null||user==null||roomId==null)return;
+        final int visit=presenceGeneration967,binding=roomListenerGeneration982;
+        final String room=roomId,uid=user.getUid();
+        db.collection("live_rooms").document(room).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(doc->{
+                if(!activeRoomCallback982(room,uid,visit,binding)||roomVoicePolicyVerified||
+                    !doc.exists()||doc.getMetadata().hasPendingWrites()||Boolean.TRUE.equals(doc.getBoolean("closed")))return;
+                roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));
+                roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));
+                roomEntranceMode9931=str(doc,"entranceMode","legacy");
+                muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));
+                roomVoicePolicyVerified=true;
+                checkCloudflareVoiceConfig10066(room,uid,visit,binding,true);
+                continueMic219();
+            }).addOnFailureListener(e->{if(activeRoomCallback982(room,uid,visit,binding)&&!roomVoicePolicyVerified){
+                clearPending219();refreshMicControl();voiceState10065("Room offline • retry");
+            }});
+    }
     private void toggleMic() {
         if(!partyVisualForeground995||partyMinimized)return;
-        if(mySeat<1){
-            if(cloudRoom){
-                int available=firstFreeMicSeat940();
-                if(available>0&&!roomLocked&&!lockedSeats.contains(available))cloudSeatAction(available);
-                else requestMicSeat940();return;
-            }
-            toast("Take a Mic seat first");return;
+        if(pendingSeat219>0){clearPending219();refreshMicControl();toast("Mic OFF");return;}
+        if(cloudRoom&&!micOn&&!micTogglePending968&&(mySeat<1||!canConnectPartyVoice()||
+            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)){
+            startMic219();return;
         }
+        if(mySeat<1){toast("Take a Mic seat first");return;}
         if(muteAll&&!isModerator()&&!micOn&&!localMicConsent9956){toast("Host muted all seats");return;}
         if(!cloudRoom){
             micOn=!micOn;
@@ -4258,6 +4337,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void suspendPartyMicrophone(){
+        clearPending219();
         ++micRequestGeneration;
         boolean wasOpen=micOn||localMicConsent9956;
         micOn=false;
@@ -4273,14 +4353,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         refreshRoomAudio200();
         if(micLabel==null)return;
         boolean live10065=micOn&&voiceConferenceConnected10065;
-        micLabel.setText(mySeat<1?"Seat":micTogglePending968?"Sync":micOn&&!voiceConferenceConnected10065?"Wait":live10065?"ON":"OFF");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black).mutate();micArt.setTint(live10065?0xff80ffe1:0xfff2dcce);micArt.setBounds(0,0,dp(17),dp(17));micLabel.setCompoundDrawables(null,micArt,null,null);micLabel.setCompoundDrawablePadding(dp(1));micLabel.setIncludeFontPadding(false);
+        boolean waiting219=pendingSeat219>0||micTogglePending968||micOn&&!voiceConferenceConnected10065;
+        micLabel.setText(waiting219?"…":live10065?"ON":"OFF");
+        android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
+        micArt.setTint(live10065?0xff79ffcc:waiting219?0xffffda86:0xffffadac);
+        micArt.setBounds(0,0,dp(22),dp(22));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micLabel.setCompoundDrawablePadding(dp(0));micLabel.setIncludeFontPadding(false);
         micLabel.setSingleLine(true);
         micLabel.setTextSize(10);
         micLabel.setPadding(0,0,0,0);
         micLabel.setGravity(Gravity.CENTER);
         micLabel.setTextColor(live10065?0xff6ff2bc:0xfff0e9fb);
         micLabel.setBackground(royalNeon9924(live10065?0xff135b50:0xff39273e,live10065?0xff12372f:0xff211a2a,live10065?0xff65e4bf:0xffad8790,14));
-        micLabel.setContentDescription(micOn&&!voiceConferenceConnected10065?"Microphone waiting for voice connection":live10065?"Mic is on in Party room. Tap to turn off":"Mic is off. Tap to turn on without leaving Party room");
+        micLabel.setContentDescription(waiting219?"Microphone waiting for voice connection":live10065?"Mic is on in Party room. Tap to turn off":"Mic is off. Tap to turn on without leaving Party room");
     }
     private void toggleSound(){
         if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;refreshRoomAudio200();return;}
@@ -10509,7 +10594,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
             micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
                 roomId,consentRoom9956,mySeat,consentSeat9956,expectedUid982,seatUids.get(mySeat),serverMic9956,muteAll,isModerator());
-            setInlineAudioMuted940(!canTransmitMic9956());rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}});
+            setInlineAudioMuted940(!canTransmitMic9956());rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();});
         // Reuses seatLocksListener for both views; no duplicate Firestore subscription.
         membersListener=room.collection("members").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||snap==null||e!=null)return;
             // Report verified live population, not an offline cached headcount.
@@ -10669,11 +10754,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         long now=System.currentTimeMillis();
         if(cloudflareVoiceConfigLoading10066)return;
         long cacheMillis=force?5_000L:30_000L;
-        if(!listenAfterVoiceCheck200&&sessionKey.equals(cloudflareVoiceConfigSession10066)
+        if(!force&&!listenAfterVoiceCheck200&&sessionKey.equals(cloudflareVoiceConfigSession10066)
                 &&now-cloudflareVoiceConfigCheckedAt10066<cacheMillis)return;
         cloudflareVoiceConfigSession10066=sessionKey;
         cloudflareVoiceConfigLoading10066=true;
         int request=++cloudflareVoiceConfigGeneration10066;
+        if(!inRoomVoiceJoined940)voiceState10065("Checking voice…");
         if((roomPrivate||roomHasPassword)&&!cloudflareVoiceReady10066)
             voiceState10065("Checking private room voice service…");
         Map<String,Object> data=new HashMap<>();data.put("action","config");
@@ -10713,6 +10799,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                         micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=true;soundOn=true;attachInRoomVoice940(partyShell940);
                     }else {soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
                 }
+                if(!inRoomVoiceJoined940)voiceState10065(canConnectPartyVoice()?"Voice ready • tap to listen":"Voice unavailable • retry");
+                if(!canConnectPartyVoice()){clearPending219();refreshMicControl();}
+                else continueMic219();
                 refreshRoomAudio200();
             })
             .addOnFailureListener(error->{
@@ -10725,7 +10814,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
                 if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
                 refreshRoomAudio200();refreshMicControl();
-                if(roomPrivate||roomHasPassword)voiceState10065(cloudflareVoiceConfigMessage10066);
+                clearPending219();refreshMicControl();voiceState10065("Voice server unavailable • retry");
             });
     }
     private boolean canConnectPartyVoice(){
@@ -10744,6 +10833,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showVoiceConnection10065(){
+        if(!roomVoicePolicyVerified){retryPolicy219();voiceState10065("Checking room…");return;}
         if(!cloudRoom||!memberSeen||partyShell940==null)return;
         if(!canConnectPartyVoice()){
             if(roomVoicePolicyVerified&&user!=null)
@@ -11172,7 +11262,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     @Override public void requestPermissions(String[] permissions,int requestCode,com.facebook.react.modules.core.PermissionListener listener){try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.requestPermissions(this,permissions,requestCode,listener);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-permission-request",e);}}
     @android.annotation.SuppressLint("MissingSuperCall")
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onRequestPermissionsResult(requestCode,permissions,grantResults);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-permission-result",e);}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==2190){
+            if(!permission219||pendingSeat219<1)return;
+            permission219=false;
+            if(grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)prepareMic219();
+            else {clearPending219();refreshMicControl();toast("Allow microphone access in Settings to speak");}
+            return;
+        }
+        try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onRequestPermissionsResult(requestCode,permissions,grantResults);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-permission-result",e);}}
     @android.annotation.SuppressLint("MissingSuperCall")
     @Override public void onBackPressed(){if(stagedRoomSwitch!=null){finish();return;}if(roomId!=null){confirmLeave940();return;}if(isTaskRoot())KingNav.confirmExit(this);else finish();}
     @Override protected void onDestroy(){if(memberProfileSheet!=null)memberProfileSheet.dismiss();clearMinimizedParty();if(partyAuth10065!=null){FirebaseAuth.getInstance().removeAuthStateListener(partyAuth10065);partyAuth10065=null;}clearVoiceRejoin9957();revokeMicConsent9956();stopPartyJoinTimeout977();++partyReconnectGeneration979;clearPartyReconnect979();++roomJoinGeneration966;++presenceGeneration967;roomImageExecutor964.shutdownNow();photoCache540.evictAll();KingNetwork.unwatch(this,partyNetworkCallback940);partyNetworkCallback940=null;stopInRoomVoice940(true);unregisterMember();clearListeners();clearDisplayedGiftReceipts9955();releaseMusicPlayer();try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onHostDestroy(this);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-destroy",e);}super.onDestroy();}

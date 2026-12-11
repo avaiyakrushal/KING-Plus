@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 497; versionName '10.0.218'
+        versionCode 498; versionName '10.0.219'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
@@ -62,14 +62,16 @@ if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
 
- // Build the 30 original Royal-style replacement stickers with the same JDK used by Gradle (no paid service).
+ // Build the 25 original Royal-style replacement stickers with the same JDK used by Gradle (no paid service).
  def emojiGenerator196 = rootProject.file('tools/emoji-v10196/GenerateEmoji196.java')
  def generatedEmoji196 = layout.buildDirectory.dir('generated/kingEmoji196/assets')
  def generateEmoji196 = tasks.register('generateKingEmoji196', Exec) {
+     def pets = rootProject.file("tools/emoji-v10196/royal")
+     inputs.dir(pets)
      inputs.file(emojiGenerator196)
      outputs.dir(generatedEmoji196)
      def launcher = new File(System.getProperty('java.home'), 'bin/' + (System.getProperty('os.name').toLowerCase().contains('win') ? 'java.exe' : 'java'))
-     commandLine launcher.absolutePath, '-Djava.awt.headless=true', emojiGenerator196.absolutePath, generatedEmoji196.get().asFile.absolutePath
+     commandLine launcher.absolutePath, '-Djava.awt.headless=true', emojiGenerator196.absolutePath, generatedEmoji196.get().asFile.absolutePath, pets.absolutePath
  }
  android.sourceSets.main.assets.srcDir(files(generatedEmoji196).builtBy(generateEmoji196))
  tasks.configureEach {

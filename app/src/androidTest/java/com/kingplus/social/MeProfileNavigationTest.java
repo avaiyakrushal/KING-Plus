@@ -362,7 +362,7 @@ public class MeProfileNavigationTest {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
-            panel.equals("emoji")?"Royal Faces":"Gift tools";
+            panel.equals("emoji")?"Royal Puppies":"Gift tools";
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
@@ -414,18 +414,18 @@ public class MeProfileNavigationTest {
             });
             capturePanel("emoji");
             scenario.onActivity(a->{
-                assertTrue(find("Royal Faces",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Royal Puppies",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 // The picker now sends stable [live:id] tokens rather than legacy
                 // Unicode Adoration and [king:lion:*] stickers. Verify the actual
                 // replacement controls and send a new reaction, not a legacy alias.
-                find("Preview Royal Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                find("Preview Golden Wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                assertTrue(find("Love & Romance",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                View lion=find("Preview Ruby Heartbeat",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Honey Wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Corgi Crush",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Royal Friends",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                View lion=find("Preview Rose Kitten",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
                 assertTrue("New royal reaction must be clickable",lion.isClickable());
                 assertTrue(lion.performClick());
-                View effect=find("Seat reaction Ruby Heartbeat",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View effect=find("Seat reaction Rose Kitten",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue("New reaction must render on seat",effect instanceof LiveEmojiView);
                 assertTrue("Reaction must not cover room",effect.getLayoutParams().width>0&&effect.getLayoutParams().width<=Math.round(62*a.getResources().getDisplayMetrics().density));
                 assertEquals(effect.getLayoutParams().width,effect.getLayoutParams().height);
@@ -478,7 +478,7 @@ public class MeProfileNavigationTest {
             java.util.Set<Integer> ids=new java.util.HashSet<>();
             for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
                 int[] pack=KingPartyGifCatalog158.ids(group);
-                assertEquals(group==KingPartyGifCatalog158.GROUPS.length-1?2:6,pack.length);
+                assertEquals(group==KingPartyGifCatalog158.GROUPS.length-1?2:5,pack.length);
                 for(int id:pack){
                     assertTrue(ids.add(id));
                     assertTrue(KingEmojiAccess993.canSend(id,1,0));
@@ -503,7 +503,7 @@ public class MeProfileNavigationTest {
                     }finally{bitmap.recycle();}
                 }
             }
-            assertEquals(32,ids.size());
+            assertEquals(27,ids.size());
             assertFalse(KingPartyGifCatalog158.contains(311));
             assertFalse(KingPartyGifCatalog158.contains(274));
             assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));
