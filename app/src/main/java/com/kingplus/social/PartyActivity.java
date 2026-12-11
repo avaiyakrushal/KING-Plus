@@ -2760,10 +2760,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return;
         }
         if(!memberSeen||db==null||roomId==null||user==null)return;
-        final String room=roomId,uid=user.getUid();
+        final String room=roomId,uid=user.getUid(),session=presenceSession967;
         final int visit=presenceGeneration967;
-        db.collection("live_rooms").document(room)
-            .update("theme",theme,"updatedAt",FieldValue.serverTimestamp())
+        final DocumentReference target=db.collection("live_rooms").document(room);
+        if(!KingNetwork.online(this)){toast("Connect to change room atmosphere.");return;}
+        db.runTransaction(tx->{
+            DocumentSnapshot current=tx.get(target),member=tx.get(target.collection("members").document(uid));
+            if(!uid.equals(current.getString("ownerUid"))||!KingPartyChat185.serverAllows(current.exists(),
+                Boolean.TRUE.equals(current.getBoolean("closed")),member.exists(),uid,session,member.getString("uid"),member.getString("sessionId")))
+                throw new com.google.firebase.firestore.FirebaseFirestoreException("Room host session is no longer active",com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            tx.update(target,"theme",theme,"updatedAt",FieldValue.serverTimestamp());return true;
+        }).addOnSuccessListener(v->{if(isActivePresence967(room,uid,visit))toast("Room atmosphere updated");})
             .addOnFailureListener(error->{
                 if(isActivePresence967(room,uid,visit))toast("Could not change room atmosphere.");
             });
@@ -6565,8 +6572,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void atmospherePanel(){
         final String expectedRoom=roomId;
         final int expectedVisit=presenceGeneration967;
-        String[] names954={"Classic","KTV","PK","Love","Game","Royal","Neon","Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
-        String[] desc954={"Midnight city • moving skyline","Blue KTV light show","Battle spotlights","Rose pink glow","Game arena","Golden royal stage","Electric cyan","Space starfield","Celebration lights","Frozen lounge","Sparkling crystal palace","Pink sakura night","Underwater neon","Warm purple sunset","Northern sky lights"};
+        String[] names954={"Classic","Midnight Auto","KTV","PK","Love","Game","Royal","Neon","Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
+        String[] desc954={"Royal stage with floating stars","Midnight city • 18 moving patterns","Blue KTV music notes","Battle comets","Rose pink rising hearts","Orbital game arena","Golden royal diamond stage","Electric cyan rain","Space constellations","Celebration confetti","Frozen snow lounge","Sparkling crystal palace","Pink sakura petals","Underwater bubbles","Warm sunset lanterns","Northern sky lights"};
         LinearLayout root954=new LinearLayout(this);root954.setOrientation(LinearLayout.VERTICAL);root954.setPadding(dp(12),dp(8),dp(12),dp(10));root954.setBackgroundColor(0xfff8f6fa);
         TextView current954=tv("Current  •  "+themeIcon954()+"  "+roomTheme,13,0xff38313f,true);current954.setGravity(Gravity.CENTER);current954.setBackground(bg(0xfffff0bd,14));root954.addView(current954,new LinearLayout.LayoutParams(-1,dp(42)));
         ScrollView scroll954=new ScrollView(this);LinearLayout list954=new LinearLayout(this);list954.setOrientation(LinearLayout.VERTICAL);scroll954.addView(list954);
@@ -6577,12 +6584,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(i%2==0){pair=new LinearLayout(this);pair.setWeightSum(2);list954.addView(pair);}
             LinearLayout row954=new LinearLayout(this);row954.setOrientation(LinearLayout.VERTICAL);
             row954.setBackground(bg(Color.WHITE,12));row954.setPadding(dp(3),dp(3),dp(3),dp(4));
-            KingRoomStageView sample=new KingRoomStageView(this,chosen954);sample.setStillPreview();
+            KingRoomStageView sample=new KingRoomStageView(this,chosen954);sample.setRoyalStage(true);sample.setStillPreview();
             row954.addView(sample,new LinearLayout.LayoutParams(-1,dp(90)));
-            String title="Classic".equals(chosen954)?"Midnight city":chosen954;
+            String title="Classic".equals(chosen954)?"Classic stage":"Midnight Auto".equals(chosen954)?"Midnight city":chosen954;
             TextView name=tv(title,14,0xff30263a,true);name.setGravity(Gravity.CENTER);
             row954.addView(name,new LinearLayout.LayoutParams(-1,dp(30)));
-            boolean current=chosen954.equals(roomTheme)||("Classic".equals(chosen954)&&KingCityPatterns.selected(roomTheme)!=null);
+            boolean current=chosen954.equals(roomTheme)||("Midnight Auto".equals(chosen954)&&KingCityPatterns.selected(roomTheme)!=null);
             TextView state=tv(current?"✓ In use":isOwner()?"Use now":"View",13,0xff322741,true);
             state.setGravity(Gravity.CENTER);state.setBackground(bg(current?0xffeee7f7:0xffffdb40,8));
             row954.addView(state,new LinearLayout.LayoutParams(-1,dp(32)));
@@ -6591,7 +6598,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(!isOwner()){toast("Host controls the room atmosphere");return;}
                 if(!java.util.Objects.equals(expectedRoom,roomId)||expectedVisit!=presenceGeneration967)return;
                 if(themeDialog[0]!=null)themeDialog[0].dismiss();
-                if("Classic".equals(chosen954)){
+                if("Midnight Auto".equals(chosen954)){
                     String[] options=new String[KingCityPatterns.ALL.length+1];
                     options[0]="Auto • all 18 patterns";
                     int selected=0;
@@ -6603,7 +6610,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                         .setSingleChoiceItems(options,selected,(picker,which)->{
                             picker.dismiss();
                             if(expectedVisit==presenceGeneration967&&java.util.Objects.equals(expectedRoom,roomId))
-                                changeRoomTheme(which==0?"Classic":KingCityPatterns.ALL[which-1].theme());
+                                changeRoomTheme(which==0?"Midnight Auto":KingCityPatterns.ALL[which-1].theme());
                         }).setNegativeButton("Cancel",null).show();
                 }else changeRoomTheme(chosen954);
             });

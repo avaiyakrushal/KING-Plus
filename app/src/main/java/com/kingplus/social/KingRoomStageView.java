@@ -24,18 +24,40 @@ public final class KingRoomStageView extends View {
     private final Paint cityPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private void drawCity(Canvas canvas,float w,float h,float time){
         if(cityArt==null)cityArt=BitmapFactory.decodeResource(getResources(),R.drawable.king_midnight_city);
+        if(cityArt==null||cityArt.isRecycled()){
+            p.setStyle(Paint.Style.FILL);p.setColor(0xff15152e);cSafeFill(canvas,w,h);return;
+        }
         float scale=Math.max(w/cityArt.getWidth(),h/cityArt.getHeight())*1.055f;
         float width=cityArt.getWidth()*scale,height=cityArt.getHeight()*scale;
         float left=(w-width)*(.5f+.35f*(float)Math.sin(time*.078f));
         float top=(h-height)*(.5f+.29f*(float)Math.cos(time*.054f));
         cityBounds.set(left,top,left+width,top+height);
         canvas.drawBitmap(cityArt,null,cityBounds,cityPaint);
-        long clock=System.currentTimeMillis();
+        long clock=preview?0L:System.currentTimeMillis();
         KingCityPatterns.Pattern pattern=fixedPattern!=null?fixedPattern:KingCityPatterns.at(clock);
         long phase=Math.floorMod(clock,KingCityPatterns.PERIOD_MS);
-        float opacity=fixedPattern!=null?1f:Math.min(1f,Math.min(phase,KingCityPatterns.PERIOD_MS-phase)/550f);
+        float opacity=preview||fixedPattern!=null?1f:Math.min(1f,Math.min(phase,KingCityPatterns.PERIOD_MS-phase)/550f);
         patterns.draw(canvas,w,h,time,pattern,opacity);
         p.setAlpha(255);
+    }
+    private void cSafeFill(Canvas c,float w,float h){p.setShader(null);p.setAlpha(255);c.drawRect(0,0,w,h,p);}
+    private KingCityPatterns.Pattern atmospherePattern(){
+        switch(theme){
+            case "KTV":return KingCityPatterns.Pattern.MUSIC;
+            case "PK":return KingCityPatterns.Pattern.COMETS;
+            case "Love":return KingCityPatterns.Pattern.HEARTS;
+            case "Game":return KingCityPatterns.Pattern.ORBITS;
+            case "Neon":return KingCityPatterns.Pattern.RAIN;
+            case "Galaxy":return KingCityPatterns.Pattern.CONSTELLATIONS;
+            case "Festival":return KingCityPatterns.Pattern.CONFETTI;
+            case "Ice":return KingCityPatterns.Pattern.SNOW;
+            case "Diamond":return KingCityPatterns.Pattern.DIAMONDS;
+            case "Sakura":return KingCityPatterns.Pattern.PETALS;
+            case "Ocean":return KingCityPatterns.Pattern.BUBBLES;
+            case "Sunset":return KingCityPatterns.Pattern.LANTERNS;
+            case "Aurora":return KingCityPatterns.Pattern.AURORA;
+            default:return KingCityPatterns.Pattern.STARS;
+        }
     }
     private KingRoomFrame frame=KingRoomFrame.NONE;
     private final Path frameGem=new Path();
@@ -164,9 +186,15 @@ public final class KingRoomStageView extends View {
         super.onDraw(c);
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return;
-        float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
-        if(royalStage&&("Classic".equals(theme)||"Royal".equals(theme))){drawRoyalStage(c,w,h,t);drawFrame(c,w,h,t);if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(100);return;}
-        if("Classic".equals(theme)||fixedPattern!=null){
+        float t=preview?0f:(android.os.SystemClock.uptimeMillis()-started)/1000f;
+        if(royalStage&&("Classic".equals(theme)||"Royal".equals(theme))){
+            drawRoyalStage(c,w,h,t);
+            patterns.draw(c,w,h,t,"Royal".equals(theme)?KingCityPatterns.Pattern.DIAMONDS:KingCityPatterns.Pattern.STARS,.55f);
+            drawFrame(c,w,h,t);
+            if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(100);
+            return;
+        }
+        if("Classic".equals(theme)||"Midnight Auto".equals(theme)||fixedPattern!=null){
             drawCity(c,w,h,t);
             drawFrame(c,w,h,t);
             if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(50);
@@ -234,6 +262,7 @@ public final class KingRoomStageView extends View {
             }
             p.setStyle(Paint.Style.FILL);
         }
+        patterns.draw(c,w,h,t,atmospherePattern(),.72f);
         drawFrame(c,w,h,t);
         if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(110);
     }

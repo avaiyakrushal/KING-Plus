@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 482; versionName '10.0.203-party-emoji-picker'
+        versionCode 483; versionName '10.0.204-party-live-atmosphere'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

@@ -366,3 +366,17 @@ assert 'scroll.scrollTo(0,previousY)' in emoji_sheet
 assert 'dialog!=liveEmojiSheet||!dialog.isShowing()' in emoji_sheet
 assert 'partyMinimized||!partyVisualForeground995||!approvedSeatReaction' in reaction_send
 print('PASS approved Favorites tab, stable picker scroll and foreground reaction send guards')
+
+# Live atmosphere previews match the stage, and host changes cannot be queued for a stale visit.
+stage=(java/'KingRoomStageView.java').read_text()
+assert 'float t=preview?0f:' in stage
+assert 'if(!preview&&isAttachedToWindow()' in stage
+assert 'patterns.draw(c,w,h,t,atmospherePattern(),.72f)' in stage
+assert '"Midnight Auto".equals(theme)' in stage
+assert 'sample.setRoyalStage(true);sample.setStillPreview()' in party
+assert 'changeRoomTheme(which==0?"Midnight Auto"' in party
+atmosphere_write=party.split('private void changeRoomTheme(',1)[1].split('private void refreshRoomHeader(',1)[0]
+assert 'db.runTransaction(tx->' in atmosphere_write and 'KingPartyChat185.serverAllows(' in atmosphere_write
+assert 'uid.equals(current.getString("ownerUid"))' in atmosphere_write
+assert 'member.getString("sessionId")' in atmosphere_write
+print('PASS distinct animated atmospheres, consistent still previews and verified host-session theme changes')
