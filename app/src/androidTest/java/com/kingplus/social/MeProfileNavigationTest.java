@@ -358,7 +358,8 @@ public class MeProfileNavigationTest {
         throw new AssertionError("Missing visible control: "+label);
     }
 
-    private static void capturePanel(String panel) throws Exception {
+    private static void capturePanel(String panel) throws Exception {capturePanel(panel,null);}
+    private static void capturePanel(String panel,View decor) throws Exception {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
@@ -367,7 +368,7 @@ public class MeProfileNavigationTest {
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
             runner.runOnMainSync(()->{
-                View target=find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View target=decor!=null?decor:find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 View root=target.getRootView();
                 if(root.getWidth()<1||root.getHeight()<1)return;
                 android.graphics.Bitmap shot=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
@@ -404,7 +405,19 @@ public class MeProfileNavigationTest {
     @Test public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            View[] decor={null};
+            if(localProject()){
+                scenario.onActivity(a->{
+                    decor[0]=a.getWindow().getDecorView();
+                    try{
+                        java.lang.reflect.Method show=PartyActivity.class.getDeclaredMethod("showJoiningRoom964");
+                        show.setAccessible(true);show.invoke(a);
+                    }catch(Exception error){throw new AssertionError(error);}
+                });
+                capturePanel("opening",decor[0]);
+            }
             scenario.onActivity(a->a.openLocalRoom("Test stage","Host"));
+            if(localProject())capturePanel("room",decor[0]);
             scenario.onActivity(a->{
                 find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 View seat=find("Mic seat 4",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
@@ -535,7 +548,7 @@ public class MeProfileNavigationTest {
         java.util.Set<Integer> artworkSignatures=new java.util.HashSet<>();
         java.util.List<Integer> catalogIds=new java.util.ArrayList<>();
         for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++)for(int id:KingPartyGifCatalog158.ids(group))catalogIds.add(id);
-        assertEquals(32,catalogIds.size());
+        assertEquals(KingPartyGifCatalog158.COUNT,catalogIds.size());
         android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
         for(int sheet=0;sheet<(catalogIds.size()+49)/50;sheet++){
@@ -575,7 +588,7 @@ public class MeProfileNavigationTest {
                 }
             }finally{grid.recycle();}
         }
-        assertEquals(32,artworkSignatures.size());
+        assertEquals(KingPartyGifCatalog158.COUNT,artworkSignatures.size());
     }
 
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){

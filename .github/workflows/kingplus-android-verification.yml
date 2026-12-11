@@ -278,6 +278,8 @@ jobs:
             adb reverse tcp:8080 tcp:8080
             ./tests/firestore/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-kingplus --config firebase-emulator.json "gradle --no-daemon -PprofileTestBuild=profileQa :app:connectedProfileQaAndroidTest"
 
+            adb pull /sdcard/Download/king-opening.png king-opening.png
+            adb pull /sdcard/Download/king-room.png king-room.png
             adb pull /sdcard/Download/king-emoji.png king-emoji.png
             adb pull /sdcard/Download/king-gifts.png king-gifts.png
             adb pull /sdcard/Download/king-proposal.png king-proposal.png
