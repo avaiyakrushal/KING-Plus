@@ -393,3 +393,13 @@ assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(
 assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
 assert 'tx.set(room971.collection("events")' in free_gift and 'tx.set(room971.collection("messages")' in free_gift
 print('PASS 200-GIF replacement, full-stage gift motion and session-bound free gift delivery')
+
+# Server allowlist must cover every new catalog ID, not only the historical 0–255 range.
+import re as _reaction_re
+rules_text=(root/'firestore.rules').read_text()
+rx=_reaction_re.search(r"live:\((17\[6-9\].*?)\)",rules_text).group(1)
+for _id in [200,201,*range(256,454)]:
+    assert _reaction_re.fullmatch(rx,str(_id)), f'Firebase rejects current GIF {_id}'
+for _id in [454,455,499,500,999]:
+    assert not _reaction_re.fullmatch(rx,str(_id)), f'Firebase accepts out-of-range GIF {_id}'
+print('PASS Android Party GIF catalog and Firestore token allowlist parity')

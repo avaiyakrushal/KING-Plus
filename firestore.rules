@@ -93,7 +93,7 @@ service cloud.firestore {
     function partyEmojiAllowed(token) {
       return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
         || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
-        || token.matches('^\\[live:(17[6-9]|18[0-7]|2[0-4][0-9]|25[0-5])\\]$')
+        || token.matches('^\\[live:(17[6-9]|18[0-7]|[23][0-9][0-9]|4[0-4][0-9]|45[0-3])\\]$')
         || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
         || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
         || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));

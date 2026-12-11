@@ -103,8 +103,37 @@ try{
   await assertSucceeds(reaction('gif-'+id,'[live:'+id+']'));
   assert.equal((await assertSucceeds(getDoc(event(B,'gif-'+id)))).get('emoji'),'[live:'+id+']');
  }
- await assertFails(reaction('invalid-gif','[live:256]'));
+ // Exercise the exact V205 Android transaction with two authenticated accounts.
+ await assertSucceeds(updateDoc(doc(A,'live_rooms',reactionRoom,'members','alice'),{sessionId:'alice-gif-visit'}));
+ await assertSucceeds(updateDoc(doc(B,'live_rooms',reactionRoom,'members','bob'),{sessionId:'bob-gif-visit'}));
+ const liveRoom=doc(A,'live_rooms',reactionRoom),aliceMember=doc(A,'live_rooms',reactionRoom,'members','alice');
+ const sendNewReaction=(id,token,expectedSession='alice-gif-visit')=>runTransaction(A,async tx=>{
+  const room=await tx.get(liveRoom),member=await tx.get(aliceMember);
+  if(!room.exists()||room.get('closed')===true||!member.exists()||member.get('uid')!=='alice'||member.get('sessionId')!==expectedSession)
+   throw new Error('Inactive Party session');
+  tx.set(event(A,id),{actorUid:'alice',actorName:'Alice',type:'live_emoji',emoji:token,text:token,createdAt:serverTimestamp()});
+  tx.set(chat(A,id),{senderUid:'alice',senderName:'Alice',text:token,createdAt:serverTimestamp()});
+ });
+ const pickerIds=[200,201,...Array.from({length:198},(_,i)=>256+i)];
+ assert.equal(new Set(pickerIds).size,200);
+ for(let start=0;start<pickerIds.length;start+=8){
+  const block=pickerIds.slice(start,start+8);
+  await Promise.all(block.map(async id=>{
+   const token='[live:'+id+']',key='v205-gif-'+id;
+   await assertSucceeds(sendNewReaction(key,token));
+   const [received,receivedChat]=await Promise.all([getDoc(event(B,key)),getDoc(chat(B,key))]);
+   assert.equal(received.get('emoji'),token);assert.equal(receivedChat.get('text'),token);
+  }));
+ }
+ for(const id of [454,455,499,500,999])await assertFails(sendNewReaction('out-of-range-'+id,'[live:'+id+']'));
  await assertFails(reaction('invalid-gif-zero','[live:0200]'));
+ await assertFails(sendNewReaction('invalid-new-zero','[live:0256]'));
+ await assertFails(sendNewReaction('invalid-new-negative','[live:-1]'));
+ await assertSucceeds(updateDoc(aliceMember,{sessionId:'alice-new-visit'}));
+ await assert.rejects(sendNewReaction('stale-new-gif','[live:256]'),/Inactive Party session/);
+ assert.equal((await getDoc(event(B,'stale-new-gif'))).exists(),false);
+ assert.equal((await getDoc(chat(B,'stale-new-gif'))).exists(),false);
+ console.log('PASS all 200 current Party GIFs: session-bound event and chat delivery to second authenticated client; invalid IDs and stale visit rejected');
  // Check-in XP and settled recharge totals are authoritative. Public VIP is not.
  await assertFails(reaction('locked-level','[live:100]'));
  await assertFails(reaction('unverified-vip','[live:110]'));
