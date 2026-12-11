@@ -208,14 +208,29 @@ public final class KingMePrivacy9984Activity extends Activity {
    Map<String,Object> data=new HashMap<>();
    data.put("ownerUid",owner);data.put("targetUid",target);
    data.put("createdAt",FieldValue.serverTimestamp());
-   db.collection("blocks").document(owner+"_"+target).set(data)
-     .addOnSuccessListener(v->{busy=false;if(correctAccount())render();})
-     .addOnFailureListener(e->{busy=false;toast("Block not saved: "+e.getMessage());});
+   DocumentReference ref=db.collection("blocks").document(owner+"_"+target);
+   db.runTransaction(tx->{
+     if(!correctAccount())throw new IllegalStateException("Account changed");
+     DocumentSnapshot existing=tx.get(ref);
+     if(!existing.exists())tx.set(ref,data);
+     else if(!owner.equals(existing.getString("ownerUid"))||!target.equals(existing.getString("targetUid")))
+       throw new IllegalStateException("Unexpected block owner");
+     return null;
+   }).addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
+     .addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Block not confirmed. Retry online.");});
  }
  private void unblock(DocumentReference ref){
   if(!correctAccount()||busy)return;
   busy=true;
-  ref.delete().addOnSuccessListener(v->{busy=false;if(correctAccount())render();})
-    .addOnFailureListener(e->{busy=false;toast("Unblock not saved: "+e.getMessage());});
+  db.runTransaction(tx->{
+    if(!correctAccount())throw new IllegalStateException("Account changed");
+    DocumentSnapshot existing=tx.get(ref);
+    if(existing.exists()){
+      if(!uid.equals(existing.getString("ownerUid")))throw new IllegalStateException("Unexpected block owner");
+      tx.delete(ref);
+    }
+    return null;
+  }).addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
+    .addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Unblock not confirmed. Retry online.");});
  }
 }
