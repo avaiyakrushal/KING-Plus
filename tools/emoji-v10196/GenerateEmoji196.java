@@ -68,10 +68,10 @@ public class GenerateEmoji196 {
         g.translate(80+(a==4?5*Math.sin(t*5):0),80+(a==1?5*s:0));
         g.rotate(a==3?.16*w:a==1?.11*s:0);
         sphere(g,-43,-44,86,88,c);
-        if(a==0)crown(g,0,-46,ICE);
+        if(a==0){crown(g,0,-46-5*w,ICE);star(g,-45,-25,5+5*w,GOLD);star(g,46,-15,4+5*(1-w),ICE);}
         if(a==1){arc(g,-30,-18,24,18,10,160,INK,5);arc(g,6,-18,24,18,10,160,INK,5);ellipse(g,-22,0,44,32,INK);ellipse(g,-14,17,28,10,RUBY);sparks(g,0,0,t,6,57,ICE);}
         else {
-            eye(g,-17,-7,a==3&&w>.35,a==4);eye(g,17,-7,false,a==4);
+            eye(g,-17,-7,(a==3&&w>.35)||(a==0&&w<.08),a==4);eye(g,17,-7,a==0&&w<.08,a==4);
             if(a==2){arc(g,-15,12,30,20,30,120,INK,4);for(int j=0;j<3;j++){double u=(t/(2*Math.PI)+j/3.0)%1;sphere(g,-25,8+u*32,8,12,ICE);sphere(g,18,8+u*32,8,12,ICE);}}
             else if(a==5){ellipse(g,-10,10,20,20+5*w,INK);for(int j=0;j<4;j++)star(g,(j-1.5)*30,-48-6*w,5+4*w,GOLD);}
             else if(a==4){line(g,-12,17,12,13,INK,5);for(int j=0;j<3;j++)shape(g,RUBY,-28+j*27,-38,-35+j*27,-53,-22+j*27,-61-5*w,-18+j*27,-42);}
