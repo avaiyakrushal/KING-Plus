@@ -208,16 +208,16 @@ public final class KingMePrivacy9984Activity extends Activity {
    Map<String,Object> data=new HashMap<>();
    data.put("ownerUid",owner);data.put("targetUid",target);
    data.put("createdAt",FieldValue.serverTimestamp());
-   DocumentReference ref=db.collection("blocks").document(owner+"_"+target);
-   db.runTransaction(tx->{
-     if(!correctAccount())throw new IllegalStateException("Account changed");
-     DocumentSnapshot existing=tx.get(ref);
-     if(!existing.exists())tx.set(ref,data);
-     else if(!owner.equals(existing.getString("ownerUid"))||!target.equals(existing.getString("targetUid")))
-       throw new IllegalStateException("Unexpected block owner");
-     return null;
-   }).addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
-     .addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Block not confirmed. Retry online.");});
+   // A missing block document is not readable under the owner-only rules.
+   // Query the owner's records first; do not relax those rules for a missing read.
+   db.collection("blocks").whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)
+     .limit(1).get(Source.SERVER).addOnSuccessListener(this,existing->{
+       if(!correctAccount()){busy=false;return;}
+       if(!existing.isEmpty()){busy=false;render();return;}
+       db.collection("blocks").document(owner+"_"+target).set(data)
+         .addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
+         .addOnFailureListener(this,e->{busy=false;if(correctAccount()){toast("Block not confirmed. Retry online.");render();}});
+     }).addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Block list unavailable. Retry online.");});
  }
  private void unblock(DocumentReference ref){
   if(!correctAccount()||busy)return;
