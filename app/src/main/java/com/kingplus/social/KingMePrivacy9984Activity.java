@@ -133,29 +133,32 @@ public final class KingMePrivacy9984Activity extends Activity {
     ()->saveOption(key,!current));
  }
  private void saveOption(String key,boolean next){
-  if(!correctAccount()||!KingMePrivacyPolicy9984.permitted(key))return;
+  if(!correctAccount()||busy||!KingMePrivacyPolicy9984.permitted(key))return;
   busy=true;
-  prefDoc.get(Source.SERVER).addOnSuccessListener(snapshot->{
-    if(!correctAccount()){busy=false;return;}
+  final boolean mirror="findMe".equals(key)||"showOnlineStatus".equals(key)||"showEntranceEffects".equals(key);
+  final DocumentReference profile=db.collection("public_profiles").document(uid);
+  db.runTransaction(tx->{
+    if(!correctAccount())throw new IllegalStateException("Account changed");
+    DocumentSnapshot snapshot=tx.get(prefDoc);
+    if(mirror)tx.get(profile);
     Map<String,Object> data=snapshot.exists()?new HashMap<>():KingMePrivacyPolicy9984.defaults(uid);
     data.put(key,next);data.put("updatedAt",FieldValue.serverTimestamp());
-    com.google.firebase.firestore.WriteBatch batch=db.batch();
-    if(snapshot.exists())batch.update(prefDoc,data);else batch.set(prefDoc,data);
-    // Mirror display preferences only. Wallet, VIP, level and entitlements
-    // remain server-owned and cannot be changed from this settings page.
-    if("findMe".equals(key)||"showOnlineStatus".equals(key)||"showEntranceEffects".equals(key)){
+    if(snapshot.exists())tx.update(prefDoc,data);else tx.set(prefDoc,data);
+    // Only change the selected visibility field; never reset VIP or Noble values.
+    if(mirror){
       Map<String,Object> visible=new HashMap<>();visible.put(key,next);visible.put("uid",uid);
-      visible.put("vipLevel",0);visible.put("vipPoints",0);visible.put("nobleLevel",0);
-      batch.set(db.collection("public_profiles").document(uid),visible,
-          com.google.firebase.firestore.SetOptions.merge());
+      tx.set(profile,visible,com.google.firebase.firestore.SetOptions.merge());
     }
-    batch.commit().addOnSuccessListener(v->{
-      if("showEntranceEffects".equals(key))getSharedPreferences("MainActivity",MODE_PRIVATE)
-          .edit().putBoolean("me_show_entrance_effects",next).apply();
-      busy=false;refresh();
-    })
-      .addOnFailureListener(err->{busy=false;toast("Cloud setting not saved: "+err.getMessage());refresh();});
-  }).addOnFailureListener(err->{busy=false;toast("Could not verify account settings. Retry online.");});
+    return null;
+  }).addOnSuccessListener(this,v->{
+    busy=false;if(!correctAccount()||isFinishing()||isDestroyed())return;
+    if("showEntranceEffects".equals(key))getSharedPreferences("MainActivity",MODE_PRIVATE)
+        .edit().putBoolean("me_show_entrance_effects",next).apply();
+    refresh();
+  }).addOnFailureListener(this,err->{
+    busy=false;if(!correctAccount()||isFinishing()||isDestroyed())return;
+    toast("Cloud setting not saved. Retry online.");refresh();
+  });
  }
  private void renderBlocked(){
    root.addView(label("🚫 Real account Block List",18));
