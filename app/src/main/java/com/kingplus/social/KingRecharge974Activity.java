@@ -365,7 +365,10 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         });
     }
 
-    /** Preview package quantities are examples, NEVER cash prices or live SKUs. */
+    /** Proposed INR rates for review only; never used as charge amounts or live SKUs. */
+    private static final int[] PROPOSED_DIAMONDS={100,600,1300,8800,17800,45000,90000,180000,450000};
+    private static final int[] PROPOSED_RUPEES={10,59,119,799,1599,3999,7999,14999,34999};
+    private String proposedDiamondRate(int count){for(int i=0;i<PROPOSED_DIAMONDS.length;i++)if(PROPOSED_DIAMONDS[i]==count)return "Proposed ₹"+String.format(java.util.Locale.US,"%,d",PROPOSED_RUPEES[i]);return "Price pending";}
     private void previewPackRows(boolean crystal){
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         list.setBackgroundColor(0xfff8f8fc);rechargeBody.addView(list);
@@ -374,8 +377,8 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             new int[]{100,600,1300,8800,17800,45000,90000,180000,450000};
         for(int count:examples){
             final long quantity=count;
-            addPackageRow(list,crystal,quantity,"Select to try • no real purchase",
-                "DEMO ₹0",false,()->chooseDemoPack(crystal,quantity));
+            addPackageRow(list,crystal,quantity,crystal?"Select to try • no real purchase":"Draft price • no payment",
+                crystal?"DEMO ₹0":proposedDiamondRate(count),false,()->chooseDemoPack(crystal,quantity));
         }
     }
 
