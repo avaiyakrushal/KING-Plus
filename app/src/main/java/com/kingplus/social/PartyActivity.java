@@ -4403,12 +4403,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!requireRoomMusicControl())return;
             String cloudId=index<musicCloudIds.size()?musicCloudIds.get(index):"";
             if(cloudId!=null&&!cloudId.isEmpty()&&db!=null&&roomId!=null){
-                boolean playing=index==currentSongIndex;
+                String removedUrl=musicUris.get(index);
                 String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
                 db.collection("live_rooms").document(room).collection("music_playlist").document(cloudId).delete()
                     .addOnSuccessListener(v->{
                         if(!isActivePresence967(room,uid,visit))return;
-                        if(playing&&canControlRoomMusic())stopRoomMusic();
+                        if(removedUrl.equals(sharedMusicUrl)&&canControlRoomMusic())stopRoomMusic();
                         toast("Song removed from room playlist");
                     }).addOnFailureListener(e->{
                         if(isActivePresence967(room,uid,visit))toast("Could not remove song: "+msg(e));
@@ -4491,10 +4491,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!"content".equals(local.getScheme())){toast("Choose an audio file from your phone.");return;}
         long bytes=audioSize(local);if(bytes>=12L*1024L*1024L||bytes==0){toast(name+" is empty or over the 12 MB room-music limit");return;}
         String room=roomId,uid=user.getUid(),addedBy=safeName();int visit=presenceGeneration967;
+        final String uploadSession=presenceSession967;
         String path="chat_media/"+uid+"/room_music_"+room+"/playlist_"+java.util.UUID.randomUUID()+"_"+safeStorageName(name);
         StorageReference ref=storage.getReference().child(path);
         pendingMusicUploads++;refreshOpenPlaylist();
-        String mime=getContentResolver().getType(local);
+        String mime;
+        try{mime=getContentResolver().getType(local);}
+        catch(RuntimeException error){finishMusicUpload();toast("Could not read the selected audio file.");return;}
         if(mime!=null&&!mime.startsWith("audio/")&&!mime.equals("application/octet-stream")){finishMusicUpload();toast("Choose a supported audio file.");return;}
         com.google.firebase.storage.StorageMetadata metadata=new com.google.firebase.storage.StorageMetadata.Builder().setContentType(mime!=null&&mime.startsWith("audio/")?mime:"application/octet-stream").build();
         ref.putFile(local,metadata).continueWithTask(task->{if(!task.isSuccessful()){Exception ex=task.getException();if(ex!=null)throw ex;throw new RuntimeException("upload failed");}return ref.getDownloadUrl();})
@@ -4503,7 +4506,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 Map<String,Object> song=new HashMap<>();
                 song.put("name",name);song.put("url",uri.toString());song.put("ownerUid",uid);
                 song.put("addedBy",addedBy);song.put("addedAt",FieldValue.serverTimestamp());
-                db.collection("live_rooms").document(room).collection("music_playlist").add(song)
+                DocumentReference live=db.collection("live_rooms").document(room);
+                DocumentReference entry=live.collection("music_playlist").document();
+                db.runTransaction(tx->{
+                    DocumentSnapshot current=tx.get(live);
+                    DocumentSnapshot member=tx.get(live.collection("members").document(uid));
+                    if(!KingPartyChat185.serverAllows(current.exists(),Boolean.TRUE.equals(current.getBoolean("closed")),
+                        member.exists(),uid,uploadSession,member.getString("uid"),member.getString("sessionId")))
+                        throw new IllegalStateException("Room session changed during song upload");
+                    tx.set(entry,song);
+                    return null;
+                })
                     .addOnSuccessListener(done->{finishMusicUpload();if(isActivePresence967(room,uid,visit))toast("Song added to room playlist: "+name);})
                     .addOnFailureListener(error->{finishMusicUpload();ref.delete();
                         if(isActivePresence967(room,uid,visit))toast("Playlist save failed: "+msg(error));
@@ -4517,7 +4530,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void attachCloudMusicPlaylist(DocumentReference room){
         String roomKey=room.getId(),uid=user.getUid();
         int visit=presenceGeneration967,binding=roomListenerGeneration982;
-        musicPlaylistListener=room.collection("music_playlist").orderBy("addedAt",Query.Direction.ASCENDING).limit(100).addSnapshotListener((snap,e)->{
+        musicPlaylistListener=room.collection("music_playlist").orderBy("addedAt",Query.Direction.ASCENDING).limitToLast(100).addSnapshotListener((snap,e)->{
             if(!activeRoomCallback982(roomKey,uid,visit,binding)||e!=null||snap==null)return;
             musicUris.clear();musicNames.clear();musicRemoteUrls.clear();musicCloudIds.clear();
             for(DocumentSnapshot d:snap.getDocuments()){String url=str(d,"url","");if(url.isEmpty())continue;musicUris.add(url);musicRemoteUrls.add(url);musicNames.add(str(d,"name","Unknown song"));musicCloudIds.add(d.getId());}
