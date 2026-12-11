@@ -1,4 +1,4 @@
-name: Sync verified Party emoji range
+name: Verify and apply audited Party reaction rules
 on:
   push:
     branches: [work/king-bolohi-parity-start]
@@ -37,27 +37,21 @@ jobs:
             const active=await getSecurityRules().getFirestoreRuleset();
             if(active.source.length!==1) throw Error('Live rules have multiple source files');
             const source=active.source[0].content;
-            const desired=fs.readFileSync('firestore.rules','utf8');
-            const approved=desired.match(/    function partyEmojiAllowed\(token\) \{[\s\S]*?\n    \}/)[0];
-            const currentRange='[23][0-9][0-9]|4[0-4][0-9]|45[0-3]';
-            const old=approved.replace(currentRange,'2[0-4][0-9]|25[0-5]');
-            if(old===approved) throw Error('Verified catalog pattern changed');
-            const normalize=s=>s.replace(/\r\n/g,'\n');
-            const live=normalize(source);
-            if(!live.includes(approved) && live.split(old).length!==2){
-              console.log('Live Party emoji function:', (live.match(/function partyEmojiAllowed\(token\) \{[\s\S]*?\n *\}/)||['absent'])[0]);
-              console.log('Live Party rule references:',(live.match(/partyEmojiAllowed\(/g)||[]).length);
-              throw Error('Live Party authorization differs. Cannot apply the isolated range edit.');
-            }
-            const candidate=live.includes(approved)?source:source.replace(
-              source.includes(old)?old:old.replace(/\n/g,'\r\n'),
-              source.includes(old)?approved:approved.replace(/\n/g,'\r\n'));
+            const digest = text => require('node:crypto').createHash('sha256').update(text).digest('hex');
+            const beforeDigest = 'ccf7e6f358109c9fda76c163c0301f4c3b2733050a08c2a6784796d21fbfef22';
+            const afterDigest = '78436fa0d7528c323eac3683b782f09582d8451089a4428bec8d6e662f2c20da';
+            const currentDigest = digest(source);
+            if (![beforeDigest, afterDigest].includes(currentDigest)) throw Error('Active rules changed since the reviewed audit');
+            fs.writeFileSync('firestore.rules', source);
+            if (currentDigest === beforeDigest) require('node:child_process').execFileSync('git', ['apply', 'deploy/party-v209.rules.patch']);
+            const candidate = fs.readFileSync('firestore.rules', 'utf8');
+            if (digest(candidate) !== afterDigest) throw Error('Candidate differs from reviewed rules');
             fs.writeFileSync(process.env.RUNNER_TEMP+'/king-live-before.rules',source);
             fs.writeFileSync('firestore.rules',candidate);
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - name: Test candidate with two clients before deployment
-        run: ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/home-me-party-v10067.test.mjs"
+        run: ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/party-live-rules-audit.mjs"
       - name: Apply and read back the tested change
         working-directory: functions
         run: |
