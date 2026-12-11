@@ -32,12 +32,13 @@ try {
     try {
       const observed=new Promise((resolve,reject)=>{
         timer=setTimeout(()=>reject(Error('listener timed out')),15000);
-        stop=onSnapshot(doc(room(listener),'music_state','current'),snap=>{
-          if(!snap.metadata.fromCache && snap.get('musicPlaying')===playing)resolve(snap.get('musicUrl'));
+        stop=onSnapshot(doc(room(listener),'music_state','current'),{includeMetadataChanges:true},snap=>{
+          if(snap.exists() && !snap.metadata.fromCache && snap.get('musicPlaying')===playing) resolve(snap.get('musicUrl'));
         },reject);
       });
       await setDoc(doc(room(db),'music_state','current'),{actorUid:'music-host',musicPlaying:playing,musicUrl:url,updatedAt:serverTimestamp()});
       assert.equal(await observed,url);
+      console.log('PASS guest received server-confirmed musicPlaying='+playing);
     }finally{clearTimeout(timer);stop?.();}
   }
   await deleteObject(asset);
