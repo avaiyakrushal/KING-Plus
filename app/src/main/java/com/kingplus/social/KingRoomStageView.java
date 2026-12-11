@@ -211,6 +211,30 @@ public final class KingRoomStageView extends View {
             c.drawCircle(x,y,Math.max(1f,w*.0025f+stars[i*3+2]),p);
         }
     }
+    // Preserve a readable chat region and give Royal a distinct warm-gold stage.
+    private void royalReadability(Canvas c,float w,float h,float t){
+        boolean gold="Royal".equals(theme);
+        p.setAlpha(255);p.setStyle(Paint.Style.FILL);
+        if(gold){
+            light(c,w*.5f,h*.19f,w*.55f,0xffffd38a,.24f);
+            p.setColor(0x99e6b95d);p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f,w*.003f));
+            c.drawRoundRect(w*.055f,h*.07f,w*.945f,h*.51f,w*.12f,w*.12f,p);
+            p.setStyle(Paint.Style.FILL);
+            float y=h*.095f;
+            for(int i=0;i<5;i++){
+                float x=w*(.38f+i*.06f),r=w*(i==2?.015f:.009f);
+                frameGem.rewind();frameGem.moveTo(x,y-r);frameGem.lineTo(x+r,y);
+                frameGem.lineTo(x,y+r);frameGem.lineTo(x-r,y);frameGem.close();
+                p.setColor((i==2?0xfff6d58b:0xffb89050));
+                c.drawPath(frameGem,p);
+            }
+        }
+        // The stage effects remain animated, while message text stays on a
+        // quiet, dark surface with no moving hit targets or touch interception.
+        p.setShader(new LinearGradient(0,h*.48f,0,h,new int[]{0x00080e1b,0xd9080e1b,0xff080e1b},null,Shader.TileMode.CLAMP));
+        c.drawRect(0,h*.48f,w,h,p);p.setShader(null);p.setAlpha(255);
+    }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
         float w=getWidth(),h=getHeight();
@@ -219,6 +243,7 @@ public final class KingRoomStageView extends View {
         if(royalStage&&("Classic".equals(theme)||"Royal".equals(theme))){
             drawRoyalStage(c,w,h,t);
             patterns.draw(c,w,h,t,"Royal".equals(theme)?KingCityPatterns.Pattern.DIAMONDS:KingCityPatterns.Pattern.STARS,.55f);
+            royalReadability(c,w,h,t);
             drawFrame(c,w,h,t);
             if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(100);
             return;
