@@ -600,7 +600,7 @@ public class KingDeepFlowActivity extends Activity {
         else{
             int shown=0;for(String x:raw.split("[|][|][|]")){String[] p=x.split("::",3);if(p.length<3)continue;long at=0;try{at=Long.parseLong(p[0]);}catch(Exception ignored){}String when=at<=0?"Unknown time":new java.text.SimpleDateFormat("dd MMM yyyy • HH:mm",java.util.Locale.US).format(new java.util.Date(at));chip("✓ "+p[1]+" • "+p[2]+"\n"+when,null);if(++shown>=12)break;}
         }
-        chip("Clear local login history",()->{sec.edit().remove("login_history").apply();toast("Local login history cleared");loginDevices940();});
+        chip("Clear local login history",()->{sec.edit().remove("login_history").apply();toast("Local login history cleared");render();});
     }
 
     private void openMeCloud9984(String page) {

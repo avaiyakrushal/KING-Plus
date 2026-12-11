@@ -6589,7 +6589,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void toggleSeatQueue(){
         if(!isModerator()){toast("Host/co-host controls the seat queue");return;}
         if(cloudRoom&&db!=null){
-            db.collection("live_rooms").document(roomId).get().addOnSuccessListener(doc->{boolean next=!Boolean.TRUE.equals(doc.getBoolean("queueEnabled"));setRoomValue("queueEnabled",next);addEvent("queue",safeName()+" turned seat queue "+(next?"ON":"OFF"));toast("Seat queue "+(next?"enabled":"disabled"));}).addOnFailureListener(e->toast(msg(e)));
+            if(user==null||roomId==null||!memberSeen){toast("Live room connection required");return;}
+            final KingPartyActionVisit187 visit=captureActionVisit187();
+            final DocumentReference ref=db.collection("live_rooms").document(roomId);
+            db.runTransaction(tx->{
+                DocumentSnapshot room=tx.get(ref);
+                if(!room.exists()||Boolean.TRUE.equals(room.getBoolean("closed")))throw new IllegalStateException("Room closed");
+                boolean next=!Boolean.TRUE.equals(room.getBoolean("queueEnabled"));
+                tx.update(ref,"queueEnabled",next,"updatedAt",FieldValue.serverTimestamp());
+                return next;
+            }).addOnSuccessListener(next->{if(activeActionVisit187(visit)&&isModerator()){addEvent("queue",safeName()+" turned seat queue "+(next?"ON":"OFF"));toast("Seat queue "+(next?"enabled":"disabled"));}})
+                .addOnFailureListener(e->{if(activeActionVisit187(visit))toast("Seat queue update failed: "+msg(e));});
         }else{boolean next=!prefs.getBoolean("queue_"+roomId,false);prefs.edit().putBoolean("queue_"+roomId,next).apply();toast("Seat queue "+(next?"enabled":"disabled"));}
     }
 
@@ -7016,8 +7026,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 .setPositiveButton("KING Games",(d,w)->openRoomGames740()).setNegativeButton("Close",null).show();return;
         }
         if(cloudRoom&&!isModerator()){toast("Host/co-host selects the room template");return;}
+        if(cloudRoom){
+            if(db==null||user==null||roomId==null||!memberSeen){toast("Join a live room first");return;}
+            final KingPartyActionVisit187 visit=captureActionVisit187();
+            final String room=roomId,uid=user.getUid();
+            Map<String,Object> t=new HashMap<>();t.put("name",name);t.put("active",true);t.put("actorUid",uid);t.put("actorName",safeName());t.put("updatedAt",FieldValue.serverTimestamp());
+            db.collection("live_rooms").document(room).collection("room_templates").document("current").set(t)
+                .addOnSuccessListener(done->{if(activeActionVisit187(visit)&&isModerator()){finishRoomTemplate215(name);}})
+                .addOnFailureListener(e->{if(activeActionVisit187(visit))toast("Template save failed: "+msg(e));});
+            return;
+        }
+        finishRoomTemplate215(name);
+    }
+    private void finishRoomTemplate215(String name){
         activeRoomTemplate=name;
-        if(cloudRoom&&db!=null&&user!=null){Map<String,Object>t=new HashMap<>();t.put("name",name);t.put("active",true);t.put("actorUid",user.getUid());t.put("actorName",safeName());t.put("updatedAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("room_templates").document("current").set(t).addOnFailureListener(e->toast("Template save failed: "+msg(e)));}
         addEvent("template",safeName()+" started "+name+" 🎉");
         if("Pick Me!".equals(name)){
             List<String> pool=new ArrayList<>();pool.addAll(memberNames);if(pool.isEmpty())pool.addAll(seatNames.values());
@@ -8903,7 +8925,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     });
             }).show();
     }
-    private void editAnnouncement(){final KingPartyActionVisit187 visit187=captureActionVisit187();final EditText e=new EditText(this);e.setText(announcement);new AlertDialog.Builder(this).setTitle("Room announcement").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{if(!activeActionVisit187(visit187)||!isModerator())return;String s=e.getText().toString().trim();if(s.isEmpty())return;if(s.length()>220)s=s.substring(0,220);final String notice940=s;if(cloudRoom){setRoomValue("announcement",notice940);addEvent("notice",safeName()+" • "+notice940);}else{announcement=notice940;prefs.edit().putString("notice_"+roomId,notice940).apply();if(announcementLabel!=null)announcementLabel.setText("📢  "+notice940);}}).show();}
+    private void editAnnouncement(){final KingPartyActionVisit187 visit187=captureActionVisit187();final EditText e=new EditText(this);e.setText(announcement);new AlertDialog.Builder(this).setTitle("Room announcement").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{if(!activeActionVisit187(visit187)||!isModerator())return;String s=e.getText().toString().trim();if(s.isEmpty())return;if(s.length()>220)s=s.substring(0,220);final String notice940=s;if(cloudRoom){saveRoomValue215("announcement",notice940,()->addEvent("notice",safeName()+" • "+notice940));}else{announcement=notice940;prefs.edit().putString("notice_"+roomId,notice940).apply();if(announcementLabel!=null)announcementLabel.setText("📢  "+notice940);}}).show();}
     private void setRoomFlag(String key,boolean value){
         if(!isModerator()){toast("Host/co-host only");return;}
         if(!cloudRoom){
@@ -8958,7 +8980,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     toast("Could not read live mic seats. Please retry.");
             });
     }
-    private void setRoomValue(String key,Object value){if(db==null)return;db.collection("live_rooms").document(roomId).update(key,value,"updatedAt",FieldValue.serverTimestamp()).addOnFailureListener(e->toast(msg(e)));}
+    private void setRoomValue(String key,Object value){saveRoomValue215(key,value,null);}
+    private void saveRoomValue215(String key,Object value,Runnable confirmed){
+        if(!cloudRoom||db==null||user==null||roomId==null||!memberSeen||!isModerator()){toast("Live room moderator connection required");return;}
+        if(("name".equals(key)||"category".equals(key))&&!isOwner()){toast("Room owner permission required");return;}
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        final DocumentReference ref=db.collection("live_rooms").document(roomId);
+        ref.update(key,value,"updatedAt",FieldValue.serverTimestamp())
+            .addOnSuccessListener(done->{if(activeActionVisit187(visit)&&isModerator()){toast("Room setting saved");if(confirmed!=null)confirmed.run();}})
+            .addOnFailureListener(e->{if(activeActionVisit187(visit))toast("Room setting not saved: "+msg(e));});
+    }
     private void closeRoom(){
         if(!isOwner()){toast("Host only");return;}
         if(!cloudRoom){leaveRoom();return;}

@@ -452,3 +452,11 @@ assert 'openPartyPanel940("template:"+name)' in _deep214
 assert 'else if("voice_connection".equals(panel))showVoiceConnection10065();' in party
 assert 'else if("video_controls".equals(panel))openVideoRoom();' in party
 print('PASS nested literal route coverage; unsupported features explicitly identified')
+
+# V215: room write acknowledgement and actionable VIP cards.
+assert 'finishRoomTemplate215(name);' in party and 'if(activeActionVisit187(visit)&&isModerator()){finishRoomTemplate215(name);}' in party
+assert 'saveRoomValue215("announcement",notice940,()->addEvent("notice"' in party
+assert 'tx.update(ref,"queueEnabled",next,"updatedAt",FieldValue.serverTimestamp());' in party
+_vip215=(java/'KingVipVisualActivity.java').read_text()
+assert 'openVipBenefit215(benefit)' in _vip215 and 'KingRecharge974Activity.class' in _vip215
+assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowActivity.java').read_text()
