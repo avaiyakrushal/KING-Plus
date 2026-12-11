@@ -152,13 +152,22 @@ public class KingWardrobeActivity extends Activity {
         saving=true;status="Saving "+name+"…";render();
         Map<String,Object> m=new HashMap<>();m.put("uid",me.getUid());m.put(field,name);m.put("updatedAt",FieldValue.serverTimestamp());
         // Never overwrite server-managed VIP/Noble entitlement fields during equip.
-        db.collection("public_profiles").document(me.getUid()).set(m,SetOptions.merge()).addOnSuccessListener(v->{
+        final String owner=me.getUid();
+        com.google.firebase.firestore.DocumentReference profile=db.collection("public_profiles").document(owner);
+        db.runTransaction(tx->{
+            FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+            if(active==null||active.isAnonymous()||!owner.equals(active.getUid()))
+                throw new IllegalStateException("Account changed");
+            tx.get(profile);
+            tx.set(profile,m,SetOptions.merge());
+            return null;
+        }).addOnSuccessListener(this,v->{
             if(!activeAccount())return;
             if("equippedFrame".equals(field)){equippedFrame=name;KingCosmetics.setFrame(this,name);}
             else if("entranceEffect".equals(field)){equippedEffect=name;KingCosmetics.setEffect(this,name);}
             else if("chatBubble".equals(field)){equippedBubble=name;KingCosmetics.setBubble(this,name);}
             else if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
             saving=false;status=name+" • synced to your account";render();
-        }).addOnFailureListener(e->{if(!activeAccount())return;saving=false;status="Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
+        }).addOnFailureListener(this,e->{if(!activeAccount())return;saving=false;status="Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
     }
 }
