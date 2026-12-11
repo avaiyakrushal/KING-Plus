@@ -1,6 +1,14 @@
 package com.kingplus.social;
 
 import android.app.Activity;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.AggregateQuerySnapshot;
+import com.google.firebase.firestore.AggregateSource;
+import com.google.firebase.functions.FirebaseFunctionsException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -178,7 +186,10 @@ public class AdminActivity extends Activity {
                 announcementInput.setText((String)values.get("announcement"));
                 finishSettingsLoad("Saved settings loaded.", true);
             }).addOnFailureListener(e -> {
-                if (sessionActive()) finishSettingsLoad("Settings load failed: " + ownerError(e), false);
+                if (!sessionActive()) return;
+                finishSettingsLoad(missingEndpoint(e)
+                    ? "App settings require the owner settings service. It is currently unavailable."
+                    : "Settings load failed: " + ownerError(e), false);
             });
     }
 
@@ -234,8 +245,39 @@ public class AdminActivity extends Activity {
                     "\nRoom records (total): "+m.get("rooms")+"  •  Open reports: "+m.get("openReports")+
                     "\nAgencies: "+m.get("agencies")+"  •  Agents: "+m.get("agents"));
             }).addOnFailureListener(e -> {
-                if (sessionActive()) finishOverview("Overview load failed: " + ownerError(e));
+                if (!sessionActive()) return;
+                if (missingEndpoint(e)) loadFirestoreOverview();
+                else finishOverview("Overview load failed: " + ownerError(e));
             });
+    }
+
+    private boolean missingEndpoint(Exception error) {
+        return error instanceof FirebaseFunctionsException
+            && ((FirebaseFunctionsException) error).getCode() == FirebaseFunctionsException.Code.NOT_FOUND;
+    }
+
+    private void loadFirestoreOverview() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String[] labels = {"Accounts", "Public profiles", "Room records (total)", "Open reports", "Agencies", "Agents"};
+        Query[] queries = {
+            db.collection("users"), db.collection("public_profiles"), db.collection("live_rooms"),
+            db.collection("reports").whereIn("status", Arrays.asList("new", "reviewing")),
+            db.collection("king_agencies"), db.collection("king_agents")
+        };
+        List<Task<AggregateQuerySnapshot>> counts = new ArrayList<>();
+        for (Query query : queries) counts.add(query.count().get(AggregateSource.SERVER));
+        Tasks.whenAllComplete(counts).addOnCompleteListener(done -> {
+            if (!sessionActive()) return;
+            StringBuilder summary = new StringBuilder();
+            for (int i = 0; i < counts.size(); i++) {
+                Task<AggregateQuerySnapshot> count = counts.get(i);
+                if (i > 0) summary.append("\n");
+                summary.append(labels[i]).append(": ");
+                if (count.isSuccessful()) summary.append(count.getResult().getCount());
+                else summary.append("Unavailable");
+            }
+            finishOverview(summary.toString());
+        });
     }
 
     private void addReportCard(LinearLayout list, DocumentSnapshot doc) {
