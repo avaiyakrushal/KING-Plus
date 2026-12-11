@@ -1,0 +1,40 @@
+name: Register KING Plus release certificate
+on:
+  push:
+    branches: [work/king-release-218-firebase]
+    paths: [.github/workflows/king-release-cert.yml]
+permissions:
+  contents: read
+jobs:
+  certificate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          create_credentials_file: false
+      - name: Register and confirm release certificate fingerprints
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          url='https://firebase.googleapis.com/v1beta1/projects/king-plus-2f365/androidApps/1:813197149307:android:b7712265ecd0bd7bd94ede'
+          def request(path='', data=None):
+              req=urllib.request.Request(url+path,data=json.dumps(data).encode() if data else None,headers={'Authorization':'Bearer '+os.environ['TOKEN'],'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=25) as resp:
+                  return json.load(resp)
+          assert request()['packageName']=='com.kingplus.social'
+          def known():
+              return {cert['shaHash'].replace(':','').upper() for cert in request('/sha').get('certificates',[])}
+          for kind, fingerprint in [('SHA_1','200E2F71517C5DF4400A7FDFB35C59534E7E5FFF'),('SHA_256','7252744096B3F13612E2F534C2989EEC7D0690C234FD2DE41FAEC9F409510C6E')]:
+              if fingerprint not in known():
+                  request('/sha',dict(shaHash=fingerprint,certType=kind))
+              assert fingerprint in known()
+              print(kind,'confirmed')
+          PY
