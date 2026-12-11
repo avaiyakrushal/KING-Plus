@@ -4117,8 +4117,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         if(micTogglePending968){
             // Cancel a pending ON without granting capture on its delayed response.
-            if(micOn||localMicConsent9956){suspendPartyMicrophone();}
-            else toast("Waiting for Mic sync…");return;
+            suspendPartyMicrophone();toast("Mic request cancelled");return;
         }
         if(user!=null&&!KingPartySeatRoster190.unique(seatUids,user.getUid(),mySeat)){
             suspendPartyMicrophone();toast("Duplicate mic seats. Tap your seat and choose Repair.");return;
@@ -10747,7 +10746,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     // Drop the dead provider reference so a later explicit tap really reconnects.
                     stopInRoomVoice940(false);
                 }
-                setVoicePresence900(connected);refreshMicControl();voiceState10065(message);
+                setVoicePresence900(connected);
+                if(connected)setInlineAudioMuted940(!canTransmitMic9956());
+                refreshMicControl();voiceState10065(message);
             },(speaker,level)->{
                 if(meterGeneration!=cloudflareMeterGeneration||!partyVisualForeground995||!voiceConferenceConnected10065
                     ||!isActivePresence967(expectedRoom10066,expectedUid10066,expectedVisit10066))return;
@@ -10755,7 +10756,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(meter!=null)meter.setVoiceLevel(expectedUid10066.equals(speaker)&&!canTransmitMic9956()?0f:level);
             });
             inRoomVoiceJoined940=true;voiceState10065("Cloudflare voice connecting…");
-            cloudflareVoice10066.start();cloudflareVoice10066.microphone(canTransmitMic9956(),mySeat);return;
+            cloudflareVoice10066.start();if(cloudflareVoice10066!=null)cloudflareVoice10066.microphone(voiceConferenceConnected10065&&canTransmitMic9956(),mySeat);return;
         }
         try{
             String slug=("KINGPlus-"+roomId).replaceAll("[^A-Za-z0-9_-]","");
@@ -10822,7 +10823,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void setInlineAudioMuted940(boolean muted){
         if(!inRoomVoiceJoined940)return;
-        if(cloudflareVoice10066!=null){cloudflareVoice10066.microphone(!muted&&canTransmitMic9956(),mySeat);return;}
+        if(cloudflareVoice10066!=null){cloudflareVoice10066.microphone(!muted&&voiceConferenceConnected10065&&canTransmitMic9956(),mySeat);return;}
         // Server micOn alone is NEVER microphone consent.
         boolean actualMuted9956=muted||!voiceConferenceConnected10065||!canTransmitMic9956();
         try{
