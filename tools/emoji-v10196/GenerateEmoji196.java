@@ -10,7 +10,7 @@ import javax.imageio.stream.*;
 
 /** Original KING Plus animated sticker artwork, rendered offline at build time. */
 public class GenerateEmoji196 {
-    static final int N=192, FRAMES=28;
+    static final int N=144, FRAMES=18;
     static final int[] IDS={256,259,260,261,262,258,263,276,299,306,268,269,322,340,358,266,273,284,290,415,270,271,342,360,450};
     static BufferedImage pet;
     static void heart(Graphics2D g,double x,double y,double s,Color c){Path2D p=new Path2D.Double();p.moveTo(x,y+s*.6);p.curveTo(x-s*1.0,y-s*.05,x-s*.7,y-s*.85,x,y-s*.36);p.curveTo(x+s*.7,y-s*.85,x+s*1.0,y-s*.05,x,y+s*.6);g.setPaint(new GradientPaint((float)x,(float)(y-s),Color.WHITE,(float)x,(float)(y+s),c));g.fill(p);}
@@ -19,7 +19,7 @@ public class GenerateEmoji196 {
         IndexColorModel colors=(IndexColorModel)pet.getColorModel();
         if(colors.getTransparentPixel()!=0)throw new IllegalStateException("transparent palette entry must be zero");
         BufferedImage out=new BufferedImage(N,N,BufferedImage.TYPE_BYTE_INDEXED,colors);
-        Graphics2D g=out.createGraphics();
+        Graphics2D g=out.createGraphics();g.scale(N/192.0,N/192.0);
         double phase=2*Math.PI*f/FRAMES;
         double beat=Math.sin(phase*(1+index%3));
         int x=18+(int)(6*Math.sin(phase)), y=23-(int)(13*Math.abs(beat));
@@ -46,7 +46,7 @@ public class GenerateEmoji196 {
             for(int f=0;f<FRAMES;f++){
                 BufferedImage image=frame(id,index,f);ImageWriteParam param=writer.getDefaultWriteParam();
                 IIOMetadata meta=writer.getDefaultImageMetadata(new ImageTypeSpecifier(image),param);String format=meta.getNativeMetadataFormatName();IIOMetadataNode root=(IIOMetadataNode)meta.getAsTree(format);
-                IIOMetadataNode gce=node(root,"GraphicControlExtension");gce.setAttribute("disposalMethod","restoreToBackgroundColor");gce.setAttribute("userInputFlag","FALSE");gce.setAttribute("transparentColorFlag","TRUE");gce.setAttribute("delayTime","8");gce.setAttribute("transparentColorIndex","0");
+                IIOMetadataNode gce=node(root,"GraphicControlExtension");gce.setAttribute("disposalMethod","restoreToBackgroundColor");gce.setAttribute("userInputFlag","FALSE");gce.setAttribute("transparentColorFlag","TRUE");gce.setAttribute("delayTime","12");gce.setAttribute("transparentColorIndex","0");
                 if(f==0){IIOMetadataNode app=node(root,"ApplicationExtensions"),loop=new IIOMetadataNode("ApplicationExtension");loop.setAttribute("applicationID","NETSCAPE");loop.setAttribute("authenticationCode","2.0");loop.setUserObject(new byte[]{1,0,0});app.appendChild(loop);}
                 meta.setFromTree(format,root);writer.writeToSequence(new IIOImage(image,null,meta),param);
             }writer.endWriteSequence();
