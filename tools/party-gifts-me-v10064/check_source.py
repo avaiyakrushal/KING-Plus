@@ -29,7 +29,9 @@ grid=p.split('private void fillEmojiGrid610(',1)[1].split('private String[] stic
 assert grid.index('if(locked993){previewLockedAction993(emojiId993);return;}')<grid.index('sendLiveEmojiV530(')
 assert 'cell.setOnLongClickListener(v->{onFavorite.accept(token);return true;});' in grid
 emoji_send=p.split('private void sendLiveEmojiV530(',1)[1].split('private void showLiveEmojiEffectV530(',1)[0]
-confirmed,failed=emoji_send.split('batch971.commit().addOnSuccessListener(v->{',1)[1].split('.addOnFailureListener',1)
+assert 'db.runTransaction(tx->' in emoji_send and 'KingPartyChat185.serverAllows(' in emoji_send
+assert 'tx.set(message201,msg971);tx.set(reactionEvent183,ev971)' in emoji_send
+confirmed,failed=emoji_send.split('}).addOnSuccessListener(v->{',1)[1].split('.addOnFailureListener',1)
 assert 'if(!isActivePresence967(' in confirmed
 assert 'if(origin==liveEmojiSheet&&origin.isShowing())origin.dismiss();' in confirmed
 assert 'dismiss()' not in failed

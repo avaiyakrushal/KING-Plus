@@ -346,3 +346,14 @@ assert 'activeRoomCallback982(room,viewer,visit,binding)' in reaction_retry
 assert '++attempts<12' in reaction_retry
 assert 'reactionHandler201.removeCallbacksAndMessages(null);pendingReaction201.clear()' in party
 print('PASS session-bound atomic reaction sends and bounded visit-safe overlay retry')
+
+# Gift dialogs cannot change a different room's quantity or accidentally charge a stale recipient.
+qty=party.split('private void pickGiftQuantity()',1)[1].split('private void previewGift(',1)[0]
+assert 'origin!=giftShopDialog||!origin.isShowing()||giftSelectedIndex!=index' in qty
+assert 'isActivePresence967(room,uid,visit)' in qty
+send=party.split('private void sendSelectedGift()',1)[1].split('private void showCompactGiftTools()',1)[0]
+assert 'verifiedMemberSessions.containsKey(giftTargetUid)' in send
+assert 'KingNetwork.online(this)' in send
+assert send.index('verifiedMemberSessions.containsKey(giftTargetUid)') < send.index('sendPaidPartyGift10064()')
+assert 'scroll.scrollTo(0,oldY)' in party
+print('PASS gift quantity dialog ownership, verified recipient, online guard and preserved gift grid position')

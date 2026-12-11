@@ -5175,7 +5175,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void pickGiftQuantity(){
-        int index=giftSelectedIndex;
+        final int index=giftSelectedIndex;
+        final AlertDialog origin=giftShopDialog;
+        final String room=roomId,uid=user==null?null:user.getUid();
+        final int visit=presenceGeneration967;
+        if(origin==null||!origin.isShowing()||index<0||index>=giftNames.length)return;
         List<String> labels=new ArrayList<>();
         List<Integer> quantities=new ArrayList<>();
         for(int quantity:KingGiftCatalog10064.QUANTITIES){
@@ -5187,6 +5191,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         new AlertDialog.Builder(this).setTitle("Gift quantity")
             .setSingleChoiceItems(labels.toArray(new String[0]),quantities.indexOf(giftQuantity),(dialog,which)->{
+                if(origin!=giftShopDialog||!origin.isShowing()||giftSelectedIndex!=index
+                    ||(cloudRoom&&!isActivePresence967(room,uid,visit))||partyUiDead()){
+                    dialog.dismiss();return;
+                }
                 giftQuantity=quantities.get(which);
                 refreshGiftSelection867();
                 dialog.dismiss();
@@ -5226,10 +5234,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void sendSelectedGift(){
+        if(giftShopDialog==null||!giftShopDialog.isShowing()||partyUiDead())return;
         int index=giftSelectedIndex;
+        if(index<0||index>=giftNames.length)return;
         if(index>=64&&giftVipRequired[index]>0){previewGift(index);return;}
         if(!cloudRoom){previewGift(index);return;}
         if(!giftRecipients().containsKey(giftTargetUid)){pickGiftRecipient();return;}
+        if(!verifiedMemberSessions.containsKey(giftTargetUid)){
+            toast("Recipient membership is being verified. Try again shortly.");return;
+        }
+        if(!KingNetwork.online(this)){toast("Connect to send a gift.");return;}
         if(index<64){sendPaidPartyGift10064();return;}
         AlertDialog sheet=giftShopDialog;
         sendGiftQuantityVerified9950(giftTargetUid,giftTargetName,giftNames[index],giftIcons[index],0,giftQuantity,0,
@@ -5316,7 +5330,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     previewGift(idx);
                     return;
                 }
-                if(idx!=giftSelectedIndex){giftSelectedIndex=idx;giftQuantity=1;rebuildGiftGrid();}
+                if(idx!=giftSelectedIndex){
+                    final LinearLayout grid=giftGridBox;
+                    final AlertDialog sheet=giftShopDialog;
+                    final ScrollView scroll=grid!=null&&grid.getParent() instanceof ScrollView?(ScrollView)grid.getParent():null;
+                    final int oldY=scroll==null?0:scroll.getScrollY();
+                    giftSelectedIndex=idx;giftQuantity=1;rebuildGiftGrid();
+                    if(scroll!=null)scroll.post(()->{
+                        if(grid==giftGridBox&&sheet==giftShopDialog&&sheet!=null&&sheet.isShowing())scroll.scrollTo(0,oldY);
+                    });
+                }
             });LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(124),1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(card,cp);col++;
         }
         // Keep incomplete rows at four equal columns so cards never stretch larger than the others.
