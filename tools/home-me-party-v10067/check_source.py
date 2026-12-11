@@ -403,3 +403,14 @@ for _id in [200,201,*range(256,454)]:
 for _id in [454,455,499,500,999]:
     assert not _reaction_re.fullmatch(rx,str(_id)), f'Firebase accepts out-of-range GIF {_id}'
 print('PASS Android Party GIF catalog and Firestore token allowlist parity')
+
+# Party shared music is committed only for a current online visit; ignore stale/cache playback.
+music_write209=party.split('private void publishMusicSync(',1)[1].split('private void attachMusicSync(',1)[0]
+assert 'db.runTransaction(tx->' in music_write209 and 'KingPartyChat185.serverAllows(' in music_write209
+assert 'tx.set(live.collection("music_state").document("current"),d)' in music_write209
+assert 'KingNetwork.online(this)' in music_write209
+music_read209=party.split('private void attachMusicSync(',1)[1].split('private void applyMusicSync(',1)[0]
+assert 'MetadataChanges.INCLUDE' in music_read209 and 'activeRoomCallback982' in music_read209
+assert 'd.getMetadata().isFromCache()||d.getMetadata().hasPendingWrites()' in music_read209
+assert 'activeMusicPlayer181(mp)&&canControlRoomMusic()' in party
+print('PASS online session-bound music control, server-confirmed playback and stale player guards')

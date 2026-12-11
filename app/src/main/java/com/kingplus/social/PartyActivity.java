@@ -4492,6 +4492,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void uploadRoomPlaylistSong(Uri local,String name){
         if(local==null||storage==null||db==null||user==null||roomId==null){toast("Room playlist upload unavailable");return;}
+        if(!memberSeen||!canControlRoomMusic()||!KingNetwork.online(this)){toast("Join an online room with music permission to upload.");return;}
         if(!"content".equals(local.getScheme())){toast("Choose an audio file from your phone.");return;}
         long bytes=audioSize(local);if(bytes>=12L*1024L*1024L||bytes==0){toast(name+" is empty or over the 12 MB room-music limit");return;}
         String room=roomId,uid=user.getUid(),addedBy=safeName();int visit=presenceGeneration967;
@@ -4525,7 +4526,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     .addOnFailureListener(error->{finishMusicUpload();ref.delete();
                         if(isActivePresence967(room,uid,visit))toast("Playlist save failed: "+msg(error));
                     });
-            }).addOnFailureListener(error->{finishMusicUpload();
+            }).addOnFailureListener(error->{finishMusicUpload();ref.delete();
                 if(isActivePresence967(room,uid,visit))toast("Music upload failed: "+msg(error));
             });
     }
@@ -4554,7 +4555,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             Uri uri=Uri.parse(musicUris.get(index));roomMusicPlayer=MediaPlayer.create(this,uri);
             if(roomMusicPlayer==null){toast("Could not open this audio file");return;}
             currentSongIndex=index;currentSong=musicNames.get(index);roomMusicPlayer.setLooping(false);roomMusicPlayer.setVolume(roomMusicVolume,roomMusicVolume);
-            roomMusicPlayer.setOnCompletionListener(mp->{if(canControlRoomMusic())playNextSong();});
+            roomMusicPlayer.setOnCompletionListener(mp->{if(activeMusicPlayer181(mp)&&canControlRoomMusic())playNextSong();});
             roomMusicPlayer.start();updateMusicStatus();addEvent("music",safeName()+" played 🎵 "+currentSong);
         }catch(Exception e){releaseMusicPlayer();toast("Music failed: "+msg(e));}
     }
@@ -4603,19 +4604,32 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void publishMusicSync(String url,String name,long positionMs,boolean playing){
         if(!cloudRoom||!canControlRoomMusic()||db==null||user==null||roomId==null)return;
         Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("musicUrl",url==null?"":url);d.put("musicName",name==null?"":name);d.put("musicPlaying",playing);d.put("musicPositionMs",Math.max(0,positionMs));d.put("updatedAt",FieldValue.serverTimestamp());
-        db.collection("live_rooms").document(roomId).collection("music_state").document("current").set(d).addOnFailureListener(e->toast("Music sync failed: "+msg(e)));
+        final String room=roomId,uid=user.getUid(),session=presenceSession967;
+        final int visit=presenceGeneration967;
+        if(!memberSeen||!KingNetwork.online(this)){toast("Connect to synchronize room music.");return;}
+        final DocumentReference live=db.collection("live_rooms").document(room);
+        db.runTransaction(tx->{
+            DocumentSnapshot current=tx.get(live),member=tx.get(live.collection("members").document(uid));
+            if(!KingPartyChat185.serverAllows(current.exists(),Boolean.TRUE.equals(current.getBoolean("closed")),
+                member.exists(),uid,session,member.getString("uid"),member.getString("sessionId")))
+                throw new IllegalStateException("Room session changed during music control");
+            tx.set(live.collection("music_state").document("current"),d);
+            return true;
+        }).addOnFailureListener(e->{if(isActivePresence967(room,uid,visit))toast("Music sync failed: "+msg(e));});
     }
     private void attachMusicSync(DocumentReference room){
         final String expectedRoom9996=room.getId();
         final String expectedAccount9996=user==null?null:user.getUid();
-        final int generation9996=roomListenerGeneration982;
-        musicStateListener=room.collection("music_state").document("current").addSnapshotListener((d,e)->{
+        final int generation9996=roomListenerGeneration982,visit209=presenceGeneration967;
+        musicStateListener=room.collection("music_state").document("current").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(d,e)->{
             // A late Firebase callback for an old room must not resume its
             // audio in the new room, even if the observer was just removed.
             if(!cloudRoom||roomId==null||!expectedRoom9996.equals(roomId)
                 ||generation9996!=roomListenerGeneration982||user==null
                 ||expectedAccount9996==null||!expectedAccount9996.equals(user.getUid()))return;
-            if(partyMinimized||partyUiDead()||e!=null||d==null)return;
+            if(!activeRoomCallback982(expectedRoom9996,expectedAccount9996,visit209,generation9996)
+                ||partyMinimized||partyUiDead()||e!=null||d==null)return;
+            if(d.getMetadata().isFromCache()||d.getMetadata().hasPendingWrites())return;
             if(!d.exists()){
                 if(!d.getMetadata().isFromCache()&&!sharedMusicUrl.isEmpty()){
                     releaseMusicPlayer();sharedMusicUrl="";currentSong="";currentSongIndex=-1;updateMusicStatus();

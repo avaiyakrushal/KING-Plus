@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 487; versionName '10.0.208-party-live-room'
+        versionCode 488; versionName '10.0.209-party-music-session'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
