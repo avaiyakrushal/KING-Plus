@@ -603,6 +603,44 @@ public class MeProfileNavigationTest {
         assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
     }
 
+    @Test public void allAnimatedGiftAssetsDecodeAndChangeFrames(){
+        android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+        int[] pixels=new int[96*96];
+        try{
+            Canvas canvas=new Canvas(frame);
+            for(int id=32;id<64;id++){
+                KingGifArt art=KingGifArt.gift(ctx,id);
+                assertNotNull("Missing animated gift "+id,art);
+                java.util.Set<Integer> signatures=new java.util.HashSet<>();
+                for(long time:new long[]{0,160,320,640,960,1440,2080}){
+                    frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                    if(art.draw(canvas,48,48,90,time,1f)){
+                        frame.getPixels(pixels,0,96,0,0,96,96);
+                        signatures.add(java.util.Arrays.hashCode(pixels));
+                    }
+                }
+                assertTrue("Gift animation has fewer than two visible frames: "+id,signatures.size()>=2);
+            }
+        }finally{frame.recycle();}
+    }
+
+    @Test public void royalAndClassicStillPreviewsAreDifferent(){
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        Bitmap classic=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        Bitmap royal=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        try{
+            runner.runOnMainSync(()->{
+                KingRoomStageView a=new KingRoomStageView(runner.getTargetContext(),"Classic");
+                KingRoomStageView b=new KingRoomStageView(runner.getTargetContext(),"Royal");
+                a.setRoyalStage(true);b.setRoyalStage(true);a.setStillPreview();b.setStillPreview();
+                a.layout(0,0,180,320);b.layout(0,0,180,320);
+                a.draw(new Canvas(classic));b.draw(new Canvas(royal));
+            });
+            assertFalse("Royal must have a distinct stage",classic.sameAs(royal));
+        }finally{classic.recycle();royal.recycle();}
+    }
+
     @Test public void eachPartyAtmosphereMovesBetweenFrames(){
         String[] themes = {"Classic","Midnight Auto","KTV","PK","Love","Game","Royal","Neon",
                 "Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
