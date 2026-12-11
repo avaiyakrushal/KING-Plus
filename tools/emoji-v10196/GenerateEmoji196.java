@@ -11,7 +11,7 @@ import javax.imageio.stream.*;
 /** Original KING Plus animated sticker artwork, rendered offline at build time. */
 public class GenerateEmoji196 {
     static final int N=144, FRAMES=16;
-    static final int[] IDS=java.util.stream.IntStream.range(256,454).toArray();
+    static final int[] IDS={256,257,258,259,260,263,279,280,284,286,287,291,296,299,301,304,305,308,311,313,317,319,322,323,328,332,334,338,342,344,350,351,354,358,360,361,366,367,373,377,380,381,382,385,389,391,393,395,405,406,410,412,415,417,419,424,426,430,431,432,438,443,446,450,452,453};
     static final int[] HUES={38,51,338,202,276,6,185,322,226,255,31,15,38,315,210,336,22,25,40,17,117,30,207,28};
     static Color col(int rgb){return new Color(rgb);}
     static Color tint(float hue,float saturation,float brightness){return Color.getHSBColor((hue%360+360)%360/360f,saturation,brightness);}
@@ -39,7 +39,29 @@ public class GenerateEmoji196 {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
         g.scale(N/160.0,N/160.0);
         for(int k=0;k<7;k++){double angle=t*(a==9?.5:1)+k*2*Math.PI/7+idx*.13,rx=55+5*Math.sin(t+k);double x=80+Math.cos(angle)*rx,y=80+Math.sin(angle)*rx;double s=3+3*(1+Math.sin(t+k));Color particle=k%2==0?accent:col(0xffd66d);if(a==2||a==7||a==11)heart(g,x,y,s, pink);else if(a==3)ellipse(g,x,y,s*.8,s*1.4,col(0x5fd8ff));else star(g,x,y,s,particle);}
-        g.translate(80+(a==12?11*swing:0),83+(a==12||a==17?12:6)*bounce);g.rotate((a==1||a==10||a==12?.17:.06)*swing);double squash=1+(a==13?.1:.055)*Math.sin(t*2);g.scale(squash,1/squash);
+        // Purpose-built choreography: no generic bouncing portrait for every reaction.
+        double dx=0,dy=0,rotation=0,sx=1,sy=1;
+        switch(a){
+            case 0: dy=2*bounce; break;
+            case 1: rotation=.12*swing; sy=1+.12*Math.abs(swing); break;
+            case 2: sx=sy=1+.10*wave; break;
+            case 3: dy=3*Math.abs(swing); rotation=-.08; break;
+            case 4: rotation=.18*wave; dx=4*wave; break;
+            case 5: dx=6*Math.sin(t*4); rotation=.10*swing; break;
+            case 6: dy=-12*Math.max(0,bounce); sx=1-.09*wave;sy=1+.12*wave;break;
+            case 7: dx=6*wave;rotation=-.15*wave;sx=1-.08*wave;break;
+            case 8: rotation=.10*bounce;break;
+            case 9: rotation=.13;dy=4*wave;sy=1-.08*wave;break;
+            case 10: dy=-13*Math.abs(bounce);rotation=.12*swing;break;
+            case 11: rotation=.11*bounce;sx=sy=.95+.05*wave;break;
+            case 12: dx=16*bounce;dy=-8*Math.abs(swing);rotation=.27*swing;break;
+            case 13: dy=2*swing;sx=1+.04*swing;break;
+            case 14: rotation=.17*bounce;dy=-4*wave;break;
+            case 15: dx=3*Math.sin(t*5);dy=-7*wave;break;
+            case 16: dy=-3*wave;rotation=.08*bounce;break;
+            case 17: dy=-10*Math.max(0,bounce);sx=sy=1+.07*wave;break;
+        }
+        g.translate(80+dx,83+dy);g.rotate(rotation);g.scale(sx,sy);
         if(species==1){for(int j=0;j<12;j++){double q=j*Math.PI/6; sphere(g,-13+Math.cos(q)*41,-13+Math.sin(q)*38,26,26,base.darker());}}
         if(species==2||species==5||species==8){shape(g,base.darker(),-44,-15,-49,-58,-13,-39);shape(g,base.darker(),44,-15,49,-58,13,-39);shape(g,accent,-40,-28,-43,-47,-23,-36);shape(g,accent,40,-28,43,-47,23,-36);}
         if(species==4||species==10){sphere(g,-35,-67,21,56,base);sphere(g,14,-67,21,56,base);ellipse(g,-30,-59,10,35,pink);ellipse(g,19,-59,10,35,pink);}
@@ -62,7 +84,34 @@ public class GenerateEmoji196 {
         else if(idx>=24&&idx%4==1){heart(g,30,-35,11,pink);}
         else if(idx>=24&&idx%4==2){sphere(g,-8,-53,16,16,accent);star(g,0,-45,7,col(0xfff6c9));}
         else if(idx>=24&&idx%4==3){shape(g,accent,-17,-43,-6,-55,0,-42,6,-55,17,-43,6,-37,-6,-37);}
-        for(int side:new int[]{-1,1}){double hx=side*(37+(a==10?9:4)*wave),hy=22+(a==10||a==2? -13:6)*Math.sin(t+side*.7);sphere(g,hx-9,hy-7,18,15,base);}
+        // Animated arms have separate gestures rather than identical waving paws.
+        for(int side:new int[]{-1,1}){
+            double hx=side*37,hy=24;
+            if(a==1){hx=side*27;hy=12+3*swing;}
+            else if(a==2){hx=side*(30-15*wave);hy=28;}
+            else if(a==3){hx=side*22;hy=5+3*wave;}
+            else if(a==4&&side==1){hx=43;hy=-8-9*wave;}
+            else if(a==5){hx=side*(40+5*swing);hy=21-7*wave;}
+            else if(a==6){hx=side*44;hy=-17-5*wave;}
+            else if(a==7&&side==1){hx=10+34*wave;hy=15-18*wave;}
+            else if(a==8){hx=side*36;hy=29;}
+            else if(a==9){hx=side*27;hy=29;}
+            else if(a==10){hx=side*43;hy=-22-8*wave;}
+            else if(a==11){hx=side*22;hy=10;}
+            else if(a==12){hx=side*44;hy=11+side*20*swing;}
+            else if(a==13){continue;} // separate clapping palms below
+            else if(a==14){hx=side*35;hy=24-8*side*wave;}
+            else if(a==15){hx=side*42;hy=10;}
+            else if(a==16){hx=side*23;hy=31;}
+            else if(a==17){hx=side*27;hy=29;}
+            line(g,side*32,22,hx,hy,base.darker(),10);
+            sphere(g,hx-9,hy-7,18,15,base);
+        }
+        if(a==7)for(int k=0;k<3;k++){double u=(f/(double)FRAMES+k/3.0)%1;heart(g,12+42*u,15-45*u,5+6*u,pink);}
+        if(a==9){g.setFont(new Font("SansSerif",Font.BOLD,15));g.setColor(accent);g.drawString("Z",35,(int)(-25-15*wave));}
+        if(a==5){for(int k=0;k<3;k++)line(g,-40+k*7,-43,-45+k*7,-50,col(0xff693e),3);}
+        if(a==12){sphere(g,-30,35,19,12,base);sphere(g,11,35+7*swing,19,12,base);}
+        if(a==6)for(int side:new int[]{-1,1})star(g,side*49,-22,5+5*wave,accent);
         if(a==2||a==7)heart(g,0,34+7*bounce,17,pink);else if(a==10)star(g,0,35,12+3*wave,col(0xffe15e));
         if(a==12){for(int k=0;k<3;k++){double x=-26+k*26,y=40+5*Math.sin(t+k);ellipse(g,x,y,9,7,accent);line(g,x+8,y+3,x+8,y-14,dark,3);line(g,x+8,y-14,x+17,y-10,accent,3);}}
         if(a==13){double gap=3+12*wave;sphere(g,-gap-15,21,16,20,accent);sphere(g,gap-1,21,16,20,accent);if(gap<9)star(g,0,19,12,col(0xffe994));}
@@ -88,8 +137,18 @@ public class GenerateEmoji196 {
     }
     public static void main(String[] args)throws Exception{
         if(args.length!=1)throw new IllegalArgumentException("output assets directory required");Path out=Paths.get(args[0],"king_gif","emoji");Files.createDirectories(out);
-        if(IDS.length!=198)throw new AssertionError("expected 198 replacements");
-        for(int i=0;i<IDS.length;i++)write(out.resolve(String.format(Locale.ROOT,"%03d.gif",IDS[i])),IDS[i],i);
+        if(IDS.length!=66)throw new AssertionError("expected 66 curated replacements");
+        // Clean retired generated GIFs from incremental build output, never source assets.
+        try(java.util.stream.Stream<Path> files=Files.list(out)){
+            for(Path old:(Iterable<Path>)files::iterator){
+                String name=old.getFileName().toString();
+                if(name.matches("[0-9]{3}\\.gif")){
+                    int id=Integer.parseInt(name.substring(0,3));
+                    if(id>=256&&id<454)Files.deleteIfExists(old);
+                }
+            }
+        }
+        for(int id:IDS)write(out.resolve(String.format(Locale.ROOT,"%03d.gif",id)),id,id-256);
         System.out.println("Generated "+IDS.length+" original animated KING Plus stickers; IDs 200/201 unchanged.");
     }
 }

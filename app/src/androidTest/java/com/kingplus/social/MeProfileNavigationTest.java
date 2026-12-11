@@ -472,12 +472,14 @@ public class MeProfileNavigationTest {
         assertEquals(-1,LiveEmojiView.parse("[live:00]"));
     }
 
-    @Test public void all200PartyGifsDecodeAndAnimate() throws Exception {
+    @Test public void allCuratedPartyGifsDecodeAndAnimate() throws Exception {
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         runner.runOnMainSync(()->{
             java.util.Set<Integer> ids=new java.util.HashSet<>();
             for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
-                for(int id:KingPartyGifCatalog158.ids(group)){
+                int[] pack=KingPartyGifCatalog158.ids(group);
+                assertEquals(group==KingPartyGifCatalog158.GROUPS.length-1?2:6,pack.length);
+                for(int id:pack){
                     assertTrue(ids.add(id));
                     assertTrue(KingEmojiAccess993.canSend(id,1,0));
                     KingGifArt gif=KingGifArt.emoji(runner.getTargetContext(),id);
@@ -501,28 +503,29 @@ public class MeProfileNavigationTest {
                     }finally{bitmap.recycle();}
                 }
             }
-            assertEquals(200,ids.size());
+            assertEquals(68,ids.size());
+            assertFalse(KingPartyGifCatalog158.contains(261));
             assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));
         });
     }
 
-    @Test public void renderAll200EmojiPreviewSheets() throws Exception {
+    @Test public void renderCuratedEmojiPreviewSheets() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         java.util.Set<Integer> artworkSignatures=new java.util.HashSet<>();
         java.util.List<Integer> catalogIds=new java.util.ArrayList<>();
         for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++)for(int id:KingPartyGifCatalog158.ids(group))catalogIds.add(id);
-        assertEquals(200,catalogIds.size());
+        assertEquals(68,catalogIds.size());
         android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
-        for(int sheet=0;sheet<4;sheet++){
+        for(int sheet=0;sheet<(catalogIds.size()+49)/50;sheet++){
             final int start=sheet*50;
             Bitmap grid=Bitmap.createBitmap(900,1220,Bitmap.Config.ARGB_8888);
             try{
                 Canvas board=new Canvas(grid);board.drawColor(0xff241a35);
                 runner.runOnMainSync(()->{
                     int[] pixels=new int[96*96];
-                    for(int n=0;n<50;n++){
+                    for(int n=0;n<Math.min(50,catalogIds.size()-start);n++){
                         int id=catalogIds.get(start+n),x=(n%5)*180,y=(n/5)*122;
                         LiveEmojiView view=new LiveEmojiView(runner.getTargetContext(),id,-1);
                         view.layout(0,0,96,96);
@@ -552,7 +555,7 @@ public class MeProfileNavigationTest {
                 }
             }finally{grid.recycle();}
         }
-        assertEquals(200,artworkSignatures.size());
+        assertEquals(68,artworkSignatures.size());
     }
 
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){

@@ -1,16 +1,16 @@
 package com.kingplus.social;
 
-/** Current 200-item picker. Retired IDs remain parseable for historical chat. */
+/** Curated Party picker: six distinct actions per family; two approved originals. Retired IDs remain parseable for historical chat. */
 final class KingPartyGifCatalog158 {
-    static final int COUNT=200;
+    static final int COUNT=68;
     static final String[] GROUPS={"Yellow Faces","Little Lion","Kitten Club","Panda Party","Bunny Garden","Fox Magic","Bear Hugs","Koala Dreams","Tiger Power","Frog Beats","Fairy Stars","Royal Originals"};
     static final String[] ICONS={"🌞 Yellow Faces","🦁 Little Lion","🐱 Kitten Club","🐼 Panda Party","🐰 Bunny Garden","🦊 Fox Magic","🐻 Bear Hugs","🐨 Koala Dreams","🐯 Tiger Power","🐸 Frog Beats","🧚 Fairy Stars","👑 Royal Originals"};
-    private static final int[][] RANGES={{256,274},{274,292},{292,310},{310,328},{328,346},{346,364},{364,382},{382,400},{400,418},{418,436},{436,454},{200,202}};
+    private static final int[][] PACKS={{256,257,258,259,260,263},{279,280,284,286,287,291},{296,299,301,304,305,308},{311,313,317,319,322,323},{328,332,334,338,342,344},{350,351,354,358,360,361},{366,367,373,377,380,381},{382,385,389,391,393,395},{405,406,410,412,415,417},{419,424,426,430,431,432},{438,443,446,450,452,453},{200,201}};
     private KingPartyGifCatalog158(){}
-    static boolean contains(int id){return id==200||id==201||(id>=256&&id<454);}
+    static boolean contains(int id){for(int[] pack:PACKS)for(int item:pack)if(item==id)return true;return false;}
     static int[] ids(int group){
-        if(group<0||group>=RANGES.length)return new int[0];
-        return KingEmojiAccess993.range(RANGES[group][0],RANGES[group][1]);
+        if(group<0||group>=PACKS.length)return new int[0];
+        return PACKS[group].clone();
     }
     static String[] tokens(int group){
         int[] ids=ids(group);String[] result=new String[ids.length];

@@ -145,8 +145,13 @@ assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
 # The replacement picker uses the live catalog, not legacy static packs.
 assert 'String[] pack=KingPartyGifCatalog158.tokens(group);' in emoji_sheet
 catalog=(java/'KingPartyGifCatalog158.java').read_text()
-assert 'COUNT=200' in catalog and 'id==200||id==201||(id>=256&&id<454)' in catalog
-assert '{256,274}' in catalog and '{436,454}' in catalog and '{200,202}' in catalog
+assert 'COUNT=68' in catalog and 'PACKS[group].clone()' in catalog
+assert '{200,201}' in catalog
+import re as _catalog_re
+_pack_rows=_catalog_re.search(r'PACKS=\{(.*)\};',catalog).group(1)
+_packs=[list(map(int,row.split(','))) for row in _catalog_re.findall(r'\{([0-9,]+)\}',_pack_rows)]
+assert len(_packs)==12 and all(len(row)==6 for row in _packs[:-1]) and _packs[-1]==[200,201]
+assert len({item for row in _packs for item in row})==68
 assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
 assert 'stickerPack550(0,67)' not in emoji_sheet
 assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
@@ -382,17 +387,20 @@ assert 'uid.equals(current.getString("ownerUid"))' in atmosphere_write
 assert 'member.getString("sessionId")' in atmosphere_write
 print('PASS distinct animated atmospheres, consistent still previews and verified host-session theme changes')
 
-# The new 200-GIF picker retains only the two approved originals. Historical token IDs remain stable.
+# The curated 68-GIF picker retains only the two approved originals. Historical token IDs remain stable.
 emoji_source=(java/'LiveEmojiView.java').read_text()
 assert '"Crown Chameleon","Sapphire Rose Angel"' in emoji_source
 assert '"Sun Smile"' in emoji_source and '"Fairy Victory"' in emoji_source
 assert 'CATALOG_SIZE=454' in (java/'KingEmojiAccess993.java').read_text()
-assert 'IntStream.range(256,454)' in (root/'tools/emoji-v10196/GenerateEmoji196.java').read_text()
+_generator=(root/'tools/emoji-v10196/GenerateEmoji196.java').read_text()
+_gen_ids=list(map(int,_catalog_re.search(r'IDS=\{([0-9,]+)\}',_generator).group(1).split(',')))
+assert _gen_ids==[item for row in _packs[:-1] for item in row]
+assert 'switch(a)' in _generator and 'id-256' in _generator
 free_gift=party.split('private void addGiftEvent(',1)[1].split('private void recoverRecentGifts9942(',1)[0]
 assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(' in free_gift
 assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
 assert 'tx.set(room971.collection("events")' in free_gift and 'tx.set(room971.collection("messages")' in free_gift
-print('PASS 200-GIF replacement, full-stage gift motion and session-bound free gift delivery')
+print('PASS curated 68-GIF replacement, full-stage gift motion and session-bound free gift delivery')
 
 # Server allowlist must cover every new catalog ID, not only the historical 0–255 range.
 import re as _reaction_re

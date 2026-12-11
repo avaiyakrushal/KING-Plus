@@ -174,13 +174,42 @@ public final class KingRoomStageView extends View {
         invalidate();
     }
     private void drawRoyalStage(Canvas c,float w,float h,float t){
-        p.setStyle(Paint.Style.FILL);p.setAlpha(255);p.setShader(new LinearGradient(0,0,0,h,new int[]{0xff08040f,0xff321050,0xff11071e,0xff06040f},null,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-        light(c,w*.5f,h*.26f,w*.65f,0xffbc27e6,.43f);light(c,w*.25f,h*.48f,w*.48f,0xff0b8cfb,.35f);
-        ray(c,w*.06f,w*.39f,w*.11f,h*.65f,0x44c939ff);ray(c,w*.94f,w*.61f,w*.11f,h*.65f,0x4425b9ff);
-        // Curtain edges, gold architectural columns and illuminated platforms.
-        for(int side=0;side<2;side++){float x=side==0?0:w*.94f;p.setColor(0xff4f1467);c.drawRect(x,0,x+w*.06f,h*.48f,p);p.setColor(0xffc6933d);c.drawRect(side==0?w*.045f:w*.95f,0,side==0?w*.052f:w*.957f,h*.48f,p);}
-        float stage=h*.51f;for(int i=0;i<3;i++){float y=stage-i*h*.022f;p.setStyle(Paint.Style.FILL);p.setColor(0xff21112e);c.drawOval(w*.035f+i*w*.025f,y-h*.062f,w*.965f-i*w*.025f,y+h*.015f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(2,w*.008f));p.setColor(i==0?0xffffc95e:i==1?0xfff83eef:0xff30c5ff);c.drawOval(w*.035f+i*w*.025f,y-h*.062f,w*.965f-i*w*.025f,y+h*.015f,p);}
-        p.setStyle(Paint.Style.FILL);for(int i=0;i<48;i++){float x=stars[i*3]*w,y=(stars[i*3+1]+t*velocity[i])%1f*h;p.setColor(((int)(100+65*Math.sin(t*2+i))<<24)|0x00ffde9b);c.drawCircle(x,y,w*.0025f+stars[i*3+2],p);}
+        // KING Celestial Lounge: a quieter midnight sapphire stage, brass details,
+        // subtle aurora motion and a dark chat region. No moving UI hit targets.
+        p.setStyle(Paint.Style.FILL);p.setAlpha(255);
+        p.setShader(new LinearGradient(0,0,0,h,new int[]{0xff061120,0xff0b3342,0xff101d32,0xff080e1b},null,Shader.TileMode.CLAMP));
+        c.drawRect(0,0,w,h,p);p.setShader(null);
+        light(c,w*.50f,h*.21f,w*.62f,0xff30d6c0,.26f);
+        light(c,w*.17f,h*.34f,w*.46f,0xff657ce8,.22f);
+        light(c,w*.83f,h*.34f,w*.46f,0xff32c4be,.18f);
+        // Recessed arch and warm brass rim, instead of heavy purple curtains.
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1.2f,w*.004f));
+        for(int i=0;i<3;i++){
+            float inset=w*(.065f+i*.027f);
+            p.setColor(i==0?0x99d6b577:i==1?0x556fe0d1:0x33d6b577);
+            c.drawRoundRect(inset,h*.085f+i*w*.018f,w-inset,h*.49f-i*w*.018f,w*.42f,w*.42f,p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        for(int side=0;side<2;side++){
+            float x=side==0?w*.035f:w*.965f;
+            p.setShader(new LinearGradient(x-w*.01f,0,x+w*.01f,0,new int[]{0x00bda068,0x99e0c18a,0x00bda068},null,Shader.TileMode.CLAMP));
+            c.drawRect(x-w*.01f,h*.13f,x+w*.01f,h*.48f,p);p.setShader(null);
+        }
+        c.save();
+        c.rotate((float)Math.sin(t*.55f)*6,w*.5f,h*.12f);
+        ray(c,w*.14f,w*.46f,w*.14f,h*.48f,0x1134e8d3);
+        ray(c,w*.86f,w*.54f,w*.14f,h*.48f,0x11d8b879);c.restore();
+        float floor=h*.49f;
+        p.setColor(0xbb07121e);c.drawOval(w*.04f,floor-h*.07f,w*.96f,floor+h*.025f,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1.5f,w*.005f));
+        p.setColor(0x99d6b577);c.drawOval(w*.06f,floor-h*.065f,w*.94f,floor+h*.02f,p);
+        p.setColor(0x6635c9bd);c.drawOval(w*.13f,floor-h*.052f,w*.87f,floor+h*.012f,p);
+        p.setStyle(Paint.Style.FILL);
+        for(int i=0;i<30;i++){
+            float x=stars[i*3]*w,y=(stars[i*3+1]+t*velocity[i])%1f*h*.48f;
+            p.setColor(((int)(65+45*Math.sin(t*1.5+i))<<24)|0x00e6d4a8);
+            c.drawCircle(x,y,Math.max(1f,w*.0025f+stars[i*3+2]),p);
+        }
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
