@@ -460,3 +460,18 @@ assert 'tx.update(ref,"queueEnabled",next,"updatedAt",FieldValue.serverTimestamp
 _vip215=(java/'KingVipVisualActivity.java').read_text()
 assert 'openVipBenefit215(benefit)' in _vip215 and 'KingRecharge974Activity.class' in _vip215
 assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowActivity.java').read_text()
+
+
+# Account-verified cosmetics and server-acknowledged Gift Wish actions.
+_deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
+_shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
+for _category in ('Frames','Entrances','Bubbles','Badges','All'):
+    assert 'openWardrobe("'+_category+'",false)' in _shop
+assert 'syncCosmetics()' not in _deep_confirmed
+_wish=_deep_confirmed.split('private void giftWish()',1)[1].split('private void giftLucky()',1)[0]
+assert 'db.runTransaction(tx->' in _wish and 'tx.get(wishRef);tx.set(wishRef,data)' in _wish
+assert 'if(pending[0])' in _wish
+assert 'if(!currentWishPage(signedUid,current))return;' in _wish
+assert 'uid.equals(current.getUid())' in _deep_confirmed
+assert 'showSaved.accept("  ✓ Synced online")' in _wish
+print('PASS verified cosmetics routing and account-scoped Gift Wish confirmation')
