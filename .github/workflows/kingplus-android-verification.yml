@@ -82,6 +82,7 @@ jobs:
               tests/firestore/room_exit_firestore.test.mjs \
               tests/firestore/party-seat-capacity-firestore.test.mjs \
               tests/firestore/party-channel-chat.test.mjs \
+              tests/firestore/party-live-rules-audit.mjs \
               tests/firestore/me-gallery-live-firestore.test.mjs \
               tests/firestore/me-profile-videos-v10087.test.mjs \
               tests/firestore/me-profile-likes-v10088.test.mjs \
