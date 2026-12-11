@@ -439,3 +439,16 @@ assert 'else if("seat_requests".equals(panel))' in party
 assert 'case "detail_room_announcement": openPartyPanel940("announcement");break;' in _deep213
 assert 'else if("announcement".equals(panel))' in party
 assert 'showGiftCatalog213()' in (java/'KingGiftCenterActivity.java').read_text()
+
+# V214: every statically declared row route must have a dispatcher case.
+import re as _route_re214
+_deep214=(java/'KingDeepFlowActivity.java').read_text()
+_cases214=set(_route_re214.findall(r'case "([^"]+)"\s*:',_deep214))
+_rows214=_route_re214.findall(r'row\("[^"]*","[^"]*","[^"]*","([^"]*)"\)',_deep214)
+assert len(_rows214)>=160
+assert not set(_rows214)-_cases214,sorted(set(_rows214)-_cases214)
+assert 'NativeMeetBridge.launch(this,rid' not in _deep214
+assert 'openPartyPanel940("template:"+name)' in _deep214
+assert 'else if("voice_connection".equals(panel))showVoiceConnection10065();' in party
+assert 'else if("video_controls".equals(panel))openVideoRoom();' in party
+print('PASS nested literal route coverage; unsupported features explicitly identified')

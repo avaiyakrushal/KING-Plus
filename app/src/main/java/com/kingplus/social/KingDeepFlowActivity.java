@@ -186,6 +186,16 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_help_gift":help9981("gift");break;
             case "detail_help_games":help9981("games");break;
             case "detail_rules_games":fairPlay9981();break;
+            case "detail_vip_identity": startActivity(new Intent(this,KingVipIdentityShopActivity.class));break;
+            case "detail_vip_1_9": vipTier214(1);break;
+            case "detail_vip_10_19": vipTier214(10);break;
+            case "detail_vip_20_34": vipTier214(20);break;
+            case "detail_vip_35_49": vipTier214(35);break;
+            case "detail_vip_50": vipTier214(50);break;
+            case "detail_audio_settings": audioControls214();break;
+            case "detail_voice_filter": voiceFilter214();break;
+            case "detail_beauty": cameraControls214();break;
+            case "detail_media_recovery": mediaRecovery214();break;
             default:detail(route);break;
         }
         if(!rendered.equals(route)||isFinishing())return;
@@ -648,13 +658,21 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     private void partyPlay(){hero("🎮 Play Center","Bolo-style nested Party activity flow using original KING Plus implementation.");row("▦","Templates","Interaction, game and themed room templates","party_templates");row("🎪","Events","Relationship, game events and privileges","party_events");row("🛠","Tools","Room event, private chat, music, atmosphere and family","party_tools");row("🎮","Realtime Room Games","Ready / Start / result / rematch","game_team");}
-    private void partyTemplates(){section("Interaction");row("💬","Chat Room","General conversation template",()->applyTemplate("Chat Room"));row("💘","Pick Me!","Random member interaction",()->applyTemplate("Pick Me!"));row("💞","Coupling","Relationship interaction",()->applyTemplate("Coupling"));row("🎊","Ceremony","Celebration room template",()->applyTemplate("Ceremony"));section("Games");String[] n={"Dominoes Chat Room","Mobile Legends","PUBG Mobile","Free Fire","Ludo Chat Room","SHEEP & PUZZLES","Draw & Guess","Bingo"};String[] i={"🀄","⚔","🔫","🔥","🎲","🐑","🎨","🎯"};for(int x=0;x<n.length;x++){final String q=n[x];row(i[x],q,"Apply template and open playable flow",()->{applyTemplate(q);if(q.contains("Draw"))openGame("draw");else if(q.contains("Bingo"))openGame("bingo");else if(q.contains("SHEEP"))openGame("sheep");else openRoomGame();});}}
+    private void partyTemplates(){
+        section("Interaction");
+        String[] names={"Chat Room","Pick Me!","Coupling","Ceremony","Dominoes Chat Room","Ludo Chat Room","SHEEP & PUZZLES","Draw & Guess","Bingo"};
+        String[] icons={"💬","💘","💞","🎊","🀄","🎲","🐑","🎨","🎯"};
+        for(int x=0;x<names.length;x++){final String name=names[x];row(icons[x],name,"Open actual room template and activity",()->openPartyPanel940("template:"+name));}
+        section("KING Plus games");
+        row("🎮","All supported room games","Browse playable KING Plus titles",()->openRoomGame());
+        chip("Third-party titles are not embedded games.",null);
+    }
     private void partyEvents(){String[][] e={{"💞","Relationship","relationship"},{"🍒","Crazy Fruits","slot"},{"🐔","Chicken Run","reaction"},{"🐯","Animal PK","zoo"},{"🪄","Magic Lamp","wheel"},{"🏎","Forza Motorsport","highlow"},{"🍬","Candy Legend","memory"},{"🎰","Lucky Slot","slot"}};for(String[] x:e)row(x[0],x[1],"Open interactive KING Plus equivalent",()->{if("relationship".equals(x[2]))openCommunity("Relationship");else openGame(x[2]);});section("Privileges");row("💗","Couple","Relationship / CP privileges",()->openCommunity("Relationship"));row("🎁","Gift Wall","Received gift collection","gift_wall");}
     private void partyTools(){row("📅","Events","Room events and activity","event_center");row("🪑","Room seat","Mic seat and ready status","detail_room_seats");row("👥","Enable group","Channel / group tools","detail_group");row("💬","Private chat","Open Messages",()->KingNav.openRoot(this,4));row("🎵","Music","KTV library, queue and audio settings","music_center");row("🎆","Atmosphere","Room effects and entrance display","detail_atmosphere");row("💰","Income","Gift contribution and room data","detail_room_income");row("🏠","Share Family","Family party and members",()->openCommunity("Family"));row("🎨","Theme Room","Theme and scene options","detail_room_theme");row("⚙","Room Management","Privacy, password, notice and admin","party_management");}
     private void partySettings(){row("▣","Billboard","Room notice and pinned message","detail_billboard");row("🎆","Atmosphere","Room visual effects","detail_atmosphere");row("🛡","Administrator","Host / co-host permissions","party_admin");row("🔑","Password settings","Private / password room","detail_room_password");row("📥","Mic seats & requests","Manage real seat requests","detail_seat_requests");row("✨","Entrance effects & sound","Open actual room playback preferences",()->openPartyPanel940("privacy"));row("⚙","Room Management","Name, category, seats and close room","party_management");}
     private void partyManagement(){row("✏","Room name","Rename and room identity","detail_room_name");row("🗂","Category","Chat, Games, KTV, Radio, Dating","detail_room_category");row("🎨","Theme","Default, Royal, Galaxy and event themes","detail_room_theme");row("🪑","Mic seats","8 / 10 / 12 seat layouts","detail_room_seats");row("🔐","Privacy","Public / private / password","detail_room_privacy");row("📢","Announcement","Room notice and welcome text","detail_room_announcement");row("⛔","Close room","Host-only close flow","detail_close_room");}
     private void partyAdmin(){row("👑","Host","Owner room permissions","detail_host_role");row("🛡","Co-hosts","Administrator permissions","detail_cohosts");row("📥","Seat requests","Approve / reject mic requests","detail_seat_requests");row("🚫","Banned users","Kick / ban management","detail_banned");row("🔇","Mute controls","Mute all / individual seat","detail_mute");}
-    private void applyTemplate(String name){prefs.edit().putString("room_template",name).apply();if(db!=null&&!roomId.isEmpty()&&me!=null){Map<String,Object>m=new HashMap<>();m.put("name",name);m.put("actorUid",me.getUid());m.put("actorName",safe(mainPrefs.getString("name","KING User"),"KING User"));m.put("active",true);m.put("updatedAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("room_templates").document("current").set(m);}toast(name+" template active");}
+
 
     private void giftCenter(){hero("🎁 Gift Center","Recipients, quantity, VIP unlocks, wall, wish, lucky gift and history.");row("🎁","Gift catalog & prices","Browse every gift; choose a real recipient to send",this::openGiftCenter);row("🧱","Gift Wall","Received gift collection","gift_wall");row("💫","Gift Wish","Wish progress and thanks","gift_wish");row("🍀","Lucky Gift","Lucky reward / gift event","gift_lucky");row("👜","Gift Bag / Backpack","Free gifts and inventory",()->openCommunity("Collection"));row("🏆","Contribution Ranking","Room gift contribution","detail_gift_ranking");row("🕘","Gift History","Secure sent/received wallet ledger","gift_history");row("💎","VIP Gifts","VIP-gated catalog","vip");}
 
@@ -855,8 +873,38 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     private void musicCenter(){row("🎵","Music Library","Browse room music and songs","detail_music_library");row("🎤","Song Request","KTV request queue","detail_song_request");row("📋","KTV Queue","Requested / playing / completed","detail_ktv_queue");row("📻","Radio Mic Queue","Loop mic and radio queue","detail_radio_queue");row("🎚","Audio Settings","Mic, music and room audio","detail_audio_settings");}
-    private void videoCenter(){hero("🎙 Voice & Video","Native Jitsi/WebRTC engine with fallback");row("🎙","Voice Room","Open native voice session",()->openMeet(false));row("📹","Multi Video","Open native video session",()->openMeet(true));row("🎚","Voice Filter","Original KING Plus filter presets","detail_voice_filter");row("✨","Beauty / Camera","Video camera and beauty controls","detail_beauty");row("🎛","Audio Focus & Reconnect","Fallback reconnect and permission recovery","detail_media_recovery");}
-    private void openMeet(boolean video){String rid=roomId.isEmpty()?"king-public":roomId;NativeMeetBridge.launch(this,rid,roomName,safe(mainPrefs.getString("name","KING User"),"KING User"),video);}
+    private void videoCenter(){hero("🎙 Voice & Video","Native Jitsi/WebRTC engine with fallback");row("🎙","Voice Room","Open native voice session",()->openMeet(false));row("📹","Multi Video","Open native video session",()->openMeet(true));row("🎚","Voice Filter availability","Not implemented • normal voice available","detail_voice_filter");row("📹","Camera controls","Actual camera controls • beauty filters unavailable","detail_beauty");row("🎛","Audio Focus & Reconnect","Fallback reconnect and permission recovery","detail_media_recovery");}
+    private void openMeet(boolean video){openPartyPanel940(video?"video_controls":"voice_connection");}
+    private void vipTier214(int tier){
+        Intent i=new Intent(this,KingVipVisualActivity.class);i.putExtra("previewTier214",tier);startActivity(i);
+    }
+    private void audioControls214(){
+        hero("Room audio","Manage your actual room microphone, playback and connection.");
+        row("🎙","Microphone & voice","Open room voice controls",()->openPartyPanel940("voice_connection"));
+        row("🎵","Room music","Control or listen to the actual playlist",()->openPartyPanel940("music"));
+        row("⚙","Entrance sound","Room entrance playback preferences",()->openPartyPanel940("privacy"));
+        row("🔌","Connection help","Recover voice or Android permissions","detail_media_recovery");
+    }
+    private void voiceFilter214(){
+        hero("Voice filters","Voice changing filters are not implemented in this build.");
+        row("🎙","Normal live voice","Use the actual room voice provider",()->openPartyPanel940("voice_connection"));
+        row("🔌","Connection & permissions","Check microphone access","detail_media_recovery");
+    }
+    private void cameraControls214(){
+        hero("Camera controls","Live video controls are available inside a room. Beauty filters are not implemented.");
+        row("📹","Open room video","Use actual camera and seat controls",()->openMeet(true));
+        row("⚙","Camera permission","Open Android app settings",this::appMediaSettings214);
+    }
+    private void mediaRecovery214(){
+        hero("Connection & permissions","Check the room voice connection and microphone permissions.");
+        row("🔌","Voice connection","Open the room's connection and reconnect controls",()->openPartyPanel940("voice_connection"));
+        row("⚙","Android app permissions","Microphone and camera access",this::appMediaSettings214);
+        row("📶","Connection diagnostics","Check Firebase and network",()->startActivity(new Intent(this,KingConnection983Activity.class)));
+    }
+    private void appMediaSettings214(){
+        try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()));startActivity(i);}
+        catch(Exception e){toast("Open Android Settings, Apps, KING Plus, Permissions.");}
+    }
     private void taskCenter(){
         hero("✅ Tasks & Check-in","Daily check-in syncs to your KING account. Activity XP is nonredeemable and never changes Diamonds, wallet balance or VIP.");
         section("Daily Check-in");

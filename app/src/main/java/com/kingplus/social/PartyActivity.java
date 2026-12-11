@@ -4350,6 +4350,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("close_room".equals(panel)){if(isOwner())closeRoom();else toast("Only the room owner can close the room");}
         else if("seat_requests".equals(panel)){if(isModerator())allSeatRequestsDialog();else requestMicSeat940();}
         else if("announcement".equals(panel)){if(isModerator())editAnnouncement();else roomBillboardDialog();}
+        else if("voice_connection".equals(panel))showVoiceConnection10065();
+        else if("video_controls".equals(panel))openVideoRoom();
+        else if(panel.startsWith("template:")){
+            String name=panel.substring("template:".length());
+            if(java.util.Arrays.asList("Chat Room","Pick Me!","Coupling","Ceremony","Dominoes Chat Room","Ludo Chat Room","SHEEP & PUZZLES","Draw & Guess","Bingo").contains(name))startRoomTemplate(name);
+            else toast("Unsupported room template");
+        }
         else if("data".equals(panel))partyDataPanel();
         else if("atmosphere".equals(panel))atmospherePanel();
         else if("host".equals(panel))hostProfileDialog();

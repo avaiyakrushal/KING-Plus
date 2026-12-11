@@ -20,6 +20,7 @@ public class KingVipVisualActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
+        if(getIntent().hasExtra("previewTier214"))selectedTier9930=Math.max(0,Math.min(50,getIntent().getIntExtra("previewTier214",0)));
         com.google.firebase.auth.FirebaseUser signed976=
             com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if(signed976==null){
