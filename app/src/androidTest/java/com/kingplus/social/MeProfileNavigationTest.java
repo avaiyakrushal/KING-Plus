@@ -510,6 +510,25 @@ public class MeProfileNavigationTest {
         });
     }
 
+    @Test public void generatedGifFramesAreVisibleAtMultiplePlaybackTimes() {
+        android.content.Context context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+        try{
+            Canvas canvas=new Canvas(frame);
+            for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
+                for(int id:KingPartyGifCatalog158.ids(group)){
+                    if(id==200||id==201)continue; // Approved legacy art is covered by the existing preview tests.
+                    KingGifArt art=KingGifArt.emoji(context,id);
+                    assertNotNull("Missing generated GIF "+id,art);
+                    for(long time:new long[]{0,80,320,640,1120,1600,2160}){
+                        frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                        assertTrue("Empty decoded GIF "+id+" at "+time,art.draw(canvas,48,48,90,time,1f));
+                    }
+                }
+            }
+        }finally{frame.recycle();}
+    }
+
     @Test public void renderCuratedEmojiPreviewSheets() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
