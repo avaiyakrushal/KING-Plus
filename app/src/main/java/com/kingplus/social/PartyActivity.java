@@ -1424,7 +1424,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         ImageView preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.CENTER_CROP);cover.addView(preview,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout overlay953=new LinearLayout(this);overlay953.setOrientation(LinearLayout.VERTICAL);overlay953.setGravity(Gravity.BOTTOM|Gravity.LEFT);overlay953.setPadding(dp(12),dp(10),dp(12),dp(10));overlay953.setBackground(bg(0x52000000,18));
         TextView coverTitle953=tv("▣  Change cover",13,Color.WHITE,true);TextView coverType953=tv(pendingCreateCategory+"  •  "+(pendingCreatePrivate?"Private":"Public"),11,0xffe6eee9,true);overlay953.addView(coverTitle953,new LinearLayout.LayoutParams(-1,dp(28)));overlay953.addView(coverType953,new LinearLayout.LayoutParams(-1,dp(23)));cover.addView(overlay953,new FrameLayout.LayoutParams(-1,-1));
-        cover.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(i,ROOM_COVER_PICK_REQUEST);});
+        cover.setOnClickListener(v -> {
+            if (!KingGalleryPicker190.open(this, ROOM_COVER_PICK_REQUEST)) toast("No photo picker available.");
+        });
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(178));cp.setMargins(0,dp(6),0,dp(7));body.addView(cover,cp);
         if(pendingCreateCoverUri!=null&&KingSafeImageUri10070.show(preview,pendingCreateCoverUri)){coverTitle953.setText("✎  Change cover");}
         TextView tip=tv("A clear cover helps your room stand out",11,0xffffe86c,true);tip.setGravity(Gravity.CENTER);body.addView(tip,new LinearLayout.LayoutParams(-1,dp(30)));

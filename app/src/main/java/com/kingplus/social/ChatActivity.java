@@ -380,7 +380,9 @@ public class ChatActivity extends Activity {
     }
 
     private void pickPhoto() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.setType("image/*"); i.addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(i, PHOTO_REQUEST);
+        if (!KingGalleryPicker190.open(this, PHOTO_REQUEST)) {
+            android.widget.Toast.makeText(this,"No photo picker available.",android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void toggleVoice() {

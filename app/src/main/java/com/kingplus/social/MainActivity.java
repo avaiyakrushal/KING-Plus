@@ -3144,7 +3144,11 @@ public class MainActivity extends Activity {
             videoPickerOwner10035=account10035.getUid();
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType("video/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(i,26);
+            try { startActivityForResult(i,26); }
+            catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                videoPickerOwner10035="";
+                Toast.makeText(this,"No video picker available.",Toast.LENGTH_SHORT).show();
+            }
         });
         button("Back to Me",CARD,this::profile);
     }

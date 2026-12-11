@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 496; versionName '10.0.217'
+        versionCode 497; versionName '10.0.218'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
@@ -28,7 +28,7 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
-            signingConfig signingConfigs.debug
+            signingConfig null
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

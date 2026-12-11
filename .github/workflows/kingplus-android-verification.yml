@@ -291,6 +291,30 @@ jobs:
           retention-days: 7
 
 
+  unsigned-release:
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[offline-release]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: python3 tools/production_smoke_check.py
+      - run: gradle --no-daemon :app:assembleRelease
+      - run: |
+          mkdir offline
+          cp app/build/outputs/apk/release/app-release-unsigned.apk offline/
+          cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" offline/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Offline-release
+          path: offline/
+          retention-days: 2
+
   check-signing:
     if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[signed-apk]')
     runs-on: ubuntu-latest
