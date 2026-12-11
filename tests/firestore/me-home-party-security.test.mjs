@@ -11,6 +11,9 @@ try{
  await assertSucceeds(setDoc(doc(host,room),{ownerUid:'host',name:'KING moderation',entranceMode:'free',closed:false,isPrivate:false,locked:false,muteAll:false,maxSeats:12}));
  for(const [db,uid] of [[host,'host'],[cohost,'bob'],[target,'charlie'],[other,'dave']])await assertSucceeds(setDoc(at(db,'members/'+uid),{uid,name:uid}));
  for(const uid of ['bob','charlie'])await assertSucceeds(setDoc(at(host,'roles/'+uid),{uid,role:'cohost',grantedBy:'host'}));
+ assert.equal((await assertSucceeds(getDoc(at(other,'roles/bob')))).get('role'),'cohost');
+ await assertFails(getDoc(at(ctx('outsider'),'roles/bob')));
+ await assertFails(setDoc(at(other,'roles/dave'),{uid:'dave',role:'cohost'}));
  await assertSucceeds(setDoc(at(target,'seats/2'),{uid:'charlie',name:'Charlie',micOn:false}));
  await assertSucceeds(setDoc(at(other,'seats/1'),{uid:'dave',name:'Dave',micOn:false}));
  await assertFails(deleteDoc(at(cohost,'seats/2')));

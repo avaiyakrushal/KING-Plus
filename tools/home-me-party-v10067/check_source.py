@@ -294,8 +294,11 @@ assert saved_route.index('cancelRoomLookup()') < saved_route.index('return hasWi
 assert saved.count('if(!roomLookupReady(account,ticket))return;') == 2
 print('PASS Saved Rooms uses confirmed account sync and restores room actions after superseded lookups')
 
-# Royal layout intentionally replaces the old 64dp fixed composer with a stacked, IME-aware footer.
-assert 'final int composerHeight=166' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+# Royal compact composer leaves the chat visible and keeps IME-aware controls.
+assert 'final int composerHeight=52' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+assert 'composer.addView(micLabel,1' in party and 'this::toggleSound' in party
+assert 'new LiveEmojiView(this,live,4200)' in party and 'refreshChatIdentities197()' in party
+assert 'chatRoleWatches198.values()' in party and 'chatMedalWatches198.values()' in party
 assert 'bottom.addView(composer,new LinearLayout.LayoutParams(-1,dp(50)))' in party
 assert 'royalGiftRibbon.setVisibility(visibility10067)' in party and 'royalFooter.setVisibility(visibility10067)' in party
 assert 'SOFT_INPUT_ADJUST_RESIZE' in party

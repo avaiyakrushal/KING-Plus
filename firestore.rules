@@ -399,8 +399,13 @@ service cloud.firestore {
       }
 
       match /roles/{roleUid} {
-        allow read: if signedIn()
-          && (roleUid == request.auth.uid || roomModerator(roomId));
+        // Admitted, non-banned room members may resolve a current member's badge.
+        // Only self/moderators retain the original access, and only moderators may list.
+        allow get: if signedIn() && (roleUid == request.auth.uid || roomModerator(roomId)
+          || (roomMember(roomId) && !roomBanned(roomId, request.auth.uid)
+            && roomData(roomId).get('closed',false) == false
+            && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(roleUid))));
+        allow list: if signedIn() && roomModerator(roomId);
         allow create, update: if roomOwner(roomId)
           && roleUid != roomData(roomId).ownerUid
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(roleUid))
