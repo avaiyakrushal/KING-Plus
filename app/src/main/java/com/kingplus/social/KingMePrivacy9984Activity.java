@@ -50,7 +50,7 @@ public final class KingMePrivacy9984Activity extends Activity {
  }
  private boolean correctAccount(){
   FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-  return !uid.isEmpty()&&current!=null&&uid.equals(current.getUid());
+  return !isFinishing()&&!isDestroyed()&&!uid.isEmpty()&&current!=null&&uid.equals(current.getUid());
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);db=FirebaseFirestore.getInstance();
@@ -184,7 +184,7 @@ public final class KingMePrivacy9984Activity extends Activity {
    db.collection("blocks").whereEqualTo("ownerUid",owner).limit(100)
      .get(Source.SERVER).addOnSuccessListener(result->{
       if(!correctAccount()||!owner.equals(uid)||!"blocked".equals(page)||
-          isFinishing()||isDestroyed())return;
+          isFinishing()||isDestroyed()||listing.getParent()!=root)return;
       listing.removeAllViews();
       if(result.isEmpty())listing.addView(label("No blocked users in your cloud account.",14));
       for(DocumentSnapshot item:result.getDocuments()){
@@ -193,11 +193,12 @@ public final class KingMePrivacy9984Activity extends Activity {
         if(!KingMePrivacyPolicy9984.validUid(target))continue;
         Button button=new Button(this);button.setText("🚫 "+target+"   • Unblock");
         button.setAllCaps(false);listing.addView(button);
-        button.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Unblock user?")
+        button.setOnClickListener(v->{if(busy||!correctAccount()||listing.getParent()!=root)return;new AlertDialog.Builder(this).setTitle("Unblock user?")
             .setMessage(target).setNegativeButton("Cancel",null)
-            .setPositiveButton("Unblock",(d,w)->unblock(item.getReference())).show());
+            .setPositiveButton("Unblock",(d,w)->unblock(item.getReference())).show();});
       }
      }).addOnFailureListener(e->{
+        if(!correctAccount()||!"blocked".equals(page)||listing.getParent()!=root)return;
         listing.removeAllViews();listing.addView(label("Blocked users unavailable. Retry online.",14));
      });
  }
