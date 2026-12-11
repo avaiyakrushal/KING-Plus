@@ -464,9 +464,53 @@ public class KingPublicProfileActivity extends Activity {
                 startActivity(Intent.createChooser(send,"Share profile"));
             }).addOnFailureListener(error->{if(!isFinishing()&&!isDestroyed())toast("Could not verify KING ID • try again");});
     }
-    private void report(){if(me==null||db==null){toast("Sign in first");return;}String[] reasons={"Spam","Harassment","Inappropriate content","Impersonation","Other"};new AlertDialog.Builder(this).setTitle("Report "+name).setItems(reasons,(d,w)->{Map<String,Object>m=new HashMap<>();m.put("reporterUid",me.getUid());m.put("targetUid",uid);m.put("reason",reasons[w]);m.put("source","profile");m.put("createdAt",FieldValue.serverTimestamp());db.collection("reports").add(m).addOnSuccessListener(v->toast("Report submitted")).addOnFailureListener(e->toast("Report failed"));}).setNegativeButton("Cancel",null).show();}
-    private String blockId(){return me==null?"":me.getUid()+"_"+uid;}    
-    private void toggleBlock(){if(me==null||db==null){toast("Sign in first");return;}if(me.getUid().equals(uid)){toast("You cannot block yourself");return;}db.collection("blocks").document(blockId()).get().addOnSuccessListener(d->{if(d.exists())d.getReference().delete().addOnSuccessListener(v->toast("Unblocked"));else{Map<String,Object>m=new HashMap<>();m.put("ownerUid",me.getUid());m.put("targetUid",uid);m.put("createdAt",FieldValue.serverTimestamp());d.getReference().set(m).addOnSuccessListener(v->toast("Blocked"));}});}
+    private boolean profileSafetyBusy=false;
+    private boolean safetyAccount(String owner,String target){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing()&&!isDestroyed()&&current!=null&&owner.equals(current.getUid())&&target.equals(uid);
+    }
+    private void report(){
+        if(me==null||db==null){toast("Sign in first");return;}
+        final String owner=me.getUid(),target=uid;
+        if(!safetyAccount(owner,target)||owner.equals(target)||profileSafetyBusy)return;
+        String[] reasons={"Spam","Harassment","Inappropriate content","Impersonation","Other"};
+        new AlertDialog.Builder(this).setTitle("Report "+name).setItems(reasons,(d,w)->{
+            if(!safetyAccount(owner,target)||profileSafetyBusy)return;
+            if(!KingNetwork.online(this)){toast("Connect to submit a report");return;}
+            profileSafetyBusy=true;
+            com.google.firebase.firestore.DocumentReference reportRef=db.collection("reports").document();
+            com.google.firebase.firestore.DocumentReference receiptRef=db.collection("user_report_history").document(owner).collection("items").document(reportRef.getId());
+            Map<String,Object>m=new HashMap<>();m.put("reporterUid",owner);m.put("targetUid",target);m.put("target",target);m.put("reason",reasons[w]);m.put("source","profile");m.put("createdAt",FieldValue.serverTimestamp());
+            Map<String,Object>receipt=new HashMap<>();receipt.put("reporterUid",owner);receipt.put("reportId",reportRef.getId());receipt.put("target",target);receipt.put("reason",reasons[w]);receipt.put("submittedAt",FieldValue.serverTimestamp());
+            com.google.firebase.firestore.WriteBatch batch=db.batch();
+            batch.set(reportRef,m);batch.set(receiptRef,receipt);
+            batch.commit().addOnSuccessListener(this,v->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Report submitted • saved in Report History");})
+                .addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Report not confirmed. Retry online.");});
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void toggleBlock(){
+        if(me==null||db==null){toast("Sign in first");return;}
+        final String owner=me.getUid(),target=uid;
+        if(owner.equals(target)){toast("You cannot block yourself");return;}
+        if(!safetyAccount(owner,target)||profileSafetyBusy)return;
+        profileSafetyBusy=true;
+        db.collection("blocks").whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target).limit(1)
+            .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(this,existing->{
+                if(!safetyAccount(owner,target)){profileSafetyBusy=false;return;}
+                boolean blocked=!existing.isEmpty();
+                new AlertDialog.Builder(this).setTitle(blocked?"Unblock user?":"Block user?")
+                    .setMessage(name).setNegativeButton("Cancel",(d,w)->profileSafetyBusy=false)
+                    .setOnCancelListener(d->profileSafetyBusy=false).setPositiveButton(blocked?"Unblock":"Block",(d,w)->{
+                        if(!safetyAccount(owner,target)){profileSafetyBusy=false;return;}
+                        com.google.firebase.firestore.DocumentReference ref=db.collection("blocks").document(owner+"_"+target);
+                        com.google.android.gms.tasks.Task<Void> write;
+                        if(blocked)write=ref.delete();
+                        else{Map<String,Object>m=new HashMap<>();m.put("ownerUid",owner);m.put("targetUid",target);m.put("createdAt",FieldValue.serverTimestamp());write=ref.set(m);}
+                        write.addOnSuccessListener(this,v->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast(blocked?"Unblocked":"Blocked");})
+                            .addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Block change not confirmed. Retry online.");});
+                    }).show();
+            }).addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Block status unavailable. Retry online.");});
+    }
     private String displayName(){String n=getSharedPreferences("MainActivity",MODE_PRIVATE).getString("name","KING User");return safe(n,"KING User");}
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();} private String safe(String s){return safe(s,"Unknown error");}
     private String publicId(String uid){return KingSocialIdentity965.publicId(uid);}
