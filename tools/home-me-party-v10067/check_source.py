@@ -323,3 +323,13 @@ for feature in ('ktv','pk','stage'):
     assert f'else if("parity-{feature}".equals(panel))openParity870("{feature}");' in party
 assert 'active.minimizedRoomId()' in hub
 print('PASS Home room features carry the selected room through the shared, verified Party join')
+
+# Voice-config callbacks from a prior Party render cannot leave the new room UI stuck.
+clear_party=party.split('private void clearListeners()',1)[1].split('private boolean partyNavigationPending10033',1)[0]
+assert '++cloudflareVoiceConfigGeneration10066;cloudflareVoiceConfigLoading10066=false' in clear_party
+assert 'listenAfterVoiceCheck200=false' in clear_party
+voice_config=party.split('private void checkCloudflareVoiceConfig10066(',1)[1].split('private boolean canConnectPartyVoice()',1)[0]
+assert 'micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=true;soundOn=true' in voice_config
+assert 'partyVisualForeground995&&!partyMinimized&&memberSeen' in voice_config
+assert 'refreshRoomAudio200();' in voice_config
+print('PASS Party voice configuration recovery retains explicit listen-only consent and room binding guards')

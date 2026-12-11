@@ -369,6 +369,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean cloudflareVoiceReady10066;
     private boolean cloudflareVoiceConfigVerified10066;
     private boolean cloudflareVoiceConfigLoading10066;
+    private boolean listenAfterVoiceCheck200;
     private String cloudflareVoiceConfigMessage10066="";
     private String cloudflareVoiceConfigSession10066="";
     private long cloudflareVoiceConfigCheckedAt10066;
@@ -837,6 +838,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void clearListeners() {
+        // Invalidate in-flight configuration calls tied to the old listener binding.
+        if(cloudflareVoiceConfigLoading10066){++cloudflareVoiceConfigGeneration10066;cloudflareVoiceConfigLoading10066=false;cloudflareVoiceConfigCheckedAt10066=0L;}
+        listenAfterVoiceCheck200=false;
         for(ListenerRegistration watch:chatRoleWatches198.values())watch.remove();
         for(ListenerRegistration watch:chatMedalWatches198.values())watch.remove();
         chatRoleWatches198.clear();chatMedalWatches198.clear();chatRoles197.clear();chatMedals197.clear();
@@ -1511,7 +1515,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         roomEffectClock.reset();
         seenLiveEmojiEventsV530.clear();
         roomVoicePolicyVerified=false;
-        cloudflareVoiceReady10066=false;cloudflareVoiceConfigVerified10066=false;cloudflareVoiceConfigLoading10066=false;
+        cloudflareVoiceReady10066=false;cloudflareVoiceConfigVerified10066=false;cloudflareVoiceConfigLoading10066=false;listenAfterVoiceCheck200=false;
         cloudflareVoiceConfigMessage10066="";cloudflareVoiceConfigSession10066="";
         cloudflareVoiceConfigCheckedAt10066=0L;++cloudflareVoiceConfigGeneration10066;
         roomId=id.trim(); micTogglePending968=false; giftSendPending971=false; roomName=name; ownerUid=hostUid; ownerName=hostName; cloudRoom=true; mySeat=-1; micOn=false; coHost=false; roomPrivate=priv; roomHasPassword=password;roomEntranceMode9931=entranceMode;roomEntryEpoch9936=entryEpoch; memberSeen=false; localRemovedSeats.clear(); lockedSeats.clear();
@@ -3606,13 +3610,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         art.startAnimation(motion);
     }
     private boolean showLiveEmojiEffect560(String emoji,String sender,String uid){
-        if(!partyVisualForeground995||emoji==null||emoji.trim().isEmpty()||isFinishing()||isDestroyed())return false;
+        if(!partyVisualForeground995||partyMinimized||emoji==null||emoji.trim().isEmpty()||isFinishing()||isDestroyed())return false;
         emoji=stickerFallback610(emoji);
-        if(!cloudRoom)addChatRow(sender==null?"User":sender,emoji);
         final FrameLayout stage=liveEmojiStageV530;if(stage==null||!stage.isAttachedToWindow())return false;
         final int approvedId=LiveEmojiView.parse(emoji);
         if(!approvedSeatReaction(approvedId))return true; // Consume old events without displaying them.
         if(!stage.isShown()||stage.getWidth()<1||stage.getHeight()<1)return false;
+        if(!cloudRoom)addChatRow(sender==null?"User":sender,emoji);
         final View avatar=seatReactionAvatar(uid);
         final String key=uid!=null?uid:(sender==null?"local":sender);
         View previous=activeReactions560.remove(key);if(previous!=null){previous.animate().cancel();if(previous.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)previous.getParent()).removeView(previous);}
@@ -4198,6 +4202,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void refreshMicControl(){
+        refreshRoomAudio200();
         if(micLabel==null)return;
         boolean live10065=micOn&&voiceConferenceConnected10065;
         micLabel.setText(mySeat<1?"Seat":micOn&&!voiceConferenceConnected10065?"Wait":live10065?"ON":"OFF");android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.ref_ico_bottom_mic_on_black:R.drawable.ref_ico_bottom_mic_off_black);micArt.setBounds(0,0,dp(20),dp(20));micLabel.setCompoundDrawables(null,micArt,null,null);
@@ -4210,10 +4215,26 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         micLabel.setContentDescription(micOn&&!voiceConferenceConnected10065?"Microphone waiting for voice connection":live10065?"Mic is on in Party room. Tap to turn off":"Mic is off. Tap to turn on without leaving Party room");
     }
     private void toggleSound(){
+        if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;refreshRoomAudio200();return;}
         soundOn=!soundOn;roomVoiceOptedIn957=soundOn;
-        if(roomAudio198!=null){roomAudio198.setText(soundOn?"🔊":"🔇");roomAudio198.setContentDescription(soundOn?"Room audio on":"Room audio off");}
+        refreshRoomAudio200();
         if(!soundOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("sound-off");stopInRoomVoice940(true);refreshMicControl();voiceState10065("Voice off • tap to connect");toast("Voice and microphone off");}
-        else if(cloudRoom&&memberSeen&&partyShell940!=null){attachInRoomVoice940(partyShell940);}
+        else if(cloudRoom&&memberSeen&&partyShell940!=null){
+            if(!canConnectPartyVoice()&&roomVoicePolicyVerified&&user!=null){
+                // Explicit speaker tap can request listen-only audio after configuration.
+                // Never set mic consent here, even if the user occupies a mic seat.
+                listenAfterVoiceCheck200=true;soundOn=false;roomVoiceOptedIn957=false;refreshRoomAudio200();
+                checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,roomListenerGeneration982,true);
+                voiceState10065("Checking room audio…");return;
+            }
+            attachInRoomVoice940(partyShell940);refreshRoomAudio200();
+        }
+    }
+    private void refreshRoomAudio200(){
+        if(roomAudio198!=null){
+            roomAudio198.setText(listenAfterVoiceCheck200?"…":soundOn?"🔊":"🔇");
+            roomAudio198.setContentDescription(listenAfterVoiceCheck200?"Checking room audio; tap to cancel":soundOn?"Room audio on":"Room audio off");
+        }
     }
     private String musicPrefsKey(){return "music_playlist_"+(user==null?"local":user.getUid());}
     private void loadMusicPlaylist(){
@@ -4806,7 +4827,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(int i=0;i<chatBox.getChildCount();i++){Object tag=chatBox.getChildAt(i).getTag();if(tag instanceof ChatRow197)updateChatIdentity197((ChatRow197)tag);}
     }
     private void requestChatBadges197(String uid){
-        if(!cloudRoom||db==null||user==null||uid==null||uid.isEmpty())return;
+        if(!cloudRoom||db==null||user==null||!KingDocumentId10036.valid(uid))return;
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;
         if(chatProfileWatches199.size()<60&&!chatProfileWatches199.containsKey(uid))
             chatProfileWatches199.put(uid,db.collection("public_profiles").document(uid)
@@ -10428,7 +10449,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         long now=System.currentTimeMillis();
         if(cloudflareVoiceConfigLoading10066)return;
         long cacheMillis=force?5_000L:30_000L;
-        if(sessionKey.equals(cloudflareVoiceConfigSession10066)
+        if(!listenAfterVoiceCheck200&&sessionKey.equals(cloudflareVoiceConfigSession10066)
                 &&now-cloudflareVoiceConfigCheckedAt10066<cacheMillis)return;
         cloudflareVoiceConfigSession10066=sessionKey;
         cloudflareVoiceConfigLoading10066=true;
@@ -10466,6 +10487,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(roomPrivate||roomHasPassword)
                     voiceState10065(cloudflareVoiceReady10066
                         ?"Private room voice ready • tap to connect":cloudflareVoiceConfigMessage10066);
+                if(listenAfterVoiceCheck200){
+                    listenAfterVoiceCheck200=false;
+                    if(canConnectPartyVoice()&&partyVisualForeground995&&!partyMinimized&&memberSeen&&partyShell940!=null){
+                        micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=true;soundOn=true;attachInRoomVoice940(partyShell940);
+                    }else {soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
+                }
+                refreshRoomAudio200();
             })
             .addOnFailureListener(error->{
                 if(request!=cloudflareVoiceConfigGeneration10066||
@@ -10475,7 +10503,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceReady10066=false;
                 cloudflareVoiceConfigVerified10066=false;
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
-                refreshMicControl();
+                if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
+                refreshRoomAudio200();refreshMicControl();
                 if(roomPrivate||roomHasPassword)voiceState10065(cloudflareVoiceConfigMessage10066);
             });
     }
@@ -10544,6 +10573,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!canConnectPartyVoice()){
             roomVoiceOptedIn957=false;
             soundOn=false;
+            refreshRoomAudio200();
             showPartyVoiceUnavailable();
             return;
         }
