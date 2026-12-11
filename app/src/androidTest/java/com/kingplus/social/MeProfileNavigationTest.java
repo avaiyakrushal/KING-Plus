@@ -362,7 +362,7 @@ public class MeProfileNavigationTest {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
-            panel.equals("emoji")?"Yellow Faces":"Gift tools";
+            panel.equals("emoji")?"Royal Faces":"Gift tools";
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
@@ -414,18 +414,18 @@ public class MeProfileNavigationTest {
             });
             capturePanel("emoji");
             scenario.onActivity(a->{
-                assertTrue(find("Yellow Faces",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Royal Faces",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 // The picker now sends stable [live:id] tokens rather than legacy
                 // Unicode Adoration and [king:lion:*] stickers. Verify the actual
                 // replacement controls and send a new reaction, not a legacy alias.
-                find("Preview Sun Love",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                find("Preview Sun Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                View lion=find("Preview Lion Cheer",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Royal Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Golden Wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Love & Romance",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                View lion=find("Preview Ruby Heartbeat",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
-                assertTrue("New lion reaction must be clickable",lion.isClickable());
+                assertTrue("New royal reaction must be clickable",lion.isClickable());
                 assertTrue(lion.performClick());
-                View effect=find("Seat reaction Lion Cheer",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View effect=find("Seat reaction Ruby Heartbeat",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue("New reaction must render on seat",effect instanceof LiveEmojiView);
                 assertTrue("Reaction must not cover room",effect.getLayoutParams().width>0&&effect.getLayoutParams().width<=Math.round(62*a.getResources().getDisplayMetrics().density));
                 assertEquals(effect.getLayoutParams().width,effect.getLayoutParams().height);
@@ -503,8 +503,9 @@ public class MeProfileNavigationTest {
                     }finally{bitmap.recycle();}
                 }
             }
-            assertEquals(68,ids.size());
-            assertFalse(KingPartyGifCatalog158.contains(261));
+            assertEquals(32,ids.size());
+            assertFalse(KingPartyGifCatalog158.contains(311));
+            assertFalse(KingPartyGifCatalog158.contains(274));
             assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));
         });
     }
@@ -515,7 +516,7 @@ public class MeProfileNavigationTest {
         java.util.Set<Integer> artworkSignatures=new java.util.HashSet<>();
         java.util.List<Integer> catalogIds=new java.util.ArrayList<>();
         for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++)for(int id:KingPartyGifCatalog158.ids(group))catalogIds.add(id);
-        assertEquals(68,catalogIds.size());
+        assertEquals(32,catalogIds.size());
         android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
         for(int sheet=0;sheet<(catalogIds.size()+49)/50;sheet++){
@@ -555,7 +556,7 @@ public class MeProfileNavigationTest {
                 }
             }finally{grid.recycle();}
         }
-        assertEquals(68,artworkSignatures.size());
+        assertEquals(32,artworkSignatures.size());
     }
 
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){
