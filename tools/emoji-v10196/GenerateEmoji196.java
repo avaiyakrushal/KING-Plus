@@ -1,0 +1,85 @@
+import java.awt.*;
+import java.awt.geom.*;
+import java.awt.image.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.*;
+import javax.imageio.metadata.*;
+import javax.imageio.stream.*;
+
+/** Original KING Plus animated sticker artwork, rendered offline at build time. */
+public class GenerateEmoji196 {
+    static final int N=160, FRAMES=18;
+    static final int[] IDS=java.util.stream.IntStream.concat(java.util.stream.IntStream.concat(java.util.stream.IntStream.range(0,12),java.util.stream.IntStream.range(176,188)),java.util.stream.IntStream.range(202,256)).toArray();
+    static final int[] HUES={38,51,338,202,276,6,185,322,226,255,31,15,38,315,210,336,22,25,40,17,117,30,207,28};
+    static Color col(int rgb){return new Color(rgb);}
+    static Color tint(float hue,float saturation,float brightness){return Color.getHSBColor((hue%360+360)%360/360f,saturation,brightness);}
+    static void ellipse(Graphics2D g,double x,double y,double w,double h,Color c){g.setColor(c);g.fill(new Ellipse2D.Double(x,y,w,h));}
+    static void sphere(Graphics2D g,double x,double y,double w,double h,Color c){
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x+w*.34,y+h*.24),(float)(Math.max(w,h)*.83),new float[]{0,.36f,.76f,1},new Color[]{Color.WHITE,c.brighter(),c,c.darker().darker()}));
+        g.fill(new Ellipse2D.Double(x,y,w,h));
+    }
+    static void line(Graphics2D g,double x,double y,double x2,double y2,Color c,float width){g.setColor(c);g.setStroke(new BasicStroke(width,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));g.draw(new Line2D.Double(x,y,x2,y2));}
+    static void shape(Graphics2D g,Color c,double... xy){Path2D p=new Path2D.Double();p.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)p.lineTo(xy[i],xy[i+1]);p.closePath();g.setColor(c);g.fill(p);}
+    static void heart(Graphics2D g,double x,double y,double s,Color c){Path2D p=new Path2D.Double();p.moveTo(x,y+s*.6);p.curveTo(x-s*1.0,y-s*.05,x-s*.7,y-s*.85,x,y-s*.36);p.curveTo(x+s*.7,y-s*.85,x+s*1.0,y-s*.05,x,y+s*.6);g.setPaint(new GradientPaint((float)x,(float)(y-s),Color.WHITE,(float)x,(float)(y+s),c));g.fill(p);}
+    static void star(Graphics2D g,double x,double y,double s,Color c){Path2D p=new Path2D.Double();for(int i=0;i<8;i++){double a=i*Math.PI/4-Math.PI/2,r=i%2==0?s:s*.25;double px=x+r*Math.cos(a),py=y+r*Math.sin(a);if(i==0)p.moveTo(px,py);else p.lineTo(px,py);}p.closePath();g.setColor(c);g.fill(p);}
+    static void crown(Graphics2D g,double x,double y,Color jewel){shape(g,col(0xc88616),x-23,y-13,x-16,y+13,x+16,y+13,x+23,y-13,x+8,y-2,x,y-19,x-8,y-2);shape(g,col(0xffd86a),x-20,y-11,x-13,y+8,x+13,y+8,x+20,y-11,x+7,y-1,x,y-16,x-7,y-1);sphere(g,x-5,y-3,10,10,jewel);}
+    static void eye(Graphics2D g,double x,double y,boolean closed,boolean angry){if(closed){g.setColor(col(0x34223d));g.setStroke(new BasicStroke(4,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));g.draw(new QuadCurve2D.Double(x-9,y+2,x,y-6,x+9,y+2));return;}ellipse(g,x-11,y-13,22,26,col(0xfff8ed));sphere(g,x-6,y-7,13,17,col(0x473253));ellipse(g,x-3,y-5,5,5,Color.WHITE);if(angry)line(g,x-10,y-14,x+8,y-8,col(0x54232f),4);}
+    static int action(int id,int index){if(id<12)return id; if(id<188)return new int[]{10,1,6,11,8,9,0,5,10,11,10,1}[id-176];return new int[]{2,7,2,11,1,10,6,11,10,11,4,6,5,11,9,9,0,5,10,7,0,1,3,8,3,10,6,4,9,7,4,9,9,6,3,0,1,10,1,6,7,4,3,9,6,10,5,6,9,6,0,4,7,11}[id-202];}
+    static BufferedImage frame(int id,int idx,int f){
+        double t=2*Math.PI*f/FRAMES, bounce=Math.sin(t), swing=Math.sin(t*2), wave=(1+Math.cos(t))/2;
+        int species=idx<12?0:idx<24?idx-11:1+(idx-24)%13, a=action(id,idx);
+        float hue=idx<24?HUES[idx]:(float)((idx*137.508+24)%360);
+        Color base=tint(hue,.66f,.96f),accent=tint(hue+65,.57f,1),dark=col(0x33213d),pink=col(0xff649e);
+        BufferedImage im=new BufferedImage(N,N,BufferedImage.TYPE_INT_ARGB);Graphics2D g=im.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);
+        for(int k=0;k<7;k++){double angle=t*(a==9?.5:1)+k*2*Math.PI/7+idx*.13,rx=55+5*Math.sin(t+k);double x=80+Math.cos(angle)*rx,y=80+Math.sin(angle)*rx;double s=3+3*(1+Math.sin(t+k));Color particle=k%2==0?accent:col(0xffd66d);if(a==2||a==7||a==11)heart(g,x,y,s, pink);else if(a==3)ellipse(g,x,y,s*.8,s*1.4,col(0x5fd8ff));else star(g,x,y,s,particle);}
+        g.translate(80,83+6*bounce);g.rotate((a==1||a==10?.17:.06)*swing);double squash=1+.055*Math.sin(t*2);g.scale(squash,1/squash);
+        if(species==1){for(int j=0;j<12;j++){double q=j*Math.PI/6; sphere(g,-13+Math.cos(q)*41,-13+Math.sin(q)*38,26,26,base.darker());}}
+        if(species==2||species==5||species==8){shape(g,base.darker(),-44,-15,-49,-58,-13,-39);shape(g,base.darker(),44,-15,49,-58,13,-39);shape(g,accent,-40,-28,-43,-47,-23,-36);shape(g,accent,40,-28,43,-47,23,-36);}
+        if(species==4||species==10){sphere(g,-35,-67,21,56,base);sphere(g,14,-67,21,56,base);ellipse(g,-30,-59,10,35,pink);ellipse(g,19,-59,10,35,pink);}
+        if(species==3||species==6||species==7||species==12){sphere(g,-51,-43,29,35,species==3?dark:base.darker());sphere(g,22,-43,29,35,species==3?dark:base.darker());}
+        if(species==9){sphere(g,-39,-45,36,34,base);sphere(g,3,-45,36,34,base);}
+        if(species==13||species==11){for(int side:new int[]{-1,1}){Graphics2D wing=(Graphics2D)g.create();wing.scale(side,1);wing.rotate(.24*swing,35,10);sphere(wing,32,-12,31,48,accent);wing.dispose();}}
+        sphere(g,-45,-42,90,84,species==3?col(0xdedcea):base);
+        if(species==3){ellipse(g,-34,-17,30,31,dark);ellipse(g,4,-17,30,31,dark);}
+        if(species==5||species==7||species==8||species==12){sphere(g,-27,0,54,34,tint(hue,.19f,1));}
+        if(species==8){for(int side:new int[]{-1,1}){line(g,side*39,-19,side*25,-12,dark,4);line(g,side*41,-4,side*28,0,dark,4);}}
+        if(species==11)ellipse(g,-32,-17,64,51,col(0xfff5e7));
+        boolean blink=f==8||f==9,closed=a==9||a==1&&wave>.6;
+        if(a==2){heart(g,-19,-5,14,pink);heart(g,19,-5,14,pink);}else if(a==8){ellipse(g,-34,-14,30,23,dark);ellipse(g,4,-14,30,23,dark);line(g,-4,-8,4,-8,dark,4);line(g,-28,-10,-16,-10,accent,2);line(g,10,-10,22,-10,accent,2);}else{eye(g,-18,-6,blink||closed||a==4&&wave>.25,a==5);eye(g,18,-6,blink||closed,a==5);}
+        ellipse(g,-37,8,17,8,new Color(255,104,150,170));ellipse(g,20,8,17,8,new Color(255,104,150,170));
+        if(a==6||a==9||a==3){ellipse(g,-9,12,18,12+6*wave,dark);}else if(a==7){heart(g,0,18,9,pink);}else if(a==5){line(g,-11,19,11,17,dark,4);}else{g.setColor(dark);g.fill(new Arc2D.Double(-17,4,34,25+5*wave,180,180,Arc2D.PIE));ellipse(g,-9,17+3*wave,18,6,pink);}
+        if(species==11)shape(g,col(0xffb32e),-9,4,9,4,0,13);
+        if(a==3){for(int side:new int[]{-1,1})sphere(g,side*21-3,8+19*wave,7,13,col(0x52ccff));}
+        if(a==10||idx>=24&&idx%4==0)crown(g,0,-47,accent);
+        else if(a==9){ellipse(g,-8,-54,16,13,accent);star(g,28,-47,7,col(0xffe778));}
+        else if(idx>=24&&idx%4==1){heart(g,30,-35,11,pink);}
+        else if(idx>=24&&idx%4==2){sphere(g,-8,-53,16,16,accent);star(g,0,-45,7,col(0xfff6c9));}
+        else if(idx>=24&&idx%4==3){shape(g,accent,-17,-43,-6,-55,0,-42,6,-55,17,-43,6,-37,-6,-37);}
+        for(int side:new int[]{-1,1}){double hx=side*(37+(a==10?9:4)*wave),hy=22+(a==10||a==2? -13:6)*Math.sin(t+side*.7);sphere(g,hx-9,hy-7,18,15,base);}
+        if(a==2||a==7)heart(g,0,34+7*bounce,17,pink);else if(a==10)star(g,0,35,12+3*wave,col(0xffe15e));
+        g.dispose();return im;
+    }
+    static IIOMetadataNode node(IIOMetadataNode root,String name){for(int i=0;i<root.getLength();i++)if(root.item(i).getNodeName().equals(name))return (IIOMetadataNode)root.item(i);IIOMetadataNode n=new IIOMetadataNode(name);root.appendChild(n);return n;}
+    static void write(Path target,int id,int index)throws Exception{
+        ImageWriter writer=ImageIO.getImageWritersByFormatName("gif").next();
+        try(ImageOutputStream out=ImageIO.createImageOutputStream(target.toFile())){
+            writer.setOutput(out);writer.prepareWriteSequence(null);
+            for(int f=0;f<FRAMES;f++){
+                BufferedImage image=frame(id,index,f);ImageWriteParam param=writer.getDefaultWriteParam();
+                IIOMetadata meta=writer.getDefaultImageMetadata(ImageTypeSpecifier.createFromRenderedImage(image),param);String format=meta.getNativeMetadataFormatName();IIOMetadataNode root=(IIOMetadataNode)meta.getAsTree(format);
+                IIOMetadataNode gce=node(root,"GraphicControlExtension");gce.setAttribute("disposalMethod","restoreToBackgroundColor");gce.setAttribute("userInputFlag","FALSE");gce.setAttribute("transparentColorFlag","TRUE");gce.setAttribute("delayTime","9");gce.setAttribute("transparentColorIndex","0");
+                if(f==0){IIOMetadataNode app=node(root,"ApplicationExtensions"),loop=new IIOMetadataNode("ApplicationExtension");loop.setAttribute("applicationID","NETSCAPE");loop.setAttribute("authenticationCode","2.0");loop.setUserObject(new byte[]{1,0,0});app.appendChild(loop);}
+                meta.setFromTree(format,root);writer.writeToSequence(new IIOImage(image,null,meta),param);
+            }writer.endWriteSequence();
+        }finally{writer.dispose();}
+    }
+    public static void main(String[] args)throws Exception{
+        if(args.length!=1)throw new IllegalArgumentException("output assets directory required");Path out=Paths.get(args[0],"king_gif","emoji");Files.createDirectories(out);
+        if(IDS.length!=78)throw new AssertionError("expected 78 replacements");
+        for(int i=0;i<IDS.length;i++)write(out.resolve(String.format(Locale.ROOT,"%03d.gif",IDS[i])),IDS[i],i);
+        System.out.println("Generated "+IDS.length+" original animated KING Plus stickers; IDs 200/201 unchanged.");
+    }
+}

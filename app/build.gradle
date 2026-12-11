@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 474; versionName '10.0.195-spark-profile-photo'
+        versionCode 475; versionName '10.0.196-new-live-emoji'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
@@ -61,3 +61,17 @@ dependencies {
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
+
+ // Build the 78 replacement stickers with the same JDK used by Gradle (no paid service).
+ def emojiGenerator196 = rootProject.file('tools/emoji-v10196/GenerateEmoji196.java')
+ def generatedEmoji196 = layout.buildDirectory.dir('generated/kingEmoji196/assets')
+ def generateEmoji196 = tasks.register('generateKingEmoji196', Exec) {
+     inputs.file(emojiGenerator196)
+     outputs.dir(generatedEmoji196)
+     def launcher = new File(System.getProperty('java.home'), 'bin/' + (System.getProperty('os.name').toLowerCase().contains('win') ? 'java.exe' : 'java'))
+     commandLine launcher.absolutePath, '-Djava.awt.headless=true', emojiGenerator196.absolutePath, generatedEmoji196.get().asFile.absolutePath
+ }
+ android.sourceSets.main.assets.srcDir(generatedEmoji196)
+ tasks.configureEach {
+     if (name.startsWith('merge') && name.endsWith('Assets')) dependsOn(generateEmoji196)
+ }
