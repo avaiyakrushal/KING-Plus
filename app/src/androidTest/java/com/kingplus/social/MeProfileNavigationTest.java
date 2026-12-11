@@ -418,14 +418,14 @@ public class MeProfileNavigationTest {
                 // The picker now sends stable [live:id] tokens rather than legacy
                 // Unicode Adoration and [king:lion:*] stickers. Verify the actual
                 // replacement controls and send a new reaction, not a legacy alias.
-                find("Preview Love",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                find("Preview Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Sun Love",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Sun Smile",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Little Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                View lion=find("Preview Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View lion=find("Preview Lion Cheer",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
                 assertTrue("New lion reaction must be clickable",lion.isClickable());
                 assertTrue(lion.performClick());
-                View effect=find("Seat reaction Cheering Lion",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View effect=find("Seat reaction Lion Cheer",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue("New reaction must render on seat",effect instanceof LiveEmojiView);
                 assertTrue("Reaction must not cover room",effect.getLayoutParams().width>0&&effect.getLayoutParams().width<=Math.round(62*a.getResources().getDisplayMetrics().density));
                 assertEquals(effect.getLayoutParams().width,effect.getLayoutParams().height);
@@ -455,10 +455,10 @@ public class MeProfileNavigationTest {
     }
 
     @Test public void allLiveReactionIdsRoundTripWithoutChangingLegacyIds(){
-        assertEquals(256,LiveEmojiView.LABELS.length);
-        assertEquals(256,KingEmojiAccess993.CATALOG_SIZE);
+        assertEquals(454,LiveEmojiView.LABELS.length);
+        assertEquals(454,KingEmojiAccess993.CATALOG_SIZE);
         java.util.Set<String> tokens=new java.util.HashSet<>();
-        for(int id=0;id<256;id++){
+        for(int id=0;id<454;id++){
             String token=LiveEmojiView.token(id);
             assertEquals("[live:"+id+"]",token);
             assertTrue("Duplicate reaction token "+id,tokens.add(token));
@@ -467,11 +467,12 @@ public class MeProfileNavigationTest {
         }
         assertEquals("Smile",LiveEmojiView.LABELS[0]);
         assertEquals("Cry Flood",LiveEmojiView.LABELS[58]);
-        assertEquals(-1,LiveEmojiView.parse("[live:256]"));
+        assertEquals(256,LiveEmojiView.parse("[live:256]"));
+        assertEquals(-1,LiveEmojiView.parse("[live:454]"));
         assertEquals(-1,LiveEmojiView.parse("[live:00]"));
     }
 
-    @Test public void all80PartyGifsDecodeAndAnimate() throws Exception {
+    @Test public void all200PartyGifsDecodeAndAnimate() throws Exception {
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         runner.runOnMainSync(()->{
             java.util.Set<Integer> ids=new java.util.HashSet<>();
@@ -500,14 +501,18 @@ public class MeProfileNavigationTest {
                     }finally{bitmap.recycle();}
                 }
             }
-            assertEquals(80,ids.size());
+            assertEquals(200,ids.size());
+            assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));
         });
     }
 
     @Test public void renderAll200EmojiPreviewSheets() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
-        java.util.Set<Integer> animalSignatures=new java.util.HashSet<>();
+        java.util.Set<Integer> artworkSignatures=new java.util.HashSet<>();
+        java.util.List<Integer> catalogIds=new java.util.ArrayList<>();
+        for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++)for(int id:KingPartyGifCatalog158.ids(group))catalogIds.add(id);
+        assertEquals(200,catalogIds.size());
         android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
         for(int sheet=0;sheet<4;sheet++){
@@ -518,7 +523,7 @@ public class MeProfileNavigationTest {
                 runner.runOnMainSync(()->{
                     int[] pixels=new int[96*96];
                     for(int n=0;n<50;n++){
-                        int id=start+n,x=(n%5)*180,y=(n/5)*122;
+                        int id=catalogIds.get(start+n),x=(n%5)*180,y=(n/5)*122;
                         LiveEmojiView view=new LiveEmojiView(runner.getTargetContext(),id,-1);
                         view.layout(0,0,96,96);
                         Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
@@ -529,13 +534,7 @@ public class MeProfileNavigationTest {
                             for(int pixel:pixels)if(android.graphics.Color.alpha(pixel)>0)visible++;
                             assertTrue("Blank emoji "+id,visible>20);
                             board.drawBitmap(frame,x+42,y+2,null);
-                            if(id>=175&&id<=187){
-                                assertTrue("Duplicate animal portrait "+id,animalSignatures.add(first));
-                                frame.eraseColor(android.graphics.Color.TRANSPARENT);
-                                view.drawFrame(new Canvas(frame),1.1f);
-                                frame.getPixels(pixels,0,96,0,0,96,96);
-                                assertNotEquals("Animal animation is static "+id,first,java.util.Arrays.hashCode(pixels));
-                            }
+                            assertTrue("Duplicate reaction portrait "+id,artworkSignatures.add(first));
                             label.setColor(android.graphics.Color.WHITE);
                             board.drawText(id+" "+LiveEmojiView.LABELS[id],x+90,y+115,label);
                         }finally{frame.recycle();}
@@ -553,7 +552,7 @@ public class MeProfileNavigationTest {
                 }
             }finally{grid.recycle();}
         }
-        assertEquals(13,animalSignatures.size());
+        assertEquals(200,artworkSignatures.size());
     }
 
     @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){

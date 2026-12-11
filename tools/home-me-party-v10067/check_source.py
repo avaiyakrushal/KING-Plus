@@ -145,7 +145,8 @@ assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
 # The replacement picker uses the live catalog, not legacy static packs.
 assert 'String[] pack=KingPartyGifCatalog158.tokens(group);' in emoji_sheet
 catalog=(java/'KingPartyGifCatalog158.java').read_text()
-assert '{{0,12},{176,188},{200,214},{214,228},{228,242},{242,256}}' in catalog
+assert 'COUNT=200' in catalog and 'id==200||id==201||(id>=256&&id<454)' in catalog
+assert '{256,274}' in catalog and '{436,454}' in catalog and '{200,202}' in catalog
 assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
 assert 'stickerPack550(0,67)' not in emoji_sheet
 assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
@@ -380,3 +381,15 @@ assert 'db.runTransaction(tx->' in atmosphere_write and 'KingPartyChat185.server
 assert 'uid.equals(current.getString("ownerUid"))' in atmosphere_write
 assert 'member.getString("sessionId")' in atmosphere_write
 print('PASS distinct animated atmospheres, consistent still previews and verified host-session theme changes')
+
+# The new 200-GIF picker retains only the two approved originals. Historical token IDs remain stable.
+emoji_source=(java/'LiveEmojiView.java').read_text()
+assert '"Crown Chameleon","Sapphire Rose Angel"' in emoji_source
+assert '"Sun Smile"' in emoji_source and '"Fairy Victory"' in emoji_source
+assert 'CATALOG_SIZE=454' in (java/'KingEmojiAccess993.java').read_text()
+assert 'IntStream.range(256,454)' in (root/'tools/emoji-v10196/GenerateEmoji196.java').read_text()
+free_gift=party.split('private void addGiftEvent(',1)[1].split('private void recoverRecentGifts9942(',1)[0]
+assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(' in free_gift
+assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
+assert 'tx.set(room971.collection("events")' in free_gift and 'tx.set(room971.collection("messages")' in free_gift
+print('PASS 200-GIF replacement, full-stage gift motion and session-bound free gift delivery')

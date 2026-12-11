@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 483; versionName '10.0.204-party-live-atmosphere'
+        versionCode 484; versionName '10.0.205-party-consolidated'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
@@ -62,7 +62,7 @@ if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
 
- // Build the 78 replacement stickers with the same JDK used by Gradle (no paid service).
+ // Build the 198 replacement stickers with the same JDK used by Gradle (no paid service).
  def emojiGenerator196 = rootProject.file('tools/emoji-v10196/GenerateEmoji196.java')
  def generatedEmoji196 = layout.buildDirectory.dir('generated/kingEmoji196/assets')
  def generateEmoji196 = tasks.register('generateKingEmoji196', Exec) {

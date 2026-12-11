@@ -1,16 +1,13 @@
 package com.kingplus.social;
 
-/** The visible Party GIF catalog. Legacy reaction IDs are unchanged. */
+/** Current 200-item picker. Retired IDs remain parseable for historical chat. */
 final class KingPartyGifCatalog158 {
-    static final int COUNT=80;
-    static final String[] GROUPS={"Yellow Faces","Little Lion","Royal Love","Magic Faces","Mood Studio","Party Sparks"};
-    static final String[] ICONS={"🙂 Yellow Faces","🦁 Little Lion","💝 Royal Love","✨ Magic Faces","🌙 Mood Studio","🎉 Party Sparks"};
-    private static final int[][] RANGES={{0,12},{176,188},{200,214},{214,228},{228,242},{242,256}};
+    static final int COUNT=200;
+    static final String[] GROUPS={"Yellow Faces","Little Lion","Kitten Club","Panda Party","Bunny Garden","Fox Magic","Bear Hugs","Koala Dreams","Tiger Power","Frog Beats","Fairy Stars","Royal Originals"};
+    static final String[] ICONS={"🌞 Yellow Faces","🦁 Little Lion","🐱 Kitten Club","🐼 Panda Party","🐰 Bunny Garden","🦊 Fox Magic","🐻 Bear Hugs","🐨 Koala Dreams","🐯 Tiger Power","🐸 Frog Beats","🧚 Fairy Stars","👑 Royal Originals"};
+    private static final int[][] RANGES={{256,274},{274,292},{292,310},{310,328},{328,346},{346,364},{364,382},{382,400},{400,418},{418,436},{436,454},{200,202}};
     private KingPartyGifCatalog158(){}
-    static boolean contains(int id){
-        for(int[] range:RANGES)if(id>=range[0]&&id<range[1])return true;
-        return false;
-    }
+    static boolean contains(int id){return id==200||id==201||(id>=256&&id<454);}
     static int[] ids(int group){
         if(group<0||group>=RANGES.length)return new int[0];
         return KingEmojiAccess993.range(RANGES[group][0],RANGES[group][1]);

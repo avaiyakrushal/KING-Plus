@@ -47,9 +47,12 @@ public final class GiftBurstView extends View {
         gifArt=KingGifArt.gift(c,index);
         String group=index<88?"":PartyActivity.giftCategories[index];
         proposal="Proposal".equals(group);
-        motion=group.isEmpty()?KingGiftMotion.forGift(gift,value):
+        KingGiftMotion selected=group.isEmpty()?KingGiftMotion.forGift(gift,value):
             proposal||"Garden".equals(group)?KingGiftMotion.PETALS:
             "Fantasy".equals(group)||"Animals".equals(group)?KingGiftMotion.FLIGHT:KingGiftMotion.CELEBRATION;
+        // Catalog gifts get the full animated stage, including low-price gifts.
+        motion=index>=0&&selected==KingGiftMotion.QUICK?
+            (gift.toLowerCase(java.util.Locale.ROOT).matches(".*(rose|love|heart|kiss|ring).*")?KingGiftMotion.PETALS:KingGiftMotion.CELEBRATION):selected;
         Random r=new Random((this.title+this.icon).hashCode());
         for(int i=0;i<68;i++){
             confettiX[i]=r.nextFloat()*2-1;

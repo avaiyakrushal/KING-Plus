@@ -4933,10 +4933,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         identity.avatar=new KingProfileAvatar(this,who,18);identity.avatar.setBackground(vipFrame720(0,identity.uid!=null&&identity.uid.equals(ownerUid)));
         LinearLayout.LayoutParams avp=new LinearLayout.LayoutParams(dp(44),dp(44));avp.setMarginEnd(dp(8));card.addView(identity.avatar,avp);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);card.addView(content,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);content.addView(header,new LinearLayout.LayoutParams(-1,dp(24)));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setMinimumHeight(dp(24));content.addView(header,new LinearLayout.LayoutParams(-1,-2));
         identity.role=chatBadge197("",Color.WHITE,0xffd69d26,0xff995c09,0xfffce6a5);header.addView(identity.role,new LinearLayout.LayoutParams(-2,dp(21)));
         TextView n=tv(who==null?"User":who,14,0xffffe6ae,true);n.setSingleLine(true);n.setEllipsize(android.text.TextUtils.TruncateAt.END);n.setPadding(dp(6),0,0,0);header.addView(n,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout badges=new LinearLayout(this);badges.setGravity(Gravity.CENTER_VERTICAL);content.addView(badges,new LinearLayout.LayoutParams(-1,dp(27)));
+        LinearLayout badges=new LinearLayout(this);badges.setGravity(Gravity.CENTER_VERTICAL);badges.setMinimumHeight(dp(27));content.addView(badges,new LinearLayout.LayoutParams(-1,-2));
         identity.vip=chatBadge197("",0xffffe391,0xff402170,0xff1b1038,0xffdca94c);
         identity.level=chatBadge197("",Color.WHITE,0xff245eba,0xff142e70,0xff75cfff);
         identity.medal=chatBadge197("",Color.WHITE,0xff78422e,0xff332039,0xffffce6c);
@@ -5478,6 +5478,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             toast("FREE Gift preview • no coins or VIP points");
             return;
         }
+        if(!KingNetwork.online(this)){toast("Connect to send a gift.");return;}
         if(!KingFreeGift973.allowed(sender973,targetUid,quantity,lastFreeGift973,
                 now973,memberSeen&&db!=null&&!isFinishing()&&!isDestroyed())){
             toast("Choose another Party member; max 9 FREE gifts, 1.5 seconds between sends");
@@ -5496,13 +5497,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!isActivePresence967(giftRoom9937,giftUid9937,giftVisit9937))return;
             if(!memberSeen){giftSendPending971=false;return;}
             if(member==null||!member.exists()
-                    ||!targetUid.equals(member.getString("uid"))){
+                    ||!targetUid.equals(member.getString("uid"))||member.getString("sessionId")==null||member.getString("sessionId").isEmpty()){
                 giftSendPending971=false;
                 toast("Gift not sent: recipient must join this live Party first");
                 return;
             }
             lastFreeGift973=System.currentTimeMillis();
-            addGiftEvent(targetUid,targetName,gift,icon,0,quantity,0,onCommitted9950);
+            addGiftEvent(targetUid,targetName,gift,icon,0,quantity,0,onCommitted9950,member.getString("sessionId"));
           })
           .addOnFailureListener(e->{
             if(isActivePresence967(giftRoom9937,giftUid9937,giftVisit9937)){
@@ -5512,9 +5513,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
           });
     }
     private void addGiftEvent(String targetUid,String targetName,String gift,String icon,
-                              int unitCost,int quantity,int totalCost,Runnable onCommitted9950){
+                              int unitCost,int quantity,int totalCost,Runnable onCommitted9950,String targetSession205){
         if(!cloudRoom||user==null||db==null||roomId==null||!memberSeen){giftSendPending971=false;return;}
-        final String requestedRoom971=roomId,expectedUid971=user.getUid();
+        final String requestedRoom971=roomId,expectedUid971=user.getUid(),senderSession205=presenceSession967;
         final int generation971=presenceGeneration967;
         String actor971=safeName();
         String recipient971=targetName==null||targetName.trim().isEmpty()?"Member":targetName;
@@ -5555,10 +5556,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         message971.put("targetName",recipient971);
         message971.put("createdAt",FieldValue.serverTimestamp());
         DocumentReference room971=db.collection("live_rooms").document(requestedRoom971);
-        WriteBatch batch971=db.batch();
-        batch971.set(room971.collection("events").document(giftDeliveryId9937),event971);
-        batch971.set(room971.collection("messages").document(giftDeliveryId9937),message971);
-        batch971.commit().addOnSuccessListener(v->{
+        final DocumentReference senderRef205=room971.collection("members").document(expectedUid971);
+        final DocumentReference recipientRef205=room971.collection("members").document(targetUid);
+        db.runTransaction(tx->{
+            DocumentSnapshot current=tx.get(room971),sender=tx.get(senderRef205),recipient=tx.get(recipientRef205);
+            if(!KingPartyChat185.serverAllows(current.exists(),Boolean.TRUE.equals(current.getBoolean("closed")),sender.exists(),
+                    expectedUid971,senderSession205,sender.getString("uid"),sender.getString("sessionId"))
+                ||!recipient.exists()||!targetUid.equals(recipient.getString("uid"))||!targetSession205.equals(recipient.getString("sessionId")))
+                throw new com.google.firebase.firestore.FirebaseFirestoreException("Gift room membership changed",com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            tx.set(room971.collection("events").document(giftDeliveryId9937),event971);
+            tx.set(room971.collection("messages").document(giftDeliveryId9937),message971);
+            return true;
+        }).addOnSuccessListener(v->{
             // Only the SERVER-accepted atomic event+chat spends free Backpack stock.
             if(onCommitted9950!=null)onCommitted9950.run();
             if(isActivePresence967(requestedRoom971,expectedUid971,generation971)){

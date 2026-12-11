@@ -6,7 +6,7 @@ package com.kingplus.social;
  */
 public final class KingEmojiAccess993 {
     private KingEmojiAccess993(){}
-    public static final int CATALOG_SIZE=256;
+    public static final int CATALOG_SIZE=454;
     public static int requiredLevel(int id){
         if(id<100||id>109)return 0;
         final int[] req={3,5,7,10,12,15,18,20,25,30};
