@@ -159,12 +159,33 @@ public class GenerateEmoji196 {
         g.dispose();return im;
     }
     static IIOMetadataNode node(IIOMetadataNode root,String name){for(int i=0;i<root.getLength();i++)if(root.item(i).getNodeName().equals(name))return (IIOMetadataNode)root.item(i);IIOMetadataNode n=new IIOMetadataNode(name);root.appendChild(n);return n;}
+    // Reserve palette index zero exclusively for transparent pixels. The JDK's
+    // adaptive GIF palette can otherwise assign an opaque colour to index zero
+    // while the metadata declares it transparent (notably sparse fireworks).
+    static BufferedImage indexedGifFrame(BufferedImage source){
+        byte[] red=new byte[256],green=new byte[256],blue=new byte[256];
+        for(int r=0;r<6;r++)for(int g=0;g<6;g++)for(int b=0;b<6;b++){
+            int i=1+r*36+g*6+b;red[i]=(byte)(r*51);green[i]=(byte)(g*51);blue[i]=(byte)(b*51);
+        }
+        IndexColorModel palette=new IndexColorModel(8,256,red,green,blue,0);
+        BufferedImage result=new BufferedImage(source.getWidth(),source.getHeight(),BufferedImage.TYPE_BYTE_INDEXED,palette);
+        WritableRaster pixels=result.getRaster();
+        int visible=0;
+        for(int y=0;y<source.getHeight();y++)for(int x=0;x<source.getWidth();x++){
+            int argb=source.getRGB(x,y),a=argb>>>24;
+            if(a<32)continue;
+            int r=(((argb>>>16)&255)+25)/51,g=(((argb>>>8)&255)+25)/51,b=((argb&255)+25)/51;
+            pixels.setSample(x,y,0,1+r*36+g*6+b);visible++;
+        }
+        if(visible<100)throw new AssertionError("Blank GIF source frame: "+visible);
+        return result;
+    }
     static void write(Path target,int id,int index)throws Exception{
         ImageWriter writer=ImageIO.getImageWritersByFormatName("gif").next();
         try(ImageOutputStream out=ImageIO.createImageOutputStream(target.toFile())){
             writer.setOutput(out);writer.prepareWriteSequence(null);
             for(int f=0;f<FRAMES;f++){
-                BufferedImage image=frame(id,index,f);ImageWriteParam param=writer.getDefaultWriteParam();
+                BufferedImage image=indexedGifFrame(frame(id,index,f));ImageWriteParam param=writer.getDefaultWriteParam();
                 IIOMetadata meta=writer.getDefaultImageMetadata(ImageTypeSpecifier.createFromRenderedImage(image),param);String format=meta.getNativeMetadataFormatName();IIOMetadataNode root=(IIOMetadataNode)meta.getAsTree(format);
                 IIOMetadataNode gce=node(root,"GraphicControlExtension");gce.setAttribute("disposalMethod","restoreToBackgroundColor");gce.setAttribute("userInputFlag","FALSE");gce.setAttribute("transparentColorFlag","TRUE");gce.setAttribute("delayTime","8");gce.setAttribute("transparentColorIndex","0");
                 if(f==0){IIOMetadataNode app=node(root,"ApplicationExtensions"),loop=new IIOMetadataNode("ApplicationExtension");loop.setAttribute("applicationID","NETSCAPE");loop.setAttribute("authenticationCode","2.0");loop.setUserObject(new byte[]{1,0,0});app.appendChild(loop);}
