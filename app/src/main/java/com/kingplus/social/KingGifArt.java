@@ -18,6 +18,14 @@ final class KingGifArt {
     private final RectF dst = new RectF();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private int lastTime = -1;
+    private boolean frameVisible;
+    private boolean hasVisiblePixels() {
+        // Sample decoded pixels, not the surrounding reaction halo.
+        int w=buffer.getWidth(), h=buffer.getHeight();
+        for(int y=0;y<h;y+=3) for(int x=0;x<w;x+=3)
+            if(Color.alpha(buffer.getPixel(x,y))>=32) return true;
+        return false;
+    }
 
     private KingGifArt(Movie movie) {
         this.movie = movie;
@@ -49,8 +57,11 @@ final class KingGifArt {
                 buffer.eraseColor(Color.TRANSPARENT);
                 movie.setTime(time);
                 movie.draw(software, 0, 0);
+                frameVisible = hasVisiblePixels();
                 lastTime = time;
             }
+            // Never report successful playback of an empty decoded frame.
+            if (!frameVisible) return false;
             float scale = diameter / Math.max(buffer.getWidth(), buffer.getHeight());
             float rx = buffer.getWidth()*scale/2f, ry = buffer.getHeight()*scale/2f;
             dst.set(x-rx,y-ry,x+rx,y+ry);
