@@ -87,6 +87,10 @@ try{
  for(const [client,uid] of [[A,'alice'],[B,'bob']]){
   await assertSucceeds(setDoc(doc(client,'live_rooms',reactionRoom,'members',uid),{uid,name:uid}));
  }
+ const posterRef=db=>doc(db,'live_rooms',reactionRoom);
+ await assertSucceeds(updateDoc(posterRef(A),{royalPoster:7,updatedAt:serverTimestamp()}));
+ assert.equal((await assertSucceeds(getDoc(posterRef(B)))).get('royalPoster'),7);
+ await assertFails(updateDoc(posterRef(B),{royalPoster:3}));
  const event=(client,id)=>doc(client,'live_rooms',reactionRoom,'events',id);
  const chat=(client,id)=>doc(client,'live_rooms',reactionRoom,'messages',id);
  const reaction=(id,token)=>{

@@ -2759,7 +2759,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             applyRoomTheme(theme);
             return;
         }
-        if(!memberSeen||db==null||roomId==null||user==null)return;
+        updateRoomAppearance("theme",theme);
+    }
+
+    private void updateRoomAppearance(String field,Object value){
+        if(!memberSeen||db==null||roomId==null||user==null||!isOwner())return;
         final String room=roomId,uid=user.getUid(),session=presenceSession967;
         final int visit=presenceGeneration967;
         final DocumentReference target=db.collection("live_rooms").document(room);
@@ -2769,7 +2773,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!uid.equals(current.getString("ownerUid"))||!KingPartyChat185.serverAllows(current.exists(),
                 Boolean.TRUE.equals(current.getBoolean("closed")),member.exists(),uid,session,member.getString("uid"),member.getString("sessionId")))
                 throw new com.google.firebase.firestore.FirebaseFirestoreException("Room host session is no longer active",com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION);
-            tx.update(target,"theme",theme,"updatedAt",FieldValue.serverTimestamp());return true;
+            tx.update(target,field,value,"updatedAt",FieldValue.serverTimestamp());return true;
         }).addOnSuccessListener(v->{if(isActivePresence967(room,uid,visit))toast("Room atmosphere updated");})
             .addOnFailureListener(error->{
                 if(isActivePresence967(room,uid,visit))toast("Could not change room atmosphere.");
@@ -5134,7 +5138,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void giftShopPanel(){openGiftShop(null);}
-    private void openGiftShop(String preferredUid){
+    private void openGiftShop(String preferredUid){openGiftShop(preferredUid,-1);}
+    private void openGiftShop(String preferredUid,int initialGift){
         if(giftShopDialog!=null&&giftShopDialog.isShowing())giftShopDialog.dismiss();
         Map<String,String> recipients=giftRecipients();
         String defaultUid=ownerUid!=null&&recipients.containsKey(ownerUid)?ownerUid:
@@ -5143,6 +5148,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftTargetName=recipients.get(giftTargetUid);
         if(giftTargetName==null){giftTargetUid="";giftTargetName="";}
         giftQuantity=1;giftCategory="Activity";giftSelectedIndex=0;
+        if(initialGift>=0&&initialGift<giftNames.length){
+            giftCategory=giftCategories[initialGift];
+            giftSelectedIndex=initialGift;
+        }
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(10),dp(8),dp(10),dp(10));
@@ -6564,20 +6573,44 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(ids.isEmpty()){toast("No eligible occupied seats");return;}
         new AlertDialog.Builder(this).setTitle("Choose member").setItems(names.toArray(new String[0]),(d,i)->{int seat=ids.get(i);String uid=seatUids.get(seat);if(java.util.Objects.equals(uid,targets.get(i)))confirmKickRoomV530(seat,uid,seatNames.get(seat));}).setNegativeButton("Close",null).show();
     }
+    private String posterSnapshotRoom;
+    private int sharedPoster=-1;
+    private int selectedPoster(){
+        if(cloudRoom&&java.util.Objects.equals(roomId,posterSnapshotRoom)&&sharedPoster>=0)return sharedPoster;
+        return Math.max(0,Math.min(ROYAL_POSTERS.length-1,prefs.getInt(royalPosterKey(),0)));
+    }
+    private void applyRoomPoster(DocumentSnapshot room){
+        Object value=room.get("royalPoster");
+        long index=value instanceof Long?(Long)value:-1;
+        sharedPoster=index>=0&&index<ROYAL_POSTERS.length?(int)index:-1;
+        posterSnapshotRoom=room.getId();
+        loadRoyalPoster();
+    }
     private String royalPosterKey(){return "royal_poster_"+(user==null?"local":user.getUid())+"_"+roomId;}
     private void loadRoyalPoster(){
         if(royalPoster==null||prefs==null)return;
-        int selected=Math.max(0,Math.min(ROYAL_POSTERS.length-1,prefs.getInt(royalPosterKey(),0)));
+        int selected=selectedPoster();
+        if(Integer.valueOf(selected).equals(royalPoster.getTag()))return;
         try(java.io.InputStream in=getAssets().open(String.format(java.util.Locale.US,"royal_posters/poster_%02d.webp",selected))){
-            royalPoster.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+            android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeStream(in);
+            royalPoster.setImageBitmap(image);
+            royalPoster.setTag(image==null?null:selected);
         }catch(java.io.IOException error){royalPoster.setImageDrawable(null);}
     }
     private void showRoyalPosterPicker(){
         final String room=roomId; final int visit=presenceGeneration967;
-        int current=prefs.getInt(royalPosterKey(),0);
-        new AlertDialog.Builder(this).setTitle("Royal background poster • this device")
+        int current=selectedPoster();
+        new AlertDialog.Builder(this).setTitle(cloudRoom?"Royal room poster":"Royal background poster")
             .setSingleChoiceItems(ROYAL_POSTERS,current,(dialog,which)->{
-                if(java.util.Objects.equals(room,roomId)&&visit==presenceGeneration967){prefs.edit().putInt(royalPosterKey(),which).apply();loadRoyalPoster();}dialog.dismiss();
+                dialog.dismiss();
+                if(!java.util.Objects.equals(room,roomId)||visit!=presenceGeneration967)return;
+                if(cloudRoom){
+                    if(isOwner())updateRoomAppearance("royalPoster",(long)which);
+                    else toast("The host selects the room poster.");
+                }else{
+                    prefs.edit().putInt(royalPosterKey(),which).apply();
+                    loadRoyalPoster();
+                }
             }).setNegativeButton("Close",null).show();
     }
     private View makeRoyalGiftRibbon(){
@@ -6587,7 +6620,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(int idx:popular){LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);cell.setBackground(royalNeon9924(0xff3e1754,0xff12091c,0xffc67f46,12));
             KingGiftArtView art=new KingGiftArtView(this,idx,giftNames[idx],giftIcons[idx]);cell.addView(art,new LinearLayout.LayoutParams(-1,dp(42)));
             TextView price=tv("💎 "+giftCosts[idx],9,Color.WHITE,true);price.setGravity(Gravity.CENTER);price.setPadding(0,0,0,0);cell.addView(price,new LinearLayout.LayoutParams(-1,dp(18)));
-            cell.setContentDescription(giftNames[idx]+", "+giftCosts[idx]+" diamonds, open gift shop");cell.setOnClickListener(v->giftShopPanel());cell.setOnLongClickListener(v->{previewGift(idx);return true;});
+            cell.setContentDescription(giftNames[idx]+", "+giftCosts[idx]+" diamonds, open gift shop");cell.setOnClickListener(v->openGiftShop(null,idx));cell.setOnLongClickListener(v->{previewGift(idx);return true;});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(65),dp(63));lp.setMargins(dp(2),0,dp(2),0);row.addView(cell,lp);
         }sc.addView(row);return sc;
     }
@@ -10294,6 +10327,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(roomStageArt!=null)roomStageArt.setFrame(roomFrame);
             roomCoverUrl=str(doc,"coverUrl",str(doc,"roomPhotoUrl",""));
             refreshRoomHeader();
+            applyRoomPoster(doc);
             announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=(int)Math.max(8,Math.min(12,ms));}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");
             if(mySeat>0&&!KingPartyLiveSeats9970.canOccupy(maxSeats,mySeat,hostConsoleEnabled,isOwner())){
                 micOn=false;revokeMicConsent9956();muteOwnedSeat9920("seat-layout-changed");refreshMicControl();

@@ -289,3 +289,49 @@ jobs:
           path: king-*.png
           retention-days: 7
 
+
+  signed-party-release:
+    needs: verify
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[party-release]')
+    uses: ./.github/workflows/production-release.yml
+    secrets: inherit
+
+  deploy-party-emoji-rules:
+    needs: verify
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[party-release]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Apply verified Party emoji rules to KING Plus
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const {initializeApp, applicationDefault} = require('firebase-admin/app');
+          const {getSecurityRules} = require('firebase-admin/security-rules');
+          initializeApp({credential:applicationDefault(), projectId:'king-plus-2f365'});
+          (async () => {
+            const service = getSecurityRules();
+            const active = await service.getFirestoreRuleset();
+            const desired = fs.readFileSync('../firestore.rules', 'utf8');
+            const files = active.source;
+            if (files.length !== 1) throw Error('Review multi-file production rules before deployment');
+            const current = files[0].content;
+            if (current === desired) return;
+            const digest = crypto.createHash('sha256').update(current).digest('hex');
+            if (digest !== '255d02d1c39caa5c968e6c3d6ed06af8cc91a89a5a15da9720847b9517abc877')
+              throw Error('Production rules differ from the V205 base. Review before replacing.');
+            await service.releaseFirestoreRulesetFromSource(desired);
+            const confirmed = await service.getFirestoreRuleset();
+            if (confirmed.source[0].content !== desired) throw Error('Production rules verification failed');
+            console.log('Verified active KING Plus Firestore rules');
+          })().catch(e => {console.error(e.message); process.exitCode = 1;});
+          NODE
