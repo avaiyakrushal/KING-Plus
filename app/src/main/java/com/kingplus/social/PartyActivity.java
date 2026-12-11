@@ -9122,6 +9122,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void loadProfilePhoto(ImageView image,TextView fallback,String url){
         if(image==null||url==null||url.isEmpty())return;
+        if(KingProfileImages10068.isCloudPhoto195(url)){KingProfileImages10068.load(this,image,fallback,url);return;}
         image.setTag(url);
         Bitmap cached=photoCache540.get(url);
         if(cached!=null&&!cached.isRecycled()){

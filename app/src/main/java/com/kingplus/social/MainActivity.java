@@ -769,7 +769,7 @@ public class MainActivity extends Activity {
         e.apply();
         try{
             com.google.firebase.auth.UserProfileChangeRequest.Builder b=new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(displayName);
-            if(canonicalPhoto!=null&&!canonicalPhoto.trim().isEmpty())b.setPhotoUri(android.net.Uri.parse(canonicalPhoto.trim()));
+            if(canonicalPhoto!=null&&canonicalPhoto.trim().startsWith("https://"))b.setPhotoUri(android.net.Uri.parse(canonicalPhoto.trim()));
             user.updateProfile(b.build()).addOnFailureListener(x->{});
         }catch(Exception ignored){}
     }
@@ -814,6 +814,7 @@ public class MainActivity extends Activity {
         1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<>(3),
         new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
     private void loadRemoteAvatar931(ImageView image,TextView fallback,String url){
+        if(url!=null&&KingProfileImages10068.isCloudPhoto195(url.trim())){KingProfileImages10068.load(this,image,fallback,url.trim());return;}
         if(url==null||!url.trim().startsWith("https://")||profileImages10067.isShutdown())return;
         final String source=url.trim();
         final String account10067=firebaseAuth==null||firebaseAuth.getCurrentUser()==null?"":firebaseAuth.getCurrentUser().getUid();
@@ -1139,11 +1140,12 @@ public class MainActivity extends Activity {
         photoUploadPending10067=true;photoStatus10067("Preparing profile photo…");
         new Thread(()->{
             try{
-                byte[] jpeg=KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri);
+                byte[] jpeg=KingProfilePhoto10067.prepareFreeThumbnail195(KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri));
                 runOnUiThread(()->{
                     if(!photoAttemptActive10157(owner10067,attempt))return;
                     pendingPhotoJpeg10157=jpeg;
-                    uploadPreparedPhoto10157(owner10067,attempt,false);
+                    pendingPhotoUrl10157=Uri.parse("kingphoto://"+owner10067.getUid()+"/"+java.util.UUID.randomUUID());
+                    commitPreparedPhoto10157(owner10067,attempt);
                 });
             }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{
                 if(!photoAttemptActive10157(owner10067,attempt))return;
@@ -1213,7 +1215,10 @@ public class MainActivity extends Activity {
         photoStatus10067("Saving your new profile photo…");
         Map<String,Object> update=new HashMap<>();update.put("uid",owner10067.getUid());update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
         com.google.firebase.firestore.WriteBatch batch=firestore.batch();
-        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
+        Map<String,Object> publicUpdate=new HashMap<>(update);
+        if(KingProfileImages10068.isCloudPhoto195(url))publicUpdate.put("photoThumb195",com.google.firebase.firestore.Blob.fromBytes(jpeg));
+        else publicUpdate.put("photoThumb195",com.google.firebase.firestore.FieldValue.delete());
+        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),publicUpdate,com.google.firebase.firestore.SetOptions.merge());
         batch.set(firestore.collection("users").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
         batch.commit().addOnSuccessListener(done->{
             if(!photoAttemptActive10157(owner10067,attempt))return;
@@ -1224,7 +1229,7 @@ public class MainActivity extends Activity {
             }catch(OutOfMemoryError ignored){/* server photo remains saved */}
             getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
                 .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
-            owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build())
+            if(!KingProfileImages10068.isCloudPhoto195(url))owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build())
                 .addOnFailureListener(error->KingStability.nonFatal(this,"profile-photo-auth-mirror",error));
             photoStatus10067("Profile photo saved online");
             if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){

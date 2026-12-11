@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 473; versionName '10.0.194-owner-console-recovery'
+        versionCode 474; versionName '10.0.195-spark-profile-photo'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

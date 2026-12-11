@@ -75,6 +75,22 @@ final class KingProfilePhoto10067 {
         }finally{temporary.delete();}
     }
 
+    // Spark-compatible public avatar: small, bounded JPEG; no original metadata.
+    static byte[] prepareFreeThumbnail195(byte[] jpeg) throws Exception {
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inSampleSize=2;
+        Bitmap bitmap=BitmapFactory.decodeByteArray(jpeg,0,jpeg.length,options);
+        if(bitmap==null)throw new IllegalArgumentException("Photo could not be prepared.");
+        try {
+            for(int quality=85;quality>=25;quality-=15){
+                try(ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                    if(bitmap.compress(Bitmap.CompressFormat.JPEG,quality,out)&&out.size()<=96*1024)return out.toByteArray();
+                }
+            }
+            throw new IllegalArgumentException("Photo could not be compressed. Choose another image.");
+        }finally{bitmap.recycle();}
+    }
+
     static Bitmap orient(Bitmap bitmap,byte[] source){
         int orientation=ExifInterface.ORIENTATION_NORMAL;
         try{orientation=new ExifInterface(new ByteArrayInputStream(source)).getAttributeInt(ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL);}catch(Exception ignored){}
