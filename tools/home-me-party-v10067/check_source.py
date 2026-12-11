@@ -500,3 +500,14 @@ assert '.collection("user_report_history").document(owner).collection("items")' 
 assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _public_safety
 assert 'safetyAccount(owner,target)' in _public_safety
 print('PASS report receipts and owner-scoped profile safety actions')
+
+
+# Party safety actions must use the same cloud block records as Me and public profiles.
+_party_block=party.split('private void blockPartyAccount(',1)[1].split('private void editAnnouncement()',1)[0]
+assert '.whereEqualTo("ownerUid",accountUid).whereEqualTo("targetUid",target)' in _party_block
+assert 'activeActionVisit187(visit)' in _party_block
+assert '.document(accountUid+"_"+target).set(values)' in _party_block
+assert 'blockPartyAccount(uid,name)' in party
+assert 'Local vote preview (not shared)' in party
+assert 'listing.getParent()!=root' in _privacy
+print('PASS cloud-synced Party blocking, honest local vote and Me callback guards')
