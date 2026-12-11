@@ -2908,7 +2908,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int heightDp9920=(int)(getResources().getDisplayMetrics().heightPixels/density9920);
         final int widthDp9920=(int)(getResources().getDisplayMetrics().widthPixels/density9920);
         final boolean compact9920=heightDp9920<720||widthDp9920<370;
-        final int avatarDp9920=compact9920?(widthDp9920<340?44:50):60;
+        final int avatarDp9920=columns==5?(compact9920?42:50):(compact9920?(widthDp9920<340?44:50):60);
         final int labelDp9920=compact9920?19:22;
         final int rowDp9920=compact9920?69:83;
         final int rowGapDp9920=compact9920?4:8;
@@ -2954,12 +2954,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 else if(n==null) label=String.valueOf(no);
                 else label=(mine?"👑 ":"")+shortSeatName(n)+(level720>0?" • Lv"+level720:"")+(vip720>0?" • V"+vip720:"")+(Boolean.FALSE.equals(seatMics.get(no))?" 🔇":"");
                 TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(duplicate?"taken, duplicate seat needs repair":n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
-                lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(0xff4d1a62,0xff140b25,0xffbb52d6,10));
+                lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(hostVisualV532?0xff735524:0xff19394a,0xff101a2a,hostVisualV532?0xffffd981:0xff4daba8,10));
                 TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));if(n!=null)avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
                 seatViews560.put(no,seat);final int seatNo=no; seat.setOnClickListener(v->seatAction(seatNo));
                 seat.setOnLongClickListener(v->{
                     if(cloudRoom&&canModerateSeatsV530()){
-                        if(seatUids.get(seatNo)==null)showEmptySeatMenuV530(seatNo);
+                        if(seatUids.get(seatNo)==null)moderatorEmptySeatMenu(seatNo);
                         else showOccupiedSeatMenuV530(seatNo);
                         return true;
                     }
@@ -10124,7 +10124,37 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(rows.isEmpty()){new AlertDialog.Builder(this).setTitle("KTV Song Search").setMessage(musicNames.isEmpty()?"No songs are in the room playlist yet.":"No song matched “"+query+"”.").setPositiveButton("Custom request",(d,w)->{final EditText x=new EditText(this);x.setHint("Song title");new AlertDialog.Builder(this).setTitle("Request a song").setView(x).setPositiveButton("Request",(a,b)->requestSong(x.getText().toString().trim())).setNegativeButton("Cancel",null).show();}).setNegativeButton("Close",null).show();return;}
         new AlertDialog.Builder(this).setTitle("🎤 Songs • "+rows.size()).setItems(rows.toArray(new String[0]),(d,w)->requestSong(rows.get(w))).setNeutralButton("Search again",(d,w)->searchKtvSongs940()).setNegativeButton("Close",null).show();
     }
-    private void requestSong(String song){if(song==null||song.isEmpty())return;currentSong=song;addEvent("song",safeName()+" requested 🎵 "+song);toast("Song request added: "+song);}
+    private boolean songRequestPending216;
+    private void requestSong(String song){
+        if(song==null||song.trim().isEmpty())return;
+        final String title=song.trim().substring(0,Math.min(100,song.trim().length()));
+        if(!cloudRoom||db==null||user==null||!memberSeen||!KingNetwork.online(this)){
+            toast("Join a live Party online to request a song");return;
+        }
+        if(songRequestPending216){toast("A song request is awaiting confirmation");return;}
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        if(!activeActionVisit187(visit))return;
+        final String actor=user.getUid(),session=presenceSession967;
+        final DocumentReference room=db.collection("live_rooms").document(roomId);
+        final DocumentReference member=room.collection("members").document(actor),event=room.collection("events").document();
+        final Map<String,Object> data=new HashMap<>();
+        String message=safeName()+" requested 🎵 "+title;
+        data.put("actorUid",actor);data.put("actorName",safeName());
+        data.put("type","song");data.put("text",message.substring(0,Math.min(300,message.length())));
+        data.put("createdAt",FieldValue.serverTimestamp());
+        songRequestPending216=true;
+        db.runTransaction(tx->{
+            DocumentSnapshot r=tx.get(room),m=tx.get(member);
+            if(!KingPartyChat185.serverAllows(r.exists(),Boolean.TRUE.equals(r.getBoolean("closed")),m.exists(),
+                    actor,session,m.getString("uid"),m.getString("sessionId")))
+                throw new IllegalStateException("Room visit ended");
+            tx.set(event,data);return true;
+        }).addOnSuccessListener(done->{songRequestPending216=false;
+            if(activeActionVisit187(visit))toast("Song request shared with room: "+title);
+        }).addOnFailureListener(error->{songRequestPending216=false;
+            if(activeActionVisit187(visit))toast("Song request not confirmed. Retry online.");
+        });
+    }
     // Distinguish a real Firestore room dice session from the separate game
     // catalog. Do not treat a decorative room button as an active multiplayer game.
     private void openPartyGameChooser9915(){
