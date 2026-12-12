@@ -17,10 +17,37 @@ public final class GiftBurstView extends View {
     private final int accent;
     private final KingGiftMotion motion;
     private final boolean proposal;
-    private android.graphics.drawable.Drawable film227;
+    private Bitmap film227;
     private final String scene227;
-    @Override protected boolean verifyDrawable(android.graphics.drawable.Drawable d){
-        return d==film227||super.verifyDrawable(d);
+    private final Rect source230=new Rect();
+    private final Paint filmPaint230=new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Path clip230=new Path();
+    private final RectF box230=new RectF();
+    private int load230;
+    private static final java.util.concurrent.ExecutorService loader230=
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    private void prepareFilm230(){
+        if(scene227.isEmpty()||film227!=null)return;
+        final int token=++load230;
+        android.content.res.AssetManager assets=getContext().getApplicationContext().getAssets();
+        String path="royal227/"+scene227+".webp";
+        java.lang.ref.WeakReference<GiftBurstView> owner=new java.lang.ref.WeakReference<>(this);
+        loader230.execute(()->{
+            if(owner.get()==null)return;
+            try(java.io.InputStream input=assets.open(path)){
+                BitmapFactory.Options opts=new BitmapFactory.Options();
+                opts.inPreferredConfig=Bitmap.Config.RGB_565;
+                Bitmap sheet=BitmapFactory.decodeStream(input,null,opts);
+                if(sheet==null||sheet.getWidth()!=3520||sheet.getHeight()!=1584)return;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                    GiftBurstView view=owner.get();
+                    if(view==null||view.load230!=token||!view.playing){sheet.recycle();return;}
+                    view.film227=sheet;view.invalidate();
+                });
+            }catch(java.io.IOException|RuntimeException|OutOfMemoryError ignored){
+                // The smaller per-gift GIF remains available on memory-constrained devices.
+            }
+        });
     }
     private boolean preview;
     void startPreview(){preview=true;start(null,3600L);}
@@ -45,16 +72,6 @@ public final class GiftBurstView extends View {
     public GiftBurstView(Context c,String gift,String icon,String title,String subtitle,int accent,long value){
         super(c);
         scene227=KingFoley227.scene(gift==null?"":gift);
-        if(!scene227.isEmpty()&&android.os.Build.VERSION.SDK_INT>=28){
-            try{
-                android.graphics.drawable.Drawable film=android.graphics.ImageDecoder.decodeDrawable(
-                    android.graphics.ImageDecoder.createSource(c.getAssets(),"royal227/"+scene227+".webp"));
-                if(film instanceof android.graphics.drawable.Animatable){
-                    film227=film;
-                    film.setCallback(this);
-                }
-            }catch(Exception|OutOfMemoryError ignored){film227=null;}
-        }
         this.icon=icon==null||icon.isEmpty()?"🎁":icon;
         this.title=title==null?"KING Gift":title;
         this.subtitle=subtitle==null?"":subtitle;
@@ -85,12 +102,8 @@ public final class GiftBurstView extends View {
     public void start(Runnable endAction,long durationMs){
         completed=endAction;
         duration=proposal?4500L:motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
-        if(film227!=null){
-            duration=KingFoley227.millis(scene227);
-            android.graphics.drawable.Animatable a=(android.graphics.drawable.Animatable)film227;
-            a.stop();
-            a.start();
-        }
+        if(!scene227.isEmpty())duration=KingFoley227.millis(scene227);
+        prepareFilm230();
         started=-1L;
         drewVisibleFrame=false;
         playing=true;
@@ -100,7 +113,7 @@ public final class GiftBurstView extends View {
     @Override protected void onDetachedFromWindow(){
         playing=false;
         completed=null;
-        if(film227!=null)((android.graphics.drawable.Animatable)film227).stop();
+        load230++;film227=null;
         super.onDetachedFromWindow();
     }
 
@@ -171,16 +184,19 @@ public final class GiftBurstView extends View {
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
         drewVisibleFrame=true;
-        if(film227!=null){
+        if(film227!=null&&c.getMaximumBitmapWidth()>=3520&&c.getMaximumBitmapHeight()>=1584){
             float fw=Math.min(w*.98f,h*1.22f),fh=fw*244/432,fy=(h-fh)*.42f;
-            android.graphics.RectF box=new android.graphics.RectF(cx-fw/2,fy,cx+fw/2,fy+fh);
-            android.graphics.Path frame=new android.graphics.Path();
+            RectF box=box230;box.set(cx-fw/2,fy,cx+fw/2,fy+fh);
+            Path frame=clip230;frame.rewind();
             frame.addRoundRect(box,min*.045f,min*.045f,android.graphics.Path.Direction.CW);
             int checkpoint=c.save();
             c.clipPath(frame);
-            film227.setBounds((int)box.left,(int)fy,(int)box.right,(int)box.bottom);
-            film227.setAlpha((int)(255*alpha));
-            film227.draw(c);
+            int count=(int)((duration*15+500)/1000);
+            int index=Math.min(count-1,(int)(progress*count));
+            int left=(index%10)*352,top=(index/10)*198;
+            source230.set(left,top,left+352,top+198);
+            filmPaint230.setAlpha((int)(255*alpha));
+            c.drawBitmap(film227,source230,box,filmPaint230);
             if(gifArt!=null)gifArt.draw(c,box.left+fw*.09f,fy+fw*.09f,fw*.15f,(long)(progress*duration),alpha);
             c.restoreToCount(checkpoint);
             centerText(c,title,cx,box.bottom+min*.067f,min*.055f,tinted(0xffffdf90,alpha),true,w*.93f);

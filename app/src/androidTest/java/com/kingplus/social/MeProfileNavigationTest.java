@@ -440,7 +440,7 @@ public class MeProfileNavigationTest {
         }
     }
 
-    @Test public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
+    @Test(timeout=120000L) public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
             View[] decor={null};
