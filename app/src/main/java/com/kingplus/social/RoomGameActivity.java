@@ -86,6 +86,7 @@ public class RoomGameActivity extends Activity {
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(request).addOnCompleteListener(task->{
             if(requestToken!=randomRequest176||isFinishing()||isDestroyed()||expected!=roundId)return;
             randomBusy165=false;
+            if(!task.isSuccessful()&&"treasure".equals(type))huntRound225=-1;
             if(!task.isSuccessful())toast("Server move failed: "+(task.getException()==null?"Retry":task.getException().getMessage()));
             renderControls();
         });
@@ -377,6 +378,13 @@ public class RoomGameActivity extends Activity {
             sheepClock9925.removeCallbacks(sheepTick9925);
         }
         controls.removeAllViews();
+        boolean hunting225="treasure".equals(type)&&"active".equals(status);
+        if(hunting225){
+            String picked=hasMyMove()&&huntRound225==roundId&&huntStage225==seriesStage174?"  •  "+huntChoice225+" locked":"";
+            String line=series174?"Round "+seriesStage174+"/5   •   "+seriesLocked174.size()+"/"+frozenRoster9947.size()+" locked":"Treasure Hunt";
+            controls.addView(tv(line+picked,15,0xffffd980,true));
+            if(!randomBusy165&&!hasMyMove()&&me!=null&&frozenRoster9947.contains(me.getUid()))treasureControls10100();
+        }
         if(series174&&!seriesResults176.isEmpty()){
             Button history=button("📊 Completed round results");
             history.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Completed rounds • server results").setMessage(seriesResults176).setPositiveButton("Close",null).show());
@@ -441,7 +449,7 @@ public class RoomGameActivity extends Activity {
                     &&(me==null||!frozenRoster9947.contains(me.getUid()))){
                     controls.addView(tv("👀 Spectating this round • tap Ready for the next match",13,MUTED,false));
                 }else if(randomBusy165){controls.addView(tv("Sending move to server…",13,MUTED,true));}
-                else if(!hasMyMove()){if("treasure".equals(type))treasureControls10100();else if("rps".equals(type))rpsControls();else if("dice".equals(type))diceControls();else if("number".equals(type))numberControls();else if("coin".equals(type))coinControls();else if("wheel".equals(type))wheelControls();else if("bingo".equals(type))bingoControls();else if("slot".equals(type))slotControls863();else if("reaction".equals(type))reactionControls863();else if("highlow".equals(type))highLowControls863();else if("sheep".equals(type))sheepControls863();else if("zoo".equals(type))zooControls863();else if("memory".equals(type))memoryControls865();else if("domino".equals(type))dominoControls865();}
+                else if(!hasMyMove()){if("treasure".equals(type)){if(me==null||!frozenRoster9947.contains(me.getUid()))treasureControls10100();}else if("rps".equals(type))rpsControls();else if("dice".equals(type))diceControls();else if("number".equals(type))numberControls();else if("coin".equals(type))coinControls();else if("wheel".equals(type))wheelControls();else if("bingo".equals(type))bingoControls();else if("slot".equals(type))slotControls863();else if("reaction".equals(type))reactionControls863();else if("highlow".equals(type))highLowControls863();else if("sheep".equals(type))sheepControls863();else if("zoo".equals(type))zooControls863();else if("memory".equals(type))memoryControls865();else if("domino".equals(type))dominoControls865();}
                 else controls.addView(tv(trustedRandom165?(series174?"Choice locked • waiting for all players in this round":"Submitted • server settles when all Ready players finish"):"Submitted for this round • wait for the host/co-host to finish",13,MUTED,false));
                 if(moderator&&!trustedRandom165){
                     java.util.ArrayList<String> verifiedMoves9973=new java.util.ArrayList<>();
@@ -639,7 +647,36 @@ public class RoomGameActivity extends Activity {
         });
     }
 
-    private void treasureControls10100(){TextView hint=tv("💎 Find the hidden chest • one pick per round • no paid reward",13,MUTED,true);controls.addView(hint);LinearLayout row=new LinearLayout(this);for(int chest=1;chest<=3;chest++){final int pick=chest;Button b=button("🧰 Chest "+chest);b.setOnClickListener(v->{if(trustedRandom165)randomMove165("Chest "+pick);else submit("Chest "+pick,0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(3),0,dp(3),0);row.addView(b,lp);}controls.addView(row);}
+    private String huntChoice225="";
+    private long huntRound225=-1,huntStage225=-1;
+    private void treasureControls10100(){
+        TextView hint=tv("One chest per round • all correct picks earn a point in series play. No paid reward.",13,MUTED,true);
+        controls.addView(hint);
+        LinearLayout row=new LinearLayout(this);
+        final long round=roundId,stage=seriesStage174;
+        int[] colors={0xff098275,0xffb53664,0xff4c5ac7};
+        for(int chest=1;chest<=3;chest++){
+            final int pick=chest;
+            Button b=button("Chest "+pick);
+            b.setGravity(Gravity.CENTER);b.setPadding(0,dp(4),0,dp(4));
+            b.setMinWidth(0);b.setMinimumWidth(0);
+            b.setCompoundDrawables(null,new KingHuntChest225(dp(50),colors[pick-1]),null,null);
+            b.setBackground(bg(0xff372756,14));
+            b.setOnClickListener(v->{
+                if(round!=roundId||stage!=seriesStage174||!"treasure".equals(type)||!"active".equals(status)||
+                   randomBusy165||hasMyMove())return;
+                if(!gameMemberVerified992||!gameStateVerified9943){toast("Reconnecting • wait for the room");return;}
+                if(trustedRandom165){
+                    if(me==null||!frozenRoster9947.contains(me.getUid())){toast("Spectating • join the next game");return;}
+                    huntChoice225="Chest "+pick;huntRound225=round;huntStage225=stage;
+                    randomMove165("Chest "+pick);
+                }else submit("Chest "+pick,0);
+            });
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(88),1);
+            lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,lp);
+        }
+        controls.addView(row);
+    }
     private void rpsControls(){LinearLayout row=new LinearLayout(this);String[] m={"Rock","Paper","Scissors"},e={"✊","✋","✌"};for(int i=0;i<3;i++){final String x=m[i];Button b=button(e[i]+" "+x);b.setOnClickListener(v->{if(trustedRandom165)randomMove165(x);else submit(x,0);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),0,dp(2),0);row.addView(b,lp);}controls.addView(row);}
     private void diceControls(){Button b=button("🎲 Roll my dice");b.setOnClickListener(v->{if(trustedRandom165){randomMove165("");return;}int n=KingPartyGameFairPlay9949.dice();submit("Rolled "+n,n);});controls.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));}
     private void numberControls(){LinearLayout row=new LinearLayout(this);EditText in=new EditText(this);in.setHint("1–30");in.setTextColor(Color.WHITE);in.setHintTextColor(0xff9e94ad);in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);in.setSingleLine(true);in.setBackground(bg(CARD,14));in.setPadding(dp(14),0,dp(14),0);row.addView(in,new LinearLayout.LayoutParams(0,dp(52),1));Button b=button("Submit");b.setOnClickListener(v->{try{int n=Integer.parseInt(in.getText().toString().trim());if(n<1||n>30){toast("Choose 1–30");return;}if(trustedRandom165){randomMove165(String.valueOf(n));return;}submit(String.valueOf(n),n);}catch(Exception e){toast("Choose 1–30");}});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(100),dp(52));bp.setMargins(dp(8),0,0,0);row.addView(b,bp);controls.addView(row);}

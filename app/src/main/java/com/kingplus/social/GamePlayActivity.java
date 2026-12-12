@@ -328,31 +328,92 @@ public class GamePlayActivity extends Activity {
     private boolean bingoWin(boolean[] m){for(int r=0;r<5;r++){boolean ok=true;for(int c=0;c<5;c++)ok&=m[r*5+c];if(ok)return true;}for(int c=0;c<5;c++){boolean ok=true;for(int r=0;r<5;r++)ok&=m[r*5+c];if(ok)return true;}boolean a=true,b=true;for(int i=0;i<5;i++){a&=m[i*5+i];b&=m[i*5+4-i];}return a||b;}
 
 
+    private KingHunt225 hunt225;
+    private static final String[] islands225={"Jade Bay","Coral Reef","Moon Temple","Amber Ridge","Crown Vault"};
+    private static final int[] jewels225={0xff108c79,0xffce485d,0xff6050ca,0xffbf6025,0xff2167bc};
     private void showHunt(){
-        base("💎 Hunt","Free practice hunt • points only • no wallet Diamonds");
-        final int[] treasure={random.nextInt(9)};final int[] found={0};final int[] points={0},tries={3};
-        final boolean[] revealed=new boolean[9];
-        status=label("Find the hidden treasure • Points "+points[0],18,0xffffd768,true);
-        status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(64)));
-        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(4),dp(4),dp(4),dp(4));grid.setBackground(bg(CARD,18));
-        Button[] tiles=new Button[9];
-        for(int r=0;r<3;r++){
-            LinearLayout line=new LinearLayout(this);
-            for(int c=0;c<3;c++){
-                int index=r*3+c;Button tile=action("🌿");tiles[index]=tile;tile.setTextSize(24);tile.setBackground(bg(0xff4a3268,12));
-                tile.setOnClickListener(v->{
-                    if(revealed[index]||tries[0]<=0)return;revealed[index]=true;tries[0]--;
-                    if(index==treasure[0]){tile.setText("💎");found[0]++;points[0]++;status.setText("Treasure found! • Points "+points[0]);for(Button cell:tiles)cell.setEnabled(false);KingSoundFx.win(this);}
-                    else {tile.setText("·");status.setText("No treasure here • "+tries[0]+" attempts left");}
-                    boolean complete=true;for(boolean open:revealed)complete&=open;
-                    if(found[0]>0||complete||tries[0]==0){if(found[0]==0){status.setText("Round over • treasure revealed");tiles[treasure[0]].setText("💎");}for(Button cell:tiles)cell.setEnabled(false);}
-                });LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(82),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(tile,lp);
+        android.content.SharedPreferences prefs=getSharedPreferences("hunt225",MODE_PRIVATE);
+        if(hunt225==null)hunt225=KingHunt225.load(prefs.getString("run",""),random);
+        final KingHunt225 h=hunt225;
+        base("Treasure Hunt","5 maps • Free practice • no wallet Diamonds");
+        int gold=0xffffda82,mint=0xff79f5ce;
+        TextView title=label((h.map+1)+" / 5   ·   "+islands225[h.map],21,gold,true);
+        title.setGravity(Gravity.CENTER);page.addView(title);
+        TextView scores=label("",14,Color.WHITE,true);scores.setGravity(Gravity.CENTER);
+        scores.setPadding(0,dp(8),0,dp(6));page.addView(scores);
+        status=label("",15,mint,true);status.setGravity(Gravity.CENTER);status.setMinHeight(dp(58));page.addView(status);
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setBackground(bg(0xff241c3d,20));grid.setPadding(dp(5),dp(5),dp(5),dp(5));
+        int n=h.width(),height=Math.max(49,Math.min(92,(getResources().getConfiguration().screenWidthDp-48)/n));
+        Button[] tiles=new Button[h.cells()];
+        for(int r=0;r<n;r++){
+            LinearLayout row=new LinearLayout(this);grid.addView(row);
+            for(int col=0;col<n;col++){
+                Button b=action("");tiles[r*n+col]=b;b.setPadding(0,0,0,0);b.setMinWidth(0);
+                b.setMinimumWidth(0);b.setMinimumHeight(0);b.setTextSize(21);b.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);
+                lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);
             }
-            grid.addView(line);
         }
-        page.addView(grid,new LinearLayout.LayoutParams(-1,-2));
-        Button next=action("🔄 New Hunt");next.setOnClickListener(v->{showHunt();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(10),0,0);page.addView(next,lp);
-        page.addView(label("Hunt scores stay on this device. This practice game never spends or awards Diamonds, money or redeemable items.",12,MUTED,false));
+        page.addView(grid);
+        Button next=action(""),help=action("How to play"),restart=action("Restart");
+        LinearLayout.LayoutParams main=new LinearLayout.LayoutParams(-1,dp(52));main.setMargins(0,dp(10),0,dp(6));page.addView(next,main);
+        LinearLayout bar=new LinearLayout(this);page.addView(bar);
+        for(Button b:new Button[]{help,restart}){
+            b.setBackground(bg(CARD,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);
+            lp.setMargins(dp(3),0,dp(3),0);bar.addView(b,lp);
+        }
+        page.addView(label("Progress saves on this device. Hunt never spends or awards Diamonds.",12,MUTED,false));
+        Runnable paint=()->{
+            int best=Math.max(h.score,prefs.getInt("best",0));
+            prefs.edit().putInt("best",best).putString("run",h.save()).apply();
+            scores.setText("Score "+h.score+"    •    Best "+best+"    •    Found "+h.wins+"/5");
+            String clue=h.found()?"Treasure found!  +"+h.award()+"   •   Streak "+h.streak:
+                h.done()?"Out of digs • the gem shows the hiding place":
+                h.last<0?"Choose a chest • "+h.left()+" digs left":
+                h.distance(h.target,h.last)+" steps from your last dig • "+h.left()+" left";
+            status.setText(clue+"\n"+(h.complete()?(h.wins==5?"Perfect expedition!":"Expedition complete"):
+                h.done()?"Map "+(h.map+1)+" complete":h.assisted?"Gold tiles match every clue":"Count across and down, never diagonally"));
+            for(int i=0;i<tiles.length;i++){
+                Button b=tiles[i];boolean gem=h.done()&&i==h.target,open=h.seen(i),possible=h.assisted&&!h.done()&&h.possible(i);
+                int distance=h.distance(i,h.target);
+                b.setEnabled(!h.done()&&!open);b.setTextColor(Color.WHITE);
+                b.setText(gem?"💎":open?String.valueOf(distance):"");
+                b.setContentDescription("Row "+(i/n+1)+", column "+(i%n+1)+(gem?", treasure":open?", "+distance+" steps away":possible?", possible treasure":", chest"));
+                b.setBackground(bg(gem?0xff087c69:open?0xff162a43:possible?0xff996320:h.done()?0xff2f2946:0xff41305d,12));
+                android.graphics.drawable.Drawable art=open||gem||h.done()?null:new KingHuntChest225(dp(Math.min(54,height-9)),jewels225[h.map]);
+                b.setCompoundDrawables(null,null,null,null);
+                if(art!=null){
+                    android.graphics.drawable.LayerDrawable layers=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{b.getBackground(),art});
+                    layers.setLayerSize(1,art.getBounds().width(),art.getBounds().height());layers.setLayerGravity(1,Gravity.CENTER);
+                    b.setBackground(layers);
+                }
+            }
+            next.setText(h.complete()?"Play again":h.done()?"Next map  ›":h.assisted?"Hint active":h.last<0?"Dig to unlock hint":"Show possible chests  •  −25 bonus");
+            next.setEnabled(h.done()||(!h.assisted&&h.last>=0));next.setAlpha(next.isEnabled()?1f:.65f);
+        };
+        for(int i=0;i<tiles.length;i++){
+            final int cell=i;
+            tiles[i].setOnClickListener(v->{
+                if(!h.dig(cell))return;
+                paint.run();v.setRotationY(-85f);v.animate().rotationY(0).setDuration(240).start();
+                if(h.found())KingSoundFx.win(this);
+                else if(h.done())KingSoundFx.level(this);
+                status.announceForAccessibility(status.getText());
+            });
+        }
+        next.setOnClickListener(v->{
+            if(h.complete()){hunt225=new KingHunt225(random);showHunt();}
+            else if(h.next(random))showHunt();
+            else if(h.hint())paint.run();
+        });
+        help.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Find the crown jewels")
+            .setMessage("Each map hides one gem. A number tells you its distance from that chest. For example, 2 means two squares across, two vertically, or one of each.\n\nUse a hint to highlight all possible locations. It reduces a successful find by 25 points.\n\nFind a gem for 100 points, plus 25 per unused dig and 10 per previous consecutive win. Finish all five maps to see your total.")
+            .setPositiveButton("Play",null).show());
+        restart.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Restart from map 1?")
+            .setMessage("Your best score stays saved.").setNegativeButton("Keep playing",null)
+            .setPositiveButton("Restart",(d,w)->{hunt225=new KingHunt225(random);showHunt();}).show());
+        paint.run();
     }
 
     private void showZoo(){
