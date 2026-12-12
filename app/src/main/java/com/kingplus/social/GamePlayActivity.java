@@ -338,7 +338,16 @@ public class GamePlayActivity extends Activity {
         base("Treasure Hunt","5 maps • Free practice • no wallet Diamonds");
         int gold=0xffffda82,mint=0xff79f5ce;
         TextView title=label((h.map+1)+" / 5   ·   "+islands225[h.map],21,gold,true);
-        title.setGravity(Gravity.CENTER);page.addView(title);
+        title.setGravity(Gravity.CENTER);KingTrim228.gild(title);page.addView(title);
+        LinearLayout journey229=new LinearLayout(this);journey229.setGravity(Gravity.CENTER);
+        TextView[] markers229=new TextView[KingHunt225.MAPS];
+        for(int m=0;m<markers229.length;m++){
+            TextView node=label("",13,Color.WHITE,true);markers229[m]=node;
+            node.setGravity(Gravity.CENTER);node.setPadding(0,0,0,0);
+            LinearLayout.LayoutParams segment=new LinearLayout.LayoutParams(0,dp(44),1);
+            segment.setMargins(dp(2),dp(3),dp(2),dp(3));journey229.addView(node,segment);
+        }
+        page.addView(journey229);
         TextView scores=label("",14,Color.WHITE,true);scores.setGravity(Gravity.CENTER);
         scores.setPadding(0,dp(8),0,dp(6));page.addView(scores);
         status=label("",15,mint,true);status.setGravity(Gravity.CENTER);status.setMinHeight(dp(58));page.addView(status);
@@ -374,6 +383,14 @@ public class GamePlayActivity extends Activity {
         pl.setMargins(0,dp(8),0,0);page.addView(party,pl);
         page.addView(label("Progress saves on this device. Hunt never spends or awards Diamonds.",12,MUTED,false));
         Runnable paint=()->{
+            for(int m=0;m<markers229.length;m++){
+                int pts=h.result(m);
+                TextView node=markers229[m];
+                String mark=pts>0?"◆ "+pts:pts==0?"× 0":m<h.map?"✓":m==h.map?"✦ "+(m+1):""+(m+1);
+                node.setText(mark);
+                node.setBackground(bg(pts>0?0xff0d705d:pts==0?0xff85314d:m==h.map?jewels225[m]:0xff312949,12));
+                node.setContentDescription(islands225[m]+(pts>=0?", "+pts+" points":m<h.map?", completed":m==h.map?", current map":", upcoming"));
+            }
             int best=Math.max(h.score,prefs.getInt("best",0));
             prefs.edit().putInt("best",best).putString("run",h.save()).apply();
             scores.setText("Score "+h.score+"    •    Best "+best+"    •    Found "+h.wins+"/5");

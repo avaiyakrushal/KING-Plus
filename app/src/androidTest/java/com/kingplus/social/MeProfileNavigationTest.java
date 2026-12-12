@@ -397,23 +397,31 @@ public class MeProfileNavigationTest {
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
+            // Sample the composited emulator screen. Do not draw an active animated
+            // WebP into a second software canvas while RenderThread owns its decoder.
+            android.graphics.Rect visible=new android.graphics.Rect();
             runner.runOnMainSync(()->{
                 View target=decor!=null?decor:find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                View root=target.getRootView();
-                if(root.getWidth()<1||root.getHeight()<1)return;
-                android.graphics.Bitmap shot=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
-                root.draw(new android.graphics.Canvas(shot));
-                if(panel.equals("proposal")){
-                    int[] loc=new int[2];
-                    target.getLocationInWindow(loc);
-                    int bright=0;
-                    for(int y=target.getHeight()/4;y<target.getHeight()*2/3;y+=6)
-                        for(int x=target.getWidth()/3;x<target.getWidth()*2/3;x+=6)
-                            if(android.graphics.Color.red(shot.getPixel(loc[0]+x,loc[1]+y))>175)bright++;
-                    if(bright<30){shot.recycle();return;}
-                }
-                frame[0]=shot;
+                if(!target.isShown())return;
+                int[] loc=new int[2];
+                target.getLocationOnScreen(loc);
+                visible.set(loc[0],loc[1],loc[0]+target.getWidth(),loc[1]+target.getHeight());
             });
+            if(visible.isEmpty())continue;
+            Bitmap display=runner.getUiAutomation().takeScreenshot();
+            if(display==null)continue;
+            Bitmap shot=display.copy(Bitmap.Config.ARGB_8888,false);
+            if(shot!=display)display.recycle();
+            if(shot==null)continue;
+            if(!visible.intersect(0,0,shot.getWidth(),shot.getHeight())){shot.recycle();continue;}
+            if(panel.equals("proposal")){
+                int bright=0;
+                for(int y=visible.top+visible.height()/4;y<visible.top+visible.height()*2/3;y+=6)
+                    for(int x=visible.left+visible.width()/3;x<visible.left+visible.width()*2/3;x+=6)
+                        if(android.graphics.Color.red(shot.getPixel(x,y))>175)bright++;
+                if(bright<30){shot.recycle();continue;}
+            }
+            frame[0]=shot;
         }
         assertNotNull(frame[0]);
         try(java.io.FileOutputStream out=runner.getTargetContext().openFileOutput("king-"+panel+".png",0)){

@@ -26,6 +26,27 @@ public class TreasureHunt225Test {
         View v=find(root,label);
         assertNotNull(label,v);assertTrue(label,v.isEnabled());assertTrue(label,v.performClick());
     }
+    @Test public void rankGalleryShowsAllMilestonesWithoutChangingEntitlements(){
+        try(ActivityScenario<KingFrameGallery981Activity> gallery=ActivityScenario.launch(KingFrameGallery981Activity.class)){
+            gallery.onActivity(a->{
+                View root=a.getWindow().getDecorView();
+                android.widget.SeekBar seek=(android.widget.SeekBar)find(root,"20 level frames");
+                assertNotNull(seek);assertEquals(69,seek.getMax());
+                LevelSystem.Snapshot before=LevelSystem.read(a);
+                java.util.Set<Integer> colors=new java.util.HashSet<>();
+                for(int i=1;i<=70;i++){
+                    seek.setProgress(i-1);
+                    String tag=i<=20?"Lv. "+(5*i):"VIP "+(i-20);
+                    assertNotNull(tag,find(root,"✦  "+tag+"  ·  Entry"));
+                    assertTrue(colors.add(KingTrim228.jewel(i)));
+                }
+                tap(root,"Previous frame");assertEquals(68,seek.getProgress());
+                tap(root,"Next frame");assertEquals(69,seek.getProgress());
+                LevelSystem.Snapshot after=LevelSystem.read(a);
+                assertEquals(before.xp,after.xp);assertEquals(before.vipLevel,after.vipLevel);
+            });
+        }
+    }
     @Test public void finishFiveMapsResumeAndReplay(){
         Context context=ApplicationProvider.getApplicationContext();
         assertEquals("treasure",KingGameRoutes980.roomRoundType("Hunt"));

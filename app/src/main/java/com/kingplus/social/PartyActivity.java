@@ -2032,6 +2032,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(page!=null&&user!=null){
             final String room=roomId,uid=user.getUid();
             final int visit=presenceGeneration967;
+            requestChatBadges197(uid);
             page.postDelayed(()->{
                 if(isActivePresence967(room,uid,visit))showEntranceEffect(safeName());
             },350);
@@ -5301,6 +5302,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void pruneChatWatches199(){
         if(chatBox==null)return;
         Set<String> active=new java.util.LinkedHashSet<>();
+        if(user!=null&&cloudRoom)active.add(user.getUid());
         for(String seated:seatUids.values())if(KingDocumentId10036.valid(seated))active.add(seated);
         for(int i=chatBox.getChildCount()-1;i>=0&&active.size()<60;i--){Object tag=chatBox.getChildAt(i).getTag();if(tag instanceof ChatRow197){String uid=((ChatRow197)tag).uid;if(uid!=null&&!uid.isEmpty())active.add(uid);}}
         for(Map<String,ListenerRegistration> map:java.util.Arrays.asList(chatRoleWatches198,chatMedalWatches198,chatProfileWatches199,chatPrestigeWatches199)){
@@ -7136,7 +7138,33 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void showEntranceEffect(String name){
         LevelSystem.Snapshot level=LevelSystem.read(this);
-        showEntranceEffect730(name,level.level,level.vipLevel,currentEntranceEffect(),KingCosmetics.frame(this));
+        showRankEntry229(user==null?null:user.getUid(),name,level.level,currentEntranceEffect(),KingCosmetics.frame(this));
+    }
+
+    private void showRankEntry229(String actor,String name,int level,String effect,String frame){
+        if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
+            showEntranceEffect730(name,level,cloudRoom?chatVerifiedVip199.getOrDefault(actor,0):0,effect,frame);
+            return;
+        }
+        final String room=roomId,viewer=user.getUid();
+        final int visit=presenceGeneration967,binding=roomListenerGeneration982;
+        // Do not delay room access for a badge. Ignore late answers after fallback or a room switch.
+        final boolean[] played={false};
+        java.util.function.IntConsumer play=tier->{
+            if(played[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
+            played[0]=true;
+            showEntranceEffect730(name,level,tier,effect,frame);
+        };
+        partyJoinHandler977.postDelayed(()->play.accept(chatVerifiedVip199.getOrDefault(actor,0)),950);
+        db.collection("king_public_prestige").document(actor).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(doc->{
+                if(played[0]||doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache())return;
+                Object v=doc.get("vipLevel"),n=doc.get("nobleLevel"),total=doc.get("rechargeTotal");
+                if(v instanceof Long&&n instanceof Long&&total instanceof Long&&(long)v>=0&&(long)v<=50&&
+                   (long)n>=0&&(long)n<=10&&KingPrestigeIdentity9988.allowedVerifiedPublic(((Long)v).intValue(),((Long)n).intValue(),(Long)total))
+                    play.accept(((Long)v).intValue());
+                else play.accept(0);
+            }).addOnFailureListener(error->play.accept(0));
     }
 
     private void showEntranceEffect730(String name,int level,int vip,String effect,String frame){
@@ -10779,7 +10807,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
             micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
                 roomId,consentRoom9956,mySeat,consentSeat9956,expectedUid982,seatUids.get(mySeat),serverMic9956,muteAll,isModerator());
-            setInlineAudioMuted940(!canTransmitMic9956());rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();});
+            setInlineAudioMuted940(!canTransmitMic9956());pruneChatWatches199();rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();});
         // Reuses seatLocksListener for both views; no duplicate Firestore subscription.
         membersListener=room.collection("members").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||snap==null||e!=null)return;
             // Report verified live population, not an offline cached headcount.
@@ -10858,7 +10886,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 else if("join".equals(type)&&currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))){
                     Long level=d.getLong("actorLevel"),vip=chatVerifiedVip199.getOrDefault(d.getString("actorUid"),0).longValue();
                     boolean premium=vip!=null&&vip>=7;
-                    showEntranceEffect730(str(d,"actorName","Guest"),level==null?1:level.intValue(),vip==null?0:vip.intValue(),
+                    showRankEntry229(d.getString("actorUid"),str(d,"actorName","Guest"),level==null?1:level.intValue(),
                         str(d,"actorEffect",premium?"Galaxy Portal":"Welcome Sparkle"),
                         str(d,"actorFrame",premium?"Galaxy Frame":"Minimal Frame"));
                 }

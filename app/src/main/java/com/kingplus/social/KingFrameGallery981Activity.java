@@ -56,6 +56,66 @@ public final class KingFrameGallery981Activity extends Activity {
         normalLevel=LevelSystem.read(this).level;
         render();
     }
+    private void rankPreview229(LinearLayout page){
+        LinearLayout showcase=new LinearLayout(this);
+        showcase.setOrientation(LinearLayout.VERTICAL);
+        showcase.setBackground(panel(0xff231d3c,18));
+        showcase.setPadding(dp(12),dp(10),dp(12),dp(10));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);
+        layout.setMargins(0,dp(8),0,dp(14));page.addView(showcase,layout);
+        TextView title=text("Party frame preview",17,0xffffda99,true);
+        KingTrim228.gild(title);showcase.addView(title);
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        showcase.addView(row);
+        FrameLayout avatar=new FrameLayout(this);
+        row.addView(avatar,new LinearLayout.LayoutParams(dp(78),dp(78)));
+        LinearLayout samples=new LinearLayout(this);samples.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+        right.leftMargin=dp(10);row.addView(samples,right);
+        TextView entry=text("",13,Color.WHITE,true),message=text("Welcome to my Party!",13,Color.WHITE,false);
+        samples.addView(entry,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.topMargin=dp(5);
+        samples.addView(message,gap);
+        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);
+        showcase.addView(controls);
+        TextView prev=text("‹",26,Color.WHITE,true),next=text("›",26,Color.WHITE,true);
+        prev.setContentDescription("Previous frame");next.setContentDescription("Next frame");
+        android.widget.SeekBar seek=new android.widget.SeekBar(this);
+        seek.setMax(69);seek.setContentDescription("20 level frames and 50 VIP frame previews");
+        controls.addView(prev,new LinearLayout.LayoutParams(dp(48),dp(54)));
+        controls.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));
+        controls.addView(next,new LinearLayout.LayoutParams(dp(48),dp(54)));
+        TextView note=text("",12,0xffddd5fa,false);showcase.addView(note);
+        Runnable update=()->{
+            int r=seek.getProgress()+1;
+            int hue=KingTrim228.jewel(r);
+            String name=r<=20?"Lv. "+(r*5):"VIP "+(r-20);
+            entry.setText("✦  "+name+"  ·  Entry");
+            entry.setTextColor(hue);
+            entry.setBackground(KingTrim228.panel(r,getResources().getDisplayMetrics().density,true));
+            message.setBackground(KingTrim228.panel(r,getResources().getDisplayMetrics().density,false));
+            avatar.removeAllViews();
+            TextView crest=text(name,13,hue,true);crest.setGravity(Gravity.CENTER);
+            crest.setPadding(0,0,0,0);crest.setBackground(panel(0xff100e25,44));
+            avatar.addView(crest,new FrameLayout.LayoutParams(-1,-1));
+            KingSeatFrameView rim=new KingSeatFrameView(this,false,true,hue);
+            rim.setRank228(r);avatar.addView(rim,new FrameLayout.LayoutParams(-1,-1));
+            note.setText(r>20?"Preview only · Requires verified "+name:
+                normalLevel<r*5?"Unlocks at "+name+" · A new frame every 5 levels":
+                normalLevel/5==r?"Current level frame · Applied automatically in Party":"Earlier level frame · Preview");
+            prev.setEnabled(r>1);next.setEnabled(r<70);
+            prev.setAlpha(r>1?1f:.28f);next.setAlpha(r<70?1f:.28f);
+        };
+        seek.setProgress(Math.max(0,normalLevel/5-1));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar bar,int value,boolean fromUser){update.run();}
+            public void onStartTrackingTouch(android.widget.SeekBar bar){}
+            public void onStopTrackingTouch(android.widget.SeekBar bar){}
+        });
+        prev.setOnClickListener(v->seek.setProgress(seek.getProgress()-1));
+        next.setOnClickListener(v->seek.setProgress(seek.getProgress()+1));
+        update.run();
+    }
     private void render(){
         ScrollView sc=new ScrollView(this);
         LinearLayout page=new LinearLayout(this);
@@ -69,6 +129,7 @@ public final class KingFrameGallery981Activity extends Activity {
         status=text("Normal Level "+normalLevel+
             " • Premium VIP awaits verified Diamond Recharge",12,0xffffd479,true);
         page.addView(status);
+        rankPreview229(page);
         LinearLayout tabs=new LinearLayout(this);
         tabs.setGravity(Gravity.CENTER);
         TextView frames=text("🖼 Frames",15,Color.WHITE,true);

@@ -23,8 +23,15 @@ class HuntTest {
         KingHunt225 h=new KingHunt225(rng);
         for(int i=0;i<5;i++){check(h.dig(h.target));check(h.next(rng)==(i<4));}
         check(h.complete()&&h.wins==5&&h.score==950);
+        KingHunt225 saved=KingHunt225.load(h.save(),rng);
+        int total=0;
+        for(int i=0;i<5;i++){check(saved.result(i)>0);total+=saved.result(i);}
+        check(total==saved.score);
+        KingHunt225 legacy=KingHunt225.load("1,2,0,100,1,-1,1,0",rng);
+        check(legacy.map==1&&legacy.score==100&&legacy.result(0)==-1);
         h=new KingHunt225(rng);h.target=8;
         check(h.dig(0)&&h.dig(1)&&h.dig(2)&&h.done()&&!h.found()&&!h.dig(8)&&h.next(rng));
+        check(h.result(0)==0&&h.result(1)==-1);
         System.out.println(outcomes+" map/first-pick combinations passed, plus win streak, loss and restore");
     }
 }
