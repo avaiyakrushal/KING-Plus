@@ -28,6 +28,7 @@ final class KingDuoSignal {
             if(closed)return;
             if(error!=null||doc==null){failed.run();return;}
             if(doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
+            if(!paired&&token.equals(doc.get("decline227"))){failed.run();return;}
             Object raw=doc.get("duo223");
             if(!doc.exists()||!peer.equals(doc.get("uid"))){failed.run();return;}
             if(!(raw instanceof Map)){if(paired)failed.run();return;}

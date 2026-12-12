@@ -177,23 +177,32 @@ public final class KingRoomStageView extends View {
         // KING Celestial Lounge: a quieter midnight sapphire stage, brass details,
         // subtle aurora motion and a dark chat region. No moving UI hit targets.
         p.setStyle(Paint.Style.FILL);p.setAlpha(255);
-        p.setShader(new LinearGradient(0,0,0,h,new int[]{0xff061120,0xff0b3342,0xff101d32,0xff080e1b},null,Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0,0,0,h,new int[]{0xff130f2c,0xff272454,0xff123451,0xff0a1024},null,Shader.TileMode.CLAMP));
         c.drawRect(0,0,w,h,p);p.setShader(null);
-        light(c,w*.50f,h*.21f,w*.62f,0xff30d6c0,.26f);
+        light(c,w*.50f,h*.21f,w*.62f,0xffbea4ff,.21f);
         light(c,w*.17f,h*.34f,w*.46f,0xff657ce8,.22f);
         light(c,w*.83f,h*.34f,w*.46f,0xff32c4be,.18f);
-        // Recessed arch and warm brass rim, instead of heavy purple curtains.
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1.2f,w*.004f));
-        for(int i=0;i<3;i++){
-            float inset=w*(.065f+i*.027f);
-            p.setColor(i==0?0x99d6b577:i==1?0x556fe0d1:0x33d6b577);
-            c.drawRoundRect(inset,h*.085f+i*w*.018f,w-inset,h*.49f-i*w*.018f,w*.42f,w*.42f,p);
+        // Layered ridge lines and suspended gold lights frame the numbered seats.
+        for(int band=0;band<3;band++){
+            Path ridge=new Path();ridge.moveTo(0,h*.51f);
+            for(int i=0;i<=48;i++){
+                float f=i/48f;
+                float y=.375f+band*.038f+.035f*(float)Math.sin(f*7+band)+.01f*(float)Math.cos(f*25+band);
+                ridge.lineTo(w*f,h*y);
+            }
+            ridge.lineTo(w,h*.53f);ridge.close();
+            p.setColor(band==0?0x382f94af:band==1?0x62365292:0x88132241);c.drawPath(ridge,p);
+        }
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,w*.0026f));
+        for(int i=0;i<2;i++){
+            p.setColor(i==0?0x99ffd692:0x444acfef);
+            c.drawArc(-w*.07f,h*.035f,w*1.07f,h*(.36f+i*.032f),198,144,false,p);
         }
         p.setStyle(Paint.Style.FILL);
-        for(int side=0;side<2;side++){
-            float x=side==0?w*.035f:w*.965f;
-            p.setShader(new LinearGradient(x-w*.01f,0,x+w*.01f,0,new int[]{0x00bda068,0x99e0c18a,0x00bda068},null,Shader.TileMode.CLAMP));
-            c.drawRect(x-w*.01f,h*.13f,x+w*.01f,h*.48f,p);p.setShader(null);
+        for(int i=0;i<11;i++){
+            float f=(i+.5f)/11f,y=h*(.145f+.022f*(float)Math.sin(8*f+t*.5));
+            p.setColor(0x66f8d693);c.drawLine(w*f,h*.09f,w*f,y,p);
+            p.setColor(0xefffde9f);c.drawCircle(w*f,y,w*.004f,p);
         }
         c.save();
         c.rotate((float)Math.sin(t*.55f)*6,w*.5f,h*.12f);

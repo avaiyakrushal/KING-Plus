@@ -275,7 +275,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         "Tulip basket", "Sunflower", "Lotus blossom", "Orchid", "Cherry branch", "Jasmine garland", "Blue lily", "Red poppy", "Lavender bouquet", "Peony", "Carnation", "Daisy", "Glowing mushroom", "Maple leaf", "Lucky bamboo", "Bonsai tree",
         "Golden violin", "Electric guitar", "Grand piano", "Saxophone", "Harp", "Drum kit", "Gramophone", "Music box", "Gold headphones", "Sparkle disco ball", "Fiesta pinata", "Lantern festival", "Chocolate fountain", "Celebration cupcakes", "Wrapped present", "Masquerade fan",
         "Butterfly fairy", "Mermaid", "Crystal owl", "Moon rabbit", "Winged horse", "Magic lamp", "Wizard hat", "Treasure map", "Pirate ship", "Rainbow bridge", "Crystal ball", "Magic mirror", "Fairy castle", "Dream catcher", "Golden compass", "Enchanted book",
-        "Corgi puppy", "Golden kitten", "Baby elephant", "Dolphin", "Penguin", "Baby seal", "Koala", "Golden deer", "Flamingo", "Red fox"
+        "Corgi puppy", "Golden kitten", "Baby elephant", "Dolphin", "Penguin", "Baby seal", "Koala", "Golden deer", "Flamingo", "Red fox", "Royal Bomb", "Slipper Surprise", "Egg Splash", "Teddy Kiss", "Royal Proposal"
     };
     private final String[] giftIcons = {"🌹","💗","💍","💋","🌟","🎂","🪄","☕","🍦","🍬","🧸","🌸","🫖","🎭","👜","🎁","🦢","🪑","🌙","🐎","🦅","👑","🏎️","🏍️","🛥️","✈️","🚁","🚀","🛸","🧞","🏰","🏡","🎆","🚌","🎤","🎧","🐠","🦚","🦋","🦄","🐼","🐯","🦁","🦁","🐺","🔥","🐉","🐲","⭐","💎","💖","🌌","🪐","🌈","☄️","🌙","♛","👑","⚜️","🪽","😇","🏆","🥇","👑",
         "💋","😘","📯","💓","🌹","🎈","💖","🎆","🚀","🪩","🐼","🎊","🌃","💋","🏎️","🌙","🏰","🐉","🌌","✈️","👑","💝","🪑","✨",
@@ -283,7 +283,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         "🌷", "🌻", "🪷", "🌺", "🌸", "🌼", "💠", "🌹", "💐", "🌸", "🌺", "🌼", "🍄", "🍁", "🎋", "🌳",
         "🎻", "🎸", "🎹", "🎷", "🎶", "🥁", "📯", "🎼", "🎧", "🪩", "🪅", "🏮", "🍫", "🧁", "🎁", "🎭",
         "🧚", "🧜", "🦉", "🐇", "🦄", "🪔", "🧙", "🗺", "⛵", "🌈", "🔮", "🪞", "🏰", "🪶", "🧭", "📖",
-        "🐶", "🐱", "🐘", "🐬", "🐧", "🦭", "🐨", "🦌", "🦩", "🦊"
+        "🐶", "🐱", "🐘", "🐬", "🐧", "🦭", "🐨", "🦌", "🦩", "🦊", "💣", "🩴", "🥚", "🧸", "💍"
     };
     private final int[] giftCosts = {50,30,250,20,40,150,120,40,30,20,100,150,180,200,350,450,600,1200,1800,1500,2000,1800,3500,2200,5000,7500,4000,6000,10000,4500,12000,9000,500,2000,2500,3000,250,600,400,1500,500,900,2500,3500,1800,6000,10000,8500,2000,3500,2500,12000,30000,15000,18000,12000,20000,35000,15000,18000,20000,25000,30000,50000,
         0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -291,7 +291,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
     static final String[] giftCategories = {"Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Relationship","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Activity","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Classic","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Flying","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Fame","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Privilege","Filters","Filters","Filters","Filters","Filters","Filters","Parcel","Parcel","Parcel","Parcel","Parcel","Parcel",
         "Voice","Voice","Voice","Voice","Relationship","Flying","Flying","Voice","Flying","Voice","Voice","Flying","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night","VIP Night",
@@ -299,7 +299,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden", "Garden",
         "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration", "Celebration",
         "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy", "Fantasy",
-        "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals"
+        "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Animals", "Fun", "Fun", "Fun", "Fun", "Proposal"
     };
     private final int[] giftVipRequired = {0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,10,10,10,10,10,11,11,
         0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,3,4,5,6,7,8,9,10,11,
@@ -307,7 +307,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
     private long chatDraftRevision185;
     private String pendingReplyName620 = "";
@@ -2975,6 +2975,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(duplicate?"taken, duplicate seat needs repair":n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
                 lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(hostVisualV532?0xff735524:0xff19394a,0xff101a2a,hostVisualV532?0xffffd981:0xff4daba8,10));
                 TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));if(n!=null)avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
+                if(n==null&&!seatLocked&&!duplicate){
+                    av.setText("");
+                    android.graphics.drawable.Drawable emptyMic=getDrawable(R.drawable.royal_mic_on).mutate();
+                    emptyMic.setTint(0xffbcebe9);
+                    android.graphics.drawable.LayerDrawable badge=new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[]{royalNeon9924(0xff26345b,0xff112740,0xff728eaf,32),emptyMic});
+                    badge.setLayerSize(1,dp(23),dp(23));badge.setLayerGravity(1,Gravity.CENTER);
+                    av.setBackground(badge);
+                }
+                lab.setText(String.format(java.util.Locale.US,"%02d",no)+(n!=null?"  "+label:seatLocked?"  Locked":""));
+                lab.setTextColor(mine?0xffffdb90:seatMicOpen?0xff83ffdd:0xffe4e9fc);
+                lab.setPadding(0,0,0,0);lab.setGravity(Gravity.CENTER);
+                lab.setTextSize(n==null?11:10);
+                if(n==null)lab.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                else{
+                    micBadge.setText("");
+                    android.graphics.drawable.Drawable micState=getDrawable(seatMicOpen?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
+                    micState.setTint(seatMicOpen?0xff71ffe0:0xffffa7ad);
+                    micState.setBounds(0,0,dp(15),dp(15));micBadge.setCompoundDrawables(null,micState,null,null);
+                    micBadge.setPadding(0,dp(2),0,0);
+                    micBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.BOTTOM|Gravity.END));
+                }
                 seatViews560.put(no,seat);final int seatNo=no; seat.setOnClickListener(v->seatAction(seatNo));
                 seat.setOnLongClickListener(v->{
                     if(cloudRoom&&canModerateSeatsV530()){
@@ -4222,7 +4244,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(!key.equals(visibleInvite224))return;
                 new AlertDialog.Builder(this).setTitle("Mic invite • "+name)
                     .setMessage("Only you two hear the call. A direct connection can reveal your IP to each other. Tap Mic to mute. Tap the voice status to end.")
-                    .setNegativeButton("Decline",(d,w)->{dismissedInvite224=key;if(key.equals(visibleInvite224))hideInvite224();})
+                    .setNegativeButton("Decline",(d,w)->{dismissedInvite224=key;
+                        if(key.equals(visibleInvite224)&&isActivePresence967(room,uid,visit)){
+                            hideInvite224();
+                            final String ownVisit=presenceSession967;
+                            DocumentReference self=db.collection("live_rooms").document(room).collection("members").document(uid);
+                            db.runTransaction(tx->{
+                                DocumentSnapshot d227=tx.get(self);
+                                if(ownVisit.equals(d227.get("sessionId")))tx.update(self,"decline227",m.get("id"));
+                                return null;
+                            }).addOnFailureListener(e->toast("Could not notify caller"));
+                        }})
                     .setPositiveButton("Accept",(d,w)->{
                         if(!key.equals(visibleInvite224)||!isActivePresence967(room,uid,visit)||
                           !publicDuo223()||partyMinimized||!partyVisualForeground995||micOn||micTogglePending968||
@@ -4385,7 +4417,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             setVoicePresence900(voiceConferenceConnected10065);
             refreshMicControl();
             if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065(duoPeer223!=null?
-                "Waiting for Mic invite • tap to cancel":"Mic waiting • tap Voice connection");
+                "Connecting • tap for call controls":"Mic waiting • tap Voice connection");
             // Jitsi native view created. Conference connection still needs a
             // real two-phone network test before it is called LIVE.
             if(partyVisualForeground995)toast(desiredMic968?"Mic ON requested • connecting voice":"Mic OFF");
@@ -5491,6 +5523,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     giftNames[index],"Preview",0xffd6a24d,value);
                 stage.addView(effect,new FrameLayout.LayoutParams(-1,dp(270)));
                 effect.startPreview();
+                KingGiftSound993.preview(this,giftNames[index]);
             };
             preview.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->play.run());
             play.run();
@@ -5526,7 +5559,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }).setNegativeButton("Close",null).show();
     }
     private void rebuildGiftCategories867(){
-        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Proposal","All","Free","Garden","Celebration","Fantasy","Animals","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","Voice","VIP Night"};
+        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Proposal","Fun","All","Free","Garden","Celebration","Fantasy","Animals","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","Voice","VIP Night"};
         for(String category:cs){
             TextView tab=tv(category,KingNav.ACTION_TEXT_SP,Color.WHITE,true);
             tab.setGravity(Gravity.CENTER);
@@ -11032,7 +11065,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(meter!=null)meter.setVoiceLevel(expectedUid10066.equals(speaker)&&!canTransmitMic9956()?0f:level);
             });
             if(peer!=null)((KingCloudflareVoice10066)cloudflareVoice10066).selectPeer(peer);
-            inRoomVoiceJoined940=true;voiceState10065(peer==null?"Cloudflare voice connecting…":"Waiting for Mic invite • tap to cancel");
+            inRoomVoiceJoined940=true;voiceState10065(peer==null?"Cloudflare voice connecting…":"Connecting • tap for call controls");
             cloudflareVoice10066.start();
             setInlineAudioMuted940(!canTransmitMic9956());return;
         }

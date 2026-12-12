@@ -17,6 +17,11 @@ public final class GiftBurstView extends View {
     private final int accent;
     private final KingGiftMotion motion;
     private final boolean proposal;
+    private android.graphics.drawable.Drawable film227;
+    private final String scene227;
+    @Override protected boolean verifyDrawable(android.graphics.drawable.Drawable d){
+        return d==film227||super.verifyDrawable(d);
+    }
     private boolean preview;
     void startPreview(){preview=true;start(null,3600L);}
     private final Camera camera=new Camera();
@@ -39,6 +44,17 @@ public final class GiftBurstView extends View {
 
     public GiftBurstView(Context c,String gift,String icon,String title,String subtitle,int accent,long value){
         super(c);
+        scene227=KingFoley227.scene(gift==null?"":gift);
+        if(!scene227.isEmpty()&&android.os.Build.VERSION.SDK_INT>=28){
+            try{
+                android.graphics.drawable.Drawable film=android.graphics.ImageDecoder.decodeDrawable(
+                    android.graphics.ImageDecoder.createSource(c.getAssets(),"royal227/"+scene227+".webp"));
+                if(film instanceof android.graphics.drawable.Animatable){
+                    film227=film;
+                    film.setCallback(this);
+                }
+            }catch(Exception|OutOfMemoryError ignored){film227=null;}
+        }
         this.icon=icon==null||icon.isEmpty()?"🎁":icon;
         this.title=title==null?"KING Gift":title;
         this.subtitle=subtitle==null?"":subtitle;
@@ -69,6 +85,12 @@ public final class GiftBurstView extends View {
     public void start(Runnable endAction,long durationMs){
         completed=endAction;
         duration=proposal?4500L:motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
+        if(film227!=null){
+            duration=KingFoley227.millis(scene227);
+            android.graphics.drawable.Animatable a=(android.graphics.drawable.Animatable)film227;
+            a.stop();
+            a.start();
+        }
         started=-1L;
         drewVisibleFrame=false;
         playing=true;
@@ -78,6 +100,7 @@ public final class GiftBurstView extends View {
     @Override protected void onDetachedFromWindow(){
         playing=false;
         completed=null;
+        if(film227!=null)((android.graphics.drawable.Animatable)film227).stop();
         super.onDetachedFromWindow();
     }
 
@@ -128,7 +151,7 @@ public final class GiftBurstView extends View {
         long now=SystemClock.uptimeMillis();
         if(started<0L)started=now;
         progress=Math.min(1f,(now-started)/(float)duration);
-        if(preview)progress=Math.min(.78f,progress);
+        if(preview)progress=Math.min(film227==null?.78f:.995f,progress);
         if(progress>=1f&&!drewVisibleFrame){
             // A missed frame must not acknowledge a Gift the member never saw.
             started=now;
@@ -141,13 +164,29 @@ public final class GiftBurstView extends View {
             if(done!=null)post(()->{if(isAttachedToWindow())done.run();});
             return;
         }
-        if(!preview||progress<.78f)postInvalidateOnAnimation();
+        if(!preview||progress<(film227==null?.78f:.995f))postInvalidateOnAnimation();
         float min=Math.min(w,h),cx=w*.5f,cy=h*.43f;
         float fadeIn=Math.min(1f,progress/.12f);
-        float fadeOut=progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
+        float fadeOut=preview?1f:progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
         drewVisibleFrame=true;
+        if(film227!=null){
+            float fw=Math.min(w*.98f,h*1.22f),fh=fw*244/432,fy=(h-fh)*.42f;
+            android.graphics.RectF box=new android.graphics.RectF(cx-fw/2,fy,cx+fw/2,fy+fh);
+            android.graphics.Path frame=new android.graphics.Path();
+            frame.addRoundRect(box,min*.045f,min*.045f,android.graphics.Path.Direction.CW);
+            int checkpoint=c.save();
+            c.clipPath(frame);
+            film227.setBounds((int)box.left,(int)fy,(int)box.right,(int)box.bottom);
+            film227.setAlpha((int)(255*alpha));
+            film227.draw(c);
+            if(gifArt!=null)gifArt.draw(c,box.left+fw*.09f,fy+fw*.09f,fw*.15f,(long)(progress*duration),alpha);
+            c.restoreToCount(checkpoint);
+            centerText(c,title,cx,box.bottom+min*.067f,min*.055f,tinted(0xffffdf90,alpha),true,w*.93f);
+            centerText(c,subtitle,cx,box.bottom+min*.125f,min*.042f,tinted(Color.WHITE,alpha),false,w*.94f);
+            return;
+        }
         if(motion==KingGiftMotion.QUICK){
             drawQuickGift(c,w,h,alpha);
             return;

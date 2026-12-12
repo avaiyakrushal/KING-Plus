@@ -486,7 +486,7 @@ public class MeProfileNavigationTest {
                     assertTrue(gifts.add(name));
                     assertNotNull(KingGiftPicture.find(a.getResources(),name));
                 }
-                assertEquals(150,gifts.size());
+                assertEquals(155,gifts.size());
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
                 assertTrue(find("Proposal",View.FIND_VIEWS_WITH_TEXT).performClick());
