@@ -71,22 +71,17 @@ public final class KingWallet976Activity extends Activity {
 
         TextView packages=text("Diamond Recharge Packs",19,Color.WHITE,true);
         layout.addView(packages);
-        String[] products={"💎 100 Diamonds","💎 600 Diamonds","💎 1,300 Diamonds"};
-        for(String label:products){
-            TextView pack=text(label+"   •   Setup pending",17,0xffe0d6fa,true);
-            pack.setBackground(rounded(0xff302c45));
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(70));
-            params.bottomMargin=dp(8);layout.addView(pack,params);
-            pack.setOnClickListener(v->
-                status.setText("Payments are OFF. Verified merchant setup is required before customers can buy Diamonds."));
-        }
-        TextView details=text("Payment setup is not active. No money will be charged here. Until an approved provider and secure server are configured, the app cannot sell or credit purchased Diamonds.",
-            13,0xffffd68e,false);
-        details.setBackground(rounded(0xff4a331c));layout.addView(details);
+        TextView packs=text("💎  View all 9 packs from ₹10   ›",17,0xffffdb83,true);
+        packs.setBackground(rounded(0xff302c45));
+        layout.addView(packs,new LinearLayout.LayoutParams(-1,dp(70)));
+        packs.setOnClickListener(v->startActivity(new android.content.Intent(this,KingRecharge974Activity.class)));
+        TextView history=text("Transaction History   ›",16,0xffe0d6fa,true);
+        layout.addView(history,new LinearLayout.LayoutParams(-1,dp(64)));
+        history.setOnClickListener(v->startActivity(new android.content.Intent(this,KingDeepFlowActivity.class).putExtra("route","wallet_history")));
         layout.addView(text("FREE Party Gifts, Emojis and Chat are separate from paid Diamonds. No Diamonds are created by this screen.",
             12,0xffadb1c6,false));
-        loadWallet();
     }
+    @Override protected void onResume(){super.onResume();loadWallet();}
     private void loadWallet(){
         final int requestId=++seq976;
         FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
@@ -112,7 +107,7 @@ public final class KingWallet976Activity extends Activity {
         account.setText("Verified Firebase account: "+(uid.length()>12?uid.substring(0,12)+"…":uid));
         diamonds.setText("💎 Diamonds: checking server…");
         vip.setText("👑 Recharge VIP: checking server…");
-        status.setText("Connecting to secure Cloudflare Diamond Wallet…");
+        status.setText("Checking verified Diamond Wallet…");
         KingBackend976.fetchWallet(this,(verified,error)->{
             if(requestId!=seq976)return;
             if(verified==null){

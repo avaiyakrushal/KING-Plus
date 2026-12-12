@@ -360,7 +360,7 @@ function cashfreeService(){
   const secret = cashfreeClientSecret.value();
   // Explicit opt-in: credentials alone MUST NEVER enable real money charging.
   // Production also requires merchant confirmation of the distribution policy.
-  const enabled=require('./cashfree-recharge-config').paymentEnabled({
+  const enabled=(mode==='production'||process.env.FUNCTIONS_EMULATOR==='true') && require('./cashfree-recharge-config').paymentEnabled({
     mode,hasId:!!id,hasSecret:!!secret,
     enabled:process.env.KING_CASHFREE_ENABLED,
     billingApproved:process.env.KING_CASHFREE_BILLING_APPROVED

@@ -349,6 +349,36 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void diamondRateCardAndWalletRoutes220(){
+        try(ActivityScenario<KingRecharge974Activity> shop=ActivityScenario.launch(KingRecharge974Activity.class)){
+            shop.onActivity(activity->{
+                for(String price:new String[]{"₹10","₹59","₹119","₹799","₹1,599","₹3,999","₹7,999","₹14,999","₹34,999"}){
+                    ArrayList<View> found=new ArrayList<>();
+                    activity.getWindow().getDecorView().findViewsWithText(found,price,View.FIND_VIEWS_WITH_TEXT);
+                    boolean exact=false;
+                    for(View v:found)if(v instanceof TextView&&price.contentEquals(((TextView)v).getText())&&v.isShown())exact=true;
+                    assertTrue("Missing price "+price,exact);
+                }
+            });
+        }
+        try(ActivityScenario<KingWalletVisualActivity> wallet=ActivityScenario.launch(KingWalletVisualActivity.class)){
+            wallet.onActivity(activity->{
+                for(String route:new String[]{"Gift Wall","Transaction History","Gift History","Safety Center","Diamond packs"}){
+                    ArrayList<View> rows=new ArrayList<>();
+                    activity.getWindow().getDecorView().findViewsWithText(rows,route,View.FIND_VIEWS_WITH_TEXT);
+                    boolean clickable=false;
+                    for(View label:rows){
+                        if(!(label instanceof TextView)||!route.contentEquals(((TextView)label).getText()))continue;
+                        View v=label;
+                        while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();
+                        clickable|=v.isClickable();
+                    }
+                    assertTrue("Unwired wallet row "+route,clickable);
+                }
+            });
+        }
+    }
+
     private static View find(String label,int flags){
         for(View window:WindowInspector.getGlobalWindowViews()){
             ArrayList<View> matches=new ArrayList<>();

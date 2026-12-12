@@ -76,7 +76,25 @@ public final class KingBackend976 {
         String base=workerUrl(screen);
         if(me==null){done.completed(null,"Please sign in to check Diamonds.");return;}
         if(base==null){
-            done.completed(null,"KING Plus's verified Wallet server is not configured yet. No payment is enabled.");
+            String account=me.getUid();
+            com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("wallets").document(account)
+                .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+                    if(screen.isDestroyed()||screen.isFinishing())return;
+                    FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+                    if(active==null||!account.equals(active.getUid()))return;
+                    if(!task.isSuccessful()||task.getResult().getMetadata().isFromCache()||
+                        task.getResult().getMetadata().hasPendingWrites()){
+                        done.completed(null,"Wallet unavailable. Reconnect and retry.");return;
+                    }
+                    com.google.firebase.firestore.DocumentSnapshot doc=task.getResult();
+                    long coins=!doc.contains("coins")?0L:doc.get("coins") instanceof Long?doc.getLong("coins"):-1L;
+                    long total=!doc.contains("rechargeDiamondsTotal")?0L:doc.get("rechargeDiamondsTotal") instanceof Long?doc.getLong("rechargeDiamondsTotal"):-1L;
+                    long vip=!doc.contains("vipLevel")?0L:doc.get("vipLevel") instanceof Long?doc.getLong("vipLevel"):-1L;
+                    if(vip<0||vip>50||!KingWalletRules976.validWallet(coins,total,(int)vip)){
+                        done.completed(null,"Invalid wallet data.");return;
+                    }
+                    done.completed(new Wallet(coins,total,(int)vip),null);
+                });
             return;
         }
         final String expectedUid=me.getUid();

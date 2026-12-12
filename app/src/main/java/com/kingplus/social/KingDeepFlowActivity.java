@@ -430,7 +430,7 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     /** Me > Wallet now opens the verified recharge shop rather than the old TEST wallet mockup. */
-    private void wallet(){startActivity(new Intent(this,KingRecharge974Activity.class));}
+    private void wallet(){startActivity(new Intent(this,KingRecharge974Activity.class));back();}
 
     private void walletHistory(){
         hero("🧾 Verified Wallet Ledger","Real Firebase transactions only. No phone-local TEST balance or imaginary paid credit.");
@@ -735,13 +735,18 @@ public class KingDeepFlowActivity extends Activity {
         final java.util.ArrayList<DocumentSnapshot> records=new java.util.ArrayList<>();
         final int[] pending={receivedOnly?1:2};
         final boolean[] failed={false};
-        chip("Loading real Firebase ledger…",null);
+        final LinearLayout ledgerPage=body;
+        TextView loading=tv("Loading wallet entries…",14,sub(),false);
+        body.addView(loading);
         java.util.function.Consumer<com.google.firebase.firestore.QuerySnapshot> onPage=q->{
             if(q!=null)records.addAll(q.getDocuments());
             pending[0]--;
             if(pending[0]!=0)return;
             if(isFinishing()||isDestroyed()||!expectedRoute.equals(route)||me==null||
                !owner.equals(me.getUid()))return;
+            FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+            if(body!=ledgerPage||active==null||!owner.equals(active.getUid()))return;
+            ledgerPage.removeView(loading);
             if(failed[0])chip("Some transactions could not be retrieved. History may be incomplete.",null);
             java.util.HashMap<String,DocumentSnapshot> unique=new java.util.HashMap<>();
             for(DocumentSnapshot d:records) {
@@ -786,7 +791,20 @@ public class KingDeepFlowActivity extends Activity {
                         safe(d.getString("type"),"Verified transaction"));
                     Long amount=d.getLong("cost");
                     if(amount==null)amount=d.getLong("amount");
-                    chip((sent?"↗ ":"↙ ")+name+" • "+(amount==null?"—":amount)+" 💎",null);
+                    if(amount==null)amount=d.getLong("coins");
+                    final String summary=(sent?"↗ ":"↙ ")+name+" • "+(amount==null?"—":amount)+" 💎";
+                    Long paise=d.getLong("amountPaise");
+                    String price=paise==null?"":String.format(java.util.Locale.US,"\nPaid ₹%,.2f",paise/100.0);
+                    String reference=safe(d.getString("orderId"),d.getId());
+                    com.google.firebase.Timestamp date=d.getTimestamp("createdAt");
+                    String time=date==null?"":"\n"+java.text.DateFormat.getDateTimeInstance().format(date.toDate());
+                    chip(summary+"  ›",()->{
+                        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+                        if(current==null||!owner.equals(current.getUid()))return;
+                        new AlertDialog.Builder(this).setTitle("Transaction details")
+                            .setMessage(summary+price+time+"\nReference "+reference)
+                            .setPositiveButton("Close",null).show();
+                    });
                 }
                 if(shown==0)chip("No server-verified wallet transactions yet.",null);
             }
