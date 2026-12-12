@@ -553,20 +553,42 @@ public class MeProfileNavigationTest {
         });
     }
 
-    @Test public void generatedGifFramesAreVisibleAtMultiplePlaybackTimes() {
+    @Test public void approvedRoyalPosesAnimateInPickerChatAndSeat() {
         android.content.Context context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
         Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
         try{
             Canvas canvas=new Canvas(frame);
             for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
                 for(int id:KingPartyGifCatalog158.ids(group)){
-                    if(id==200||id==201)continue; // Approved legacy art is covered by the existing preview tests.
-                    KingGifArt art=KingGifArt.emoji(context,id);
-                    assertNotNull("Missing generated GIF "+id,art);
-                    for(long time:new long[]{0,80,320,640,1120,1600,2160}){
-                        frame.eraseColor(android.graphics.Color.TRANSPARENT);
-                        assertTrue("Empty decoded GIF "+id+" at "+time,art.draw(canvas,48,48,90,time,1f));
+                    for(long duration:new long[]{0L,4200L}){
+                        LiveEmojiView view=new LiveEmojiView(context,id,duration);
+                        view.layout(0,0,96,96);
+                        java.util.Set<Integer> poses=new java.util.HashSet<>();
+                        int[] pixels=new int[96*96];
+                        for(int step=0;step<=9;step++){
+                            frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                            view.drawFrame(canvas,step*.15f+.04f);
+                            frame.getPixels(pixels,0,96,0,0,96,96);
+                            int hash=java.util.Arrays.hashCode(pixels);
+                            if(step<9)poses.add(hash);
+                        }
+                        assertTrue("Animated Royal view "+id,poses.size()>=5);
                     }
+                    KingGifArt art=KingGifArt.emoji(context,id);
+                    assertNotNull("Missing GIF "+id,art);
+                    java.util.Set<Integer> poses=new java.util.HashSet<>();
+                    int[] pixels=new int[96*96];
+                    int first=0;
+                    for(int i=0;i<=9;i++){
+                        frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                        assertTrue("Invisible frame "+id,art.draw(canvas,48,48,90,i*150L+40,1f));
+                        frame.getPixels(pixels,0,96,0,0,96,96);
+                        int hash=java.util.Arrays.hashCode(pixels);
+                        if(i==0)first=hash;
+                        if(i==9)assertEquals("Loop failed "+id,first,hash);
+                        else poses.add(hash);
+                    }
+                    assertTrue("Expected distinct Royal poses "+id,poses.size()>=5);
                 }
             }
         }finally{frame.recycle();}

@@ -392,11 +392,42 @@ emoji_source=(java/'LiveEmojiView.java').read_text()
 assert '"Crown Chameleon","Sapphire Rose Angel"' in emoji_source
 assert '"Honey Wink"' in emoji_source and '"Leopard Hello"' in emoji_source
 assert 'CATALOG_SIZE=454' in (java/'KingEmojiAccess993.java').read_text()
-_generator=(root/'tools/emoji-v10196/GenerateEmoji196.java').read_text()
-_gen_ids=list(map(int,_catalog_re.search(r'IDS=\{([0-9,]+)\}',_generator).group(1).split(',')))
-assert _gen_ids==[item for row in _packs[:-1] for item in row]
-assert 'ImageIO.read' in _generator and 'new ImageTypeSpecifier(image)' in _generator
-assert 'speciesMap' not in _generator and 'Panda Party' not in catalog and 'Little Lion' not in catalog
+# Match each stable reaction token to its approved file, including the originals.
+import hashlib
+_approved={
+    200: '24e2f3ed0fff4cebfff9b7ca0e825f774a83c152aa43defd5359ba8b94ddd9be',
+    201: '3244e47de1ae86e18f0feb4556f001ab00b9ea9756d7bd40935f565bd895c526',
+    256: 'd6cbb21914726a33e8e30dd41ff75ebe18b04c9c39b1fe8368ba16eb81b73e6a',
+    258: 'f97487a0bcb505ca3f801570aeaf7129ade58511e9273100d946af68e763e6b5',
+    259: 'ea512308c8d9052de0a9a4047f9ebab9aaa7d30d339114536bbc6d16fac5f70e',
+    260: '698c99f686add6e9d961b43da164caac9e19b6c34732e661d7abf3a3e873fafd',
+    261: '8d98de4bd1787b5e6579e4dd58c60c4695930c2c486ef8c02c4dd9e444e033b3',
+    262: '7330e73a9a5c82eed79d006bf5698f666fe96c394dcaf1fa883279f37769ef6f',
+    263: '28d9ab4845df3fd4a6cfa75a033d2f7cbb82173665d56ba58576dd1d9dc61d27',
+    266: '3fd8e3e0d9588984f4774316cc3743a3f3626b3a72ef1df77c30f1fe962fd25d',
+    268: '1f70f4aa6770c6b717a70697b07d8825daa0f8d651e30bc2cfe48c6b1493d8cd',
+    269: 'ad749f61cbfeedaace1521adc205e6bf4a5a5de5e71c4aac451e416c88887a3b',
+    270: '5a410d4c740cda9d386aa4f53c39e32d909c502ee8157376be2f9158d360bf7f',
+    271: '34d390cee5b9242fb9cb1e8d55b60f3320ee0f8ed15a8ff59e3f7a72d9eb834b',
+    273: 'b2478561dc67a9a935351cdc3d0348f459bd95faf0ae14777f441002e6bd819d',
+    276: 'fd9f3b43d3fcb11235eeaa61cf2c81592e0e45866c074083f4e01d1c0681fffa',
+    284: 'c0d4a238711b6de3939390e15d4b4c30cb5ebc9d89d5d6b41eb6b33528e20f30',
+    290: '8cb558835b6cba193f78b1d3afba67cca449753a6befec9f04f7916ea513accf',
+    299: '35e938211934b703f9e9868887ad89764141cfb731c347da56b973b1df6fc92b',
+    306: 'cbc1f2d221d736f252c5b3f7d4315931d62e5744afbea1e21bb0d4c741e69a99',
+    322: '6a0ec892d2f8ce506c5c9a24de4e3f5fb4588176609fa8bd5df0da0c605f5d1a',
+    340: 'd1a362aa62399e897fd0a36b5f3f004dd12bd9333e28cb7d8ea134758c78fa38',
+    342: '3474927f7a625e6489a102380aaa2c302ea117b352746483bf1a47b3bd07f496',
+    358: '0025112936fe1cba57952225cf7a9d47b4e362135c9e16bf89359cac992bdcf2',
+    360: '3e37597d6453683f0fc63795ba5363b914619ccb77a778fdd5923e6cc38776b0',
+    415: 'f13ac138cc356c7d017bd5611b20fdfd3112a684dbf23d62312265fbe872a9db',
+    450: '9185d4585869e4930a3ee39bee4478bf7eb2f96b86e30fa2d71b9c72347171b4',
+}
+_assets=root/'app/src/main/assets/king_gif/emoji'
+assert set(_approved)=={item for row in _packs for item in row}
+assert len(set(_approved.values()))==27
+assert {int(p.stem):hashlib.sha256(p.read_bytes()).hexdigest() for p in _assets.glob('*.gif')}==_approved
+assert 'generateKingEmoji196' not in (root/'app/build.gradle').read_text()
 free_gift=party.split('private void addGiftEvent(',1)[1].split('private void recoverRecentGifts9942(',1)[0]
 assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(' in free_gift
 assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
