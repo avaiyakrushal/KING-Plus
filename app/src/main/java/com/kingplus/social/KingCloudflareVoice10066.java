@@ -40,6 +40,17 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
     // Cleanup must outlive removal of the WebView's callbacks.
     private final Handler leaveHandler=new Handler(Looper.getMainLooper());
     private WebView web;
+    private KingDuoSignal duo;
+    private boolean hearPeer;
+    void selectPeer(String peer){
+        duo=new KingDuoSignal(room,uid,visit,peer,()->{
+            report(false,"Direct voice ended • check both seats and retry");close();
+        },this::evaluate);
+    }
+    void hear(boolean enabled){
+        hearPeer=enabled;
+        if(duo!=null&&ready&&active())evaluate("KingRtc.hear("+enabled+")");
+    }
     private boolean closed, ready, connected, micAllowed;
     private int seat=-1;
     private String handle;
@@ -85,7 +96,10 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                 }
                 @Override public void onPageFinished(WebView v,String url){
                     if(ready||!active()||!ORIGIN.equals(url))return;
-                    ready=true;evaluate("KingRtc.start("+JSONObject.quote(uid)+")");microphone(micAllowed,seat);
+                    ready=true;
+                    String extra=duo==null?"":","+JSONObject.quote(duo.peer)+","+JSONObject.quote(duo.token);
+                    evaluate("KingRtc.start("+JSONObject.quote(uid)+extra+")");
+                    hear(hearPeer);microphone(micAllowed,seat);
                 }
             });
             web.setWebChromeClient(new WebChromeClient(){
@@ -102,7 +116,7 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                 }
             });
             String script;
-            try(java.io.InputStream input=activity.getAssets().open("king_cloudflare_voice_10066.js")){
+            try(java.io.InputStream input=activity.getAssets().open(duo==null?"king_cloudflare_voice_10066.js":"king_duo_voice.js")){
                 java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
                 byte[] bytes=new byte[4096];int n;
                 while((n=input.read(bytes))!=-1)buffer.write(bytes,0,n);
@@ -129,7 +143,7 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
         if(web!=null)web.evaluateJavascript("KingRtc.close()",null);
         closed=true;connected=false;micAllowed=false;handler.removeCallbacksAndMessages(null);clearLevels();
         if(web!=null){web.removeJavascriptInterface("KingVoice");parent.removeView(web);web.destroy();web=null;}
-        leaveWithRetry(leavingHandle,0);
+        if(duo!=null)duo.close();else leaveWithRetry(leavingHandle,0);
     }
     private void leaveWithRetry(String leavingHandle,int attempt){
         if(leavingHandle==null)return;
@@ -146,6 +160,9 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
             });
     }
     private final class Bridge {
+        @JavascriptInterface public void signal(String key,String target,String box){
+            handler.post(()->{if(active()&&duo!=null)duo.send(key,target,box);});
+        }
         @JavascriptInterface public void state(boolean connected,String message){
             handler.post(()->{
                 if(!active())return;
@@ -176,7 +193,7 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
             });
         }
         @JavascriptInterface public void call(String id,String raw){handler.post(()->{
-            if(!active())return;
+            if(!active()||duo!=null)return;
             try {
                 JSONObject payload=new JSONObject(raw);
                 Map<String,Object> data=new HashMap<>();

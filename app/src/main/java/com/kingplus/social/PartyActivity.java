@@ -1516,6 +1516,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         partyAutoRepairUsed979=false;
         ++partyReconnectGeneration979;
         clearPartyReconnect979();
+        duoPeer223=null;
         presenceSession967=java.util.UUID.randomUUID().toString();
         roomVisitStarted10026=System.currentTimeMillis();
         roomEffectClock.reset();
@@ -2659,10 +2660,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composer.addView(composerBox,new LinearLayout.LayoutParams(0,iconTarget,1));
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
             new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
-        micLabel=partyIconAction("🎙","Microphone",this::toggleMic);
+        micLabel=partyIconAction("🎙","Microphone",this::chooseMic223);
+        micLabel.setOnLongClickListener(v->{chooseMic223();return true;});
         LinearLayout.LayoutParams micSize=new LinearLayout.LayoutParams(iconTarget,iconTarget);
         micSize.gravity=Gravity.CENTER_VERTICAL;
-        composer.addView(micLabel,1,new LinearLayout.LayoutParams(dp(44),iconTarget));
+        composer.addView(micLabel,1,new LinearLayout.LayoutParams(dp(48),Math.max(dp(48),iconTarget)));
         final EditText boundComposer185=composerBox;
         roomSendAction=partyIconAction("➤","Send message",()->sendMessage(boundComposer185));
         composer.addView(roomSendAction,new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
@@ -4148,6 +4150,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         refreshMicControl();
         partyJoinHandler977.postDelayed(()->{
             if(ticket!=pendingTicket219)return;
+            if(!inRoomVoiceJoined940)duoPeer223=null;
             clearPending219();refreshMicControl();
             if(partyVisualForeground995&&!partyMinimized)toast("Mic still off • tap to retry");
         },20000);
@@ -4181,9 +4184,44 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 clearPending219();refreshMicControl();voiceState10065("Room offline • retry");
             }});
     }
+    private String duoPeer223;
+    private boolean publicDuo223(){
+        return cloudRoom&&memberSeen&&roomVoicePolicyVerified&&!roomPrivate&&!roomHasPassword&&
+            ("free".equals(roomEntranceMode9931)||"legacy".equals(roomEntranceMode9931));
+    }
+    private void chooseMic223(){
+        if(micOn||micTogglePending968||pendingSeat219>0||duoPeer223!=null||!publicDuo223()||user==null){
+            toggleMic();return;
+        }
+        final String room=roomId, uid=user.getUid();
+        final int visit=presenceGeneration967;
+        List<String> labels=new ArrayList<>(), peers=new ArrayList<>();
+        for(int i=1;i<=KingPartyLiveSeats9970.CONSOLE_SEAT;i++){
+            String other=seatUids.get(i);
+            if(other==null||other.equals(uid)||!KingPartySeatRoster190.unique(seatUids,other,i))continue;
+            labels.add("2-person Mic • Seat "+i+" • "+seatNames.get(i));peers.add(other);
+        }
+        if(peers.isEmpty()){toast("For 2-person Mic, both people take separate seats first");toggleMic();return;}
+        labels.add("Room Mic • everyone");
+        new AlertDialog.Builder(this).setTitle("Microphone")
+            .setItems(labels.toArray(new String[0]),(dialog,which)->{
+                if(!isActivePresence967(room,uid,visit)||micOn||micTogglePending968)return;
+                if(which==peers.size()){toggleMic();return;}
+                String peer=peers.get(which);
+                new AlertDialog.Builder(this).setTitle(labels.get(which))
+                    .setMessage("Both people must select each other. Only you two hear this call. A direct connection can reveal your network IP to each other. Tap Mic to mute, or turn sound off to end.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Connect",(d,w)->{
+                        if(!isActivePresence967(room,uid,visit)||!publicDuo223()||!partyVisualForeground995||
+                            partyMinimized||micOn||micTogglePending968||!seatUids.containsValue(peer))return;
+                        if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
+                        stopInRoomVoice940(true);roomVoiceOptedIn957=false;soundOn=false;
+                        duoPeer223=peer;toggleMic();
+                    }).show();
+            }).setNegativeButton("Cancel",null).show();
+    }
     private void toggleMic() {
         if(!partyVisualForeground995||partyMinimized)return;
-        if(pendingSeat219>0){clearPending219();refreshMicControl();toast("Mic OFF");return;}
+        if(pendingSeat219>0){clearPending219();if(!inRoomVoiceJoined940)duoPeer223=null;refreshMicControl();toast("Mic OFF");return;}
         if(cloudRoom&&!micOn&&!micTogglePending968&&(mySeat<1||!canConnectPartyVoice()||
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)){
             startMic219();return;
@@ -4214,6 +4252,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     roomListenerGeneration982,true);
             showPartyVoiceUnavailable();
             return;
+        }
+        if(!desiredMic968&&duoPeer223!=null&&!voiceConferenceConnected10065){
+            roomVoiceOptedIn957=false;soundOn=false;stopInRoomVoice940(true);
         }
         if(!desiredMic968)revokeMicConsent9956();
         if(!desiredMic968){micOn=false;refreshMicControl();}
@@ -4289,7 +4330,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             setInlineAudioMuted940(!desiredMic968);
             setVoicePresence900(voiceConferenceConnected10065);
             refreshMicControl();
-            if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065("Mic waiting • tap Voice connection");
+            if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065(duoPeer223!=null?
+                "Waiting • select each other on Mic":"Mic waiting • tap Voice connection");
             // Jitsi native view created. Conference connection still needs a
             // real two-phone network test before it is called LIVE.
             if(partyVisualForeground995)toast(desiredMic968?"Mic ON requested • connecting voice":"Mic OFF");
@@ -4338,6 +4380,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void suspendPartyMicrophone(){
         clearPending219();
+        if(duoPeer223!=null){roomVoiceOptedIn957=false;soundOn=false;stopInRoomVoice940(true);}
         ++micRequestGeneration;
         boolean wasOpen=micOn||localMicConsent9956;
         micOn=false;
@@ -4354,10 +4397,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(micLabel==null)return;
         boolean live10065=micOn&&voiceConferenceConnected10065;
         boolean waiting219=pendingSeat219>0||micTogglePending968||micOn&&!voiceConferenceConnected10065;
-        micLabel.setText(waiting219?"…":live10065?"ON":"OFF");
-        android.graphics.drawable.Drawable micArt=getDrawable(live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
+        micLabel.setText(waiting219?"WAIT":live10065?"ON":"OFF");
+        android.graphics.drawable.Drawable micArt=getDrawable(waiting219?R.drawable.royal_mic_waiting:live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
         micArt.setTint(live10065?0xff79ffcc:waiting219?0xffffda86:0xffffadac);
-        micArt.setBounds(0,0,dp(22),dp(22));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micArt.setBounds(0,0,dp(26),dp(26));micLabel.setCompoundDrawables(null,micArt,null,null);
         micLabel.setCompoundDrawablePadding(dp(0));micLabel.setIncludeFontPadding(false);
         micLabel.setSingleLine(true);
         micLabel.setTextSize(10);
@@ -10590,6 +10633,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             mySeat=KingPartySeatRoster190.canonical(seatUids,expectedUid982);
             if(!KingPartyLiveSeats9970.canOccupy(maxSeats,mySeat,hostConsoleEnabled,isOwner()))mySeat=-1;
             boolean unique=KingPartySeatRoster190.unique(seatUids,expectedUid982,mySeat);
+            if(duoPeer223!=null&&(!seatUids.containsValue(duoPeer223)||(!unique&&inRoomVoiceJoined940))){
+                micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=false;soundOn=false;
+                stopInRoomVoice940(true);if(mySeat>0)muteOwnedSeat9920("duo-seat-left");
+            }
             boolean serverMic9956=Boolean.TRUE.equals(seatMics.get(mySeat));
             if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
             micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
@@ -10747,7 +10794,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",currentEntranceEffect());d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
 
-    private void voiceState10065(String message){if(voiceStatus10065!=null){voiceStatus10065.setContentDescription(message);voiceStatus10065.setText(voiceConferenceConnected10065?"● Voice connected":message);voiceStatus10065.setTextColor(voiceConferenceConnected10065?0xffa3ffdd:0xfff1dfce);voiceStatus10065.setBackground(royalNeon9924(0xff123b43,0xff142337,voiceConferenceConnected10065?0xff55dfb6:0xffa99873,12));}}
+    private void voiceState10065(String message){if(voiceStatus10065!=null){voiceStatus10065.setContentDescription(message);voiceStatus10065.setText(voiceConferenceConnected10065?(duoPeer223!=null?"● 2-person Mic":"● Voice connected"):message);voiceStatus10065.setTextColor(voiceConferenceConnected10065?0xffa3ffdd:0xfff1dfce);voiceStatus10065.setBackground(royalNeon9924(0xff123b43,0xff142337,voiceConferenceConnected10065?0xff55dfb6:0xffa99873,12));}}
     private void checkCloudflareVoiceConfig10066(String expectedRoom,String expectedUid,
             int expectedVisit,int expectedBinding,boolean force){
         String sessionKey=expectedRoom+"/"+presenceSession967;
@@ -10784,7 +10831,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 Object message=response.get("message");
                 cloudflareVoiceConfigMessage10066=message instanceof String
                     ?safe((String)message,"Voice service is not ready"):"Voice service is not ready";
-                if(!cloudflareVoiceReady10066&&cloudflareVoice10066!=null){
+                if(duoPeer223==null&&!cloudflareVoiceReady10066&&cloudflareVoice10066!=null){
                     micOn=false;revokeMicConsent9956();clearVoiceRejoin9957();
                     if(mySeat>0)muteOwnedSeat9920("voice-config-disabled");
                     stopInRoomVoice940(true);
@@ -10809,6 +10856,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     !activeRoomCallback982(expectedRoom,expectedUid,expectedVisit,expectedBinding))return;
                 cloudflareVoiceConfigLoading10066=false;
                 cloudflareVoiceConfigCheckedAt10066=System.currentTimeMillis();
+                if(duoPeer223!=null&&canConnectPartyVoice()){continueMic219();return;}
                 cloudflareVoiceReady10066=false;
                 cloudflareVoiceConfigVerified10066=false;
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
@@ -10818,6 +10866,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
     }
     private boolean canConnectPartyVoice(){
+        if(duoPeer223!=null)return publicDuo223()&&seatUids.containsValue(duoPeer223);
         return roomVoicePolicyVerified&&cloudflareVoiceConfigVerified10066&&(cloudflareVoiceReady10066
             ||(!roomPrivate&&!roomHasPassword
                 &&("free".equals(roomEntranceMode9931)||"legacy".equals(roomEntranceMode9931))));
@@ -10887,15 +10936,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             showPartyVoiceUnavailable();
             return;
         }
-        if(cloudflareVoiceReady10066){
+        if(duoPeer223!=null||cloudflareVoiceReady10066){
             if(cloudflareVoice10066!=null)return;
+            String peer=duoPeer223;
             stopInRoomVoice940(true);
+            duoPeer223=peer;
             final String expectedRoom10066=roomId,expectedUid10066=user.getUid();
             final int expectedVisit10066=presenceGeneration967,meterGeneration=cloudflareMeterGeneration;
             cloudflareVoice10066=new KingCloudflareVoice10066(this,shell,roomId,user.getUid(),presenceSession967,(connected,message)->{
                 if(meterGeneration!=cloudflareMeterGeneration||!isActivePresence967(expectedRoom10066,expectedUid10066,expectedVisit10066))return;
                 voiceConferenceConnected10065=connected;
                 if(!connected){
+                    if(duoPeer223!=null){soundOn=false;roomVoiceOptedIn957=false;toast(message);}
                     clearSeatVoiceMeters();micOn=false;revokeMicConsent9956();
                     if(mySeat>0)muteOwnedSeat9920("cloudflare-disconnected");
                     // Drop the dead provider reference so a later explicit tap really reconnects.
@@ -10910,8 +10962,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 KingSeatFrameView meter=seatVoiceMeters.get(speaker);
                 if(meter!=null)meter.setVoiceLevel(expectedUid10066.equals(speaker)&&!canTransmitMic9956()?0f:level);
             });
-            inRoomVoiceJoined940=true;voiceState10065("Cloudflare voice connecting…");
-            cloudflareVoice10066.start();if(cloudflareVoice10066!=null)cloudflareVoice10066.microphone(voiceConferenceConnected10065&&canTransmitMic9956(),mySeat);return;
+            if(peer!=null)((KingCloudflareVoice10066)cloudflareVoice10066).selectPeer(peer);
+            inRoomVoiceJoined940=true;voiceState10065(peer==null?"Cloudflare voice connecting…":"Waiting • select each other on Mic");
+            cloudflareVoice10066.start();
+            setInlineAudioMuted940(!canTransmitMic9956());return;
         }
         try{
             String slug=("KINGPlus-"+roomId).replaceAll("[^A-Za-z0-9_-]","");
@@ -10978,7 +11032,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void setInlineAudioMuted940(boolean muted){
         if(!inRoomVoiceJoined940)return;
-        if(cloudflareVoice10066!=null){cloudflareVoice10066.microphone(!muted&&voiceConferenceConnected10065&&canTransmitMic9956(),mySeat);return;}
+        if(cloudflareVoice10066!=null){
+            // An empty SFU has no ICE connection until the first approved speaker publishes.
+            if(duoPeer223!=null){
+                int seat=KingPartySeatRoster190.canonical(seatUids,duoPeer223);
+                ((KingCloudflareVoice10066)cloudflareVoice10066).hear(publicDuo223()&&seat>0&&
+                    KingPartySeatRoster190.unique(seatUids,duoPeer223,seat)&&Boolean.TRUE.equals(seatMics.get(seat)));
+            }
+            cloudflareVoice10066.microphone(!muted&&canConnectPartyVoice()&&canTransmitMic9956(),mySeat);
+            return;
+        }
         // Server micOn alone is NEVER microphone consent.
         boolean actualMuted9956=muted||!voiceConferenceConnected10065||!canTransmitMic9956();
         try{
@@ -10990,6 +11053,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(KingSeatFrameView meter:seatVoiceMeters.values())meter.setVoiceLevel(0f);
     }
     private void stopInRoomVoice940(boolean hangup){
+        duoPeer223=null;
         ++cloudflareMeterGeneration;
         clearSeatVoiceMeters();
         if(cloudflareVoice10066!=null){cloudflareVoice10066.close();cloudflareVoice10066=null;}
@@ -11267,7 +11331,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!permission219||pendingSeat219<1)return;
             permission219=false;
             if(grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)prepareMic219();
-            else {clearPending219();refreshMicControl();toast("Allow microphone access in Settings to speak");}
+            else {clearPending219();if(!inRoomVoiceJoined940)duoPeer223=null;refreshMicControl();toast("Allow microphone access in Settings to speak");}
             return;
         }
         try{org.jitsi.meet.sdk.JitsiMeetActivityDelegate.onRequestPermissionsResult(requestCode,permissions,grantResults);}catch(Throwable e){KingStability.nonFatal(this,"party-jitsi-permission-result",e);}}

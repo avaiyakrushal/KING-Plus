@@ -121,7 +121,7 @@ const KingRtc = (() => {
         element.play().catch(()=>{KingVoice.state(false,'Audio playback blocked • reconnect voice');close();});
       };
       await sync();
-      timer=setInterval(()=>enqueue(sync),10000);
+      timer=setInterval(()=>enqueue(sync),3000);
     });
   }
   function mute(){if(microphoneTrack){microphoneTrack.enabled=false;microphoneTrack.stop();microphoneTrack=null;}}

@@ -50,7 +50,10 @@ assert 'checkCloudflareVoiceConfig10066(expectedRoom982,expectedUid982,visit982,
 assert "BuildConfig.CLOUDFLARE_VOICE_ENABLED" not in party and "kingPartyCloudflareVoice" not in gradle
 for entry in ("private void showVoiceConnection10065()", "private void attachInRoomVoice940(FrameLayout shell)"):
     voice=party.split(entry,1)[1]
-    assert voice.index("if(!canConnectPartyVoice())") < voice.index("if(cloudflareVoiceReady10066)")
+    transport = "if(duoPeer223!=null||cloudflareVoiceReady10066)" if "attachInRoomVoice940" in entry else "if(cloudflareVoiceReady10066)"
+    assert voice.index("if(!canConnectPartyVoice())") < voice.index(transport)
+assert "if(duoPeer223!=null)return publicDuo223()&&seatUids.containsValue(duoPeer223)" in party
+assert "microphone(!muted&&canConnectPartyVoice()&&canTransmitMic9956(),mySeat)" in party
 assert 'whereIn("category",aliases10067)' in party and 'lobbyPrevious10067' in party
 assert 'showAllLobbyCategories10099' in party and 'Browse Party categories' in party
 assert '"All rooms","Hot","Event","Date","Music","KTV","Radio"' in party
