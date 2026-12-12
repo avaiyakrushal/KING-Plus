@@ -22,6 +22,8 @@ final class KingRoomGiftFilterView extends View {
     private final Iterable<KingRoomGiftFilter.VisitEffect> effects;
     private final Anchor anchor;
     private final KingRoomGiftFilter preview;
+    private final java.util.EnumMap<KingRoomGiftFilter, KingGifArt> badges =
+            new java.util.EnumMap<>(KingRoomGiftFilter.class);
     private final long previewStarted = SystemClock.elapsedRealtime();
 
     KingRoomGiftFilterView(Context context, Iterable<KingRoomGiftFilter.VisitEffect> effects,
@@ -144,6 +146,13 @@ final class KingRoomGiftFilterView extends View {
                 break;
         }
         canvas.restore();
+        if (!badges.containsKey(filter)) {
+            int id = java.util.Arrays.asList(PartyActivity.giftNames).indexOf(filter.giftName);
+            badges.put(filter, KingGifArt.gift(getContext(), id));
+        }
+        KingGifArt badge = badges.get(filter);
+        if (badge != null) badge.draw(canvas, x + radius * .84f, y + radius * .79f,
+                radius * .96f, (long)(seconds * 1000), alpha);
     }
 
     private void orbitStars(Canvas canvas, KingRoomGiftFilter filter, float angle, float alpha,

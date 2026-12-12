@@ -674,7 +674,7 @@ public class MeProfileNavigationTest {
         int[] pixels=new int[96*96];
         try{
             Canvas canvas=new Canvas(frame);
-            for(int id=32;id<64;id++){
+            for(int id=0;id<PartyActivity.giftNames.length;id++){
                 KingGifArt art=KingGifArt.gift(ctx,id);
                 assertNotNull("Missing animated gift "+id,art);
                 java.util.Set<Integer> signatures=new java.util.HashSet<>();

@@ -36,7 +36,7 @@ final class KingGifArt {
         return KingPartyGifCatalog158.contains(id) ? open(context, "emoji", id) : null;
     }
     static KingGifArt gift(Context context, int id) {
-        return id >= 32 && id < 64 ? open(context, "gift", id) : null;
+        return id >= 0 && id < PartyActivity.giftNames.length ? open(context, "gift", id) : null;
     }
     private static KingGifArt open(Context context, String kind, int id) {
         String name = String.format(Locale.US, "king_gif/%s/%03d.gif", kind, id);
