@@ -1145,7 +1145,31 @@ public class MainActivity extends Activity {
                     if(!photoAttemptActive10157(owner10067,attempt))return;
                     pendingPhotoJpeg10157=jpeg;
                     pendingPhotoUrl10157=Uri.parse("kingphoto://"+owner10067.getUid()+"/"+java.util.UUID.randomUUID());
-                    commitPreparedPhoto10157(owner10067,attempt);
+                    if(isFinishing()||isDestroyed()){clearPendingPhoto10157();return;}
+                    ImageView preview=new ImageView(this);
+                    preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    preview.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length));
+                    preview.setBackgroundColor(0xff26183c);
+                    preview.setClipToOutline(true);
+                    preview.setOutlineProvider(new android.view.ViewOutlineProvider(){
+                        @Override public void getOutline(android.view.View v,android.graphics.Outline outline){
+                            outline.setOval(0,0,v.getWidth(),v.getHeight());
+                        }
+                    });
+                    FrameLayout box=new FrameLayout(this);
+                    box.addView(preview,new FrameLayout.LayoutParams(dp(184),dp(184),android.view.Gravity.CENTER));
+                    box.setPadding(0,dp(12),0,dp(12));
+                    photoStatus10067("Preview • tap Save to publish");
+                    Runnable discard=()->{
+                        if(!photoAttemptActive10157(owner10067,attempt))return;
+                        clearPendingPhoto10157();photoStatus10067("Your previous photo is unchanged");
+                    };
+                    new AlertDialog.Builder(this).setTitle("Profile photo preview").setView(box)
+                        .setNegativeButton("Cancel",(d,w)->discard.run()).setOnCancelListener(d->discard.run())
+                        .setNeutralButton("Choose again",(d,w)->{
+                            if(!photoAttemptActive10157(owner10067,attempt))return;
+                            discard.run();chooseProfilePhoto10067();
+                        }).setPositiveButton("Save",(d,w)->commitPreparedPhoto10157(owner10067,attempt)).show();
                 });
             }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{
                 if(!photoAttemptActive10157(owner10067,attempt))return;

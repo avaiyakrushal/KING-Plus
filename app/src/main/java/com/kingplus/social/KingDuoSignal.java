@@ -48,6 +48,7 @@ final class KingDuoSignal {
     void send(String key,String target,String box){
         if(closed||key==null||target==null||box==null||box.length()>96000)return;
         Map<String,Object> data=new HashMap<>();
+        data.put("sentAt",FieldValue.serverTimestamp());
         data.put("id",token);data.put("visit",visit);data.put("to",peer);
         data.put("key",key);data.put("target",target);data.put("box",box);
         db.runTransaction(tx->{

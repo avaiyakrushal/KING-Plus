@@ -3,7 +3,24 @@
 const KingRtc = (() => {
   let pc, pair, pub, remote, key, uid, peer, token, theirToken, audio, sender, track;
   let closed=false, wanted=false, generation=0, accepted=false, offered=false, audible=false;
-  let queue=Promise.resolve();
+  let queue=Promise.resolve(),meter,reading=false;
+  async function levels(){
+    if(closed||reading||!pc||typeof KingVoice.levels!=='function')return;
+    reading=true;
+    try{
+      const report=await pc.getStats(), out=Object.create(null);
+      if(closed)return;
+      out[uid]=0;out[peer]=0;
+      report.forEach(stat=>{
+        if(stat.kind!=='audio'||!Number.isFinite(stat.audioLevel))return;
+        const value=Math.min(1,Math.max(0,stat.audioLevel));
+        if(stat.type==='inbound-rtp'&&audible)out[peer]=value;
+        if(stat.type==='media-source'&&wanted&&track&&stat.trackIdentifier===track.id)out[uid]=value;
+      });
+      KingVoice.levels(JSON.stringify(out));
+    }catch(_){/* Keep the call active if voice meters are unsupported. */}
+    finally{reading=false;}
+  }
   const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
   const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   function fail(){
@@ -57,7 +74,10 @@ const KingRtc = (() => {
         pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
         pc.onconnectionstatechange=()=>{
           if(closed)return;
-          if(pc.connectionState==='connected')KingVoice.state(true,'Two-person voice connected');
+          if(pc.connectionState==='connected'){
+            KingVoice.state(true,'Two-person voice connected');
+            if(!meter)meter=setInterval(levels,180);
+          }
           if(pc.connectionState==='failed')fail();
           if(pc.connectionState==='disconnected')setTimeout(()=>{if(!closed&&pc.connectionState==='disconnected')fail();},5000);
         };
@@ -86,7 +106,7 @@ const KingRtc = (() => {
     });
   }
   function close(){
-    closed=true;++generation;mute();
+    closed=true;clearInterval(meter);++generation;mute();
     if(pc)pc.close();
     if(audio){audio.pause();audio.srcObject=null;audio.remove();}
   }
