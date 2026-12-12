@@ -79,6 +79,8 @@ public class RoomGameActivity extends Activity {
     private void randomMove165(String choice){
         if(randomBusy165||!trustedRandom165||!gameMemberVerified992||!gameStateVerified9943||!"active".equals(status)||me==null||!frozenRoster9947.contains(me.getUid()))return;
         final long expected=roundId;
+        final long sentStage226=seriesStage174;
+        final boolean hunt226="treasure".equals(type)&&series174;
         Map<String,Object> request=new HashMap<>();request.put("roomId",roomId);request.put("roundId",expected);request.put("type",type);request.put("choice",choice);if(series174)request.put("stage",seriesStage174);
         randomBusy165=true;
         final long requestToken=++randomRequest176;
@@ -86,6 +88,18 @@ public class RoomGameActivity extends Activity {
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("partyRandom165").call(request).addOnCompleteListener(task->{
             if(requestToken!=randomRequest176||isFinishing()||isDestroyed()||expected!=roundId)return;
             randomBusy165=false;
+            if(hunt226){
+                if(seriesStage174!=sentStage226||!"active".equals(status)){renderControls();return;}
+                Object reply=task.isSuccessful()?task.getResult().getData():null;
+                boolean duplicate=reply instanceof Map&&Boolean.TRUE.equals(((Map<?,?>)reply).get("duplicate"));
+                if(duplicate||!task.isSuccessful())huntRound225=-1;
+                if(task.isSuccessful()){
+                    // Wait for the authoritative snapshot. Do not unlock a confirmed pick during listener lag.
+                    acknowledgedRound226=expected;acknowledgedStage226=sentStage226;
+                    if(!duplicate&&me!=null)getSharedPreferences("huntPicks226",0).edit()
+                        .clear().putString(pickKey226(),choice).apply();
+                }
+            }
             if(!task.isSuccessful()&&"treasure".equals(type))huntRound225=-1;
             if(!task.isSuccessful())toast("Server move failed: "+(task.getException()==null?"Retry":task.getException().getMessage()));
             renderControls();
@@ -380,15 +394,45 @@ public class RoomGameActivity extends Activity {
         controls.removeAllViews();
         boolean hunting225="treasure".equals(type)&&"active".equals(status);
         if(hunting225){
-            String picked=hasMyMove()&&huntRound225==roundId&&huntStage225==seriesStage174?"  •  "+huntChoice225+" locked":"";
+            boolean playing=me!=null&&frozenRoster9947.contains(me.getUid());
+            boolean locked=hasMyMove();
             String line=series174?"Round "+seriesStage174+"/5   •   "+seriesLocked174.size()+"/"+frozenRoster9947.size()+" locked":"Treasure Hunt";
-            controls.addView(tv(line+picked,15,0xffffd980,true));
-            if(!randomBusy165&&!hasMyMove()&&me!=null&&frozenRoster9947.contains(me.getUid()))treasureControls10100();
+            controls.addView(tv(line,15,0xffffd980,true));
+            if(!playing)controls.addView(tv("Spectating • Ready up for the next match",14,MUTED,true));
+            else if(!gameStateVerified9943||!gameMemberVerified992)controls.addView(tv("Reconnecting to Party…",14,MUTED,true));
+            else if(locked){
+                String pick=huntRound225==roundId&&huntStage225==seriesStage174?huntChoice225:
+                    getSharedPreferences("huntPicks226",0).getString(pickKey226(),"");
+                controls.addView(tv("✓ "+(KingTreasureHuntRules10100.validPick(pick)?pick:"Choice")+" locked • waiting for others",15,0xff79f5ce,true));
+            }else if(randomBusy165||waitingHunt226())controls.addView(tv("Confirming your chest…",14,MUTED,true));
+            else treasureControls10100();
+            if(series174&&movesBox!=null){movesBox.removeAllViews();huntRoster226();}
+        }
+        if("treasure".equals(type)&&series174&&!seriesResults176.isEmpty()){
+            String[] rounds=seriesResults176.split("\n\n");
+            TextView summary=tv("Last reveal  •  "+rounds[rounds.length-1],14,Color.WHITE,true);
+            summary.setBackground(bg(0xff174541,14));controls.addView(summary);
         }
         if(series174&&!seriesResults176.isEmpty()){
             Button history=button("📊 Completed round results");
             history.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Completed rounds • server results").setMessage(seriesResults176).setPositiveButton("Close",null).show());
             controls.addView(history,new LinearLayout.LayoutParams(-1,dp(50)));
+        }
+        if(hunting225&&series174){
+            if(moderator){
+                Button cancel=button("Cancel match • no winner");
+                cancel.setOnClickListener(v->confirmCancelRound9947());
+                controls.addView(cancel,new LinearLayout.LayoutParams(-1,dp(50)));
+            }
+            if(me!=null&&!frozenRoster9947.contains(me.getUid())){
+                Button join=button("Ready / Not Ready for next match");join.setOnClickListener(v->toggleReady750());
+                controls.addView(join,new LinearLayout.LayoutParams(-1,dp(50)));
+            }
+            return;
+        }
+        if("treasure".equals(type)&&"closed".equals(status)&&moderator){
+            Button again=button("Treasure Hunt • Rematch");
+            again.setOnClickListener(v->startRound("treasure"));controls.addView(again,new LinearLayout.LayoutParams(-1,dp(52)));
         }
         // REAL multiplayer 5x5 Bingo, not legacy one-tap Pick Number 1..9.
         Button realBingo9980=button("🎱 LIVE BINGO 5×5 • Real Party Match");
@@ -647,6 +691,22 @@ public class RoomGameActivity extends Activity {
         });
     }
 
+    private long acknowledgedRound226=-1,acknowledgedStage226=-1;
+    private String pickKey226(){return roomId+"/"+me.getUid()+"/"+roundId+"/"+seriesStage174;}
+    private boolean waitingHunt226(){
+        return series174&&"treasure".equals(type)&&roundId==acknowledgedRound226&&seriesStage174==acknowledgedStage226;
+    }
+    private void huntRoster226(){
+        java.util.List<String> waiting=new java.util.ArrayList<>();
+        for(String uid:frozenRoster9947){
+            if(seriesLocked174.contains(uid))continue;
+            String name=memberNames9971.get(uid);
+            waiting.add(me!=null&&uid.equals(me.getUid())?"You":name==null?"Player":name);
+        }
+        String message=waiting.isEmpty()?"Revealing treasure…":"Waiting for "+android.text.TextUtils.join(", ",waiting);
+        TextView line=tv(message,13,MUTED,true);line.setMaxLines(3);
+        line.setEllipsize(android.text.TextUtils.TruncateAt.END);movesBox.addView(line);
+    }
     private String huntChoice225="";
     private long huntRound225=-1,huntStage225=-1;
     private void treasureControls10100(){
@@ -664,7 +724,7 @@ public class RoomGameActivity extends Activity {
             b.setBackground(bg(0xff372756,14));
             b.setOnClickListener(v->{
                 if(round!=roundId||stage!=seriesStage174||!"treasure".equals(type)||!"active".equals(status)||
-                   randomBusy165||hasMyMove())return;
+                   randomBusy165||waitingHunt226()||hasMyMove())return;
                 if(!gameMemberVerified992||!gameStateVerified9943){toast("Reconnecting • wait for the room");return;}
                 if(trustedRandom165){
                     if(me==null||!frozenRoster9947.contains(me.getUid())){toast("Spectating • join the next game");return;}
@@ -1647,6 +1707,7 @@ public class RoomGameActivity extends Activity {
 
     private void renderMoves(){
         movesBox.removeAllViews();
+        if(series174&&"treasure".equals(type)&&"active".equals(status)){huntRoster226();return;}
         if(KingPartyRoundRoster9972.isOrdinaryGame(type)
             &&"active".equals(status)&&KingRoomRoster9946.valid(frozenRoster9947)){
             java.util.ArrayList<String> realSubmissions9947=new java.util.ArrayList<>();

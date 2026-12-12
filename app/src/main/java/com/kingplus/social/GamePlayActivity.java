@@ -363,6 +363,15 @@ public class GamePlayActivity extends Activity {
             b.setBackground(bg(CARD,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);
             lp.setMargins(dp(3),0,dp(3),0);bar.addView(b,lp);
         }
+        Button party=action("Play Treasure Hunt in Party  ›");
+        party.setBackground(bg(0xff116a63,16));
+        party.setOnClickListener(v->{
+            android.content.Intent intent=new android.content.Intent(this,PartyActivity.class);
+            intent.putExtra("requestedGame","Treasure Hunt");
+            KingNav.openParty(this,intent);
+        });
+        LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,dp(52));
+        pl.setMargins(0,dp(8),0,0);page.addView(party,pl);
         page.addView(label("Progress saves on this device. Hunt never spends or awards Diamonds.",12,MUTED,false));
         Runnable paint=()->{
             int best=Math.max(h.score,prefs.getInt("best",0));

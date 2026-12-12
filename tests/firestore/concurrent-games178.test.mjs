@@ -38,9 +38,30 @@ try{
   for(let stage=1;stage<=5;stage++){
    const args={stage,choice:a};
    if(stage<5){await call(id,'alice',type,args);await assert.rejects(call(id,'alice',type,{stage:stage+1,choice:a}),/future match round/);}
+   if(type==='treasure'&&stage<5){
+    const reconnect=env.authenticatedContext('alice').firestore();
+    const snapshot=(await getDocFromServer(doc(reconnect,roomPath(id)+'/game_state/current'))).data();
+    assert.deepEqual(snapshot.seriesLocked174,['alice']);
+    assert.equal(snapshot.seriesStage174,stage);
+    assert.equal((snapshot.seriesResults176||[]).length,stage-1);
+    assert.equal((await call(id,'alice',type,{stage,choice:'Chest 3'})).duplicate,true);
+    if(stage===1)assert.equal(JSON.stringify(snapshot).includes('Chest 1'),false);
+    await assertFails(getDocFromServer(doc(reconnect,roomPath(id)+'/game_server_boards/series174')));
+   }
    // Same account retry and other account race: exactly two committed moves per round.
    await Promise.all([call(id,'alice',type,args),call(id,'alice',type,args),call(id,'bob',type,{stage,choice:b})]);
    const s=await observed(id);assert.equal(s.seriesResults176.length,stage);assert.equal(s.seriesResults176.at(-1).players.length,2);assert.equal(s.status,stage===5?'closed':'active');
+  }
+  if(type==='treasure'){
+   const finalState=await observed(id);
+   for(const round of finalState.seriesResults176){
+    assert.equal(round.detail,'Chest 1');
+    assert.equal(round.players.find(p=>p.name==='alice').point,1);
+    assert.equal(round.players.find(p=>p.name==='bob').point,0);
+   }
+   assert.match(finalState.result,/alice: 5/);
+   assert.match(finalState.result,/bob: 0/);
+   console.log('Hunt: independent rejoin, locked choices and 5 synchronized reveals PASS');
   }
   const board=(await db.doc(roomPath(id)+'/game_server_boards/series174').get()).data();assert.equal(board.history.length,5);assert.ok(board.totals.every(t=>t.points<=5));
   await assertFails(getDocFromServer(doc(clients.bob,roomPath(id)+'/game_server_boards/series174')));
