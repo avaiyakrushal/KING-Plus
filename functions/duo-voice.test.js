@@ -63,7 +63,11 @@ test('two real WebRTC peers exchange synthetic mic audio, mute independently and
     assert.ok(muted[0][1]>both[0][1]);
     assert.ok(resumed.every((row,i)=>row[1]>muted[i][1]&&row[2]==='live'));
   }finally{
-    clearTimeout(timer);child.kill();server.close();server.closeAllConnections();
-    fs.rmSync(profile,{force:true,recursive:true,maxRetries:5});
+    clearTimeout(timer);server.close();server.closeAllConnections();
+    if(child.exitCode===null&&child.signalCode===null){
+      const exit=require("node:events").once(child,"close");
+      child.kill();await exit;
+    }
+    await fs.promises.rm(profile,{force:true,recursive:true,maxRetries:8});
   }
 });
