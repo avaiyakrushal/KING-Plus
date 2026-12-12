@@ -54,9 +54,8 @@ import org.json.JSONException;
  */
 public final class KingRecharge974Activity extends Activity implements PurchasesUpdatedListener {
     public static final boolean LIVE_RECHARGE = false;
-    // Phase 1 is UI/DEMO ONLY. Even an accidentally enabled remote merchant catalog
-    // may not start a real-money checkout until a separate reviewed launch.
-    public static final boolean LIVE_CASHFREE_RECHARGE = false;
+    // Only a production catalog can authorize a direct-distribution checkout.
+    private boolean liveMerchant;
     // Google Play SKUs remain unchanged and OFF. Additional packages are UPI-only.
     public static final String[] PRODUCT_IDS = {
         "king_coins_100","king_coins_600","king_coins_1300"
@@ -99,6 +98,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     private String enteredPhone="";
     private View diamondUnderline,crystalUnderline;
     private TextView demoButtonView,demoSelectionView;
+    private boolean showDemo192=false;
     private long selectedDemoDiamonds=8800L,selectedDemoCrystals=590L;
 
 
@@ -130,10 +130,11 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         signedIn=FirebaseAuth.getInstance().getCurrentUser();
-        signedInUid=signedIn==null?null:signedIn.getUid();
+        signedInUid=signedIn==null||signedIn.isAnonymous()?null:signedIn.getUid();
         crystalSelected=getIntent()!=null&&getIntent().getBooleanExtra("KING_RECHARGE_CRYSTAL",false);
         if(state!=null){
             crystalSelected=state.getBoolean("recharge_crystal",crystalSelected);
+            showDemo192=BuildConfig.DEBUG&&state.getBoolean("recharge_show_demo",false);
             agreementAccepted=state.getBoolean("recharge_agreement",false);
             selectedMethod=state.getString("recharge_method","UPI");
             enteredPhone=state.getString("recharge_phone","");
@@ -178,19 +179,25 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             return;
         }
         walletRegistration=FirebaseFirestore.getInstance().collection("wallets").document(signedInUid)
-            .addSnapshotListener((doc,error)->{
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
                 if(isFinishing()||isDestroyed()||!sameAccount())return;
                 if(error!=null){
                     serverWalletConfirmed=false;
                     if(!crystalSelected){balance.setText("—");vip.setText("Verified wallet unavailable");}
                     status.setText("Wallet server read failed; no Diamonds changed.");return;
                 }
-                if(doc==null||!doc.exists()||doc.getMetadata().isFromCache()||
+                if(doc==null||doc.getMetadata().isFromCache()||
                    doc.getMetadata().hasPendingWrites()){
                     serverWalletConfirmed=false;
                     if(!crystalSelected){balance.setText("—");vip.setText("Verified balance not established");}
-                    status.setText("Balance must be confirmed by SERVER. Payments are OFF.");
+                    status.setText("Verifying wallet…");
                     return;
+                }
+                status.setText("Verified wallet • payment requires merchant approval");
+                for(String field:new String[]{"coins","rechargeDiamondsTotal","vipLevel","beans"}){
+                    if(doc.contains(field)&&(!(doc.get(field) instanceof Long)||doc.getLong(field)<0)){
+                        serverWalletConfirmed=false;balance.setText("—");status.setText("Invalid balance. Contact support.");return;
+                    }
                 }
                 long coins=doc.getLong("coins")==null?0:Math.max(0,doc.getLong("coins"));
                 long points=doc.getLong("rechargeDiamondsTotal")==null?
@@ -215,6 +222,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     @Override protected void onSaveInstanceState(Bundle out){
         rememberShopForm();
         out.putBoolean("recharge_crystal",crystalSelected);
+        out.putBoolean("recharge_show_demo",showDemo192);
         out.putBoolean("recharge_agreement",agreementAccepted);
         out.putString("recharge_method",selectedMethod);
         out.putString("recharge_phone",enteredPhone);
@@ -226,7 +234,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     /** Native, usable recharge navigation: four methods, two balances, agreement and history. */
     private void renderRechargeShop(){
         if(rechargeBody==null)return;
-        upiReady=false;
+        upiReady=false;liveMerchant=false;
         upiRows=null;upiStatus=null;upiPreview=null;upiPhone=null;demoButtonView=null;demoSelectionView=null;
         rechargeBody.removeAllViews();
         if(diamondUnderline!=null)diamondUnderline.setBackgroundColor(crystalSelected?Color.WHITE:0xffffd02b);
@@ -263,13 +271,17 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             hero.addView(crystalNotice);
         }
         status=item(crystalSelected?"Crystal recharge is unavailable. No payment can start.":
-            "Prices and payment methods are provided by the verified merchant.",12,0xff836b54,false);
+            "9 Diamond packs • payment requires merchant activation.",12,0xff836b54,false);
         rechargeBody.addView(status);
+        TextView demoToggle192=item(showDemo192?"Hide test tools  ▴":"Open test / practice tools  ▾",14,0xff5941a0,true);
+        demoToggle192.setOnClickListener(v->{rememberShopForm();showDemo192=!showDemo192;renderRechargeShop();});
+        if(BuildConfig.DEBUG)rechargeBody.addView(demoToggle192);
         demoSelectionView=item(selectedDemoSummary(),14,0xff5941a0,true);
         demoSelectionView.setBackground(bg(0xfff2efff));
         LinearLayout.LayoutParams selectedParams=new LinearLayout.LayoutParams(-1,-2);
         selectedParams.setMargins(dp(14),dp(6),dp(14),dp(8));
         rechargeBody.addView(demoSelectionView,selectedParams);
+        demoSelectionView.setVisibility(showDemo192?View.VISIBLE:View.GONE);
         if(crystalSelected){
             // The Crystal tab uses the same navigable payment-method accordion,
             // but must never pretend that a separate Crystal ledger or gateway exists.
@@ -286,7 +298,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         }
         methodHeader("UPI", "UPI", true);
         if("UPI".equals(selectedMethod)){
-            if(signedInUid==null){TextView warning=item("Sign in to view merchant-confirmed UPI packs.",13,0xff987545,false);rechargeBody.addView(warning);previewPackRows(false);}
+            if(signedInUid==null){TextView warning=item("Sign in to recharge. Prices below are for reference.",13,0xff987545,false);rechargeBody.addView(warning);previewPackRows(false);}
             else addUpiSection(rechargeBody);
         }
         methodHeader("Agent", "Agent", false);
@@ -299,17 +311,18 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         }
         methodHeader("Card", "Card", false);
         if("Card".equals(selectedMethod)){
-            rechargeBody.addView(item("Card payment • not independently enabled",15,0xff685c55,true));
-            rechargeBody.addView(item("Visa/Mastercard can be used only if the approved payment gateway offers them. This app does not collect or save card numbers.",13,0xff777777,false));
-            previewPackRows(false);
+            gatewayRoute("Card");
         }
         methodHeader("Google Pay", "Google Pay", false);
-        if("Google Pay".equals(selectedMethod)){
-            rechargeBody.addView(item("Google Pay • available only through an approved UPI gateway",15,0xff685c55,true));
-            rechargeBody.addView(item("This is a no-charge preview. Actual Google Pay availability depends on the approved merchant gateway and applicable store rules.",13,0xff777777,false));
-            previewPackRows(false);
-        }
+        if("Google Pay".equals(selectedMethod))gatewayRoute("Google Pay");
         historyAndAgreement();
+    }
+
+    private void gatewayRoute(String method){
+        TextView go=item("View Diamond packs  ›",16,0xff674407,true);
+        go.setOnClickListener(v->{rememberShopForm();selectedMethod="UPI";renderRechargeShop();});
+        rechargeBody.addView(item(method+" availability depends on the merchant checkout. No payment starts here.",13,0xff69563b,false));
+        rechargeBody.addView(go);
     }
 
     private void methodHeader(String label,String icon,boolean first){
@@ -358,16 +371,30 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         });
     }
 
-    /** Preview package quantities are examples, NEVER cash prices or live SKUs. */
+    /** Local rate card. A live order also needs matching provider and server amounts. */
+    private static final int[] PACK_DIAMONDS={100,600,1300,8800,17800,45000,90000,180000,450000};
+    private static final int[] PACK_RUPEES={10,59,119,799,1599,3999,7999,14999,34999};
+    private String diamondRate(int count){for(int i=0;i<PACK_DIAMONDS.length;i++)if(PACK_DIAMONDS[i]==count)return "₹"+String.format(java.util.Locale.US,"%,d",PACK_RUPEES[i]);return "Price pending";}
+    private static boolean matchesPack(String sku,Object quantity,Object price){
+        int i=Arrays.asList(UPI_PRODUCT_IDS).indexOf(sku);
+        return i>=0&&quantity instanceof Number&&price instanceof Number&&
+            ((Number)quantity).doubleValue()==PACK_DIAMONDS[i]&&((Number)price).doubleValue()==100L*PACK_RUPEES[i];
+    }
     private void previewPackRows(boolean crystal){
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         list.setBackgroundColor(0xfff8f8fc);rechargeBody.addView(list);
+        list.setVisibility(!crystal||showDemo192?View.VISIBLE:View.GONE);
         int[] examples=crystal?new int[]{590,900,2250,4500,9000,22500}:
-            new int[]{100,600,1300,8800,17800,45000,90000,180000,450000};
+            PACK_DIAMONDS;
         for(int count:examples){
             final long quantity=count;
-            addPackageRow(list,crystal,quantity,"Select to try • no real purchase",
-                "DEMO ₹0",false,()->chooseDemoPack(crystal,quantity));
+            addPackageRow(list,crystal,quantity,crystal?"Select to try • no real purchase":"Diamonds",
+                crystal?"DEMO ₹0":diamondRate(count),false,()->{
+                    if(showDemo192){chooseDemoPack(crystal,quantity);return;}
+                    new AlertDialog.Builder(this).setTitle(quantity+" Diamonds • "+diamondRate(count))
+                        .setMessage(signedInUid==null?"Sign in to recharge.":"This pack is not enabled for checkout. No payment has been taken.")
+                        .setPositiveButton("OK",null).show();
+                });
         }
     }
 
@@ -553,8 +580,8 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             .setMessage("Payments can start only when a verified merchant and backend are enabled. All prices are approved on the server. Diamonds are non-withdrawable in-app items. The payment gateway verifies every receipt; no Diamonds are credited from screenshots or local confirmations. For cancellations, refunds and applicable store billing terms, use the merchant agreement when activated.")
             .setPositiveButton("OK",null).show());
         rechargeBody.addView(agreement);
-        rechargeBody.addView(item("TEST mode • Real checkout disabled. Packages, methods and receipts can be tried with ₹0 DEMO; no wallet changes.",12,0xff9b7637,false));
-        addSafeDemoTrial();
+        rechargeBody.addView(item("Only verified payments credit Diamonds. Never pay twice for the same order.",12,0xff9b7637,false));
+        if(showDemo192)addSafeDemoTrial();
     }
 
     /**
@@ -704,7 +731,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         String authPhone=signedIn.getPhoneNumber();
         if(authPhone!=null&&authPhone.matches("\\+91[6-9][0-9]{9}"))upiPhone.setText(authPhone.substring(3));
         if(enteredPhone.matches("[6-9][0-9]{0,9}"))upiPhone.setText(enteredPhone);
-        column.addView(upiPhone);
+        column.addView(upiPhone);upiPhone.setVisibility(View.GONE);
         upiRows=new LinearLayout(this);
         upiRows.setOrientation(LinearLayout.VERTICAL);
         column.addView(upiRows);
@@ -730,7 +757,6 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             else resumeUpiOrder();
         });
         cashfreePendingOrder=getPreferences(MODE_PRIVATE).getString("cashfree_pending_"+signedInUid,null);
-        if(cashfreePendingOrder==null)recoverUpiOrder();
         FirebaseFunctions.getInstance().getHttpsCallable("getCashfreeRechargeCatalog").call()
             .addOnSuccessListener(result->{
                 if(!sameAccount()||isFinishing()||isDestroyed()||crystalSelected||
@@ -738,8 +764,8 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 Object raw=result.getData();
                 if(!(raw instanceof Map)){upiStatus.setText("Merchant catalog unavailable. No payment started.");return;}
                 Map<String,Object> data=(Map<String,Object>)raw;
-                if(!Boolean.TRUE.equals(data.get("enabled"))){
-                    upiStatus.setText("Preview packs only. UPI Recharge is not enabled by a verified merchant.");return;
+                if(BuildConfig.DEBUG||!Boolean.TRUE.equals(data.get("enabled"))||!"production".equals(data.get("mode"))){
+                    upiStatus.setText("Rate card • merchant checkout unavailable");return;
                 }
                 Object packs=data.get("packs");
                 if(!(packs instanceof List)){upiStatus.setText("Payment prices unavailable.");return;}
@@ -754,28 +780,30 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                     Object count=pack.get("diamonds");
                     if(!(amount instanceof Number)||!(count instanceof Number))continue;
                     long paise=((Number)amount).longValue();
-                    if(paise<100||paise>10000000)continue;
+                    if(!"INR".equals(pack.get("currency"))||!matchesPack(id,count,amount))continue;
                     if(((Number)count).longValue()<1)continue;
                     final String approvedId=id;
                     hasApproved=true;
                     final long packDiamonds=((Number)count).longValue();
                     addPackageRow(upiRows,false,packDiamonds,
-                        "Server-approved price • purchase disabled in TEST",
+                        "Verified • tap to pay",
                         "₹"+String.format(java.util.Locale.US,"%,.2f",paise/100.0),
-                        LIVE_CASHFREE_RECHARGE,()->{
-                            if(!LIVE_CASHFREE_RECHARGE){
-                                chooseDemoPack(false,packDiamonds);return;
-                            }
+                        true,()->{
+                            if(!liveMerchant||upiRows!=currentRows)return;
                             if(rechargeAgreement==null||!rechargeAgreement.isChecked()){
                                 Toast.makeText(this,"Accept Recharge Agreement before continuing.",Toast.LENGTH_LONG).show();return;
                             }
-                            startUpiLink(approvedId);
+                            new AlertDialog.Builder(this).setTitle("Confirm recharge")
+                                .setMessage(packDiamonds+" Diamonds for "+diamondRate((int)packDiamonds)+" via Cashfree")
+                                .setNegativeButton("Cancel",null).setPositiveButton("Continue",(dialog,which)->{
+                                    if(upiRows==currentRows&&rechargeAgreement!=null&&rechargeAgreement.isChecked())startUpiLink(approvedId);
+                                }).show();
                         });
                 }
-                upiReady=hasApproved&&LIVE_CASHFREE_RECHARGE;
+                liveMerchant=hasApproved;upiReady=hasApproved;
                 if(hasApproved){
                     if(upiPreview!=null)upiPreview.setVisibility(View.GONE);
-                    upiStatus.setText("Server catalog checked • purchases disabled in this TEST build. DEMO only.");
+                    upiPhone.setVisibility(View.VISIBLE);upiStatus.setText("Enter mobile number and accept the agreement before checkout.");
                 }else upiStatus.setText("Merchant has not approved any recharge packs. Preview only.");
             }).addOnFailureListener(error->{
                 if(sameAccount()&&!isFinishing()&&!crystalSelected&&upiRows==currentRows)
@@ -783,9 +811,18 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             });
     }
 
+    private static boolean secureLink(Uri uri){
+        return "https".equals(uri.getScheme())&&"payments.cashfree.com".equals(uri.getEncodedAuthority())
+            &&uri.getPath()!=null&&uri.getPath().startsWith("/links/")&&uri.getPath().length()>7;
+    }
     private void startUpiLink(String sku){
-        if(!LIVE_CASHFREE_RECHARGE||!upiReady||!sameAccount()||cashfreeVerifying){
-            Toast.makeText(this,"Real-money Recharge is disabled in this TEST build.",Toast.LENGTH_LONG).show();return;
+        if(!liveMerchant||!upiReady||!sameAccount()||!serverWalletConfirmed||cashfreeVerifying||cashfreePendingOrder!=null){
+            Toast.makeText(this,"Check wallet connection and any pending payment before retrying.",Toast.LENGTH_LONG).show();return;
+        }
+        final TextView origin=upiStatus;
+        int packIndex=Arrays.asList(UPI_PRODUCT_IDS).indexOf(sku);
+        if(packIndex<0||serverCoins>1000000000L-PACK_DIAMONDS[packIndex]){
+            upiStatus.setText("Wallet limit exceeded. Choose a smaller pack.");return;
         }
         String phone=upiPhone.getText().toString().trim();
         if(!phone.matches("[6-9][0-9]{9}")){
@@ -803,11 +840,8 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 String id=String.valueOf(row.get("orderId"));
                 String url=String.valueOf(row.get("checkoutUrl"));
                 Uri uri=Uri.parse(url);
-                boolean secure="https".equals(uri.getScheme())&&
-                    ("payments.cashfree.com".equals(uri.getHost())||
-                     "payments-test.cashfree.com".equals(uri.getHost()))&&
-                    uri.getPath()!=null&&uri.getPath().startsWith("/links/")&&
-                    uri.getUserInfo()==null;
+                if(origin!=upiStatus||!liveMerchant)return;
+                boolean secure=secureLink(uri)&&matchesPack(sku,row.get("diamonds"),row.get("amountPaise"));
                 if(!id.matches("king_[a-f0-9]{32}")||!secure){
                     upiStatus.setText("Gateway returned unverified payment URL; payment was blocked.");return;
                 }
@@ -818,7 +852,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 catch(Exception ex){upiStatus.setText("Payment browser unavailable; payment not confirmed.");}
             }).addOnFailureListener(error->{
                 cashfreeVerifying=false;
-                if(sameAccount()&&!isFinishing())upiStatus.setText("UPI unavailable: "+error.getLocalizedMessage());
+                if(sameAccount()&&!isFinishing()&&origin==upiStatus)upiStatus.setText("UPI unavailable: "+error.getLocalizedMessage());
             });
     }
 
@@ -827,12 +861,13 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     private void recoverUpiOrder(){
         if(!sameAccount()||cashfreeVerifying||upiStatus==null)return;
         cashfreeVerifying=true;
+        final TextView origin=upiStatus;
         final String account=signedInUid;
         upiStatus.setText("Checking previous orders securely…");
         FirebaseFunctions.getInstance().getHttpsCallable("getCashfreeRechargeHistory").call()
             .addOnSuccessListener(result->{
                 cashfreeVerifying=false;
-                if(!sameAccount()||!account.equals(signedInUid)||isFinishing()||isDestroyed())return;
+                if(upiStatus!=origin||!sameAccount()||!account.equals(signedInUid)||isFinishing()||isDestroyed())return;
                 if(!(result.getData() instanceof Map))return;
                 Object raw=((Map<?,?>)result.getData()).get("orders");
                 if(!(raw instanceof List))return;
@@ -853,7 +888,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 upiStatus.setText("No pending order found. Past credited orders are securely recorded.");
             }).addOnFailureListener(error->{
                 cashfreeVerifying=false;
-                if(sameAccount()&&!isFinishing()&&!isDestroyed())
+                if(upiStatus==origin&&sameAccount()&&!isFinishing()&&!isDestroyed())
                     upiStatus.setText("History unavailable. Your payment order remains saved on the server.");
             });
     }
@@ -861,9 +896,9 @@ public final class KingRecharge974Activity extends Activity implements Purchases
     /** A verified older payment link can be reopened without generating another order. */
     @SuppressWarnings("unchecked")
     private void resumeUpiOrder(){
-        if(!LIVE_CASHFREE_RECHARGE){
-            new AlertDialog.Builder(this).setTitle("Payment not available in TEST")
-                .setMessage("The old order remains saved. You may use Check Payment to verify an earlier payment, but this TEST build will not open a real-money checkout.")
+        if(!liveMerchant){
+            new AlertDialog.Builder(this).setTitle("Merchant unavailable")
+                .setMessage("The old order remains saved. You may use Check Payment to verify an earlier payment, but checkout needs an active merchant.")
                 .setPositiveButton("OK",null).show();return;
         }
         if(!sameAccount()||cashfreeVerifying||cashfreePendingOrder==null)return;
@@ -884,7 +919,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 if(!(result.getData() instanceof Map))return;
                 Map<?,?> data=(Map<?,?>)result.getData();
                 String state=String.valueOf(data.get("status"));
-                if("paid".equals(state)){
+                if("paid".equals(state)||"credited".equals(state)){
                     upiStatus.setText("Payment received. Checking verified Diamond credit…");
                     confirmUpiOrder();return;
                 }
@@ -899,10 +934,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 }
                 String url=String.valueOf(data.get("checkoutUrl"));
                 Uri uri=Uri.parse(url);
-                String host=uri.getHost();
-                if(!"https".equals(uri.getScheme())||
-                  !("payments.cashfree.com".equals(host)||"payments-test.cashfree.com".equals(host))||
-                  uri.getPath()==null||!uri.getPath().startsWith("/links/")){
+                if(!secureLink(uri)||!matchesPack(String.valueOf(data.get("productId")),data.get("diamonds"),data.get("amountPaise"))){
                     upiStatus.setText("Unsafe payment link blocked. No new order created.");return;
                 }
                 try{
@@ -924,8 +956,9 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         if(upiStatus==null){
             rememberShopForm();crystalSelected=false;selectedMethod="UPI";renderRechargeShop();
         }
+        final TextView origin=upiStatus;
         cashfreeVerifying=true;
-        upiStatus.setText("Checking payment with Cashfree secure server…");
+        origin.setText("Checking payment with Cashfree secure server…");
         Map<String,Object> arg=new HashMap<>();arg.put("orderId",id);
         FirebaseFunctions.getInstance().getHttpsCallable("confirmCashfreeRecharge").call(arg)
             .addOnSuccessListener(result->{
@@ -934,7 +967,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 if(!(result.getData() instanceof Map))return;
                 Map<?,?> data=(Map<?,?>)result.getData();
                 if(Boolean.TRUE.equals(data.get("ok"))){
-                    upiStatus.setText("Verified payment! Diamonds credited by server to your Wallet.");
+                    origin.setText("Verified payment! Diamonds credited by server to your Wallet.");
                     cashfreePendingOrder=null;
                     getPreferences(MODE_PRIVATE).edit().remove("cashfree_pending_"+signedInUid).apply();
                 }else{
@@ -942,12 +975,12 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                     if("expired".equals(paymentStatus)||"cancelled".equals(paymentStatus)){
                         cashfreePendingOrder=null;
                         getPreferences(MODE_PRIVATE).edit().remove("cashfree_pending_"+signedInUid).apply();
-                        upiStatus.setText("Cashfree confirmed "+paymentStatus+" without payment. No Diamonds credited; new recharge is available.");
-                    }else upiStatus.setText("Payment not yet verified; NO Diamonds credited. Check again later.");
+                        origin.setText("Cashfree confirmed "+paymentStatus+" without payment. No Diamonds credited; new recharge is available.");
+                    }else origin.setText("Payment not yet verified; NO Diamonds credited. Check again later.");
                 }
             }).addOnFailureListener(error->{
                 cashfreeVerifying=false;
-                if(sameAccount()&&!isFinishing())upiStatus.setText("Payment verification unavailable. No Diamonds credited.");
+                if(sameAccount()&&!isFinishing())origin.setText("Payment verification unavailable. No Diamonds credited.");
             });
     }
 

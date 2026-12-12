@@ -38,13 +38,15 @@ public class GamePlayActivity extends Activity {
     }
 
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);
+        super.onCreate(state);KingSoundFx.prepare(this);
         String game=getIntent().getStringExtra("game");
         if(game==null)game="tic_tac_toe";
+        String canonical=KingGameRoutes980.localGame(game);if(canonical!=null)game=canonical;
         if("rps".equals(game))showRps();
         else if("dice".equals(game))showDice();
         else if("guess".equals(game))showGuess();
         else if("ludo".equals(game)){startActivity(new android.content.Intent(this,KingLudoLobbyActivity.class));finish();}
+        else if("carrom".equals(game)){startActivity(new android.content.Intent(this,KingCarromActivity.class));finish();}
         else if("slot".equals(game))showSlot();
         else if("coin".equals(game))showCoin();
         else if("memory".equals(game))showMemory();
@@ -59,13 +61,14 @@ public class GamePlayActivity extends Activity {
         else if("zoo".equals(game))showZoo();
         else if("hunt".equals(game))showHunt();
         else if("domino".equals(game))showDomino();
-        else showTicTacToe();
+        else if("tic_tac_toe".equals(game))showTicTacToe();
+        else {base("Game unavailable","Return to Games and choose a supported title.");}
     }
 
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView label(String text,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(text);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(null,Typeface.BOLD);v.setPadding(dp(8),dp(8),dp(8),dp(8));return v;}
-    private Button action(String text){Button b=new Button(this);b.setText(text);b.setTextColor(Color.WHITE);b.setTextSize(15);b.setAllCaps(false);b.setBackground(bg(PURPLE,16));return b;}
+    private Button action(String text){Button b=new KingGameFeedback162(this);b.setText(text);b.setTextColor(Color.WHITE);b.setTextSize(15);b.setAllCaps(false);b.setBackground(bg(PURPLE,16));return b;}
     private void base(String title,String sub){
         if(cancelMemory10043!=null){cancelMemory10043.run();cancelMemory10043=null;}
         if(cancelReaction10036!=null){cancelReaction10036.run();cancelReaction10036=null;}
@@ -107,7 +110,7 @@ public class GamePlayActivity extends Activity {
     }
     private boolean full(){for(char c:board)if(c==' ')return false;return true;}
     private boolean check(char p){int[][] w={{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}};for(int[] a:w)if(board[a[0]]==p&&board[a[1]]==p&&board[a[2]]==p)return true;return false;}
-    private void finishTtt(String msg){finished=true;status.setText(msg);}
+    private void finishTtt(String msg){finished=true;status.setText(msg);if(msg.startsWith("You win"))KingSoundFx.win(this);}
 
     private void showLudo(){
         base("Ludo Race","Local KING Bot practice • first to 30 (not online multiplayer)");
@@ -126,32 +129,38 @@ public class GamePlayActivity extends Activity {
     private String ludoBoard(){return "YOU  "+raceBar(ludoYou)+"  "+ludoYou+"/30\n\nBOT  "+raceBar(ludoBot)+"  "+ludoBot+"/30";}
     private void ludoRoll(){if(ludoYou>=30||ludoBot>=30)return;int you=1+random.nextInt(6),bot=1+random.nextInt(6);ludoYou=Math.min(30,ludoYou+you);ludoBot=Math.min(30,ludoBot+bot);status.setText(ludoBoard()+"\n\nYou rolled "+you+" • Bot "+bot+(ludoYou>=30?"\n🏆 YOU WIN":ludoBot>=30?"\nKING Bot wins":""));}
 
+    private KingGameMatch161 series;
+    private void seriesStart(){series=new KingGameMatch161(3);}
+    private void seriesResult(int result,String message){if(series.record(result)){status.setText(message+"\n"+series.score());if(result>0)KingSoundFx.win(this);}}
+    private void replay(String label,Runnable restart){Button again=action(label);again.setOnClickListener(v->restart.run());page.addView(again,new LinearLayout.LayoutParams(-1,dp(54)));}
     private void showSlot(){
-        base("Lucky Slot","Playable test-only party slot • no real money");status=label("🍒  ⭐  💎",34,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(120)));Button spin=action("Spin FREE");spin.setOnClickListener(v->{String[] a={"🍒","⭐","💎","👑","🍋"};String x=a[random.nextInt(a.length)],y=a[random.nextInt(a.length)],z=a[random.nextInt(a.length)];status.setText(x+"  "+y+"  "+z+"\n\n"+(x.equals(y)&&y.equals(z)?"JACKPOT ✨":"Try again"));});page.addView(spin,new LinearLayout.LayoutParams(-1,dp(60)));
+        base("Lucky Slot","Free 5-spin practice • no money or Diamonds");final int[] rounds={0},points={0};
+        status=label("🍒  ⭐  💎",26,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(145)));
+        Button spin=action("Spin FREE");spin.setOnClickListener(v->{if(rounds[0]>=5)return;String[] a={"🍒","⭐","💎","👑","🍋"};String x=a[random.nextInt(a.length)],y=a[random.nextInt(a.length)],z=a[random.nextInt(a.length)];int gain=x.equals(y)&&y.equals(z)?10:x.equals(y)||y.equals(z)||x.equals(z)?2:0;points[0]+=gain;rounds[0]++;status.setText(x+"  "+y+"  "+z+"\nPoints "+points[0]+" • Spins "+rounds[0]+"/5"+(rounds[0]==5?"\nMatch over":""));if(rounds[0]==5)spin.setEnabled(false);});page.addView(spin,new LinearLayout.LayoutParams(-1,dp(60)));replay("New free round",()->showSlot());
     }
 
     private void showCoin(){
-        base("Coin Toss","Playable quick challenge");status=label("Choose Heads or Tails",22,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(100)));LinearLayout row=new LinearLayout(this);Button h=action("👑 Heads"),t=action("⭐ Tails");h.setOnClickListener(v->coinPick(true));t.setOnClickListener(v->coinPick(false));row.addView(h,new LinearLayout.LayoutParams(0,dp(58),1));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(8),0,0,0);row.addView(t,p);page.addView(row);
+        base("Coin Toss","Free • first to 3 wins");seriesStart();status=label("Choose Heads or Tails",22,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(140)));LinearLayout row=new LinearLayout(this);Button h=action("👑 Heads"),t=action("⭐ Tails");h.setOnClickListener(v->coinPick(true));t.setOnClickListener(v->coinPick(false));row.addView(h,new LinearLayout.LayoutParams(0,dp(58),1));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(8),0,0,0);row.addView(t,p);page.addView(row);replay("New match",()->showCoin());
     }
-    private void coinPick(boolean heads){boolean result=random.nextBoolean();status.setText((result?"👑 HEADS":"⭐ TAILS")+"\n"+(result==heads?"You win ✨":"KING Bot wins"));}
+    private void coinPick(boolean heads){if(series.finished())return;boolean result=random.nextBoolean();seriesResult(result==heads?1:-1,result?"HEADS":"TAILS");}
 
     private void showRps(){
-        base("Rock Paper Scissors","Real playable quick round");
-        status=label("Choose your move",19,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(58)));
-        String[] names={"✊ Rock","✋ Paper","✌ Scissors"};for(int i=0;i<3;i++){final int pick=i;Button b=action(names[i]);b.setOnClickListener(v->playRps(pick));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(58));lp.setMargins(0,dp(7),0,0);page.addView(b,lp);}    }
-    private void playRps(int you){int bot=random.nextInt(3);String[] n={"Rock","Paper","Scissors"};String result=you==bot?"Draw":((you-bot+3)%3==1?"You win 👑":"KING Bot wins");status.setText("You: "+n[you]+" • Bot: "+n[bot]+"\n"+result);}
+        base("Rock Paper Scissors","First to 3 wins");seriesStart();
+        status=label("Choose your move",19,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(132)));
+        String[] names={"✊ Rock","✋ Paper","✌ Scissors"};for(int i=0;i<3;i++){final int pick=i;Button b=action(names[i]);b.setOnClickListener(v->playRps(pick));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(58));lp.setMargins(0,dp(7),0,0);page.addView(b,lp);}replay("New match",()->showRps());}
+    private void playRps(int you){if(series.finished())return;int bot=random.nextInt(3);String[] n={"Rock","Paper","Scissors"};seriesResult(KingGameMatch161.rps(you,bot),"You: "+n[you]+" • Bot: "+n[bot]);}
 
     private void showDice(){
-        base("Dice Duel","Real playable dice challenge");
-        status=label("Tap Roll Dice",20,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(86)));
-        Button roll=action("🎲 Roll Dice");roll.setOnClickListener(v->{int you=1+random.nextInt(6),bot=1+random.nextInt(6);String r=you==bot?"Draw":you>bot?"You win 👑":"KING Bot wins";status.setText("You rolled "+you+" • Bot "+bot+"\n"+r);});page.addView(roll,new LinearLayout.LayoutParams(-1,dp(60)));
+        base("Dice Duel","First to 3 wins");seriesStart();
+        status=label("Tap Roll Dice",20,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(132)));
+        Button roll=action("🎲 Roll Dice");roll.setOnClickListener(v->{if(series.finished())return;int you=1+random.nextInt(6),bot=1+random.nextInt(6);seriesResult(Integer.compare(you,bot),"You rolled "+you+" • Bot "+bot);});page.addView(roll,new LinearLayout.LayoutParams(-1,dp(60)));replay("New match",()->showDice());
     }
 
     private void showGuess(){
         base("Guess the Number","Real playable puzzle • 1 to 20");
         final int[] target={1+random.nextInt(20)};final boolean[] solved={false};
         final int[] attempts10029={0};
-        status=label("Round 1 • Guess a number from 1 to 20",18,0xffffd768,true);
+        status=label("Guess 1 to 20 • 6 attempts",18,0xffffd768,true);
         page.addView(status,new LinearLayout.LayoutParams(-1,dp(70)));
         EditText input=new EditText(this);input.setHint("Enter guess");input.setTextColor(Color.WHITE);input.setHintTextColor(0xff998eaa);input.setSingleLine(true);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);input.setBackground(bg(CARD,16));input.setPadding(dp(14),0,dp(14),0);page.addView(input,new LinearLayout.LayoutParams(-1,dp(54)));
         Button guess=action("Guess");guess.setOnClickListener(v->{try{
@@ -163,7 +172,7 @@ public class GamePlayActivity extends Activity {
                 solved[0]=true;guess.setEnabled(false);
                 status.setText("Correct! 👑 Number was "+target[0]+" • "+attempts10029[0]+" attempts");
                 KingSoundFx.win(this);
-            }else status.setText((g<target[0]?"Too low • try higher":"Too high • try lower")
+            }else if(attempts10029[0]>=6){solved[0]=true;guess.setEnabled(false);status.setText("Round lost • number was "+target[0]);}else status.setText((g<target[0]?"Too low • try higher":"Too high • try lower")
                 +" • "+attempts10029[0]+" guesses");
         }catch(Exception e){Toast.makeText(this,"Enter a number 1–20",Toast.LENGTH_SHORT).show();}});
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(56));lp.setMargins(0,dp(10),0,0);page.addView(guess,lp);
@@ -174,6 +183,7 @@ public class GamePlayActivity extends Activity {
     }
     private void showMemory(){
         base("Memory Match","Find all four pairs");
+        final TextView scoreView=label("Pairs 0/4 • Attempts 0",16,0xffffd768,true);page.addView(scoreView);final int[] memoryAttempts={0};
         final int memoryTicket10028=memoryRound10028;
         String[] vals={"👑","💎","🦁","🌹","👑","💎","🦁","🌹"};
         for(int i=vals.length-1;i>0;i--){int j=random.nextInt(i+1);String q=vals[i];vals[i]=vals[j];vals[j]=q;}
@@ -186,7 +196,7 @@ public class GamePlayActivity extends Activity {
             for(int i=0;i<bs.length;i++)if(bs[i]!=null&&!done[i])bs[i].setText("?");
             first[0]=-1;comparing[0]=false;
         };
-        for(int r=0;r<2;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<4;c++){int k=r*4+c;Button b=action("?");b.setTextSize(26);bs[k]=b;b.setOnClickListener(v->{if(done[k]||comparing[0])return;b.setText(vals[k]);if(first[0]<0){first[0]=k;return;}int f=first[0];if(f==k)return;if(vals[f].equals(vals[k])){done[f]=done[k]=true;pairs[0]++;first[0]=-1;if(pairs[0]==4){Toast.makeText(this,"Memory cleared 👑",Toast.LENGTH_SHORT).show();KingSoundFx.win(this);}}else{comparing[0]=true;Runnable flip10043=()->{if(!KingSixPages10040.currentGameRound(memoryTicket10028,memoryRound10028)||isFinishing()||isDestroyed())return;bs[f].setText("?");bs[k].setText("?");first[0]=-1;comparing[0]=false;delayedMemory10043[0]=null;flipView10043[0]=null;};delayedMemory10043[0]=flip10043;flipView10043[0]=b;b.postDelayed(flip10043,650);}});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(74),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);}grid.addView(row);}page.addView(grid);
+        for(int r=0;r<2;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<4;c++){int k=r*4+c;Button b=action("?");b.setTextSize(26);bs[k]=b;b.setOnClickListener(v->{if(done[k]||comparing[0])return;b.setText(vals[k]);if(first[0]<0){first[0]=k;return;}int f=first[0];if(f==k)return;memoryAttempts[0]++;if(vals[f].equals(vals[k])){done[f]=done[k]=true;pairs[0]++;scoreView.setText("Pairs "+pairs[0]+"/4 • Attempts "+memoryAttempts[0]);first[0]=-1;if(pairs[0]==4){Toast.makeText(this,"Memory cleared 👑",Toast.LENGTH_SHORT).show();KingSoundFx.win(this);}}else{scoreView.setText("Pairs "+pairs[0]+"/4 • Attempts "+memoryAttempts[0]);comparing[0]=true;Runnable flip10043=()->{if(!KingSixPages10040.currentGameRound(memoryTicket10028,memoryRound10028)||isFinishing()||isDestroyed())return;bs[f].setText("?");bs[k].setText("?");first[0]=-1;comparing[0]=false;delayedMemory10043[0]=null;flipView10043[0]=null;};delayedMemory10043[0]=flip10043;flipView10043[0]=b;b.postDelayed(flip10043,650);}});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(74),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);}grid.addView(row);}page.addView(grid);
         Button restart10024=action("🔄 New Memory Game");
         restart10024.setOnClickListener(v->showMemory());
         LinearLayout.LayoutParams lp10024=new LinearLayout.LayoutParams(-1,dp(54));
@@ -212,22 +222,22 @@ public class GamePlayActivity extends Activity {
     }
 
     private void showHighLow(){
-        base("High / Low","Guess the next card");final int[] cur={1+random.nextInt(13)};status=label("Card: "+cur[0],28,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(110)));LinearLayout row=new LinearLayout(this);Button high=action("⬆ Higher"),low=action("⬇ Lower");high.setOnClickListener(v->highLow(cur,true));low.setOnClickListener(v->highLow(cur,false));row.addView(high,new LinearLayout.LayoutParams(0,dp(60),1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMargins(dp(8),0,0,0);row.addView(low,lp);page.addView(row);
+        base("High / Low","Guess the next card • first to 3 wins");seriesStart();final int[] cur={1+random.nextInt(13)};status=label("Card: "+cur[0],28,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(140)));LinearLayout row=new LinearLayout(this);Button high=action("⬆ Higher"),low=action("⬇ Lower");high.setOnClickListener(v->highLow(cur,true));low.setOnClickListener(v->highLow(cur,false));row.addView(high,new LinearLayout.LayoutParams(0,dp(60),1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMargins(dp(8),0,0,0);row.addView(low,lp);page.addView(row);replay("New match",()->showHighLow());
     }
-    private void highLow(int[] cur,boolean higher){int next=1+random.nextInt(13);boolean tie10022=next==cur[0];boolean win=!tie10022&&(higher?next>cur[0]:next<cur[0]);status.setText("Next: "+next+" • "+(tie10022?"Draw • same card":win?"You win 👑":"Try again"));if(win)KingSoundFx.win(this);cur[0]=next;}
+    private void highLow(int[] cur,boolean higher){if(series.finished())return;int next=1+random.nextInt(13);int result=next==cur[0]?0:(higher?next>cur[0]:next<cur[0])?1:-1;seriesResult(result,"Previous "+cur[0]+" • Next "+next);cur[0]=next;}
 
     private void showWheel(){
-        base("Lucky Wheel","Free game • no money");status=label("🎡 Ready",30,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(120)));Button spin=action("SPIN");spin.setOnClickListener(v->{String[] r={"🌹 Rose","⭐ Star","👑 Crown","🎉 Party","💎 Diamond","🦁 Lion"};String x=r[random.nextInt(r.length)];status.setText("🎡  "+x);KingSoundFx.win(this);});page.addView(spin,new LinearLayout.LayoutParams(-1,dp(64)));
+        base("Lucky Wheel","Free 5-spin challenge • points only");final int[] rounds={0},score={0};status=label("🎡 Ready",25,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(145)));Button spin=action("SPIN");spin.setOnClickListener(v->{if(rounds[0]>=5)return;String[] r={"Rose","Star","Crown","Party","Diamond","Lion"};int n=random.nextInt(r.length);score[0]+=n+1;rounds[0]++;status.setText("🎡 "+r[n]+" +"+(n+1)+"\nPoints "+score[0]+" • Spins "+rounds[0]+"/5"+(rounds[0]==5?"\nMatch over":""));if(rounds[0]==5)spin.setEnabled(false);});page.addView(spin,new LinearLayout.LayoutParams(-1,dp(64)));replay("New free round",()->showWheel());
     }
 
     private void showSheepFight(){
         base("Sheep Fight","Train your sheep, then battle KING Bot");
-        final int[] power={45};status=label("🐑 Power: "+power[0]+"\nTrain before battle",22,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(120)));
-        Button train=action("🏋 Train +5 to +15");train.setOnClickListener(v->{int gain=5+random.nextInt(11);power[0]=Math.min(100,power[0]+gain);status.setText("🐑 Power: "+power[0]+"\n+"+gain+" training");});page.addView(train,new LinearLayout.LayoutParams(-1,dp(58)));
-        Button fight=action("⚔ Battle");LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(60));fp.setMargins(0,dp(8),0,0);fight.setOnClickListener(v->{int bot=45+random.nextInt(56);boolean win=power[0]>=bot;
-            status.setText("YOU "+power[0]+"  vs  BOT "+bot+"\n"+(win?"🏆 YOU WIN":"Bot wins")
+        final int[] power={45},training={3};status=label("🐑 Power: "+power[0]+"\nTrain before battle",22,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(120)));
+        Button train=action("🏋 Train +5 to +15");train.setOnClickListener(v->{if(training[0]<=0)return;training[0]--;int gain=5+random.nextInt(11);power[0]=Math.min(100,power[0]+gain);status.setText("🐑 Power: "+power[0]+"\n+"+gain+" • "+training[0]+" training moves left");});page.addView(train,new LinearLayout.LayoutParams(-1,dp(58)));
+        Button fight=action("⚔ Battle");LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(60));fp.setMargins(0,dp(8),0,0);fight.setOnClickListener(v->{int bot=45+random.nextInt(56);boolean win=power[0]>bot;
+            status.setText("YOU "+power[0]+"  vs  BOT "+bot+"\n"+(power[0]==bot?"Draw":win?"🏆 YOU WIN":"Bot wins")
                 +"\nNext match power resets to 45 • train again");
-            if(win)KingSoundFx.win(this);power[0]=45;});page.addView(fight,fp);
+            if(win)KingSoundFx.win(this);power[0]=45;training[0]=3;});page.addView(fight,fp);
         Button newFight10033=action("🔄 New Sheep Battle");
         newFight10033.setOnClickListener(v->showSheepFight());
         LinearLayout.LayoutParams fresh10033=new LinearLayout.LayoutParams(-1,dp(54));
@@ -236,9 +246,9 @@ public class GamePlayActivity extends Activity {
 
     private void showWerewolf(){
         base("Werewolf","Single-player deduction round");
-        final String[] names={"Asha","Ravi","Mira","Kabir"};final int wolf=random.nextInt(names.length);final int[] turns={2};final boolean[] voted10025={false};
+        final String[] names={"Asha","Ravi","Mira","Kabir"};final int wolf=random.nextInt(names.length);final int[] turns={2};final boolean[] voted10025={false};final boolean[] investigated=new boolean[4];final int decoy=(wolf+1+random.nextInt(3))%4;
         status=label("A werewolf is hiding. You have 2 investigations.",18,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(90)));
-        for(int i=0;i<names.length;i++){final int k=i;Button b=action("🔍 Investigate "+names[i]);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(5),0,0);b.setOnClickListener(v->{if(turns[0]<=0||voted10025[0])return;turns[0]--;boolean suspicious=k==wolf||random.nextBoolean();status.setText(names[k]+(suspicious?" looks suspicious 🐺":" seems calm 🙂")+"\nInvestigations left: "+turns[0]);});page.addView(b,lp);}
+        for(int i=0;i<names.length;i++){final int k=i;Button b=action("🔍 Investigate "+names[i]);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(5),0,0);b.setOnClickListener(v->{if(turns[0]<=0||voted10025[0]||investigated[k])return;investigated[k]=true;b.setEnabled(false);turns[0]--;boolean suspicious=k==wolf||k==decoy;status.setText(names[k]+(suspicious?" looks suspicious 🐺":" seems calm 🙂")+"\nInvestigations left: "+turns[0]);});page.addView(b,lp);}
         Button vote=action("🗳 Vote for Werewolf");LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,dp(58));vp.setMargins(0,dp(10),0,0);vote.setOnClickListener(v->{if(voted10025[0])return;
             new android.app.AlertDialog.Builder(this).setTitle("Final Vote")
                 .setItems(names,(d,w)->{if(voted10025[0])return;voted10025[0]=true;vote.setEnabled(false);
@@ -250,9 +260,9 @@ public class GamePlayActivity extends Activity {
 
     private void showSpy(){
         base("Spy Game","Find the spy from secret clues");
-        final String[] people={"Player 1","Player 2","Player 3","Player 4"};final int spy=random.nextInt(4);final boolean[] voted10025={false};final String[] locations={"Airport","Beach","School","Cinema","Market"};final String loc=locations[random.nextInt(locations.length)];
+        final String[] people={"Player 1","Player 2","Player 3","Player 4"};final int spy=random.nextInt(4);final boolean[] voted10025={false};final String[] locations={"Airport","Beach","School","Cinema","Market"};final String loc=locations[random.nextInt(locations.length)];final String spyAnswer=new String[]{"Maybe crowded?","I saw people","Hard to say"}[random.nextInt(3)];
         status=label("Location: "+loc+"\nOne player has no location clue.",18,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(100)));
-        for(int i=0;i<4;i++){final int k=i;Button b=action("💬 Ask "+people[i]);b.setOnClickListener(v->{if(voted10025[0])return;String clue=k==spy?new String[]{"Maybe crowded?","I saw people","Hard to say"}[random.nextInt(3)]:spyClue(loc);status.setText(people[k]+": \""+clue+"\"\nWho is the spy?");});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));lp.setMargins(0,dp(5),0,0);page.addView(b,lp);}
+        for(int i=0;i<4;i++){final int k=i;Button b=action("💬 Ask "+people[i]);b.setOnClickListener(v->{if(voted10025[0])return;String clue=k==spy?spyAnswer:spyClue(loc);status.setText(people[k]+": \""+clue+"\"\nWho is the spy?");});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(52));lp.setMargins(0,dp(5),0,0);page.addView(b,lp);}
         Button vote=action("🕵 Identify Spy");LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,dp(58));vp.setMargins(0,dp(9),0,0);vote.setOnClickListener(v->{if(voted10025[0])return;
             new android.app.AlertDialog.Builder(this).setTitle("Choose Spy")
                 .setItems(people,(d,w)->{if(voted10025[0])return;voted10025[0]=true;vote.setEnabled(false);
@@ -264,12 +274,18 @@ public class GamePlayActivity extends Activity {
     private String spyClue(String loc){if("Airport".equals(loc))return "Flights and luggage";if("Beach".equals(loc))return "Sand and waves";if("School".equals(loc))return "Books and classes";if("Cinema".equals(loc))return "Big screen and popcorn";return "Shops and bargaining";}
 
     private void showDrawGuess(){
-        base("Draw & Guess","Draw the shown word • pass phone to a friend to guess");
-        final String[] words={"Crown","Tiger","Diamond","Guitar","Rocket","Mango","Flower","House"};final String[] target={words[random.nextInt(words.length)]};
-        status=label("DRAW: "+target[0],19,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(54)));
+        base("Draw & Guess","Two local players • draw, hide word, guess");
+        String[] words={"Crown","Tiger","Diamond","Guitar","Rocket","Mango","Flower","House"};
+        final String target=words[random.nextInt(words.length)];final boolean[] ended={false};final int[] attempts={0};
+        status=label("DRAW: "+target,19,0xffffd768,true);page.addView(status);
         KingDrawPadView pad=new KingDrawPadView(this);page.addView(pad,new LinearLayout.LayoutParams(-1,dp(260)));
-        LinearLayout row=new LinearLayout(this);Button clear=action("Clear"),newWord=action("New Word");clear.setOnClickListener(v->pad.clear());newWord.setOnClickListener(v->{target[0]=words[random.nextInt(words.length)];status.setText("DRAW: "+target[0]);pad.clear();});row.addView(clear,new LinearLayout.LayoutParams(0,dp(54),1));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,dp(54),1);np.setMargins(dp(8),0,0,0);row.addView(newWord,np);page.addView(row);
-        Button guessed=action("✅ Friend Guessed It");LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,dp(56));gp.setMargins(0,dp(8),0,0);guessed.setOnClickListener(v->{status.setText("🏆 Correct: "+target[0]);KingSoundFx.win(this);});page.addView(guessed,gp);
+        Button clear=action("Clear drawing");clear.setOnClickListener(v->pad.clear());page.addView(clear);
+        EditText answer=new EditText(this);answer.setHint("Enter your guess");answer.setTextColor(Color.WHITE);answer.setSingleLine(true);answer.setVisibility(View.GONE);page.addView(answer);
+        Button submit=action("Check guess");submit.setVisibility(View.GONE);page.addView(submit);
+        Button handoff=action("Hide word • pass to guesser");page.addView(handoff);
+        handoff.setOnClickListener(v->{status.setText("Guess the drawing • 3 attempts");pad.setEnabled(false);clear.setEnabled(false);handoff.setEnabled(false);answer.setVisibility(View.VISIBLE);submit.setVisibility(View.VISIBLE);});
+        submit.setOnClickListener(v->{if(ended[0]||answer.getText().toString().trim().isEmpty())return;attempts[0]++;boolean correct=KingGameMatch161.guess(answer.getText().toString(),target);if(correct||attempts[0]>=3){ended[0]=true;submit.setEnabled(false);answer.setEnabled(false);status.setText((correct?"Correct! ":"Round lost • ")+target);if(correct)KingSoundFx.win(this);}else{status.setText("Try again • "+(3-attempts[0])+" guesses left");answer.setText("");}});
+        replay("New drawing",()->showDrawGuess());
     }
 
     private void showBingo(){
@@ -312,31 +328,118 @@ public class GamePlayActivity extends Activity {
     private boolean bingoWin(boolean[] m){for(int r=0;r<5;r++){boolean ok=true;for(int c=0;c<5;c++)ok&=m[r*5+c];if(ok)return true;}for(int c=0;c<5;c++){boolean ok=true;for(int r=0;r<5;r++)ok&=m[r*5+c];if(ok)return true;}boolean a=true,b=true;for(int i=0;i<5;i++){a&=m[i*5+i];b&=m[i*5+4-i];}return a||b;}
 
 
+    private KingHunt225 hunt225;
+    private static final String[] islands225={"Jade Bay","Coral Reef","Moon Temple","Amber Ridge","Crown Vault"};
+    private static final int[] jewels225={0xff108c79,0xffce485d,0xff6050ca,0xffbf6025,0xff2167bc};
     private void showHunt(){
-        base("💎 Hunt","Free practice hunt • points only • no wallet Diamonds");
-        final int[] treasure={random.nextInt(9)};final int[] found={0};final int[] points={0};
-        final boolean[] revealed=new boolean[9];
-        status=label("Find the hidden treasure • Points "+points[0],18,0xffffd768,true);
-        status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(64)));
-        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(4),dp(4),dp(4),dp(4));grid.setBackground(bg(CARD,18));
-        Button[] tiles=new Button[9];
-        for(int r=0;r<3;r++){
-            LinearLayout line=new LinearLayout(this);
-            for(int c=0;c<3;c++){
-                int index=r*3+c;Button tile=action("🌿");tiles[index]=tile;tile.setTextSize(24);tile.setBackground(bg(0xff4a3268,12));
-                tile.setOnClickListener(v->{
-                    if(revealed[index])return;revealed[index]=true;
-                    if(index==treasure[0]){tile.setText("💎");found[0]++;points[0]++;status.setText("Treasure found! • Points "+points[0]);for(Button cell:tiles)cell.setEnabled(false);KingSoundFx.win(this);}
-                    else {tile.setText("·");status.setText("No treasure here • Points "+points[0]);}
-                    boolean complete=true;for(boolean open:revealed)complete&=open;
-                    if(found[0]>0||complete){if(found[0]==0)status.setText("Round over • Points "+points[0]);for(Button cell:tiles)cell.setEnabled(false);}
-                });LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(82),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(tile,lp);
-            }
-            grid.addView(line);
+        android.content.SharedPreferences prefs=getSharedPreferences("hunt225",MODE_PRIVATE);
+        if(hunt225==null)hunt225=KingHunt225.load(prefs.getString("run",""),random);
+        final KingHunt225 h=hunt225;
+        base("Treasure Hunt","5 maps • Free practice • no wallet Diamonds");
+        int gold=0xffffda82,mint=0xff79f5ce;
+        TextView title=label((h.map+1)+" / 5   ·   "+islands225[h.map],21,gold,true);
+        title.setGravity(Gravity.CENTER);KingTrim228.gild(title);page.addView(title);
+        LinearLayout journey229=new LinearLayout(this);journey229.setGravity(Gravity.CENTER);
+        TextView[] markers229=new TextView[KingHunt225.MAPS];
+        for(int m=0;m<markers229.length;m++){
+            TextView node=label("",13,Color.WHITE,true);markers229[m]=node;
+            node.setGravity(Gravity.CENTER);node.setPadding(0,0,0,0);
+            LinearLayout.LayoutParams segment=new LinearLayout.LayoutParams(0,dp(44),1);
+            segment.setMargins(dp(2),dp(3),dp(2),dp(3));journey229.addView(node,segment);
         }
-        page.addView(grid,new LinearLayout.LayoutParams(-1,-2));
-        Button next=action("🔄 New Hunt");next.setOnClickListener(v->{showHunt();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(10),0,0);page.addView(next,lp);
-        page.addView(label("Hunt scores stay on this device. This practice game never spends or awards Diamonds, money or redeemable items.",12,MUTED,false));
+        page.addView(journey229);
+        TextView scores=label("",14,Color.WHITE,true);scores.setGravity(Gravity.CENTER);
+        scores.setPadding(0,dp(8),0,dp(6));page.addView(scores);
+        status=label("",15,mint,true);status.setGravity(Gravity.CENTER);status.setMinHeight(dp(58));page.addView(status);
+        LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setBackground(bg(0xff241c3d,20));grid.setPadding(dp(5),dp(5),dp(5),dp(5));
+        int n=h.width(),height=Math.max(49,Math.min(92,(getResources().getConfiguration().screenWidthDp-48)/n));
+        Button[] tiles=new Button[h.cells()];
+        for(int r=0;r<n;r++){
+            LinearLayout row=new LinearLayout(this);grid.addView(row);
+            for(int col=0;col<n;col++){
+                Button b=action("");tiles[r*n+col]=b;b.setPadding(0,0,0,0);b.setMinWidth(0);
+                b.setMinimumWidth(0);b.setMinimumHeight(0);b.setTextSize(21);b.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(height),1);
+                lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);
+            }
+        }
+        page.addView(grid);
+        Button next=action(""),help=action("How to play"),restart=action("Restart");
+        LinearLayout.LayoutParams main=new LinearLayout.LayoutParams(-1,dp(52));main.setMargins(0,dp(10),0,dp(6));page.addView(next,main);
+        LinearLayout bar=new LinearLayout(this);page.addView(bar);
+        for(Button b:new Button[]{help,restart}){
+            b.setBackground(bg(CARD,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);
+            lp.setMargins(dp(3),0,dp(3),0);bar.addView(b,lp);
+        }
+        Button party=action("Play Treasure Hunt in Party  ›");
+        party.setBackground(bg(0xff116a63,16));
+        party.setOnClickListener(v->{
+            android.content.Intent intent=new android.content.Intent(this,PartyActivity.class);
+            intent.putExtra("requestedGame","Treasure Hunt");
+            KingNav.openParty(this,intent);
+        });
+        LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(-1,dp(52));
+        pl.setMargins(0,dp(8),0,0);page.addView(party,pl);
+        page.addView(label("Progress saves on this device. Hunt never spends or awards Diamonds.",12,MUTED,false));
+        Runnable paint=()->{
+            for(int m=0;m<markers229.length;m++){
+                int pts=h.result(m);
+                TextView node=markers229[m];
+                String mark=pts>0?"◆ "+pts:pts==0?"× 0":m<h.map?"✓":m==h.map?"✦ "+(m+1):""+(m+1);
+                node.setText(mark);
+                node.setBackground(bg(pts>0?0xff0d705d:pts==0?0xff85314d:m==h.map?jewels225[m]:0xff312949,12));
+                node.setContentDescription(islands225[m]+(pts>=0?", "+pts+" points":m<h.map?", completed":m==h.map?", current map":", upcoming"));
+            }
+            int best=Math.max(h.score,prefs.getInt("best",0));
+            prefs.edit().putInt("best",best).putString("run",h.save()).apply();
+            scores.setText("Score "+h.score+"    •    Best "+best+"    •    Found "+h.wins+"/5");
+            String clue=h.found()?"Treasure found!  +"+h.award()+"   •   Streak "+h.streak:
+                h.done()?"Out of digs • the gem shows the hiding place":
+                h.last<0?"Choose a chest • "+h.left()+" digs left":
+                h.distance(h.target,h.last)+" steps from your last dig • "+h.left()+" left";
+            status.setText(clue+"\n"+(h.complete()?(h.wins==5?"Perfect expedition!":"Expedition complete"):
+                h.done()?"Map "+(h.map+1)+" complete":h.assisted?"Gold tiles match every clue":"Count across and down, never diagonally"));
+            for(int i=0;i<tiles.length;i++){
+                Button b=tiles[i];boolean gem=h.done()&&i==h.target,open=h.seen(i),possible=h.assisted&&!h.done()&&h.possible(i);
+                int distance=h.distance(i,h.target);
+                b.setEnabled(!h.done()&&!open);b.setTextColor(Color.WHITE);
+                b.setText(gem?"💎":open?String.valueOf(distance):"");
+                b.setContentDescription("Row "+(i/n+1)+", column "+(i%n+1)+(gem?", treasure":open?", "+distance+" steps away":possible?", possible treasure":", chest"));
+                b.setBackground(bg(gem?0xff087c69:open?0xff162a43:possible?0xff996320:h.done()?0xff2f2946:0xff41305d,12));
+                android.graphics.drawable.Drawable art=open||gem||h.done()?null:new KingHuntChest225(dp(Math.min(54,height-9)),jewels225[h.map]);
+                b.setCompoundDrawables(null,null,null,null);
+                if(art!=null){
+                    android.graphics.drawable.LayerDrawable layers=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{b.getBackground(),art});
+                    layers.setLayerSize(1,art.getBounds().width(),art.getBounds().height());layers.setLayerGravity(1,Gravity.CENTER);
+                    b.setBackground(layers);
+                }
+            }
+            next.setText(h.complete()?"Play again":h.done()?"Next map  ›":h.assisted?"Hint active":h.last<0?"Dig to unlock hint":"Show possible chests  •  −25 bonus");
+            next.setEnabled(h.done()||(!h.assisted&&h.last>=0));next.setAlpha(next.isEnabled()?1f:.65f);
+        };
+        for(int i=0;i<tiles.length;i++){
+            final int cell=i;
+            tiles[i].setOnClickListener(v->{
+                if(!h.dig(cell))return;
+                paint.run();v.setRotationY(-85f);v.animate().rotationY(0).setDuration(240).start();
+                if(h.found())KingSoundFx.win(this);
+                else if(h.done())KingSoundFx.level(this);
+                status.announceForAccessibility(status.getText());
+            });
+        }
+        next.setOnClickListener(v->{
+            if(h.complete()){hunt225=new KingHunt225(random);showHunt();}
+            else if(h.next(random))showHunt();
+            else if(h.hint())paint.run();
+        });
+        help.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Find the crown jewels")
+            .setMessage("Each map hides one gem. A number tells you its distance from that chest. For example, 2 means two squares across, two vertically, or one of each.\n\nUse a hint to highlight all possible locations. It reduces a successful find by 25 points.\n\nFind a gem for 100 points, plus 25 per unused dig and 10 per previous consecutive win. Finish all five maps to see your total.")
+            .setPositiveButton("Play",null).show());
+        restart.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Restart from map 1?")
+            .setMessage("Your best score stays saved.").setNegativeButton("Keep playing",null)
+            .setPositiveButton("Restart",(d,w)->{hunt225=new KingHunt225(random);showHunt();}).show());
+        paint.run();
     }
 
     private void showZoo(){
@@ -346,38 +449,18 @@ public class GamePlayActivity extends Activity {
         page.addView(newZoo10031,new LinearLayout.LayoutParams(-1,dp(54)));
     }
 
-    private void showDomino(){
-        base("Domino Match","Match the left number to the chain");
-        final int[] end={random.nextInt(7)};final int[] score={0};
-        status=label("Chain end: "+end[0]+" • Score 0",21,0xffffd768,true);
-        status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(90)));
-        final View dominoPage10032=page;final TextView dominoStatus10032=status;
-        // A single active draw control; an older dialog cannot change another game's score.
-        Button draw10032=action("🎲 Draw Domino Tile");
-        draw10032.setOnClickListener(v->{
-            if(page!=dominoPage10032||score[0]>=5||!draw10032.isEnabled())return;
-            int a=random.nextInt(7),z=random.nextInt(7);
-            draw10032.setEnabled(false);
-            new android.app.AlertDialog.Builder(this).setTitle("Tile "+a+" | "+z)
-                .setMessage("Chain end is "+end[0])
-                .setPositiveButton("Play",(d,w)->{
-                    if(page!=dominoPage10032||dominoStatus10032.getParent()!=dominoPage10032)return;
-                    if(score[0]>=5)return;
-                    if(a==end[0]||z==end[0]){
-                        end[0]=a==end[0]?z:a;score[0]++;
-                        dominoStatus10032.setText("Matched! • Chain end: "+end[0]+" • Score "+score[0]);
-                        if(score[0]==5){dominoStatus10032.setText("🏆 DOMINO WIN • Score "+score[0]);KingSoundFx.win(this);}
-                    }else dominoStatus10032.setText("No match • Chain end: "+end[0]+" • Score "+score[0]);
-                }).setNegativeButton("Pass",null)
-                .setOnDismissListener(d->{if(page==dominoPage10032&&score[0]<5)draw10032.setEnabled(true);})
-                .show();
-        });
-        LinearLayout.LayoutParams drawLp10032=new LinearLayout.LayoutParams(-1,dp(56));
-        drawLp10032.setMargins(0,dp(7),0,0);page.addView(draw10032,drawLp10032);
-        Button replayDomino10031=action("🔄 New Domino Chain");
-        replayDomino10031.setOnClickListener(v->showDomino());
-        page.addView(replayDomino10031,new LinearLayout.LayoutParams(-1,dp(54)));
+    private void showDomino(){base("Domino","Double-six draw dominoes • versus Bot");KingDomino161 game=new KingDomino161(random);renderDomino(game);}
+    private void renderDomino(KingDomino161 game){
+        base("Domino","Match either end • draw only if blocked");
+        StringBuilder chain=new StringBuilder();for(KingDomino161.Tile tile:game.chain){if(chain.length()>0)chain.append(" — ");chain.append(tile);}
+        page.addView(label(game.chain.isEmpty()?"Empty chain":chain.toString(),16,Color.WHITE,true));
+        String result=game.finished()?(game.winner==0?"You win":game.winner==1?"Bot wins":"Draw"):game.message;
+        page.addView(label(result+"\nYour tiles "+game.human.size()+" • Bot tiles "+game.bot.size()+" • Stock "+game.stock.size(),18,0xffffd768,true));
+        if(!game.finished()){
+            for(int i=0;i<game.human.size();i++){final int index=i;KingDomino161.Tile tile=game.human.get(i);LinearLayout row=new LinearLayout(this);Button left=action("Left: "+tile),right=action("Right: "+tile);left.setEnabled(game.matches(tile,true));right.setEnabled(game.matches(tile,false));left.setOnClickListener(v->{if(game.play(index,true)){game.botTurn();renderDomino(game);}});right.setOnClickListener(v->{if(game.play(index,false)){game.botTurn();renderDomino(game);}});row.addView(left,new LinearLayout.LayoutParams(0,dp(52),1));row.addView(right,new LinearLayout.LayoutParams(0,dp(52),1));page.addView(row);}
+            Button draw=action("Draw from stock");draw.setEnabled(!game.hasMove()&&!game.stock.isEmpty());draw.setOnClickListener(v->{if(game.draw())renderDomino(game);});page.addView(draw);
+            Button pass=action("Pass (stock empty)");pass.setEnabled(!game.hasMove()&&game.stock.isEmpty());pass.setOnClickListener(v->{if(game.pass()){game.botTurn();renderDomino(game);}});page.addView(pass);
+        }
+        replay("New Domino match",()->showDomino());
     }
-
 }
-

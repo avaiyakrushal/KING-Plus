@@ -1,0 +1,742 @@
+package com.kingplus.social;
+
+import android.content.Intent;
+import android.view.View;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Build;
+import android.view.inspector.WindowInspector;
+import android.view.ViewGroup;
+import android.widget.SearchView;
+import android.widget.TextView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import android.app.Activity;
+import android.os.SystemClock;
+import android.widget.EditText;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import org.junit.Assume;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class MeProfileNavigationTest {
+    private static boolean localProject(){
+        return "demo-kingplus".equals(FirebaseApp.getInstance().getOptions().getProjectId());
+    }
+
+    @BeforeClass public static void connectTestServices(){
+        if(localProject()){
+            FirebaseAuth.getInstance().useEmulator("127.0.0.1",9099);
+            FirebaseFirestore.getInstance().useEmulator("127.0.0.1",8080);
+            com.google.firebase.functions.FirebaseFunctions.getInstance().useEmulator("127.0.0.1",5001);
+        }
+    }
+
+    private static View match(Activity activity,String text,int flag){
+        ArrayList<View> found=new ArrayList<>();
+        activity.findViewById(android.R.id.content).findViewsWithText(found,text,flag);
+        return found.isEmpty()?null:found.get(0);
+    }
+
+    private static <A extends Activity> void until(ActivityScenario<A> scenario,String message,Predicate<A> condition){
+        long deadline=SystemClock.elapsedRealtime()+30000;
+        while(SystemClock.elapsedRealtime()<deadline){
+            boolean[] ready={false};
+            scenario.onActivity(activity->ready[0]=condition.test(activity));
+            if(ready[0])return;
+            SystemClock.sleep(120);
+        }
+        fail(message);
+    }
+
+    @Test public void editProfilePreservesConcurrentFieldsAndAnotherAccountSeesSave() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            DocumentReference profile=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
+            HashMap<String,Object> initial=new HashMap<>();
+            initial.put("uid",uid);
+            initial.put("displayName","Profile Owner");
+            initial.put("bio","Before");
+            initial.put("hometown","Old Town");
+            Tasks.await(profile.set(initial),30,TimeUnit.SECONDS);
+            Intent me=new Intent(ApplicationProvider.getApplicationContext(),MainActivity.class).putExtra("openTab",4);
+            try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(me)){
+                scenario.onActivity(activity->assertTrue(match(activity,"Edit profile",View.FIND_VIEWS_WITH_TEXT).performClick()));
+                until(scenario,"Profile editor did not load the saved bio",activity->{
+                    View field=match(activity,"Bio",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                    if(!(field instanceof EditText)||!field.isEnabled()||!"Before".contentEquals(((EditText)field).getText()))return false;
+                    ((EditText)field).setText("Changed online");
+                    return true;
+                });
+                Tasks.await(profile.update("hometown","Other device town"),30,TimeUnit.SECONDS);
+                scenario.onActivity(activity->assertTrue(match(activity,"Save Profile",View.FIND_VIEWS_WITH_TEXT).performClick()));
+                until(scenario,"Save did not return to Me",activity->activity.findViewById(R.id.me_avatar_10064)!=null);
+            }
+            assertEquals("Changed online",Tasks.await(profile.get(Source.SERVER),30,TimeUnit.SECONDS).getString("bio"));
+            auth.signOut();
+            String second=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            assertNotEquals(uid,second);
+            Intent publicPage=new Intent(ApplicationProvider.getApplicationContext(),KingPublicProfileActivity.class).putExtra("uid",uid);
+            try(ActivityScenario<KingPublicProfileActivity> scenario=ActivityScenario.launch(publicPage)){
+                until(scenario,"Viewer could not see both saved fields",activity->{
+                    View about=match(activity,"Changed online",View.FIND_VIEWS_WITH_TEXT);
+                    return about instanceof TextView && ((TextView)about).getText().toString().contains("Other device town");
+                });
+            }
+        }finally{auth.signOut();}
+    }
+
+    private static View row(View view,String label){
+        CharSequence description=view.getContentDescription();
+        if(description!=null&&description.toString().startsWith(label+", "))return view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                View result=row(group.getChildAt(i),label);
+                if(result!=null)return result;
+            }
+        }
+        return null;
+    }
+
+    private static SearchView search(View view){
+        if(view instanceof SearchView)return (SearchView)view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                SearchView result=search(group.getChildAt(i));
+                if(result!=null)return result;
+            }
+        }
+        return null;
+    }
+
+    @Test public void searchProfileCenterAndReturnToMenu(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                SearchView filter=search(root);
+                assertNotNull(filter);
+                filter.setQuery("profile center",false);
+                View profile=row(root,"Profile Center");
+                assertNotNull(profile);
+                assertTrue(profile.isShown());
+                assertEquals(View.GONE,row(root,"Coin Mall").getVisibility());
+                profile.performClick();
+                SearchView inner=search(root);
+                assertNotNull(inner);
+                inner.setQuery("unmatched-query-145",false);
+                assertTrue(root.findViewWithTag("empty-options").isShown());
+                inner.setQuery("gift history",false);
+                assertTrue(row(root,"Gift History").isShown());
+                assertFalse(root.findViewWithTag("empty-options").isShown());
+                activity.onBackPressed();
+                assertEquals("profile center",search(root).getQuery().toString());
+                assertTrue(row(root,"Profile Center").isShown());
+                search(root).setQuery("",false);
+                assertTrue(row(root,"Coin Mall").isShown());
+            });
+        }
+    }
+
+    @Test public void accountHistoryRestoresNestedParentsAfterRecreation(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertTrue(row(root,"Settings").performClick());
+                assertTrue(row(root,"Account & Security").performClick());
+                assertTrue(row(root,"Login devices & history").performClick());
+            });
+            scenario.recreate();
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertEquals("Login devices & history",((TextView)activity.findViewById(R.id.king_ui_title)).getText());
+                activity.onBackPressed();
+                assertTrue(row(root,"Change / bind phone").isShown());
+                activity.onBackPressed();
+                assertTrue(row(root,"Privacy").isShown());
+                activity.onBackPressed();
+                assertTrue(row(root,"Coin Mall").isShown());
+            });
+        }
+    }
+
+    private static void clickAccountDialog189(String text){
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            for(View window:WindowInspector.getGlobalWindowViews()){
+                ArrayList<View> matches=new ArrayList<>();
+                window.findViewsWithText(matches,text,View.FIND_VIEWS_WITH_TEXT);
+                for(View view:matches)if(view instanceof android.widget.Button && view.isShown()
+                        &&text.equals(((android.widget.Button)view).getText().toString())){
+                    assertTrue(view.performClick());return;
+                }
+            }
+            fail("Missing account confirmation button: "+text);
+        });
+    }
+
+    @Test public void settingsExposesBothExitActionsAndCancelDoesNotSignOut() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","settings");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                assertNotNull(row(root,"Log out"));
+                assertNotNull(row(root,"Switch Account"));
+                assertTrue(row(root,"Account & Security").performClick());
+                assertNotNull(row(root,"Log out"));
+                assertTrue(row(root,"Switch Account").performClick());
+            });
+            clickAccountDialog189("Cancel");
+            assertEquals(uid,auth.getCurrentUser().getUid());
+        } finally { auth.signOut(); }
+    }
+
+    @Test public void logoutClearsFirebaseSessionWithoutDeletingAccount() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String email="logout-"+System.nanoTime()+"@example.test", password="test-password-189";
+        String uid=Tasks.await(auth.createUserWithEmailAndPassword(email,password),30,TimeUnit.SECONDS).getUser().getUid();
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","settings_account");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->assertTrue(row(activity.findViewById(android.R.id.content),"Log out").performClick()));
+            clickAccountDialog189("Log out");
+            long deadline=SystemClock.elapsedRealtime()+10000;
+            while(auth.getCurrentUser()!=null&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(100);
+            assertNull(auth.getCurrentUser());
+            assertEquals(uid,Tasks.await(auth.signInWithEmailAndPassword(email,password),30,TimeUnit.SECONDS).getUser().getUid());
+        } finally { auth.signOut(); }
+    }
+
+    @Test public void phoneVerificationLinksToExistingAccount() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        String phone="+16505550142";
+        String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+        auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
+        try(ActivityScenario<KingBindPhoneActivity> scenario=ActivityScenario.launch(KingBindPhoneActivity.class)){
+            scenario.onActivity(activity->{
+                ((EditText)match(activity,"Phone number with country code",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).setText(phone);
+                assertTrue(match(activity,"Send verification code",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+            until(scenario,"Phone verification did not send a code",activity->{
+                View verify=match(activity,"Verify number",View.FIND_VIEWS_WITH_TEXT);
+                return verify!=null && verify.isShown();
+            });
+            java.net.URL endpoint=new java.net.URL("http://127.0.0.1:9099/emulator/v1/projects/demo-kingplus/verificationCodes");
+            String otp=null;
+            try(java.util.Scanner response=new java.util.Scanner(endpoint.openStream(),"UTF-8")){
+                org.json.JSONArray codes=new org.json.JSONObject(response.useDelimiter("\\A").next()).getJSONArray("verificationCodes");
+                for(int i=0;i<codes.length();i++){
+                    org.json.JSONObject entry=codes.getJSONObject(i);
+                    if(phone.equals(entry.optString("phoneNumber")))otp=entry.getString("code");
+                }
+            }
+            assertNotNull(otp);
+            final String digits=otp;
+            scenario.onActivity(activity->{
+                ((EditText)match(activity,"6-digit SMS code",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).setText(digits);
+                assertTrue(match(activity,"Verify number",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+            long deadline=SystemClock.elapsedRealtime()+20000;
+            while(!phone.equals(auth.getCurrentUser().getPhoneNumber()) && SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(100);
+            assertEquals(phone,auth.getCurrentUser().getPhoneNumber());
+            assertEquals(uid,auth.getCurrentUser().getUid());
+        }finally{
+            auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(false);
+            auth.signOut();
+        }
+    }
+
+    @Test public void drawerSectionsOpenTheirNestedOptions(){
+        String[][] paths={
+            {"Data Center","Profile Center","Edit Profile"},
+            {"User Level Center","Daily Check-in"},
+            {"Social Media","People Search"},
+            {"Privilege Pack","Avatar Frame"},
+            {"Events","Gift Events","Gift History"},
+            {"Help & Customer Support","Login / OTP"},
+            {"Rules and Policies","Community Rules","Safety Center"}
+        };
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(activity->{
+                View root=activity.findViewById(android.R.id.content);
+                for(String[] path:paths){
+                    for(int i=0;i<path.length;i++){
+                        View item=row(root,path[i]);
+                        assertNotNull(path[i],item);
+                        assertTrue(path[i],item.isShown());
+                        if(i+1<path.length)assertTrue(item.performClick());
+                    }
+                    for(int i=1;i<path.length;i++)activity.onBackPressed();
+                    assertTrue(row(root,"Settings").isShown());
+                }
+            });
+        }
+    }
+
+    @Test public void cameraOrientationIsAppliedBeforeCropping() throws Exception {
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        java.io.File jpeg=java.io.File.createTempFile("avatar",".jpg",context.getCacheDir());
+        try{
+            android.graphics.Bitmap landscape=android.graphics.Bitmap.createBitmap(80,40,android.graphics.Bitmap.Config.ARGB_8888);
+            try(java.io.FileOutputStream output=new java.io.FileOutputStream(jpeg)){
+                assertTrue(landscape.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,output));
+            }finally{landscape.recycle();}
+            android.media.ExifInterface exif=new android.media.ExifInterface(jpeg.getPath());
+            exif.setAttribute(android.media.ExifInterface.TAG_ORIENTATION,"6");
+            exif.saveAttributes();
+            byte[] bytes=java.nio.file.Files.readAllBytes(jpeg.toPath());
+            android.graphics.Bitmap upright=KingProfilePhoto10067.orient(
+                android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length),bytes);
+            try{
+                assertEquals(40,upright.getWidth());
+                assertEquals(80,upright.getHeight());
+            }finally{upright.recycle();}
+        }finally{jpeg.delete();}
+    }
+
+    @Test public void avatarUsesCircularCropAndWholeInitial(){
+        try(ActivityScenario<KingProfileVideos10087Activity> scenario=ActivityScenario.launch(KingProfileVideos10087Activity.class)){
+            scenario.onActivity(activity->{
+                KingProfileAvatar avatar=new KingProfileAvatar(activity,"👑 KING",24);
+                assertEquals("👑",avatar.initial.getText().toString());
+                assertEquals("👨‍👩‍👧",KingProfileAvatar.firstGrapheme("👨‍👩‍👧 Family"));
+                assertTrue(avatar.getClipToOutline());
+                assertEquals(android.widget.ImageView.ScaleType.CENTER_CROP,avatar.photo.getScaleType());
+            });
+        }
+    }
+
+    @Test public void signedOutVideoManagerShowsSignInState(){
+        try(ActivityScenario<KingProfileVideos10087Activity> scenario=
+                ActivityScenario.launch(KingProfileVideos10087Activity.class)){
+            scenario.onActivity(activity->{
+                ViewGroup root=activity.findViewById(android.R.id.content);
+                java.util.ArrayList<View> matches=new java.util.ArrayList<>();
+                root.findViewsWithText(matches,"Sign in to manage cloud profile videos",View.FIND_VIEWS_WITH_TEXT);
+                assertEquals(1,matches.size());
+                assertTrue(((TextView)matches.get(0)).isShown());
+            });
+        }
+    }
+
+    @Test public void diamondRateCardAndWalletRoutes220(){
+        try(ActivityScenario<KingRecharge974Activity> shop=ActivityScenario.launch(KingRecharge974Activity.class)){
+            shop.onActivity(activity->{
+                for(String price:new String[]{"₹10","₹59","₹119","₹799","₹1,599","₹3,999","₹7,999","₹14,999","₹34,999"}){
+                    ArrayList<View> found=new ArrayList<>();
+                    activity.getWindow().getDecorView().findViewsWithText(found,price,View.FIND_VIEWS_WITH_TEXT);
+                    boolean exact=false;
+                    for(View v:found)if(v instanceof TextView&&price.contentEquals(((TextView)v).getText())&&v.isShown())exact=true;
+                    assertTrue("Missing price "+price,exact);
+                }
+            });
+        }
+        try(ActivityScenario<KingWalletVisualActivity> wallet=ActivityScenario.launch(KingWalletVisualActivity.class)){
+            wallet.onActivity(activity->{
+                for(String route:new String[]{"Gift Wall","Transaction History","Gift History","Safety Center","Diamond packs"}){
+                    ArrayList<View> rows=new ArrayList<>();
+                    activity.getWindow().getDecorView().findViewsWithText(rows,route,View.FIND_VIEWS_WITH_TEXT);
+                    boolean clickable=false;
+                    for(View label:rows){
+                        if(!(label instanceof TextView)||!route.contentEquals(((TextView)label).getText()))continue;
+                        View v=label;
+                        while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();
+                        clickable|=v.isClickable();
+                    }
+                    assertTrue("Unwired wallet row "+route,clickable);
+                }
+            });
+        }
+    }
+
+    private static View find(String label,int flags){
+        for(View window:WindowInspector.getGlobalWindowViews()){
+            ArrayList<View> matches=new ArrayList<>();
+            window.findViewsWithText(matches,label,flags);
+            for(View match:matches)if(match.isShown())return match;
+        }
+        throw new AssertionError("Missing visible control: "+label);
+    }
+
+    private static void capturePanel(String panel) throws Exception {capturePanel(panel,null);}
+    private static void capturePanel(String panel,View decor) throws Exception {
+        if(!localProject())return;
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
+            panel.equals("emoji")?"Royal Puppies":"Gift tools";
+        android.graphics.Bitmap[] frame={null};
+        for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
+            SystemClock.sleep(400);
+            // Sample the composited emulator screen. Do not draw an active animated
+            // WebP into a second software canvas while RenderThread owns its decoder.
+            android.graphics.Rect visible=new android.graphics.Rect();
+            runner.runOnMainSync(()->{
+                View target=decor!=null?decor:find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                if(!target.isShown())return;
+                int[] loc=new int[2];
+                target.getLocationOnScreen(loc);
+                visible.set(loc[0],loc[1],loc[0]+target.getWidth(),loc[1]+target.getHeight());
+            });
+            if(visible.isEmpty())continue;
+            Bitmap display=runner.getUiAutomation().takeScreenshot();
+            if(display==null)continue;
+            Bitmap shot=display.copy(Bitmap.Config.ARGB_8888,false);
+            if(shot!=display)display.recycle();
+            if(shot==null)continue;
+            if(!visible.intersect(0,0,shot.getWidth(),shot.getHeight())){shot.recycle();continue;}
+            if(panel.equals("proposal")){
+                int bright=0;
+                for(int y=visible.top+visible.height()/4;y<visible.top+visible.height()*2/3;y+=6)
+                    for(int x=visible.left+visible.width()/3;x<visible.left+visible.width()*2/3;x+=6)
+                        if(android.graphics.Color.red(shot.getPixel(x,y))>175)bright++;
+                if(bright<30){shot.recycle();continue;}
+            }
+            frame[0]=shot;
+        }
+        assertNotNull(frame[0]);
+        try(java.io.FileOutputStream out=runner.getTargetContext().openFileOutput("king-"+panel+".png",0)){
+            assertTrue(frame[0].compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        }
+        frame[0].recycle();
+        String file="king-"+panel+".png";
+        android.content.ContentResolver resolver=runner.getTargetContext().getContentResolver();
+        android.content.ContentValues values=new android.content.ContentValues();
+        values.put("_display_name",file);
+        values.put("mime_type","image/png");
+        android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        try(java.io.InputStream in=runner.getTargetContext().openFileInput(file);
+            java.io.OutputStream out=resolver.openOutputStream(uri)){
+            byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+        }
+    }
+
+    @Test(timeout=120000L) public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            View[] decor={null};
+            if(localProject()){
+                scenario.onActivity(a->{
+                    decor[0]=a.getWindow().getDecorView();
+                    try{
+                        java.lang.reflect.Method show=PartyActivity.class.getDeclaredMethod("showJoiningRoom964");
+                        show.setAccessible(true);show.invoke(a);
+                    }catch(Exception error){throw new AssertionError(error);}
+                });
+                capturePanel("opening",decor[0]);
+            }
+            scenario.onActivity(a->a.openLocalRoom("Test stage","Host"));
+            if(localProject())capturePanel("room",decor[0]);
+            scenario.onActivity(a->{
+                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View seat=find("Mic seat 4",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                if(seat.getContentDescription()!=null&&seat.getContentDescription().toString().contains("empty"))assertTrue(seat.performClick());
+                else if(seat.isClickable())seat.performClick();
+                assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            capturePanel("emoji");
+            scenario.onActivity(a->{
+                assertTrue(find("Royal Puppies",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                // The picker now sends stable [live:id] tokens rather than legacy
+                // Unicode Adoration and [king:lion:*] stickers. Verify the actual
+                // replacement controls and send a new reaction, not a legacy alias.
+                find("Preview Honey Wink",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Preview Corgi Crush",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Royal Friends",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                View lion=find("Preview Rose Kitten",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                while(!lion.isClickable() && lion.getParent() instanceof View) lion=(View)lion.getParent();
+                assertTrue("New royal reaction must be clickable",lion.isClickable());
+                assertTrue(lion.performClick());
+                View effect=find("Seat reaction Rose Kitten",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue("New reaction must render on seat",effect instanceof LiveEmojiView);
+                assertTrue("Reaction must not cover room",effect.getLayoutParams().width>0&&effect.getLayoutParams().width<=Math.round(62*a.getResources().getDisplayMetrics().density));
+                assertEquals(effect.getLayoutParams().width,effect.getLayoutParams().height);
+            });
+            scenario.onActivity(a->{
+                assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->assertTrue(find("🎁 Gifts",View.FIND_VIEWS_WITH_TEXT).performClick()));
+            capturePanel("gifts");
+            scenario.onActivity(a->{
+                java.util.Set<String> gifts=new java.util.HashSet<>();
+                for(int i=0;i<PartyActivity.giftNames.length;i++){
+                    if("VIP Night".equals(PartyActivity.giftCategories[i]))continue;
+                    String name=PartyActivity.giftNames[i];
+                    assertTrue(gifts.add(name));
+                    assertNotNull(KingGiftPicture.find(a.getResources(),name));
+                }
+                assertEquals(155,gifts.size());
+                find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
+                assertTrue(find("Proposal",View.FIND_VIEWS_WITH_TEXT).performClick());
+                assertTrue(find("Velvet ring box · Propose · Free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performLongClick());
+            });
+            android.os.SystemClock.sleep(1050);
+            capturePanel("proposal");
+        }
+    }
+
+    @Test public void allLiveReactionIdsRoundTripWithoutChangingLegacyIds(){
+        assertEquals(454,LiveEmojiView.LABELS.length);
+        assertEquals(454,KingEmojiAccess993.CATALOG_SIZE);
+        java.util.Set<String> tokens=new java.util.HashSet<>();
+        for(int id=0;id<454;id++){
+            String token=LiveEmojiView.token(id);
+            assertEquals("[live:"+id+"]",token);
+            assertTrue("Duplicate reaction token "+id,tokens.add(token));
+            assertEquals(id,LiveEmojiView.parse(token));
+            assertFalse(LiveEmojiView.LABELS[id].trim().isEmpty());
+        }
+        assertEquals("Smile",LiveEmojiView.LABELS[0]);
+        assertEquals("Cry Flood",LiveEmojiView.LABELS[58]);
+        assertEquals(256,LiveEmojiView.parse("[live:256]"));
+        assertEquals(-1,LiveEmojiView.parse("[live:454]"));
+        assertEquals(-1,LiveEmojiView.parse("[live:00]"));
+    }
+
+    @Test public void allCuratedPartyGifsDecodeAndAnimate() throws Exception {
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        runner.runOnMainSync(()->{
+            java.util.Set<Integer> ids=new java.util.HashSet<>();
+            for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
+                int[] pack=KingPartyGifCatalog158.ids(group);
+                assertEquals(group==KingPartyGifCatalog158.GROUPS.length-1?2:5,pack.length);
+                for(int id:pack){
+                    assertTrue(ids.add(id));
+                    assertTrue(KingEmojiAccess993.canSend(id,1,0));
+                    KingGifArt gif=KingGifArt.emoji(runner.getTargetContext(),id);
+                    assertNotNull("Missing or undecodable GIF "+id,gif);
+                    Bitmap bitmap=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+                    try{
+                        Canvas canvas=new Canvas(bitmap);int[] pixels=new int[96*96];
+                        assertTrue(gif.draw(canvas,48,48,96,0,1));
+                        bitmap.getPixels(pixels,0,96,0,0,96,96);
+                        int first=java.util.Arrays.hashCode(pixels),visible=0;
+                        for(int pixel:pixels)if(android.graphics.Color.alpha(pixel)>0)visible++;
+                        assertTrue("Blank GIF "+id,visible>20);
+                        boolean moves=false;
+                        for(int time=130;time<=1300;time+=130){
+                            bitmap.eraseColor(android.graphics.Color.TRANSPARENT);
+                            assertTrue(gif.draw(canvas,48,48,96,time,1));
+                            bitmap.getPixels(pixels,0,96,0,0,96,96);
+                            if(first!=java.util.Arrays.hashCode(pixels)){moves=true;break;}
+                        }
+                        assertTrue("Static GIF "+id,moves);
+                    }finally{bitmap.recycle();}
+                }
+            }
+            assertEquals(27,ids.size());
+            assertFalse(KingPartyGifCatalog158.contains(311));
+            assertFalse(KingPartyGifCatalog158.contains(274));
+            assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));
+        });
+    }
+
+    @Test public void approvedRoyalPosesAnimateInPickerChatAndSeat() {
+        android.content.Context context=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+        try{
+            Canvas canvas=new Canvas(frame);
+            for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
+                for(int id:KingPartyGifCatalog158.ids(group)){
+                    for(long duration:new long[]{0L,4200L}){
+                        LiveEmojiView view=new LiveEmojiView(context,id,duration);
+                        view.layout(0,0,96,96);
+                        java.util.Set<Integer> poses=new java.util.HashSet<>();
+                        int[] pixels=new int[96*96];
+                        for(int step=0;step<=9;step++){
+                            frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                            view.drawFrame(canvas,step*.15f+.04f);
+                            frame.getPixels(pixels,0,96,0,0,96,96);
+                            int hash=java.util.Arrays.hashCode(pixels);
+                            if(step<9)poses.add(hash);
+                        }
+                        assertTrue("Animated Royal view "+id,poses.size()>=5);
+                    }
+                    KingGifArt art=KingGifArt.emoji(context,id);
+                    assertNotNull("Missing GIF "+id,art);
+                    java.util.Set<Integer> poses=new java.util.HashSet<>();
+                    int[] pixels=new int[96*96];
+                    int first=0;
+                    for(int i=0;i<=9;i++){
+                        frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                        assertTrue("Invisible frame "+id,art.draw(canvas,48,48,90,i*150L+40,1f));
+                        frame.getPixels(pixels,0,96,0,0,96,96);
+                        int hash=java.util.Arrays.hashCode(pixels);
+                        if(i==0)first=hash;
+                        if(i==9)assertEquals("Loop failed "+id,first,hash);
+                        else poses.add(hash);
+                    }
+                    assertTrue("Expected distinct Royal poses "+id,poses.size()>=5);
+                }
+            }
+        }finally{frame.recycle();}
+    }
+
+    @Test public void renderCuratedEmojiPreviewSheets() throws Exception {
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        java.util.Set<Integer> artworkSignatures=new java.util.HashSet<>();
+        java.util.List<Integer> catalogIds=new java.util.ArrayList<>();
+        for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++)for(int id:KingPartyGifCatalog158.ids(group))catalogIds.add(id);
+        assertEquals(KingPartyGifCatalog158.COUNT,catalogIds.size());
+        android.graphics.Paint label=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        label.setTextAlign(android.graphics.Paint.Align.CENTER);label.setTextSize(13);
+        for(int sheet=0;sheet<(catalogIds.size()+49)/50;sheet++){
+            final int start=sheet*50;
+            Bitmap grid=Bitmap.createBitmap(900,1220,Bitmap.Config.ARGB_8888);
+            try{
+                Canvas board=new Canvas(grid);board.drawColor(0xff241a35);
+                runner.runOnMainSync(()->{
+                    int[] pixels=new int[96*96];
+                    for(int n=0;n<Math.min(50,catalogIds.size()-start);n++){
+                        int id=catalogIds.get(start+n),x=(n%5)*180,y=(n/5)*122;
+                        LiveEmojiView view=new LiveEmojiView(runner.getTargetContext(),id,-1);
+                        view.layout(0,0,96,96);
+                        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+                        try{
+                            view.drawFrame(new Canvas(frame),.32f);
+                            frame.getPixels(pixels,0,96,0,0,96,96);
+                            int first=java.util.Arrays.hashCode(pixels),visible=0;
+                            for(int pixel:pixels)if(android.graphics.Color.alpha(pixel)>0)visible++;
+                            assertTrue("Blank emoji "+id,visible>20);
+                            board.drawBitmap(frame,x+42,y+2,null);
+                            assertTrue("Duplicate reaction portrait "+id,artworkSignatures.add(first));
+                            label.setColor(android.graphics.Color.WHITE);
+                            board.drawText(id+" "+LiveEmojiView.LABELS[id],x+90,y+115,label);
+                        }finally{frame.recycle();}
+                    }
+                });
+                android.content.ContentResolver resolver=runner.getTargetContext().getContentResolver();
+                android.content.ContentValues values=new android.content.ContentValues();
+                values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"king-emoji-catalog-"+(sheet+1)+".png");
+                values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"image/png");
+                values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,android.os.Environment.DIRECTORY_DOWNLOADS);
+                android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                assertNotNull(uri);
+                try(java.io.OutputStream out=resolver.openOutputStream(uri)){
+                    assertNotNull(out);assertTrue(grid.compress(Bitmap.CompressFormat.PNG,100,out));
+                }
+            }finally{grid.recycle();}
+        }
+        assertEquals(KingPartyGifCatalog158.COUNT,artworkSignatures.size());
+    }
+
+    @Test public void allCityPatternsRenderDistinctMovingLayersAndCycle(){
+        java.util.Set<Integer> signatures=new java.util.HashSet<>();
+        KingCityPatterns layers=new KingCityPatterns();
+        int[] pixels=new int[180*320];
+        for(int i=0;i<KingCityPatterns.ALL.length;i++){
+            KingCityPatterns.Pattern pattern=KingCityPatterns.ALL[i];
+            assertSame(pattern,KingCityPatterns.selected(pattern.theme()));
+            assertSame(pattern,KingCityPatterns.at(i*KingCityPatterns.PERIOD_MS));
+            Bitmap frame=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+            try{
+                Canvas c=new Canvas(frame);
+                layers.draw(c,180,320,1f,pattern,1f);
+                frame.getPixels(pixels,0,180,0,0,180,320);
+                int first=java.util.Arrays.hashCode(pixels);
+                assertTrue(pattern.label,signatures.add(first));
+                frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                layers.draw(c,180,320,3f,pattern,1f);
+                frame.getPixels(pixels,0,180,0,0,180,320);
+                assertNotEquals(pattern.label,first,java.util.Arrays.hashCode(pixels));
+            }finally{frame.recycle();}
+        }
+        assertEquals(18,signatures.size());
+        assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
+    }
+
+    @Test public void allAnimatedGiftAssetsDecodeAndChangeFrames(){
+        android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+        int[] pixels=new int[96*96];
+        try{
+            Canvas canvas=new Canvas(frame);
+            for(int id=0;id<PartyActivity.giftNames.length;id++){
+                KingGifArt art=KingGifArt.gift(ctx,id);
+                assertNotNull("Missing animated gift "+id,art);
+                java.util.Set<Integer> signatures=new java.util.HashSet<>();
+                for(long time:new long[]{0,160,320,640,960,1440,2080}){
+                    frame.eraseColor(android.graphics.Color.TRANSPARENT);
+                    if(art.draw(canvas,48,48,90,time,1f)){
+                        frame.getPixels(pixels,0,96,0,0,96,96);
+                        signatures.add(java.util.Arrays.hashCode(pixels));
+                    }
+                }
+                assertTrue("Gift animation has fewer than two visible frames: "+id,signatures.size()>=2);
+            }
+        }finally{frame.recycle();}
+    }
+
+    @Test public void royalAndClassicStillPreviewsAreDifferent(){
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        Bitmap classic=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        Bitmap royal=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        try{
+            runner.runOnMainSync(()->{
+                KingRoomStageView a=new KingRoomStageView(runner.getTargetContext(),"Classic");
+                KingRoomStageView b=new KingRoomStageView(runner.getTargetContext(),"Royal");
+                a.setRoyalStage(true);b.setRoyalStage(true);a.setStillPreview();b.setStillPreview();
+                a.layout(0,0,180,320);b.layout(0,0,180,320);
+                a.draw(new Canvas(classic));b.draw(new Canvas(royal));
+            });
+            assertFalse("Royal must have a distinct stage",classic.sameAs(royal));
+        }finally{classic.recycle();royal.recycle();}
+    }
+
+    @Test public void eachPartyAtmosphereMovesBetweenFrames(){
+        String[] themes = {"Classic","Midnight Auto","KTV","PK","Love","Game","Royal","Neon",
+                "Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            for(String theme : themes){
+                KingRoomStageView[] stage = new KingRoomStageView[1];
+                Bitmap first = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888);
+                Bitmap second = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888);
+                try{
+                    scenario.onActivity(activity -> {
+                        stage[0] = new KingRoomStageView(activity, theme);
+                        stage[0].setRoyalStage(true);
+                        stage[0].layout(0, 0, 160, 320);
+                        stage[0].draw(new Canvas(first));
+                    });
+                    SystemClock.sleep(500);
+                    scenario.onActivity(activity -> stage[0].draw(new Canvas(second)));
+                    assertFalse(theme, first.sameAs(second));
+                }finally{
+                    first.recycle();
+                    second.recycle();
+                }
+            }
+        }
+    }
+}

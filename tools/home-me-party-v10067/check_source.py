@@ -6,7 +6,54 @@ java=root/'app/src/main/java/com/kingplus/social'
 main=(java/'MainActivity.java').read_text();party=(java/'PartyActivity.java').read_text()
 discover=(java/'DiscoverActivity.java').read_text();chat=(java/'ChatActivity.java').read_text()
 assert int(re.search(r'versionCode\s+(\d+)',(root/'app/build.gradle').read_text()).group(1))>=346
-assert "buildConfigField 'boolean', 'CLOUDFLARE_VOICE_ENABLED', 'false'" in (root/'app/build.gradle').read_text()
+hub=(java/'KingParityHubActivity.java').read_text()
+home=hub[hub.index('    private void home(){'):hub.index('    private void openPartyLobby()',hub.index('    private void home(){'))]
+for label in ('For You','Voice Rooms','Games','New People','VIP','Live Voice Rooms','Party Stage','Family','VIP & Rank'):
+    assert label in home
+for route in ('show("home")','openPartyLobby()','KingNav.openRoot(this,2)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
+    assert route in home
+assert home.count('KingNav.openRoot(this,2)') == 2
+assert '"New People","discover"' in home
+assert '"Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3)' in home
+assert 'Family & VIP' not in home
+assert 'addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));' in discover
+assert 'KingNav.bottomArea(this,3' in discover
+assert 'str(doc,"coverUrl",str(doc,"roomPhotoUrl",str(doc,"photoUrl","")))' in party
+assert 'roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",roomText(doc,"photoUrl","")))' in hub
+assert 'roomText(doc,"coverUrl",roomText(doc,"ownerPhoto",""))' not in hub
+create=party[party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'):party.index('    private void finishRoomCreate921',party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'))]
+assert 'String entranceMode=priv?"invite":"free";' in create
+assert create.count('put("entranceMode",entranceMode)') == 3
+assert create.count('put("entryEpoch",entryEpoch)') == 3
+assert 'private void retryRoomCreateCompact921(DocumentReference ref,String name,String category,int seats,boolean priv,String joinCode,String entranceMode,String entryEpoch' in create
+assert 'private void retryRoomCreateLegacy921(DocumentReference ref,String name,String category,int seats,boolean priv,String joinCode,String entranceMode,String entryEpoch' in create
+party_nav=party[party.index('private void addBottomNav('):party.index('    private void reducePartyMemory',party.index('private void addBottomNav('))]
+assert 'KingNav.openRoot(this,tab);' in party_nav
+nav=(java/'KingNav.java').read_text()
+assert 'if (tab == 0 || tab == 1)' in nav
+assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
+assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
+for name in ('MainActivity.java','PartyActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
+    source=(java/name).read_text()
+    assert 'KingNav.bottomArea(' in source or 'KingNav.bottomBar(' in source
+assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
+assert 'whereEqualTo("joinCode",code)' in hub and 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub
+assert 'private void openPartyLobby(){\n        homeRoomSearch=' in hub
+assert 'else if (tab == 2)' in nav
+assert 'i.putExtra("openTab", 1);' in nav
+gradle=(root/'app/build.gradle').read_text()
+policy=party.split("private boolean canConnectPartyVoice()",1)[1].split("private void showPartyVoiceUnavailable()",1)[0]
+assert "roomVoicePolicyVerified" in policy and "cloudflareVoiceReady10066" in policy and "!roomPrivate&&!roomHasPassword" in policy
+assert 'getHttpsCallable("partyVoice").call(data)' in party
+assert 'data.put("action","config")' in party
+assert 'checkCloudflareVoiceConfig10066(expectedRoom982,expectedUid982,visit982,binding982,false);' in party
+assert "BuildConfig.CLOUDFLARE_VOICE_ENABLED" not in party and "kingPartyCloudflareVoice" not in gradle
+for entry in ("private void showVoiceConnection10065()", "private void attachInRoomVoice940(FrameLayout shell)"):
+    voice=party.split(entry,1)[1]
+    transport = "if(duoPeer223!=null||cloudflareVoiceReady10066)" if "attachInRoomVoice940" in entry else "if(cloudflareVoiceReady10066)"
+    assert voice.index("if(!canConnectPartyVoice())") < voice.index(transport)
+assert "if(duoPeer223!=null)return publicDuo223()&&seatUids.containsValue(duoPeer223)" in party
+assert "microphone(!muted&&canConnectPartyVoice()&&canTransmitMic9956(),mySeat)" in party
 assert 'whereIn("category",aliases10067)' in party and 'lobbyPrevious10067' in party
 assert 'showAllLobbyCategories10099' in party and 'Browse Party categories' in party
 assert '"All rooms","Hot","Event","Date","Music","KTV","Radio"' in party
@@ -40,3 +87,461 @@ for category in ('KTV','Radio','PK','Pick Me','Family','Team Up'):
     assert f'"{category}".equalsIgnoreCase(selected)' in policy
 ET.parse(root/'app/src/main/res/layout/king_me_balances_10067.xml')
 print('PASS Home/Me/Party cleanup, Discover follow dedup and Messages live-read guards')
+
+# Multi Video safety/regression checks: server membership before RTC, default-muted media,
+# authenticated seat ownership, and deterministic listener/transport cleanup.
+video=(java/'KingMultiVideoActivity.java').read_text()
+mic_consent=(java/'KingPartyMicConsent9956.java').read_text()
+voice_reconnect=(java/'KingPartyVoiceReconnect9957.java').read_text()
+assert 'get(com.google.firebase.firestore.Source.SERVER)' in video
+assert 'serverVerified9921=true;' in video and 'startVerifiedVideo998(stage,loading);' in video
+assert '.setAudioMuted(true).setVideoMuted(true)' in video
+assert 'if(mySeat<1||!videoReady9921())' in video
+assert 'if(!current.exists()||!uid.equals(current.getString("uid")))' in video
+assert 'applyAudio940(mySeat<1||!micOn)' in video
+assert 'applyVideo940(mySeat<1||!cameraOn)' in video
+assert 'videoSeatListener9921.remove()' in video
+assert 'meetView.dispose()' in video
+# Activity teardown outside the explicit Leave path must also release its owned seat.
+assert 'if(!leaving940&&mySeat>0)releaseVideoSeat9921(mySeat,null);' in video
+assert 'approved&&cloud&&room!=null' in mic_consent
+assert 'user.equals(seatOwner)' in mic_consent
+assert 'pending&&optedIn&&foreground&&online&&cloudRoom&&memberSeen' in voice_reconnect
+
+# PartyActivity must enforce consent and actual voice transport state at the audio boundary.
+assert 'return KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,' in party
+assert 'setInlineAudioMuted940(!canTransmitMic9956());' in party
+assert 'boolean actualMuted9956=muted||!voiceConferenceConnected10065||!canTransmitMic9956();' in party
+assert 'if(!desiredMic968)revokeMicConsent9956();' in party
+assert 'if(!inRoomVoiceJoined940){' in party
+
+
+# Home subscriptions must be owned by the visible Activity and current room list.
+start=hub.split("@Override protected void onStart(){",1)[1].split("@Override protected void onStop(){",1)[0]
+stop=hub.split("@Override protected void onStop(){",1)[1].split("@Override protected void onDestroy(){",1)[0]
+destroy=hub.split("@Override protected void onDestroy(){",1)[1].split("private LinearLayout rootNav()",1)[0]
+assert "homeForeground=true;" in start and "loadHomeLiveRooms(activeHomeRoomRows)" in start
+assert "homeRoomCursor=null;" in start and "homeRoomPrevious.clear();" in start
+assert "homeForeground=false;" in stop and "++homeRoomRequest;" in stop and "stopHomeRoomListener();" in stop
+assert "stopHomeRoomListener();" in destroy and "activeHomeRoomRows=null;" in destroy
+assert "rows==activeHomeRoomRows" in hub and "return homeForeground&&!isFinishing()" in hub
+assert 'KingRoomInvite959.parse(q)' in hub and 'i.putExtra("directRoomId",invite)' in hub
+print("PASS Home lifecycle subscription ownership and explicit Party invite routing source guards")
+
+# Unified golden Home room discovery layout: real Firebase covers, two equal columns and one room entry route.
+assert 'HOME_GRID_ROW' in hub and 'row.addView(item,cell)' in hub
+assert 'new LinearLayout.LayoutParams(0,-2,1)' in hub and 'empty.setTag("empty")' in hub
+assert 'addHomeWelcomeBanner();' in home and 'openSavedHomeRooms()' in hub
+assert 'homeAction("Join room",this::showHomeJoin)' in home
+assert 'sectionTabs.setVisibility("home".equals(r)?View.GONE:View.VISIBLE)' in hub
+assert 'addSnapshotListener(MetadataChanges.INCLUDE' in hub
+assert 'openHomeRoom(doc.getId())' in hub and 'homeUnorderedRooms=true;homeRoomCursor=null;homeRoomPrevious.clear();' in hub
+print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live room pagination")
+
+# Reference-video-inspired compact Party sheets preserve the existing real send methods.
+emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
+gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
+assert 'fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,' in emoji_sheet and 'sheet.setBackground(bg(Color.WHITE,16))' in emoji_sheet
+emoji_grid=party.split("private void fillEmojiGrid610(",1)[1].split("private String[] stickerPack550(",1)[0]
+assert 'final int artSize=Math.round(rowHeight*.76f);' in emoji_grid
+assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
+# The replacement picker uses the live catalog, not legacy static packs.
+assert 'String[] pack=KingPartyGifCatalog158.tokens(group);' in emoji_sheet
+catalog=(java/'KingPartyGifCatalog158.java').read_text()
+assert 'COUNT=27' in catalog and 'PACKS[group].clone()' in catalog
+assert '{200,201}' in catalog
+import re as _catalog_re
+_pack_rows=_catalog_re.search(r'PACKS=\{(.*)\};',catalog).group(1)
+_packs=[list(map(int,row.split(','))) for row in _catalog_re.findall(r'\{([0-9,]+)\}',_pack_rows)]
+assert len(_packs)==6 and all(len(row)==5 for row in _packs[:-1]) and _packs[-1]==[200,201]
+assert len({item for row in _packs for item in row})==27
+assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
+assert 'stickerPack550(0,67)' not in emoji_sheet
+assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
+assert 'sendLiveEmojiV530(KingPartyStickerView.roll(token),origin)' in emoji_grid
+assert 'final String[] groups=KingPartyGifCatalog158.GROUPS;' in emoji_sheet
+assert 'approvedSeatReaction' in emoji_grid
+seat_effect=party.split('private boolean showLiveEmojiEffect560(',1)[1].split('private void showEmptySeatMenuV530',1)[0]
+assert 'seatReactionAvatar(uid)' in seat_effect and 'new FrameLayout.LayoutParams(size,size' in seat_effect
+assert 'new FrameLayout.LayoutParams(-1,-1' not in seat_effect
+assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityXp")' in emoji_sheet
+assert 'ReferenceEmojiView' not in party
+assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
+assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
+assert 'giftCategory="Activity"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
+assert 'giftVipRequired[index]>0' in gift_sheet
+assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
+assert 'uid.equals(user.getUid())' in gift_sheet and 'memberUids.get(name)' in gift_sheet
+assert 'quantity>KingFreeGift973.MAX_QTY' in gift_sheet and 'total>KingGiftCatalog10064.MAX_TOTAL' in gift_sheet
+assert 'new GiftBurstView(this,giftNames[index],giftIcons[index]' in gift_sheet
+profile=(java/'KingPublicProfileActivity.java').read_text()
+assert 'setResult(RESULT_OK,new Intent().putExtra("targetUid",uid))' in profile
+assert 'roomProfileVisit==presenceGeneration967' in party and 'openGiftShop(target)' in party
+assert 'intent.getBooleanExtra("focusLiveRooms",false))openPartyLobby()' in hub
+print("PASS compact Party emoji and gifting sheets, existing server send and locked-gift guards")
+
+# Party controls and today's bounded server statistics must not overwrite entitlements or stack template sheets.
+assert 'if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab)' in party
+assert '"Treasure Hunt","Chicken Run"' in party
+assert 'if(name.contains("(external)"))' in party
+assert 'labels.add("⚙ Room management");actions.add(this::moderationPanel)' in party
+assert 'Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone' in party
+assert '.collection("channel_posts")' in party and '.document("channel_access")' in party
+assert 'whereGreaterThanOrEqualTo("createdAt",since)' in party and 'Unique gift senders' in party
+assert 'Latest 200 events only' in party and 'Recorded paid gift value' in party
+wardrobe=(java/'KingWardrobeActivity.java').read_text()
+assert 'm.put("vipLevel"' not in wardrobe and 'm.put("vipPoints"' not in wardrobe
+assert 'Cloud sync failed. Previous equipped item retained.' in wardrobe
+print('PASS Party direct controls, bounded current-day room stats and entitlement-safe cosmetic sync')
+
+assert 'getHttpsCallable("getDailyCheckinStatus").call()' in wardrobe
+assert 'm.put(field,name)' in wardrobe and 'obtainedOnly&&!unlocked' in wardrobe
+assert 'progress=new LevelSystem.Snapshot(Math.max(1,Math.min(99,level)),xp,0,0)' in wardrobe
+public=(java/'KingPublicProfileActivity.java').read_text()
+assert 'db.collection("king_worn_medals").document(uid)' in public
+assert 'if(activeRoomId997.isEmpty())root.addView(rootNav10068()' in public
+assert 'return KingNav.bottomBar(this,5' in public
+gifting=(java/'KingGiftCenterActivity.java').read_text()
+assert 'return KingNav.bottomBar(this,5' in gifting
+assert 'mayWearMedal' in (root/'firestore.rules').read_text()
+assert 'No verified public prestige record' in public
+print('PASS account-backed privilege browsing, guarded equip and truthful public collection')
+
+assert 'searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3)' in hub
+assert 'PartyActivity.activeMinimizedParty(activity)' in nav and 'KingNav.openParty(this,room)' in hub
+assert "suspendPartyMicrophone();\n        stopInRoomVoice940(true);" in party
+assert 'finishJoinWrite' in party and 'unregisterPartySession(room,uid,session,device)' in party
+assert 'if(roomPrivate&&!isOwner()) tryPrivateEntry();' not in party
+assert 'roomHeaderCover' in party and 'openHostConsole()' in party
+print('PASS Home multi-page search, shared Party admission, Host Console and minimized microphone guards')
+
+assert 'applyRoomTheme(str(doc,"theme",roomTheme))' in party
+assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,photo)' in party
+assert 'liveChatRows.get(message.getId())' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
+assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party and 'meter.setVoiceLevel(' in party
+print('PASS live Party cover and atmosphere, stable account-bound chat, and mic indicator wiring')
+
+seat_layout = party.split('private void saveLiveSeatLayout(',1)[1].split('private void giftSendingCounterDialog(',1)[0]
+assert 'db.runTransaction' in seat_layout and 'seat<KingPartyLiveSeats9970.CONSOLE_SEAT' in seat_layout
+assert seat_layout.index('if(occupant.exists())') < seat_layout.index('transaction.update')
+assert 'ownerUid' in seat_layout and 'isActivePresence967(room,uid,visit)' in seat_layout
+print('PASS Party layout validates occupied guest seats on the server and keeps the Host Console')
+
+access_listener = party.split('roomChannelAccessListener=room.collection',1)[1].split('selfMemberListener=',1)[0]
+assert 'activeRoomCallback982' in access_listener and 'hasPendingWrites()' in access_listener
+assert 'chatMode' in access_listener and 'adminMusic' in access_listener
+assert 'roomChannelAccessListener};' in party and 'if(!canSendRoomChat())' in party
+music_upload = party.split('private void uploadRoomPlaylistSong',1)[1].split('private void attachCloudMusicPlaylist',1)[0]
+assert 'isActivePresence967(room,uid,visit)' in music_upload and '!canControlRoomMusic()' in music_upload
+print('PASS Party chat and music controls follow live, account-bound room permissions')
+
+assert 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub and 'currentHomeJoin(uid,generation,joinRequest)' in hub
+assert 'autoSeatInviteEnabled' in party and 'targetSessionId' in party and 'expiresAtMs' in party
+assert 'KingPartyGiftData.load' in party and 'report.lifetimeComplete' in party
+assert 'seatVoiceMeters.get(speaker)' in party and 'meterGeneration!=cloudflareMeterGeneration' in party
+print('PASS Home room-code routing and live Party invitations, gift data, and measured seat voice wiring')
+
+assert 'KingSavedRoomsCloud9990.setFavorite(' in hub and 'stopHomeFavorites()' in hub
+assert 'homeFavoriteButtons.put(roomKey,favorite)' in hub and 'KingRoomFrame.from(doc.get("roomFrame"))' in hub
+assert 'roomStageArt.setFrame(roomFrame)' in party and 'transaction.update(ref,"roomFrame"' in party
+assert 'report.todaySendersComplete' in party and 'report.lifetimeSendersComplete' in party
+print('PASS Home quick Favorites, live room frames, and independent gift total and sender coverage')
+
+assert 'partyKept?KingPartyBrowseActivity.class:MainActivity.class' in nav
+assert 'partyKept?Intent.FLAG_ACTIVITY_REORDER_TO_FRONT:Intent.FLAG_ACTIVITY_CLEAR_TOP' in nav
+assert 'room.getTaskId()!=viewer.getTaskId()' in party and 'restoreMinimizedParty' in party
+assert 'KingPartyMicConsent9956.canActivate(request,micRequestGeneration,partyVisualForeground995,partyMinimized)' in party
+assert 'session.equals(currentMember.getString("sessionId"))' in party
+entrance=party.split('private void saveRoomEntrance(',1)[1].split('private void setPrivateRoom(',1)[0]
+assert 'change.put("entryPolicyVersion",1)' in entrance and 'db.runTransaction' in entrance
+assert 'transaction.set(passwordRef,secret)' in entrance and 'transaction.delete(passwordRef)' in entrance
+print('PASS floating Party root navigation, session-bound mic cancellation and atomic room entrance wiring')
+
+route = party.split('private void handlePartyIntent9989(',1)[1].split('private void renderLobby(',1)[0]
+assert route.index('stageRoomSwitch(doc)') < route.index('if(roomId!=null)leaveRoom()')
+assert 'if(cloudRoom&&roomId!=null&&memberSeen)' in route
+promotion = party.split('private boolean completeRoomSwitch(',1)[1].split('private void handlePartyIntent9989(',1)[0]
+assert promotion.index('sourceFor(this)') < promotion.index('source.unregisterMember()')
+assert 'partyVisualForeground995' in promotion and 'getId().equals(destination)' in promotion
+ack = party.split('private void finishJoinWrite(',1)[1].split('private void finishMemberJoin921(',1)[0]
+assert 'if(completeRoomSwitch(room))finishMemberJoin921()' in ack
+assert 'else unregisterPartySession(room,uid,session,device)' in ack
+lobby = party.split('private void renderLobby(',1)[1]
+assert lobby.index('if(stagedRoomSwitch!=null)') < lobby.index('unregisterMember()')
+print('PASS Room switching keeps the current visit until the verified destination acknowledges joining')
+
+member_card = party.split('private void showRichProfile(',1)[1].split('private String compactNumber(',1)[0]
+assert 'window.setGravity(Gravity.BOTTOM)' in member_card
+assert 'runMemberProfileAction(dialog,activeRoom,viewer,visit' in member_card
+assert 'get(com.google.firebase.firestore.Source.SERVER)' in member_card
+assert 'KingMedals.find(record.getString("medal"))' in member_card
+assert 'startActivityForResult(page,ROOM_PROFILE_GIFT_REQUEST)' in member_card
+assert 'roomProfileVisit=presenceGeneration967' in member_card
+print('PASS Party participant card uses verified medals, visit-bound actions, and the existing profile return route')
+
+home_search = hub.split('private void showHomeRoomSearch(',1)[1].split('private void showHomeJoin(',1)[0]
+assert 'homeRoomSearch=q;' in home_search and 'focusHomeRoomResults()' in home_search
+assert 'openHomeRoom(' not in home_search and 'joinHomeCode(' not in home_search
+exact_code = hub.split('private void searchHomeRoomCode(',1)[1].split('private void searchHomeRooms(',1)[0]
+assert 'whereEqualTo("joinCode",code)' in exact_code and '.get(Source.SERVER)' in exact_code
+assert 'canShowHomeRooms(rows,request,uid)' in exact_code and 'addHomeRoomCard(rows,room)' in exact_code
+assert 'joinRequest!=homeJoinRequest' in hub
+print('PASS Home search shows exact code or link matches before entry and rejects stale Join lookups')
+
+entrance_fx = party.split('private void showEntranceEffect730(',1)[1].split('private void showGiftEffect(',1)[0]
+assert entrance_fx.index('if(!skipEntranceSound)') < entrance_fx.index('if(skipEntranceVisuals)return')
+assert entrance_fx.index('if(!skipEntranceVibration)') < entrance_fx.index('if(skipEntranceVisuals)return')
+assert 'performHapticFeedback' in entrance_fx and 'partyVisualForeground995' in entrance_fx
+assert 'currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))' in party
+print('PASS Party sound, haptics and visual entrance settings are independent and bound to the active visit')
+
+saved = (java/'KingSavedRooms9990Activity.java').read_text()
+assert 'KingRoyalTheme10021.page()' in saved and 'KingNav.openHome(this,true)' in saved
+assert 'doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()' in saved
+saved_route = saved.split('private boolean roomLookupReady(',1)[1].split('private void openSavedRoom9992(',1)[0]
+assert saved_route.index('cancelRoomLookup()') < saved_route.index('return hasWindowFocus()')
+assert saved.count('if(!roomLookupReady(account,ticket))return;') == 2
+print('PASS Saved Rooms uses confirmed account sync and restores room actions after superseded lookups')
+
+# Royal compact composer leaves the chat visible and keeps IME-aware controls.
+assert 'final int composerHeight=52' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
+assert 'composer.addView(micLabel,1' in party and 'this::toggleSound' in party
+assert 'new LiveEmojiView(this,live,4200)' in party and 'refreshChatIdentities197()' in party
+assert 'chatRoleWatches198.values()' in party and 'chatMedalWatches198.values()' in party
+assert 'bottom.addView(composer,new LinearLayout.LayoutParams(-1,dp(50)))' in party
+assert 'royalGiftRibbon.setVisibility(visibility10067)' in party and 'royalFooter.setVisibility(visibility10067)' in party
+assert 'SOFT_INPUT_ADJUST_RESIZE' in party
+assert 'fontScale>1.25f?2:3' in party and 'partyToolTile(item)' in party
+assert 'new android.widget.Switch(this)' in party and 'Hide room from Home' in party
+assert '.getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId())' in hub
+assert 'root.setBackground(KingRoyalTheme10021.page())' in hub
+print('PASS Home and Party surfaces share brand colors and keep primary controls readable and tappable')
+
+party_routes=party.split('private void handleRoomMenuItem810(',1)[1].split('private void openDeepFlow810(',1)[0]
+for label,route in {'KTV Stage':'ktv','PK Arena':'pk','Match Center':'match','Party Stage':'stage','VIP & Rank':'vip'}.items():
+    assert f'else if(x.contains("{label}"))openParity870("{route}");' in party_routes
+assert 'Home → Join room and paste this message.' in party
+print('PASS Party menu tools open their named destinations and invitation instructions match Home')
+
+follow_join=party.split('private void joinMemberThenOpen891()',1)[1].split('private void verifyExistingRoomOpen10037',1)[0]
+assert 'getHttpsCallable("preparePartyFollowAdmission")' in follow_join
+assert 'request.put("sessionId",joiningSession)' in follow_join
+assert 'if(!isCurrentPartyJoin966(requestedRoom966,requestedUid966,requestToken966))return;' in follow_join
+for feature in ('ktv','pk','stage'):
+    assert f'chooseRoomForFeature("{feature}")' in hub
+    assert f'else if("parity-{feature}".equals(panel))openParity870("{feature}");' in party
+assert 'active.minimizedRoomId()' in hub
+print('PASS Home room features carry the selected room through the shared, verified Party join')
+
+# Voice-config callbacks from a prior Party render cannot leave the new room UI stuck.
+clear_party=party.split('private void clearListeners()',1)[1].split('private boolean partyNavigationPending10033',1)[0]
+assert '++cloudflareVoiceConfigGeneration10066;cloudflareVoiceConfigLoading10066=false' in clear_party
+assert 'listenAfterVoiceCheck200=false' in clear_party
+voice_config=party.split('private void checkCloudflareVoiceConfig10066(',1)[1].split('private boolean canConnectPartyVoice()',1)[0]
+assert 'micOn=false;revokeMicConsent9956();roomVoiceOptedIn957=true;soundOn=true' in voice_config
+assert 'partyVisualForeground995&&!partyMinimized&&memberSeen' in voice_config
+assert 'refreshRoomAudio200();' in voice_config
+print('PASS Party voice configuration recovery retains explicit listen-only consent and room binding guards')
+
+# Reactions must commit against the current room member session, never as queued offline batches.
+reaction_send=party.split('private void sendLiveEmojiV530(',1)[1].split('private void showLiveEmojiEffectV530(',1)[0]
+assert 'db.runTransaction(tx->' in reaction_send and 'KingPartyChat185.serverAllows(' in reaction_send
+assert 'expectedSession201,m.getString("uid"),m.getString("sessionId")' in reaction_send
+assert 'tx.set(message201,msg971);tx.set(reactionEvent183,ev971)' in reaction_send
+assert 'batch971.commit()' not in reaction_send
+reaction_retry=party.split('private void playConfirmedReaction183(',1)[1].split('private long roomEffectNow(',1)[0]
+assert 'pendingReaction201.size()>=40||!pendingReaction201.add(id)' in reaction_retry
+assert 'activeRoomCallback982(room,viewer,visit,binding)' in reaction_retry
+assert '++attempts<12' in reaction_retry
+assert 'reactionHandler201.removeCallbacksAndMessages(null);pendingReaction201.clear()' in party
+print('PASS session-bound atomic reaction sends and bounded visit-safe overlay retry')
+
+# Gift dialogs cannot change a different room's quantity or accidentally charge a stale recipient.
+qty=party.split('private void pickGiftQuantity()',1)[1].split('private void previewGift(',1)[0]
+assert 'origin!=giftShopDialog||!origin.isShowing()||giftSelectedIndex!=index' in qty
+assert 'isActivePresence967(room,uid,visit)' in qty
+send=party.split('private void sendSelectedGift()',1)[1].split('private void showCompactGiftTools()',1)[0]
+assert 'verifiedMemberSessions.containsKey(giftTargetUid)' in send
+assert 'KingNetwork.online(this)' in send
+assert send.index('verifiedMemberSessions.containsKey(giftTargetUid)') < send.index('sendPaidPartyGift10064()')
+assert 'scroll.scrollTo(0,oldY)' in party
+print('PASS gift quantity dialog ownership, verified recipient, online guard and preserved gift grid position')
+
+# Visible Favorites category uses only approved animated tokens and cannot act on stale dialogs.
+assert 'if(group==groups.length)pack=favorites.toArray(new String[0])' in emoji_sheet
+assert 'favoriteTab.setOnClickListener' in emoji_sheet and 'currentGroup[0]=groups.length' in emoji_sheet
+assert 'if(approvedSeatReaction(LiveEmojiView.parse(token)))' in emoji_sheet
+assert 'scroll.scrollTo(0,previousY)' in emoji_sheet
+assert 'dialog!=liveEmojiSheet||!dialog.isShowing()' in emoji_sheet
+assert 'partyMinimized||!partyVisualForeground995||!approvedSeatReaction' in reaction_send
+print('PASS approved Favorites tab, stable picker scroll and foreground reaction send guards')
+
+# Live atmosphere previews match the stage, and host changes cannot be queued for a stale visit.
+stage=(java/'KingRoomStageView.java').read_text()
+assert 'float t=preview?0f:' in stage
+assert 'if(!preview&&isAttachedToWindow()' in stage
+assert 'patterns.draw(c,w,h,t,atmospherePattern(),.72f)' in stage
+assert '"Midnight Auto".equals(theme)' in stage
+assert 'sample.setRoyalStage(true);sample.setStillPreview()' in party
+assert 'changeRoomTheme(which==0?"Midnight Auto"' in party
+atmosphere_write=party.split('private void changeRoomTheme(',1)[1].split('private void refreshRoomHeader(',1)[0]
+assert 'db.runTransaction(tx->' in atmosphere_write and 'KingPartyChat185.serverAllows(' in atmosphere_write
+assert 'uid.equals(current.getString("ownerUid"))' in atmosphere_write
+assert 'member.getString("sessionId")' in atmosphere_write
+print('PASS distinct animated atmospheres, consistent still previews and verified host-session theme changes')
+
+# The curated 27-GIF picker retains only the two approved originals. Historical token IDs remain stable.
+emoji_source=(java/'LiveEmojiView.java').read_text()
+assert '"Crown Chameleon","Sapphire Rose Angel"' in emoji_source
+assert '"Honey Wink"' in emoji_source and '"Leopard Hello"' in emoji_source
+assert 'CATALOG_SIZE=454' in (java/'KingEmojiAccess993.java').read_text()
+# Match each stable reaction token to its approved file, including the originals.
+import hashlib
+_approved={
+    200: '24e2f3ed0fff4cebfff9b7ca0e825f774a83c152aa43defd5359ba8b94ddd9be',
+    201: '3244e47de1ae86e18f0feb4556f001ab00b9ea9756d7bd40935f565bd895c526',
+    256: 'd6cbb21914726a33e8e30dd41ff75ebe18b04c9c39b1fe8368ba16eb81b73e6a',
+    258: 'f97487a0bcb505ca3f801570aeaf7129ade58511e9273100d946af68e763e6b5',
+    259: 'ea512308c8d9052de0a9a4047f9ebab9aaa7d30d339114536bbc6d16fac5f70e',
+    260: '698c99f686add6e9d961b43da164caac9e19b6c34732e661d7abf3a3e873fafd',
+    261: '8d98de4bd1787b5e6579e4dd58c60c4695930c2c486ef8c02c4dd9e444e033b3',
+    262: '7330e73a9a5c82eed79d006bf5698f666fe96c394dcaf1fa883279f37769ef6f',
+    263: '28d9ab4845df3fd4a6cfa75a033d2f7cbb82173665d56ba58576dd1d9dc61d27',
+    266: '3fd8e3e0d9588984f4774316cc3743a3f3626b3a72ef1df77c30f1fe962fd25d',
+    268: '1f70f4aa6770c6b717a70697b07d8825daa0f8d651e30bc2cfe48c6b1493d8cd',
+    269: 'ad749f61cbfeedaace1521adc205e6bf4a5a5de5e71c4aac451e416c88887a3b',
+    270: '5a410d4c740cda9d386aa4f53c39e32d909c502ee8157376be2f9158d360bf7f',
+    271: '34d390cee5b9242fb9cb1e8d55b60f3320ee0f8ed15a8ff59e3f7a72d9eb834b',
+    273: 'b2478561dc67a9a935351cdc3d0348f459bd95faf0ae14777f441002e6bd819d',
+    276: 'fd9f3b43d3fcb11235eeaa61cf2c81592e0e45866c074083f4e01d1c0681fffa',
+    284: 'c0d4a238711b6de3939390e15d4b4c30cb5ebc9d89d5d6b41eb6b33528e20f30',
+    290: '8cb558835b6cba193f78b1d3afba67cca449753a6befec9f04f7916ea513accf',
+    299: '35e938211934b703f9e9868887ad89764141cfb731c347da56b973b1df6fc92b',
+    306: 'cbc1f2d221d736f252c5b3f7d4315931d62e5744afbea1e21bb0d4c741e69a99',
+    322: '6a0ec892d2f8ce506c5c9a24de4e3f5fb4588176609fa8bd5df0da0c605f5d1a',
+    340: 'd1a362aa62399e897fd0a36b5f3f004dd12bd9333e28cb7d8ea134758c78fa38',
+    342: '3474927f7a625e6489a102380aaa2c302ea117b352746483bf1a47b3bd07f496',
+    358: '0025112936fe1cba57952225cf7a9d47b4e362135c9e16bf89359cac992bdcf2',
+    360: '3e37597d6453683f0fc63795ba5363b914619ccb77a778fdd5923e6cc38776b0',
+    415: 'f13ac138cc356c7d017bd5611b20fdfd3112a684dbf23d62312265fbe872a9db',
+    450: '9185d4585869e4930a3ee39bee4478bf7eb2f96b86e30fa2d71b9c72347171b4',
+}
+_assets=root/'app/src/main/assets/king_gif/emoji'
+assert set(_approved)=={item for row in _packs for item in row}
+assert len(set(_approved.values()))==27
+assert {int(p.stem):hashlib.sha256(p.read_bytes()).hexdigest() for p in _assets.glob('*.gif')}==_approved
+assert 'generateKingEmoji196' not in (root/'app/build.gradle').read_text()
+free_gift=party.split('private void addGiftEvent(',1)[1].split('private void recoverRecentGifts9942(',1)[0]
+assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(' in free_gift
+assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
+assert 'tx.set(room971.collection("events")' in free_gift and 'tx.set(room971.collection("messages")' in free_gift
+print('PASS curated 27-GIF replacement, full-stage gift motion and session-bound free gift delivery')
+
+# Server allowlist must cover every new catalog ID, not only the historical 0–255 range.
+import re as _reaction_re
+rules_text=(root/'firestore.rules').read_text()
+rx=_reaction_re.search(r"live:\((17\[6-9\].*?)\)",rules_text).group(1)
+for _id in [200,201,*range(256,454)]:
+    assert _reaction_re.fullmatch(rx,str(_id)), f'Firebase rejects current GIF {_id}'
+for _id in [454,455,499,500,999]:
+    assert not _reaction_re.fullmatch(rx,str(_id)), f'Firebase accepts out-of-range GIF {_id}'
+print('PASS Android Party GIF catalog and Firestore token allowlist parity')
+
+# Party shared music is committed only for a current online visit; ignore stale/cache playback.
+music_write209=party.split('private void publishMusicSync(',1)[1].split('private void attachMusicSync(',1)[0]
+assert 'db.runTransaction(tx->' in music_write209 and 'KingPartyChat185.serverAllows(' in music_write209
+assert 'tx.set(live.collection("music_state").document("current"),d)' in music_write209
+assert 'KingNetwork.online(this)' in music_write209
+music_read209=party.split('private void attachMusicSync(',1)[1].split('private void applyMusicSync(',1)[0]
+assert 'MetadataChanges.INCLUDE' in music_read209 and 'activeRoomCallback982' in music_read209
+assert 'd.getMetadata().isFromCache()||d.getMetadata().hasPendingWrites()' in music_read209
+assert 'activeMusicPlayer181(mp)&&canControlRoomMusic()' in party
+print('PASS online session-bound music control, server-confirmed playback and stale player guards')
+
+# V213 nested Party routes
+_deep213=(java/'KingDeepFlowActivity.java').read_text()
+assert 'case "detail_room_privacy": openPartyPanel940("entrance_settings");break;' in _deep213
+assert 'else if("entrance_settings".equals(panel))' in party
+assert 'case "detail_room_password": openPartyPanel940("room_password");break;' in _deep213
+assert 'else if("room_password".equals(panel))' in party
+assert 'case "detail_mute": openPartyPanel940("moderation");break;' in _deep213
+assert 'else if("moderation".equals(panel))' in party
+assert 'case "detail_close_room": openPartyPanel940("close_room");break;' in _deep213
+assert 'else if("close_room".equals(panel))' in party
+assert 'case "detail_seat_requests": openPartyPanel940("seat_requests");break;' in _deep213
+assert 'else if("seat_requests".equals(panel))' in party
+assert 'case "detail_room_announcement": openPartyPanel940("announcement");break;' in _deep213
+assert 'else if("announcement".equals(panel))' in party
+assert 'showGiftCatalog213()' in (java/'KingGiftCenterActivity.java').read_text()
+
+# V214: every statically declared row route must have a dispatcher case.
+import re as _route_re214
+_deep214=(java/'KingDeepFlowActivity.java').read_text()
+_cases214=set(_route_re214.findall(r'case "([^"]+)"\s*:',_deep214))
+_rows214=_route_re214.findall(r'row\("[^"]*","[^"]*","[^"]*","([^"]*)"\)',_deep214)
+assert len(_rows214)>=160
+assert not set(_rows214)-_cases214,sorted(set(_rows214)-_cases214)
+assert 'NativeMeetBridge.launch(this,rid' not in _deep214
+assert 'openPartyPanel940("template:"+name)' in _deep214
+assert 'else if("voice_connection".equals(panel))showVoiceConnection10065();' in party
+assert 'else if("video_controls".equals(panel))openVideoRoom();' in party
+print('PASS nested literal route coverage; unsupported features explicitly identified')
+
+# V215: room write acknowledgement and actionable VIP cards.
+assert 'finishRoomTemplate215(name);' in party and 'if(activeActionVisit187(visit)&&isModerator()){finishRoomTemplate215(name);}' in party
+assert 'saveRoomValue215("announcement",notice940,()->addEvent("notice"' in party
+assert 'tx.update(ref,"queueEnabled",next,"updatedAt",FieldValue.serverTimestamp());' in party
+_vip215=(java/'KingVipVisualActivity.java').read_text()
+assert 'openVipBenefit215(benefit)' in _vip215 and 'KingRecharge974Activity.class' in _vip215
+assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowActivity.java').read_text()
+
+
+# Account-verified cosmetics and server-acknowledged Gift Wish actions.
+_deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
+_shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
+for _category in ('Frames','Entrances','Bubbles','Badges','All'):
+    assert 'openWardrobe("'+_category+'",false)' in _shop
+assert 'syncCosmetics()' not in _deep_confirmed
+_wish=_deep_confirmed.split('private void giftWish()',1)[1].split('private void giftLucky()',1)[0]
+assert 'db.runTransaction(tx->' in _wish and 'tx.get(wishRef);tx.set(wishRef,data)' in _wish
+assert 'if(pending[0])' in _wish
+assert 'if(!currentWishPage(signedUid,current))return;' in _wish
+assert 'uid.equals(current.getUid())' in _deep_confirmed
+assert 'showSaved.accept("  ✓ Synced online")' in _wish
+print('PASS verified cosmetics routing and account-scoped Gift Wish confirmation')
+
+
+# Privacy and cosmetic operations must never queue a stale offline write or reset VIP.
+_privacy=(java/'KingMePrivacy9984Activity.java').read_text()
+_priv_save=_privacy.split('private void saveOption(',1)[1].split('private void renderBlocked()',1)[0]
+assert 'db.runTransaction(tx->' in _priv_save and 'tx.get(prefDoc)' in _priv_save
+assert 'if(mirror)tx.get(profile)' in _priv_save
+for _protected in ('vipLevel','vipPoints','nobleLevel'):
+    assert 'visible.put("'+_protected+'"' not in _priv_save
+assert 'tx.set(profile,visible,' in _priv_save
+assert _privacy.count('db.runTransaction(tx->')>=2
+assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _privacy
+assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
+_wardrobe=(java/'KingWardrobeActivity.java').read_text()
+assert 'db.runTransaction(tx->' in _wardrobe and 'tx.get(profile)' in _wardrobe
+assert 'tx.set(profile,m,SetOptions.merge())' in _wardrobe
+print('PASS live privacy, block and wardrobe transaction source guards')
+
+# Public profile safety routes use authorized owner queries and atomic report receipts.
+_public_safety=(java/'KingPublicProfileActivity.java').read_text()
+assert 'batch.set(reportRef,m);batch.set(receiptRef,receipt);' in _public_safety
+assert '.collection("user_report_history").document(owner).collection("items")' in _public_safety
+assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _public_safety
+assert 'safetyAccount(owner,target)' in _public_safety
+print('PASS report receipts and owner-scoped profile safety actions')
+
+
+# Party safety actions must use the same cloud block records as Me and public profiles.
+_party_block=party.split('private void blockPartyAccount(',1)[1].split('private void editAnnouncement()',1)[0]
+assert '.whereEqualTo("ownerUid",accountUid).whereEqualTo("targetUid",target)' in _party_block
+assert 'activeActionVisit187(visit)' in _party_block
+assert '.document(accountUid+"_"+target).set(values)' in _party_block
+assert 'blockPartyAccount(uid,name)' in party
+assert 'Local vote preview (not shared)' in party
+assert 'listing.getParent()!=root' in _privacy
+print('PASS cloud-synced Party blocking, honest local vote and Me callback guards')

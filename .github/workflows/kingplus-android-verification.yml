@@ -1,0 +1,381 @@
+name: KING Plus Android verification
+
+on:
+  push:
+    branches:
+      - work/king-bolohi-parity-start
+  pull_request:
+    branches:
+      - work/king-v10102-home-party-parity
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kingplus-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Source checks and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run repository source regression checks
+        run: |
+          python3 tools/android16-media-uri-v10070/check_source.py
+          python3 tools/four-pages-v10048/check_source.py
+          python3 tools/party-gifts-me-v10064/check_source.py
+          python3 tools/home-me-party-v10067/check_source.py
+          python3 tools/discover-follow-name-v10074/check_source.py
+          python3 tools/social-follow-name-v10075/check_source.py
+          python3 tools/discover-hot-pages-v10076/check_source.py
+          python3 tools/party-rejoin-choice-v10077/check_source.py
+          python3 tools/me-profile-gift-history-v10093/check_source.py
+          for check in tools/me-profile-parity-*/check_source.py; do python3 "$check"; done
+          python3 tools/production_smoke_check.py
+          python3 tools/account-switch-v10189/check_source.py
+
+      - name: Set up Node.js for backend tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run backend unit tests
+        working-directory: functions
+        run: |
+          npm ci
+          node --test *.test.js
+
+      - name: Install Firestore emulator test dependencies
+        working-directory: tests/firestore
+        run: npm ci
+
+      - name: Run Home and Party Firestore emulator regressions
+        run: |
+          for suite in tests/firestore/party-random165.test.mjs \
+              tests/firestore/carrom-party162.test.mjs \
+              tests/firestore/bingo171.test.mjs \
+              tests/firestore/social172.test.mjs \
+              tests/firestore/real-all-games-participants-firestore.test.mjs \
+              tests/firestore/real-rps-dice-firestore.test.mjs \
+              tests/firestore/ttt-ready-firestore.test.mjs \
+              tests/firestore/draw-round-firestore.test.mjs \
+              tests/firestore/social-party-firestore.test.mjs \
+              tests/firestore/sheep-firestore.test.mjs \
+              tests/firestore/forged-score-firestore.test.mjs \
+              tests/firestore/stale-history-rematch-firestore.test.mjs \
+              tests/firestore/party-ludo-firestore.test.mjs \
+              tests/firestore/bingo-two-clients-firestore.test.mjs \
+              tests/firestore/home-me-party-v10067.test.mjs \
+              tests/firestore/me-home-party-security.test.mjs \
+              tests/firestore/mic-consent-firestore.test.mjs \
+              tests/firestore/party-mic-queue186.test.mjs \
+              tests/firestore/room_exit_firestore.test.mjs \
+              tests/firestore/party-seat-capacity-firestore.test.mjs \
+              tests/firestore/party-channel-chat.test.mjs \
+              tests/firestore/party-live-rules-audit.mjs \
+              tests/firestore/me-gallery-live-firestore.test.mjs \
+              tests/firestore/me-profile-videos-v10087.test.mjs \
+              tests/firestore/me-profile-likes-v10088.test.mjs \
+              tests/firestore/me-profile-checkin-v10094.test.mjs
+          do
+            run_suite() {
+              ./tests/firestore/node_modules/.bin/firebase emulators:exec \
+              --only firestore --project demo-kingplus --config firebase-emulator.json \
+              "node $suite"
+            }
+            if ! run_suite >"$RUNNER_TEMP/firestore-suite.log" 2>&1; then
+              cat "$RUNNER_TEMP/firestore-suite.log"
+              grep -q "RESOURCE_EXHAUSTED: Received message larger than max" "$RUNNER_TEMP/firestore-suite.log" || exit 1
+              run_suite
+            else
+              cat "$RUNNER_TEMP/firestore-suite.log"
+            fi
+          done
+
+      - name: Run real concurrent Firestore game service transactions
+        run: |
+          ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/concurrent-games178.test.mjs"
+
+      - name: Package complete source ZIP
+        run: git archive --format=zip --output "KING-Plus-source-${GITHUB_SHA}.zip" HEAD
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: KING-Plus-source-${{ github.sha }}
+          path: KING-Plus-source-${{ github.sha }}.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Execute Ludo and Carrom rule regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-games"
+          javac -d "$RUNNER_TEMP/kingplus-games" app/src/main/java/com/kingplus/social/KingLocalLudo159.java app/src/main/java/com/kingplus/social/KingCarrom159.java app/src/main/java/com/kingplus/social/KingGameRoutes980.java app/src/main/java/com/kingplus/social/KingLudoDiceEntropy999.java tools/games-v100159/KingGames159Test.java tools/ludo-production-v10069/KingLudoServerDice10069Test.java
+          java -cp "$RUNNER_TEMP/kingplus-games" com.kingplus.social.KingGames159Test
+          java -cp "$RUNNER_TEMP/kingplus-games" com.kingplus.social.KingLudoServerDice10069Test
+
+      - name: Execute Domino, match and navigation regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-game-rules"
+          javac -d "$RUNNER_TEMP/kingplus-game-rules" app/src/main/java/com/kingplus/social/KingGameMatch161.java app/src/main/java/com/kingplus/social/KingDomino161.java app/src/main/java/com/kingplus/social/KingGameRoutes980.java tools/games-v100161/KingGames161Test.java tests/RouteTest.java
+          java -cp "$RUNNER_TEMP/kingplus-game-rules" com.kingplus.social.KingGames161Test
+          java -cp "$RUNNER_TEMP/kingplus-game-rules" RouteTest
+
+      - name: Verify every Party route and result feedback
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-party-routes"
+          javac -d "$RUNNER_TEMP/kingplus-party-routes" app/src/main/java/com/kingplus/social/KingGameRoutes980.java app/src/main/java/com/kingplus/social/KingRoundFeedback163.java tests/PartyRoutes163Test.java
+          java -cp "$RUNNER_TEMP/kingplus-party-routes" com.kingplus.social.PartyRoutes163Test
+
+      - name: Verify completed Mini Game results display
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-series-results"
+          javac -d "$RUNNER_TEMP/kingplus-series-results" app/src/main/java/com/kingplus/social/KingSeriesResults176.java tests/KingSeriesResults176Test.java
+          java -ea -cp "$RUNNER_TEMP/kingplus-series-results" com.kingplus.social.KingSeriesResults176Test
+
+      - name: Verify server-generated Carrom trajectory in Android Java decoder
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-carrom-replay"
+          javac -d "$RUNNER_TEMP/kingplus-carrom-replay" app/src/main/java/com/kingplus/social/KingCarromReplay164.java tests/CarromReplay164Test.java
+          node -e "const {initial,shoot}=require('./functions/carrom-online162');shoot(initial(),{position:.5,x:.5,y:.5,power:1},console.log)" > "$RUNNER_TEMP/carrom-frames.txt"
+          java -cp "$RUNNER_TEMP/kingplus-carrom-replay" com.kingplus.social.CarromReplay164Test "$RUNNER_TEMP/carrom-frames.txt"
+
+      - name: Execute Party action visit tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-action-visit"
+          javac -d "$RUNNER_TEMP/kingplus-action-visit" app/src/main/java/com/kingplus/social/KingPartyActionVisit187.java tests/PartyActionVisit187Test.java
+          java -cp "$RUNNER_TEMP/kingplus-action-visit" com.kingplus.social.PartyActionVisit187Test
+
+      - name: Execute Party role and visit regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-role-safety"
+          javac -d "$RUNNER_TEMP/kingplus-role-safety" app/src/main/java/com/kingplus/social/KingPartyRole188.java app/src/main/java/com/kingplus/social/KingPartyActionVisit187.java tests/PartyRole188Test.java
+          java -cp "$RUNNER_TEMP/kingplus-role-safety" com.kingplus.social.PartyRole188Test
+
+      - name: Verify unique Party seat roster
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-seat-roster"
+          javac -d "$RUNNER_TEMP/kingplus-seat-roster" app/src/main/java/com/kingplus/social/KingPartySeatRoster190.java tests/PartySeatRoster190Test.java
+          java -cp "$RUNNER_TEMP/kingplus-seat-roster" com.kingplus.social.PartySeatRoster190Test
+
+      - name: Execute Party Mic queue tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-mic-queue"
+          javac -d "$RUNNER_TEMP/kingplus-mic-queue" app/src/main/java/com/kingplus/social/KingPartyMic968.java app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyMicQueue186Test.java
+          java -cp "$RUNNER_TEMP/kingplus-mic-queue" com.kingplus.social.PartyMicQueue186Test
+
+      - name: Execute Party chat safety tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-chat-safety"
+          javac -d "$RUNNER_TEMP/kingplus-chat-safety" app/src/main/java/com/kingplus/social/KingRoomPresence967.java app/src/main/java/com/kingplus/social/KingPartyChat185.java tests/PartyChat185Test.java
+          java -cp "$RUNNER_TEMP/kingplus-chat-safety" com.kingplus.social.PartyChat185Test
+
+      - name: Execute Party reaction policy tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-reactions"
+          javac -d "$RUNNER_TEMP/kingplus-reactions" app/src/main/java/com/kingplus/social/KingPartyReaction183.java tests/PartyReaction183Test.java
+          java -cp "$RUNNER_TEMP/kingplus-reactions" com.kingplus.social.PartyReaction183Test
+
+      - name: Execute Party presence session tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-presence"
+          javac -d "$RUNNER_TEMP/kingplus-presence" app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyPresence184Test.java
+          java -cp "$RUNNER_TEMP/kingplus-presence" com.kingplus.social.PartyPresence184Test
+
+      - name: Execute Party seat visit safety tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-seat-safety"
+          javac -d "$RUNNER_TEMP/kingplus-seat-safety" app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartySeatSafety182Test.java
+          java -cp "$RUNNER_TEMP/kingplus-seat-safety" com.kingplus.social.PartySeatSafety182Test
+
+      - name: Execute Party music sync policy tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-music-policy"
+          javac -d "$RUNNER_TEMP/kingplus-music-policy" app/src/main/java/com/kingplus/social/KingPartyMusicSync181.java tests/KingPartyMusicSync181Test.java
+          java -cp "$RUNNER_TEMP/kingplus-music-policy" com.kingplus.social.KingPartyMusicSync181Test
+
+      - name: Execute Party voice policy tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-voice-policy"
+          javac -d "$RUNNER_TEMP/kingplus-voice-policy" \
+            app/src/main/java/com/kingplus/social/KingPartyMicConsent9956.java \
+            app/src/main/java/com/kingplus/social/KingPartyVoiceReconnect9957.java \
+            tools/party-voice-policy-v10108/KingPartyVoicePolicyTest.java
+          java -cp "$RUNNER_TEMP/kingplus-voice-policy" com.kingplus.social.KingPartyVoicePolicyTest
+
+      - name: Execute gift receipt and Party filter regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/kingplus-gift-policy"
+          javac -d "$RUNNER_TEMP/kingplus-gift-policy" \
+            app/src/main/java/com/kingplus/social/KingGiftReply10065.java \
+            app/src/main/java/com/kingplus/social/KingVoiceSession10065.java \
+            app/src/main/java/com/kingplus/social/KingGiftReplayGuard9942.java \
+            app/src/main/java/com/kingplus/social/KingRoomGiftFilter.java \
+            app/src/main/java/com/kingplus/social/KingRoomEffectClock.java \
+            app/src/main/java/com/kingplus/social/KingGiftMotion.java \
+            tools/voice-wallet-v10065/KingVoiceAndGift10065Test.java \
+            tools/party-gifts-me-v10064/KingRoomGiftFilterTest.java
+          java -cp "$RUNNER_TEMP/kingplus-gift-policy" com.kingplus.social.KingVoiceAndGift10065Test
+          java -cp "$RUNNER_TEMP/kingplus-gift-policy" com.kingplus.social.KingRoomGiftFilterTest
+          python3 tools/party-gifts-me-v10064/check_source.py
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android 35 SDK packages
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Install Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Assemble debug APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KING-Plus-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build profile UI tests
+        run: gradle --no-daemon -PprofileTestBuild=profileQa :app:assembleProfileQa :app:assembleProfileQaAndroidTest
+
+      - name: Enable emulator acceleration
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Verify Me screens on Android 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb reverse tcp:9099 tcp:9099
+            adb reverse tcp:8080 tcp:8080
+            ./tests/firestore/node_modules/.bin/firebase emulators:exec --only auth,firestore --project demo-kingplus --config firebase-emulator.json "gradle --no-daemon -PprofileTestBuild=profileQa :app:connectedProfileQaAndroidTest"
+
+            adb pull /sdcard/Download/king-opening.png king-opening.png
+            adb pull /sdcard/Download/king-room.png king-room.png
+            adb pull /sdcard/Download/king-emoji.png king-emoji.png
+            adb pull /sdcard/Download/king-gifts.png king-gifts.png
+            adb pull /sdcard/Download/king-proposal.png king-proposal.png
+            for sheet in 1; do adb pull /sdcard/Download/king-emoji-catalog-$sheet.png king-emoji-catalog-$sheet.png; done
+
+      - name: Store Party screen previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: party-previews
+          path: king-*.png
+          retention-days: 7
+
+
+  unsigned-release:
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[offline-release]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: python3 tools/production_smoke_check.py
+      - run: gradle --no-daemon :app:assembleRelease
+      - run: |
+          mkdir offline
+          cp app/build/outputs/apk/release/app-release-unsigned.apk offline/
+          cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" offline/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Offline-release
+          path: offline/
+          retention-days: 2
+
+  check-signing:
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[signed-apk]')
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - id: check
+        env:
+          AVAILABLE: ${{ secrets.KINGPLUS_RELEASE_KEYSTORE_BASE64 != '' && secrets.KINGPLUS_RELEASE_STORE_PASSWORD != '' && secrets.KINGPLUS_RELEASE_KEY_ALIAS != '' && secrets.KINGPLUS_RELEASE_KEY_PASSWORD != '' }}
+        run: echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
+
+  signed-apk:
+    needs: check-signing
+    if: needs.check-signing.outputs.available == 'true'
+    uses: ./.github/workflows/production-release.yml
+    secrets: inherit
+
+  signed-party-release:
+    needs: verify
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[party-release]')
+    uses: ./.github/workflows/production-release.yml
+    secrets: inherit
+
+  deploy-party-emoji-rules:
+    needs: verify
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[party-release]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Apply verified Party emoji rules to KING Plus
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const {initializeApp, applicationDefault} = require('firebase-admin/app');
+          const {getSecurityRules} = require('firebase-admin/security-rules');
+          initializeApp({credential:applicationDefault(), projectId:'king-plus-2f365'});
+          (async () => {
+            const service = getSecurityRules();
+            const active = await service.getFirestoreRuleset();
+            const desired = fs.readFileSync('../firestore.rules', 'utf8');
+            const files = active.source;
+            if (files.length !== 1) throw Error('Review multi-file production rules before deployment');
+            const current = files[0].content;
+            if (current === desired) return;
+            const digest = crypto.createHash('sha256').update(current).digest('hex');
+            if (digest !== '255d02d1c39caa5c968e6c3d6ed06af8cc91a89a5a15da9720847b9517abc877')
+              throw Error('Production rules differ from the V205 base. Review before replacing.');
+            await service.releaseFirestoreRulesetFromSource(desired);
+            const confirmed = await service.getFirestoreRuleset();
+            if (confirmed.source[0].content !== desired) throw Error('Production rules verification failed');
+            console.log('Verified active KING Plus Firestore rules');
+          })().catch(e => {console.error(e.message); process.exitCode = 1;});
+          NODE

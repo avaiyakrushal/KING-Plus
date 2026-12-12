@@ -31,8 +31,36 @@ public final class KingRoomPresence967 {
             && storedDevice.equals(leavingDevice);
     }
 
+    /** A delayed menu may act only during the same confirmed room visit and on the same occupant. */
+    public static boolean canUseSeatMenu(boolean activeVisit, boolean membershipSeen,
+                                          String capturedOccupant, String currentOccupant) {
+        return activeVisit && membershipSeen && java.util.Objects.equals(capturedOccupant,currentOccupant);
+    }
+
     public static boolean isStale(long lastSeenMs, long nowMs, long ttlMs) {
         return lastSeenMs > 0 && nowMs >= lastSeenMs
             && ttlMs > 0 && (nowMs - lastSeenMs) > ttlMs;
+    }
+    /** Server membership must belong to this exact visit, not merely this account. */
+    public static boolean matchesSession(String uid,String session,String storedUid,String storedSession) {
+        return uid!=null&&!uid.isEmpty()&&session!=null&&!session.isEmpty()
+            &&uid.equals(storedUid)&&session.equals(storedSession);
+    }
+
+    /** Main-thread single-flight gate; a completion from a prior visit cannot clear its successor. */
+    public static final class VisitFlight {
+        private int generation;
+        private Object active;
+        public Object begin(int visit) {
+            if(visit<=0||(active!=null&&generation==visit))return null;
+            generation=visit;
+            active=new Object();
+            return active;
+        }
+        public boolean finish(Object token) {
+            if(token==null||active!=token)return false;
+            active=null;
+            return true;
+        }
     }
 }

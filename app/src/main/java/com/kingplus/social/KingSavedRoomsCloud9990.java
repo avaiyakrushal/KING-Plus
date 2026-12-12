@@ -10,12 +10,20 @@ public final class KingSavedRoomsCloud9990 {
     public interface Result{void done(Exception error);}
     public static boolean account(String uid){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();return u!=null&&u.getUid().equals(uid);}
     public static void change(Context context,FirebaseFirestore db,String uid,String id,String name,boolean toggle,Result result){
+        write(context,db,uid,raw->KingSavedRoomsPolicy9990.change(raw,id,name,System.currentTimeMillis(),toggle),result);
+    }
+    public static void setFavorite(Context context,FirebaseFirestore db,String uid,String id,String name,boolean favorite,Result result){
+        write(context,db,uid,raw->KingSavedRoomsPolicy9990.setFavorite(raw,id,name,favorite),result);
+    }
+    private static void write(Context context,FirebaseFirestore db,String uid,
+            java.util.function.Function<Object,Map<String,Map<String,Object>>> action,Result result){
         if(db==null||!account(uid)){result.done(new IllegalStateException("Sign in to save rooms"));return;}
         DocumentReference ref=db.collection("users").document(uid);
         db.runTransaction(tx->{
             if(!account(uid))throw new IllegalStateException("Account changed");
             DocumentSnapshot doc=tx.get(ref);
-            Map<String,Map<String,Object>> saved=KingSavedRoomsPolicy9990.change(doc.contains(KingSavedRoomsPolicy9990.FIELD)?doc.get(KingSavedRoomsPolicy9990.FIELD):local(context,uid),id,name,System.currentTimeMillis(),toggle);
+            Object previous=doc.contains(KingSavedRoomsPolicy9990.FIELD)?doc.get(KingSavedRoomsPolicy9990.FIELD):local(context,uid);
+            Map<String,Map<String,Object>> saved=action.apply(previous);
             Map<String,Object> fields=new HashMap<>();fields.put(KingSavedRoomsPolicy9990.FIELD,saved);
             tx.set(ref,fields,SetOptions.mergeFields(KingSavedRoomsPolicy9990.FIELD));return null;
         }).addOnSuccessListener(v->{if(account(uid))result.done(null);})

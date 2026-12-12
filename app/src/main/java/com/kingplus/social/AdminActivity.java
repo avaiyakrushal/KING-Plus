@@ -1,6 +1,14 @@
 package com.kingplus.social;
 
 import android.app.Activity;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.firestore.AggregateQuerySnapshot;
+import com.google.firebase.firestore.AggregateSource;
+import com.google.firebase.functions.FirebaseFunctionsException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -27,7 +35,15 @@ public class AdminActivity extends Activity {
     private ListenerRegistration reportsListener;
     private EditText announcementInput;
     private Switch announcementEnabled, maintenanceMode;
-    private TextView overviewText;
+    private TextView overviewText, settingsStatus;
+    private Button saveSettingsButton, loadSettingsButton, refreshOverviewButton;
+    private boolean settingsLoaded, settingsBusy, overviewBusy;
+    private String verifiedAdminUid;
+
+    private boolean sessionActive() {
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing() && !isDestroyed() && current != null && current.getUid().equals(verifiedAdminUid);
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -35,15 +51,24 @@ public class AdminActivity extends Activity {
         if (user == null) { base("Admin Dashboard", "Firebase sign-in required"); text("Sign in with a real Firebase account first.", Color.WHITE); return; }
         base("Owner Console", "Checking trusted owner claim…");
         user.getIdToken(true).addOnSuccessListener(token -> {
-            boolean admin = Boolean.TRUE.equals(token.getClaims().get("admin"));
+            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+            if(isFinishing()||isDestroyed())return;
+            boolean admin = current!=null && user.getUid().equals(current.getUid()) && Boolean.TRUE.equals(token.getClaims().get("admin"));
             if (!admin) {
                 base("Owner Console", "Access denied");
                 text("This account does not have the Firebase custom claim admin=true. Normal users cannot read moderation reports or alter server wallets.", Color.WHITE);
                 button("Close", CARD, v -> finish());
                 return;
             }
+            verifiedAdminUid = current.getUid();
             renderAdmin();
-        }).addOnFailureListener(e -> toast("Admin check failed: " + safe(e.getLocalizedMessage())));
+        }).addOnFailureListener(e -> {
+            if(isFinishing()||isDestroyed())return;
+            base("Owner Console","Permission verification failed");
+            text("Could not refresh trusted Firebase permissions. Check your connection and retry.",Color.WHITE);
+            button("Retry",PURPLE,v->recreate());
+            button("Close",CARD,v->finish());
+        });
     }
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
@@ -65,11 +90,17 @@ public class AdminActivity extends Activity {
         announcementEnabled = new Switch(this); announcementEnabled.setText("Show app-wide announcement"); announcementEnabled.setTextColor(Color.WHITE); page.addView(announcementEnabled);
         maintenanceMode = new Switch(this); maintenanceMode.setText("Show maintenance notice at app launch"); maintenanceMode.setTextColor(Color.WHITE); page.addView(maintenanceMode);
         announcementInput = input("Announcement shown to signed-in users (max 300 chars)");
-        button("Load saved app settings", CARD, v -> loadOwnerSettings());
-        button("Save app settings", PURPLE, v -> saveOwnerSettings());
+        announcementInput.setSingleLine(false);
+        announcementInput.setMinLines(2);
+        announcementInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(300)});
+        announcementInput.getLayoutParams().height = -2;
+        settingsStatus = text("Checking saved settings…", 0xffc5bfd8);
+        loadSettingsButton = button("Load saved app settings", CARD, v -> loadOwnerSettings());
+        saveSettingsButton = button("Save app settings", PURPLE, v -> saveOwnerSettings());
+        setSettingsEditable(false);
         text("Operations overview", Color.WHITE).setTextSize(20);
         overviewText=text("Loading operations overview…",0xffc5bfd8);
-        button("Refresh owner overview", CARD, v -> loadOwnerOverview());
+        refreshOverviewButton = button("Refresh owner overview", CARD, v -> loadOwnerOverview());
         text("Agency, Agent and recharge requests are available in Agency & Agent Recharge on Me/Profile.", 0xffc5bfd8);
         loadOwnerSettings(); loadOwnerOverview();
         text("Moderation and account controls", Color.WHITE).setTextSize(20);
@@ -102,41 +133,151 @@ public class AdminActivity extends Activity {
         button("Close dashboard", CARD, v -> finish());
     }
 
+    private void setSettingsEditable(boolean enabled) {
+        settingsLoaded = enabled;
+        announcementEnabled.setEnabled(enabled);
+        maintenanceMode.setEnabled(enabled);
+        announcementInput.setEnabled(enabled);
+        saveSettingsButton.setEnabled(enabled);
+    }
+
+    private String ownerError(Exception error) {
+        if (error instanceof com.google.firebase.functions.FirebaseFunctionsException) {
+            com.google.firebase.functions.FirebaseFunctionsException f =
+                (com.google.firebase.functions.FirebaseFunctionsException) error;
+            if (f.getCode() == com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND)
+                return "NOT_FOUND — Owner backend endpoint unavailable. Check Firebase project, region and deployment.";
+            return f.getCode().name() + " — " + safe(f.getLocalizedMessage());
+        }
+        return safe(error.getLocalizedMessage());
+    }
+
+    private void finishSettingsLoad(String message, boolean valid) {
+        settingsBusy = false;
+        loadSettingsButton.setEnabled(true);
+        setSettingsEditable(valid);
+        settingsStatus.setText(message);
+    }
+
     private void loadOwnerSettings() {
+        if (!sessionActive() || settingsBusy) return;
+        settingsBusy = true;
+        setSettingsEditable(false);
+        loadSettingsButton.setEnabled(false);
+        settingsStatus.setText("Loading saved settings…");
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("getOwnerConsoleSnapshot").call()
             .addOnSuccessListener(result -> {
-                if (isFinishing() || !(result.getData() instanceof java.util.Map)) return;
-                Object settings=((java.util.Map<?,?>)result.getData()).get("settings");
-                if (!(settings instanceof java.util.Map)) return;
-                java.util.Map<?,?> values=(java.util.Map<?,?>)settings;
+                if (!sessionActive()) return;
+                Object settings = result.getData() instanceof java.util.Map
+                    ? ((java.util.Map<?,?>)result.getData()).get("settings") : null;
+                if (!(settings instanceof java.util.Map)) {
+                    finishSettingsLoad("Invalid backend settings response. Retry.", false);
+                    return;
+                }
+                java.util.Map<?,?> values = (java.util.Map<?,?>)settings;
+                if (!(values.get("announcementEnabled") instanceof Boolean)
+                    || !(values.get("maintenanceMode") instanceof Boolean)
+                    || !(values.get("announcement") instanceof String)) {
+                    finishSettingsLoad("Incomplete backend settings response. Retry.", false);
+                    return;
+                }
                 announcementEnabled.setChecked(Boolean.TRUE.equals(values.get("announcementEnabled")));
                 maintenanceMode.setChecked(Boolean.TRUE.equals(values.get("maintenanceMode")));
-                Object message=values.get("announcement");
-                announcementInput.setText(message instanceof String?(String)message:"");
-            }).addOnFailureListener(e -> toast("Settings load failed: "+safe(e.getLocalizedMessage())));
+                announcementInput.setText((String)values.get("announcement"));
+                finishSettingsLoad("Saved settings loaded.", true);
+            }).addOnFailureListener(e -> {
+                if (!sessionActive()) return;
+                finishSettingsLoad(missingEndpoint(e)
+                    ? "App settings require the owner settings service. It is currently unavailable."
+                    : "Settings load failed: " + ownerError(e), false);
+            });
     }
 
     private void saveOwnerSettings() {
-        java.util.Map<String,Object> values=new java.util.HashMap<>();
-        values.put("announcementEnabled",announcementEnabled.isChecked());
-        values.put("maintenanceMode",maintenanceMode.isChecked());
-        values.put("announcement",announcementInput.getText().toString().trim());
+        if (!sessionActive() || !settingsLoaded || settingsBusy) return;
+        java.util.Map<String,Object> values = new java.util.HashMap<>();
+        values.put("announcementEnabled", announcementEnabled.isChecked());
+        values.put("maintenanceMode", maintenanceMode.isChecked());
+        values.put("announcement", announcementInput.getText().toString().trim());
+        settingsBusy = true;
+        setSettingsEditable(false);
+        loadSettingsButton.setEnabled(false);
+        settingsStatus.setText("Saving settings…");
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("updateOwnerAppSettings").call(values)
-            .addOnSuccessListener(result -> { toast("App settings saved"); loadOwnerSettings(); })
-            .addOnFailureListener(e -> toast("Settings save failed: "+safe(e.getLocalizedMessage())));
+            .addOnSuccessListener(result -> {
+                if (!sessionActive()) return;
+                settingsBusy = false;
+                loadSettingsButton.setEnabled(true);
+                loadOwnerSettings();
+            }).addOnFailureListener(e -> {
+                if (sessionActive()) finishSettingsLoad("Settings save failed: " + ownerError(e) + " Reload before retrying.", false);
+            });
+    }
+
+    private void finishOverview(String value) {
+        overviewBusy = false;
+        refreshOverviewButton.setEnabled(true);
+        overviewText.setText(value);
     }
 
     private void loadOwnerOverview() {
+        if (!sessionActive() || overviewBusy) return;
+        overviewBusy = true;
+        refreshOverviewButton.setEnabled(false);
+        overviewText.setText("Loading operations overview…");
         com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("getOwnerConsoleSnapshot").call()
             .addOnSuccessListener(result -> {
-                if (isFinishing() || !(result.getData() instanceof java.util.Map)) return;
-                Object metrics=((java.util.Map<?,?>)result.getData()).get("metrics");
-                if (!(metrics instanceof java.util.Map)) return;
-                java.util.Map<?,?> m=(java.util.Map<?,?>)metrics;
-                overviewText.setText("Accounts: "+m.get("accounts")+"  •  Public profiles: "+m.get("profiles")+
-                    "\nLive rooms: "+m.get("rooms")+"  •  Open reports: "+m.get("openReports")+
+                if (!sessionActive()) return;
+                Object metrics = result.getData() instanceof java.util.Map
+                    ? ((java.util.Map<?,?>)result.getData()).get("metrics") : null;
+                if (!(metrics instanceof java.util.Map)) {
+                    finishOverview("Invalid backend overview response. Retry.");
+                    return;
+                }
+                java.util.Map<?,?> m = (java.util.Map<?,?>)metrics;
+                for (String key : new String[]{"accounts","profiles","rooms","openReports","agencies","agents"}) {
+                    if (!(m.get(key) instanceof Number)) {
+                        finishOverview("Incomplete backend overview response. Retry.");
+                        return;
+                    }
+                }
+                finishOverview("Accounts: "+m.get("accounts")+"  •  Public profiles: "+m.get("profiles")+
+                    "\nRoom records (total): "+m.get("rooms")+"  •  Open reports: "+m.get("openReports")+
                     "\nAgencies: "+m.get("agencies")+"  •  Agents: "+m.get("agents"));
-            }).addOnFailureListener(e -> toast("Overview load failed: "+safe(e.getLocalizedMessage())));
+            }).addOnFailureListener(e -> {
+                if (!sessionActive()) return;
+                if (missingEndpoint(e)) loadFirestoreOverview();
+                else finishOverview("Overview load failed: " + ownerError(e));
+            });
+    }
+
+    private boolean missingEndpoint(Exception error) {
+        return error instanceof FirebaseFunctionsException
+            && ((FirebaseFunctionsException) error).getCode() == FirebaseFunctionsException.Code.NOT_FOUND;
+    }
+
+    private void loadFirestoreOverview() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        String[] labels = {"Accounts", "Public profiles", "Room records (total)", "Open reports", "Agencies", "Agents"};
+        Query[] queries = {
+            db.collection("users"), db.collection("public_profiles"), db.collection("live_rooms"),
+            db.collection("reports").whereIn("status", Arrays.asList("new", "reviewing")),
+            db.collection("king_agencies"), db.collection("king_agents")
+        };
+        List<Task<AggregateQuerySnapshot>> counts = new ArrayList<>();
+        for (Query query : queries) counts.add(query.count().get(AggregateSource.SERVER));
+        Tasks.whenAllComplete(counts).addOnCompleteListener(done -> {
+            if (!sessionActive()) return;
+            StringBuilder summary = new StringBuilder();
+            for (int i = 0; i < counts.size(); i++) {
+                Task<AggregateQuerySnapshot> count = counts.get(i);
+                if (i > 0) summary.append("\n");
+                summary.append(labels[i]).append(": ");
+                if (count.isSuccessful()) summary.append(count.getResult().getCount());
+                else summary.append("Unavailable");
+            }
+            finishOverview(summary.toString());
+        });
     }
 
     private void addReportCard(LinearLayout list, DocumentSnapshot doc) {

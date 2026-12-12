@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import {doc,setDoc,deleteDoc,getDoc,updateDoc,serverTimestamp} from 'firebase/firestore';
-const env=await initializeTestEnvironment({projectId:'demo-king-atomic-moderation-v10011',firestore:{host:'127.0.0.1',port:8080,rules:readFileSync('firestore.rules','utf8')}});
+const env=await initializeTestEnvironment({projectId:'demo-kingplus',firestore:{host:'127.0.0.1',port:8080,rules:readFileSync('firestore.rules','utf8')}});
 try{
  await env.clearFirestore();
  const ctx=(uid)=>env.authenticatedContext(uid).firestore();
@@ -11,6 +12,12 @@ try{
  await assertSucceeds(setDoc(doc(host,room),{ownerUid:'host',name:'KING moderation',entranceMode:'free',closed:false,isPrivate:false,locked:false,muteAll:false,maxSeats:12}));
  for(const [db,uid] of [[host,'host'],[cohost,'bob'],[target,'charlie'],[other,'dave']])await assertSucceeds(setDoc(at(db,'members/'+uid),{uid,name:uid}));
  for(const uid of ['bob','charlie'])await assertSucceeds(setDoc(at(host,'roles/'+uid),{uid,role:'cohost',grantedBy:'host'}));
+ assert.equal((await assertSucceeds(getDoc(at(other,'roles/bob')))).get('role'),'cohost');
+ await assertFails(getDoc(at(ctx('outsider'),'roles/bob')));
+ await assertFails(setDoc(at(other,'roles/dave'),{uid:'dave',role:'cohost'}));
+ await assertSucceeds(deleteDoc(at(host,'roles/charlie')));
+ assert.equal((await assertSucceeds(getDoc(at(other,'roles/charlie')))).exists(),false);
+ await assertSucceeds(setDoc(at(host,'roles/charlie'),{uid:'charlie',role:'cohost',grantedBy:'host'}));
  await assertSucceeds(setDoc(at(target,'seats/2'),{uid:'charlie',name:'Charlie',micOn:false}));
  await assertSucceeds(setDoc(at(other,'seats/1'),{uid:'dave',name:'Dave',micOn:false}));
  await assertFails(deleteDoc(at(cohost,'seats/2')));

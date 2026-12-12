@@ -40,6 +40,12 @@ public class KingGiftCenterActivity extends Activity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(12),0,dp(12),dp(32));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body.addView(text(targetUid.isEmpty()?"Your sent and received gifts":"Send to "+targetName));
         body.addView(text("Diamond gifts spend your verified balance. Received gift credit is a recognition score. VIP comes from verified recharge."));
+        TextView catalogLink=text("🎁 All gift prices & availability  ›");
+        catalogLink.setOnClickListener(v->showGiftCatalog213());body.addView(catalogLink);
+        if(targetUid.isEmpty()){
+            TextView choose=text("👤 Choose a recipient • open real profiles  ›");
+            choose.setOnClickListener(v->{android.content.Intent i=new android.content.Intent(this,CommunityHubActivity.class);i.putExtra("tab","Search");startActivity(i);});body.addView(choose);
+        }
         if(!targetUid.isEmpty())for(int i=0;i<KingGiftCatalog10064.NAMES.length;i++){
             final int k=i;TextView item=text(KingGiftCatalog10064.ICONS[i]+"  "+KingGiftCatalog10064.NAMES[i]+"  • 💎 "+KingGiftCatalog10064.COSTS[i]+"  ›");
             item.setMinHeight(dp(56));item.setOnClickListener(v->quantity(k));body.addView(item);
@@ -48,25 +54,33 @@ public class KingGiftCenterActivity extends Activity {
         retryPending.setOnClickListener(v->KingGiftPurchase10064.retryPending(this,(ok,message)->{
             sending=false;Toast.makeText(this,message,Toast.LENGTH_LONG).show();
         }));body.addView(retryPending);
-        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);
+        body.addView(text("GIFT HISTORY"));history=new LinearLayout(this);history.setOrientation(1);body.addView(history);root.addView(rootNav10064(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;
         });
     }
+    private void showGiftCatalog213(){
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(10),dp(6),dp(10),dp(8));
+        android.widget.EditText search=new android.widget.EditText(this);search.setSingleLine(true);search.setHint("Search gift or category");panel.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);panel.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        Runnable render=()->{
+            list.removeAllViews();String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);int shown=0;
+            for(int n=0;n<PartyActivity.giftNames.length;n++){
+                String name=PartyActivity.giftNames[n],category=PartyActivity.giftCategories[n];
+                if(!q.isEmpty()&&!name.toLowerCase(Locale.ROOT).contains(q)&&!category.toLowerCase(Locale.ROOT).contains(q))continue;
+                String price=n<KingGiftCatalog10064.COSTS.length?"💎 "+String.format(Locale.US,"%,d",KingGiftCatalog10064.COSTS[n]):"VIP Night".equals(category)?"Locked • preview only":"💎 0 • Free in Party";
+                TextView row=new TextView(this);row.setText(name+"  •  "+price+"\n"+category);row.setTextColor(0xff2d2438);row.setTextSize(14);row.setPadding(dp(10),dp(8),dp(10),dp(8));row.setMinHeight(dp(58));list.addView(row,new LinearLayout.LayoutParams(-1,-2));shown++;
+            }
+            if(shown==0){TextView empty=new TextView(this);empty.setText("No matching gifts");list.addView(empty);}
+        };
+        search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence v,int start,int count,int after){}public void onTextChanged(CharSequence v,int start,int before,int count){render.run();}public void afterTextChanged(android.text.Editable v){}});
+        render.run();android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Complete gift price list").setView(panel).setPositiveButton("Close",null).create();
+        dialog.setOnShowListener(v->{if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,Math.min(dp(650),(int)(getResources().getDisplayMetrics().heightPixels*.85f)));});dialog.show();
+    }
+
     private LinearLayout rootNav10064(){
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(android.view.Gravity.CENTER);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackgroundColor(0xff211238);
-        String[] labels={"⌂\nHome","🎤\nParty","◉\nDiscover","▢\nMessages","♙\nMe"};
-        for(int tab=0;tab<labels.length;tab++){
-            final int destination=tab;TextView item=text(labels[tab]);item.setTextSize(11);item.setGravity(android.view.Gravity.CENTER);item.setPadding(dp(2),0,dp(2),0);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);
-            item.setOnClickListener(v->KingSafe.run(this,"gift-root-nav-"+destination,()->{
-                if(destination==0)KingNav.openRoot(this,0);
-                else if(destination==1)startActivity(new android.content.Intent(this,PartyActivity.class));
-                else KingNav.openRoot(this,destination==2?2:destination==3?3:4);
-            }));
-        }
-        return nav;
+        return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
     @Override protected void onStart(){
@@ -132,9 +146,16 @@ public class KingGiftCenterActivity extends Activity {
         }
     }
     private void quantity(int index){
-        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]).setItems(new String[]{"1","3","9"},(d,w)->{
-            int qty=new int[]{1,3,9}[w];long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
-            if(total>1000000){Toast.makeText(this,"Choose a smaller quantity",Toast.LENGTH_SHORT).show();return;}
+        final java.util.List<Integer> quantities=new java.util.ArrayList<>();
+        final java.util.List<String> labels=new java.util.ArrayList<>();
+        for(int qty:KingGiftCatalog10064.QUANTITIES){
+            long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
+            if(total>KingGiftCatalog10064.MAX_TOTAL)continue;
+            quantities.add(qty);
+            labels.add("×"+qty+"  •  💎 "+String.format(java.util.Locale.US,"%,d",total));
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]+" • "+String.format(java.util.Locale.US,"%,d",KingGiftCatalog10064.COSTS[index])+" Diamonds each").setItems(labels.toArray(new String[0]),(d,w)->{
+            int qty=quantities.get(w);long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
             new android.app.AlertDialog.Builder(this).setMessage("Send "+qty+" × "+KingGiftCatalog10064.NAMES[index]+" for "+total+" Diamonds?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Send",(dialog,which)->send(index,qty,(int)total)).show();
         }).setNegativeButton("Cancel",null).show();

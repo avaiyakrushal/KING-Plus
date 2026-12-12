@@ -29,6 +29,8 @@ test('check-in streak increments only for consecutive Kolkata calendar days',asy
  const day={current:'2026-10-20'}, {db,service}=setup(day);await service.claim({uid:'memberA'});
  day.current='2026-10-21';const next=await service.claim({uid:'memberA'});assert.equal(next.streak,2);assert.equal(next.activityXp,20);
  day.current='2026-10-23';const missed=await service.claim({uid:'memberA'});assert.equal(missed.streak,1);assert.equal(missed.totalClaims,3);
+ assert.equal(missed.bestStreak,2);
+ assert.equal((await service.status({uid:'memberA'})).bestStreak,2);
 });
 test('status returns account-scoped values and no claim when absent',async()=>{
  const day={current:'2026-10-20'}, {service}=setup(day);const out=await service.status({uid:'memberA'});

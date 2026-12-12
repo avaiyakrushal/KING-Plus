@@ -33,7 +33,7 @@ assert 'case "detail_help_safety":safetyHelp9981()' in deep
 assert 'case "detail_blocked":openMeCloud9984("blocked")' in deep
 assert 'case "detail_rules_privacy":policyPage9981("privacy")' in deep
 assert 'case "detail_rules_terms":policyPage9981("terms")' in deep
-assert 'case "detail_rules_community":go("rules")' in deep
+assert 'case "detail_rules_community":communityGuidelines()' in deep
 assert "Official privacy-policy web URL is not configured" in deep
 assert "Official Terms of Service URL is not configured" in deep
 assert 'private void openNotifications9981()' in deep

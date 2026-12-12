@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 /** KING Plus progression used by profile, rooms, chat and gifting. */
 public final class LevelSystem {
-    public static final int MAX_LEVEL = 99;
+    public static final int MAX_LEVEL = 100;
     public static final int MAX_VIP = 50;
     private static final String PREF = "king_progress_v7";
     private LevelSystem() {}

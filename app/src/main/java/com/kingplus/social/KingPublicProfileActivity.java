@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -35,6 +36,8 @@ public class KingPublicProfileActivity extends Activity {
     private com.google.firebase.firestore.ListenerRegistration profileLive10068;
     private int profileEpoch10068;
     private boolean profileVisible10068;
+    private com.google.firebase.firestore.ListenerRegistration publicMedalListener;
+    private TextView publicMedalLabel;
     private java.util.Map<String,Object> profileData10068;
     private TextView profileState10068;
     private ScrollView profileScroll10068;
@@ -49,20 +52,17 @@ public class KingPublicProfileActivity extends Activity {
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(12),dp(5),dp(12),dp(5));t.setGravity(Gravity.CENTER_VERTICAL);return t;}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     @Override public void onCreate(Bundle b){super.onCreate(b);uid=getIntent().getStringExtra("uid");name=getIntent().getStringExtra("name");if(uid==null)uid="";if(name==null||name.trim().isEmpty())name="KING User";try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}activeRoomId997=getIntent().getStringExtra("roomId");if(activeRoomId997==null)activeRoomId997="";render();logProfileVisit940();}
-    private void render(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",38,INK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(50),dp(56)));TextView title=tv("Profile",20,INK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));root.addView(head);profileState10068=tv("Loading online profile…",12,MUTED,false);root.addView(profileState10068);ScrollView sv=new ScrollView(this);profileScroll10068=sv;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(8),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));root.addView(rootNav10068(),new LinearLayout.LayoutParams(-1,dp(62)));setContentView(root);}
+    private void render(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",38,INK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(50),dp(56)));TextView title=tv("Profile",20,INK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));root.addView(head);profileState10068=tv("Loading online profile…",12,MUTED,false);root.addView(profileState10068);ScrollView sv=new ScrollView(this);profileScroll10068=sv;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(8),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));if(activeRoomId997.isEmpty())root.addView(rootNav10068(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(root);
+    }
     private LinearLayout rootNav10068(){
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(dp(4),dp(4),dp(4),dp(4));nav.setBackgroundColor(0xff211238);
-        String[] labels={"⌂\nHome","🎤\nParty","◉\nDiscover","▢\nMessages","♙\nMe"};
-        for(int tab=0;tab<labels.length;tab++){
-            final int destination=tab;TextView item=tv(labels[tab],11,destination==4?PURPLE:INK,destination==4);item.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(dp(2),0,dp(2),0);nav.addView(item,lp);
-            item.setOnClickListener(v->KingSafe.run(this,"profile-root-nav-"+destination,()->{
-                if(destination==0)KingNav.openRoot(this,0);
-                else if(destination==1)startActivity(new Intent(this,PartyActivity.class));
-                else KingNav.openRoot(this,destination==2?2:destination==3?3:4);
-            }));
-        }
-        return nav;
+        return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
     private void logProfileVisit940(){
@@ -84,7 +84,8 @@ public class KingPublicProfileActivity extends Activity {
                 profileState10068.setText(doc.getMetadata().isFromCache()?"Cached profile • waiting for server":"Live profile");
                 if(!doc.exists()){
                     if(doc.getMetadata().isFromCache())return;
-                    removePublicFollowListeners965();profileData10068=null;body.removeAllViews();
+                    removePublicFollowListeners965();detachWornMedal();publicMedalLabel=null;
+                    profileData10068=null;body.removeAllViews();
                     body.addView(tv("This profile is no longer available",16,MUTED,true));return;
                 }
                 if(doc.getMetadata().hasPendingWrites())return;
@@ -98,7 +99,9 @@ public class KingPublicProfileActivity extends Activity {
     private void showProfile(DocumentSnapshot p){
         body.removeAllViews();String n=p.exists()?safe(p.getString("displayName"),name):name;name=n;Long lv=p.getLong("level"),vip=0L,xp=p.getLong("xp"),vipPoints=0L;String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"Welcome Sparkle"),badge=safe(p.getString("nameBadge"),"None"),bubble=safe(p.getString("chatBubble"),"Default Bubble"),bio=safe(p.getString("bio"),"KING Plus member"),tags=safe(p.getString("tags"),"");String photo=safe(p.getString("photoUrl"),"");
         LinearLayout profileHead=new LinearLayout(this);profileHead.setGravity(Gravity.CENTER_VERTICAL);profileHead.setPadding(dp(12),dp(10),dp(12),dp(10));profileHead.setBackground(bg(Color.WHITE,18));
-        android.widget.FrameLayout avatar=new android.widget.FrameLayout(this);TextView fallback=tv(n.isEmpty()?"K":n.substring(0,1).toUpperCase(),28,Color.WHITE,true);fallback.setGravity(Gravity.CENTER);fallback.setBackground(bg(0xff8a63db,40));avatar.addView(fallback,new android.widget.FrameLayout.LayoutParams(-1,-1));android.widget.ImageView image=new android.widget.ImageView(this);image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);avatar.addView(image,new android.widget.FrameLayout.LayoutParams(-1,-1));if(!photo.isEmpty())loadProfilePhoto940(image,fallback,photo);profileHead.addView(avatar,new LinearLayout.LayoutParams(dp(86),dp(86)));
+        KingProfileAvatar avatar=new KingProfileAvatar(this,n,28);
+        profileHead.addView(avatar,new LinearLayout.LayoutParams(dp(86),dp(86)));
+        if(!photo.isEmpty())loadProfilePhoto940(avatar.photo,avatar.initial,photo);
         LinearLayout idBlock=new LinearLayout(this);idBlock.setOrientation(LinearLayout.VERTICAL);idBlock.setPadding(dp(12),0,0,0);TextView nm=tv(n,20,INK,true);idBlock.addView(nm,new LinearLayout.LayoutParams(-1,dp(32)));String issued9998=KingPublicId9996.verified(p.getString("publicId"));
         TextView pid=tv("◇ KING ID  "+(issued9998==null?"Not issued":issued9998)+" ◇",12,MUTED,true);pid.setBackground(bg(0xfff2eff6,14));idBlock.addView(pid,new LinearLayout.LayoutParams(-1,dp(32)));TextView lvLine=tv("VIP not verified  ·  Activity Lv."+(lv==null?1:lv),12,PURPLE,true);idBlock.addView(lvLine,new LinearLayout.LayoutParams(-1,dp(28)));profileHead.addView(idBlock,new LinearLayout.LayoutParams(0,dp(90),1));body.addView(profileHead,new LinearLayout.LayoutParams(-1,dp(108)));
         KingVipIdentityStyle.load(this,uid,nm,pid);
@@ -127,38 +130,7 @@ public class KingPublicProfileActivity extends Activity {
             }).addOnFailureListener(err->{
                 // Never substitute unverified local state on network error.
             });
-        if(!activeRoomId997.isEmpty()&&db!=null){
-            final String viewingUid=uid;
-            final String viewingRoom=activeRoomId997;
-            TextView charisma997=tv("🔥 Room Charisma • Loading actual room gifts…",
-                13,0xff6d4e1b,true);
-            charisma997.setBackground(bg(0xfffff5dc,12));
-            LinearLayout.LayoutParams charismaLp997=new LinearLayout.LayoutParams(-1,dp(58));
-            charismaLp997.topMargin=dp(4);
-            body.addView(charisma997,charismaLp997);
-            db.collection("live_rooms").document(viewingRoom).collection("events")
-                .orderBy("createdAt",Query.Direction.DESCENDING).limit(150)
-                .get(com.google.firebase.firestore.Source.SERVER)
-                .addOnSuccessListener(events->{
-                    if(isFinishing()||isDestroyed())return;
-                    long received=0;
-                    for(DocumentSnapshot event:events.getDocuments()){
-                        if(!"gift".equals(event.getString("type"))
-                            ||!viewingUid.equals(event.getString("targetUid")))continue;
-                        Long quantity=event.getLong("quantity");
-                        if(quantity==null)quantity=event.getLong("qty");
-                        received+=Math.min(9,Math.max(1,quantity==null?1:quantity));
-                    }
-                    charisma997.setText("🔥 Room Charisma • "+received+
-                        " received gift(s) in recent 150 events\n"+
-                        "Free activity count only • no paid rank");
-                })
-                .addOnFailureListener(error->{
-                    if(!isFinishing()&&!isDestroyed())
-                        charisma997.setText("🔥 Room Charisma unavailable: "+
-                            String.valueOf(error.getLocalizedMessage()));
-                });
-        }
+        if(db!=null&&KingDocumentId10036.valid(activeRoomId997))addRoomGiftCharisma();
         // Real public Gift Wish: resolves from the saved KING account, not
         // private phone preferences or invented demo gift achievements.
         final String wishUid9983=uid;
@@ -179,19 +151,165 @@ public class KingPublicProfileActivity extends Activity {
                     wishBadge9983.setText("🎁 Gift Wish unavailable online");
             });
         TextView cosmetics=tv("🖼 "+frame+"     ✨ "+effect+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge+"     💬 "+bubble),12,PURPLE,true);cosmetics.setGravity(Gravity.CENTER_VERTICAL);cosmetics.setBackground(bg(0xfff7f3fb,13));LinearLayout.LayoutParams c953=new LinearLayout.LayoutParams(-1,dp(badge.equals("None")?48:62));c953.setMargins(0,dp(5),0,0);body.addView(cosmetics,c953);
-        TextView about=tv(bio+(tags.isEmpty()?"":"\n# "+tags),14,INK,false);about.setBackground(bg(Color.WHITE,14));about.setPadding(dp(12),dp(8),dp(12),dp(8));body.addView(about,new LinearLayout.LayoutParams(-1,dp(88)));
+        section("About me");
+        StringBuilder aboutText=new StringBuilder(bio);
+        String hometown=profileText(p,"hometown");
+        String birthday=profileText(p,"birthday");
+        String gender=profileText(p,"gender");
+        if(!hometown.isEmpty())aboutText.append("\nHometown · ").append(hometown);
+        if(!birthday.isEmpty())aboutText.append("\nBirthday · ").append(birthday);
+        if(!gender.isEmpty()&&!"Not specified".equals(gender))aboutText.append("\nGender · ").append(gender);
+        if(!tags.isEmpty())aboutText.append("\nLabels · ").append(tags);
+        TextView about=tv(aboutText.toString(),14,INK,false);
+        about.setBackground(bg(Color.WHITE,14));about.setPadding(dp(12),dp(8),dp(12),dp(8));
+        body.addView(about,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);followBtn=action("＋ Follow");followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));actions.addView(followBtn,new LinearLayout.LayoutParams(0,dp(50),1));TextView msg=action("✉ Message");msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));actions.addView(msg,new LinearLayout.LayoutParams(0,dp(50),1));TextView gift=action("🎁 Gift");gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));actions.addView(gift,new LinearLayout.LayoutParams(0,dp(50),1));body.addView(actions);addPublicCounts940();
+        boolean ownProfile=me!=null&&uid.equals(me.getUid());
+        if(ownProfile){
+            row("Edit profile","Update your public information",()->KingNav.openMeAction(this,"edit_profile"));
+        }else{
+            LinearLayout actions=new LinearLayout(this);
+            actions.setGravity(Gravity.CENTER);
+            followBtn=action("＋ Follow");
+            followBtn.setOnClickListener(v->KingSafe.run(this,"public-profile-follow",this::toggleFollow));
+            actions.addView(followBtn);
+            TextView msg=action("✉ Message");
+            msg.setOnClickListener(v->KingSafe.run(this,"public-profile-chat",this::openChat));
+            actions.addView(msg);
+            TextView gift=action("🎁 Gift");
+            gift.setOnClickListener(v->KingSafe.run(this,"public-profile-gift",this::openGift));
+            actions.addView(gift);
+            body.addView(actions);
+        }
+        addPublicCounts940();
 
         section("Profile & Collection");
-        row("⭐ Levels & VIP","Activity XP is TEST • VIP only verified by server",()->openDeep("vip"));
-        row("🎭 Collection & cosmetics","Frame, entrance, chat bubble and medals",()->showPublicCollection953(p));
-        row("🎁 Gift history","Secure sent/received gift ledger",this::openGift);
+        addWornMedal();
+        row("📷 Profile photos","Open this account’s photo gallery",()->{
+            Intent gallery=new Intent(this,KingProfileGalleryActivity.class);
+            gallery.putExtra("uid",uid);
+            startActivity(gallery);
+        });
+        row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
+        row("🎭 Collection & cosmetics","Frame, entrance and chat bubble",()->showPublicCollection953(p));
+        if(!ownProfile)row("🎁 Send a gift","Open gifting for this profile",this::openGift);
         row("💞 Relationship","CP / relationship center",()->openCommunity("Relationship"));
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
-        section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);row("⚑ Report","Report this user",this::report);row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);checkFollow();
+        section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);
+        if(!ownProfile){
+            row("⚑ Report","Report this user",this::report);
+            row("🚫 Block / Unblock","Keep this user out of your social feed",this::toggleBlock);
+            checkFollow();
+        }
     }
-    private void showPublicCollection953(DocumentSnapshot p){Long lv=p.getLong("level"),vip=0L,xp=p.getLong("xp"),vp=0L;String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"Welcome Sparkle"),bubble=safe(p.getString("chatBubble"),"Default Bubble"),badge=safe(p.getString("nameBadge"),"None");LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title,new LinearLayout.LayoutParams(-1,dp(44)));String medals=((lv==null?1:lv)>=10?"🏅 Rising Star  ":"")+((lv==null?1:lv)>=30?"🎖 Elite Voice  ":"")+"";TextView progress=tv("⭐ Lv."+(lv==null?1:lv)+" • "+(xp==null?0:xp)+" XP\n💎 VIP "+(vip==null?0:vip)+" • "+(vp==null?0:vp)+" points",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));progress.setPadding(dp(12),dp(8),dp(12),dp(8));root.addView(progress,new LinearLayout.LayoutParams(-1,dp(66)));TextView cosmetic=tv("🖼 "+frame+"\n✨ "+effect+"\n💬 "+bubble+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge),12,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));cosmetic.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,badge.equals("None")?dp(86):dp(106));cp.setMargins(0,dp(6),0,dp(6));root.addView(cosmetic,cp);TextView medal=tv(medals.isEmpty()?"No public medals unlocked yet":medals,12,MUTED,true);medal.setGravity(Gravity.CENTER);root.addView(medal,new LinearLayout.LayoutParams(-1,dp(48)));new AlertDialog.Builder(this).setTitle("Collection").setView(root).setPositiveButton("Send Gift",(d,w)->openGift()).setNegativeButton("Close",null).show();}
+    private void addRoomGiftCharisma(){
+        final String viewingUid=uid,viewingRoom=activeRoomId997;
+        final int historyLimit=150;
+        TextView charisma=tv("🔥 Room Charisma • Loading gifts…",13,0xff6d4e1b,true);
+        charisma.setBackground(bg(0xfffff5dc,12));
+        charisma.setMinHeight(dp(62));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.topMargin=dp(4);
+        body.addView(charisma,params);
+        db.collection("live_rooms").document(viewingRoom).collection("events")
+            .orderBy("createdAt",Query.Direction.DESCENDING).limit(historyLimit)
+            .get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(events->{
+                if(!roomGiftCharismaCurrent(charisma,viewingUid,viewingRoom))return;
+                long paidQuantity=0,freeQuantity=0,paidScore=0;
+                for(DocumentSnapshot event:events.getDocuments()){
+                    if(event.getMetadata().hasPendingWrites()||!"gift".equals(event.get("type"))
+                        ||!viewingUid.equals(event.get("targetUid")))continue;
+                    Object quantity=event.get("giftQty");
+                    if(quantity==null)quantity=event.get("quantity");
+                    if(quantity==null)quantity=event.get("qty");
+                    if(!(quantity instanceof Long))continue;
+                    long count=(Long)quantity;
+                    Object free=event.get("freeGift"),value=event.get("giftValue");
+                    if(Boolean.TRUE.equals(free)&&Long.valueOf(0).equals(value)
+                        &&count>=1&&count<=KingFreeGift973.MAX_QTY){
+                        freeQuantity+=count;
+                    }else if(Boolean.FALSE.equals(free)&&event.getId().startsWith("gift_")
+                             &&value instanceof Long&&(Long)value>0L
+                             &&(Long)value<=KingGiftCatalog10064.MAX_TOTAL
+                             &&KingGiftCatalog10064.validQuantity(count)){
+                        paidQuantity+=count;
+                        paidScore+=(Long)value;
+                    }
+                }
+                java.text.NumberFormat number=java.text.NumberFormat.getIntegerInstance();
+                charisma.setText("🔥 Room Charisma • "+number.format(paidScore)+" paid gift score\n"
+                    +number.format(paidQuantity)+" paid and "+number.format(freeQuantity)+" free gifts received\n"
+                    +"Latest "+number.format(events.size())+" room events");
+            })
+            .addOnFailureListener(error->{
+                if(roomGiftCharismaCurrent(charisma,viewingUid,viewingRoom))
+                    charisma.setText("🔥 Room Charisma unavailable online");
+            });
+    }
+
+    private boolean roomGiftCharismaCurrent(TextView label,String viewingUid,String viewingRoom){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing()&&!isDestroyed()&&label.getParent()==body
+            &&viewingUid.equals(uid)&&viewingRoom.equals(activeRoomId997)
+            &&me!=null&&current!=null&&me.getUid().equals(current.getUid());
+    }
+
+    private String profileText(DocumentSnapshot document,String field){
+        Object value=document.get(field);
+        return value instanceof String?((String)value).trim():"";
+    }
+
+    private void addWornMedal(){
+        publicMedalLabel=tv("",14,INK,true);
+        publicMedalLabel.setVisibility(View.GONE);
+        publicMedalLabel.setBackground(bg(0xffffedb6,12));
+        body.addView(publicMedalLabel,new LinearLayout.LayoutParams(-1,dp(48)));
+        attachWornMedal();
+        if(me!=null&&uid.equals(me.getUid())){
+            row("🏅 Medal Wall","View achievements and choose a medal",()->openDeep("medal_center"));
+        }
+    }
+
+    private void detachWornMedal(){
+        if(publicMedalListener!=null)publicMedalListener.remove();
+        publicMedalListener=null;
+    }
+
+    private void attachWornMedal(){
+        detachWornMedal();
+        final TextView label=publicMedalLabel;
+        if(label==null||label.getParent()!=body)return;
+        final int generation=profileEpoch10068;
+        publicMedalListener=db.collection("king_worn_medals").document(uid)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snapshot,error)->{
+                if(!profileCurrent10068(generation)||label!=publicMedalLabel||label.getParent()!=body)return;
+                if(snapshot!=null&&(snapshot.getMetadata().isFromCache()||snapshot.getMetadata().hasPendingWrites()))return;
+                KingMedals medal=error==null&&snapshot!=null?KingMedals.find(snapshot.getString("medal")):null;
+                label.setVisibility(medal==null?View.GONE:View.VISIBLE);
+                if(medal!=null)label.setText(medal.icon+"  "+medal.label);
+            });
+    }
+
+    private void showPublicCollection953(DocumentSnapshot p){
+        String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"None"),bubble=safe(p.getString("chatBubble"),"Classic Purple"),badge=safe(p.getString("nameBadge"),"None");
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));
+        TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title);
+        TextView progress=tv("Checking verified prestige…",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));root.addView(progress,new LinearLayout.LayoutParams(-1,-2));
+        TextView cosmetic=tv("🖼 "+frame+"\n✨ "+effect+"\n💬 "+bubble+"\n🏷 "+badge,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(tv("Frame, entrance, badge and chat bubble reflect this member’s profile selections.",12,MUTED,false));
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Collection").setView(root).setPositiveButton("Send Gift",(di,which)->openGift()).setNegativeButton("Close",null);
+        FirebaseUser viewer=FirebaseAuth.getInstance().getCurrentUser();
+        if(viewer!=null&&uid.equals(viewer.getUid()))builder.setNeutralButton("My Medals",(di,which)->openDeep("medal_center"));
+        AlertDialog dialog=builder.show();
+        final String target=uid;
+        db.collection("king_public_prestige").document(target).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(grant->{
+            if(!dialog.isShowing()||isFinishing()||isDestroyed()||!target.equals(uid))return;
+            Long v=grant.getLong("vipLevel"),n=grant.getLong("nobleLevel"),total=grant.getLong("rechargeTotal");
+            if(v!=null&&n!=null&&total!=null&&KingPrestigeIdentity9988.allowedVerifiedPublic(v.intValue(),n.intValue(),total.longValue()))progress.setText("✓ Verified VIP "+v+" • Noble "+n);
+            else progress.setText("No verified public prestige record");
+        }).addOnFailureListener(e->{if(dialog.isShowing())progress.setText("Verified prestige unavailable");});
+    }
 
     private void loadProfilePhoto940(android.widget.ImageView image,TextView fallback,String url){
         KingProfileImages10068.load(this,image,fallback,url);
@@ -317,7 +435,19 @@ public class KingPublicProfileActivity extends Activity {
         });
     }
     private void openChat(){if(me==null){toast("Sign in first");return;}Intent i=new Intent(this,ChatActivity.class);i.putExtra("peerUid",uid);i.putExtra("peerName",name);startActivity(i);}    
-    private void openGift(){Intent i=new Intent(this,KingGiftCenterActivity.class);i.putExtra("targetUid",uid);i.putExtra("targetName",name);startActivity(i);}    
+    private void openGift(){
+        if(me==null){toast("Sign in first");return;}
+        if(uid.equals(me.getUid())){toast("Choose another member to send a gift.");return;}
+        if(getIntent().getBooleanExtra("returnRoomGift",false)&&!activeRoomId997.isEmpty()){
+            setResult(RESULT_OK,new Intent().putExtra("targetUid",uid));
+            finish();
+            return;
+        }
+        Intent gift=new Intent(this,KingGiftCenterActivity.class);
+        gift.putExtra("targetUid",uid);
+        gift.putExtra("targetName",name);
+        startActivity(gift);
+    }
     private void openCommunity(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);startActivity(i);}    
     private void openDeep(String route){Intent i=new Intent(this,KingDeepFlowActivity.class);i.putExtra("route",route);startActivity(i);}    
     private void share(){
@@ -334,9 +464,53 @@ public class KingPublicProfileActivity extends Activity {
                 startActivity(Intent.createChooser(send,"Share profile"));
             }).addOnFailureListener(error->{if(!isFinishing()&&!isDestroyed())toast("Could not verify KING ID • try again");});
     }
-    private void report(){if(me==null||db==null){toast("Sign in first");return;}String[] reasons={"Spam","Harassment","Inappropriate content","Impersonation","Other"};new AlertDialog.Builder(this).setTitle("Report "+name).setItems(reasons,(d,w)->{Map<String,Object>m=new HashMap<>();m.put("reporterUid",me.getUid());m.put("targetUid",uid);m.put("reason",reasons[w]);m.put("source","profile");m.put("createdAt",FieldValue.serverTimestamp());db.collection("reports").add(m).addOnSuccessListener(v->toast("Report submitted")).addOnFailureListener(e->toast("Report failed"));}).setNegativeButton("Cancel",null).show();}
-    private String blockId(){return me==null?"":me.getUid()+"_"+uid;}    
-    private void toggleBlock(){if(me==null||db==null){toast("Sign in first");return;}if(me.getUid().equals(uid)){toast("You cannot block yourself");return;}db.collection("blocks").document(blockId()).get().addOnSuccessListener(d->{if(d.exists())d.getReference().delete().addOnSuccessListener(v->toast("Unblocked"));else{Map<String,Object>m=new HashMap<>();m.put("ownerUid",me.getUid());m.put("targetUid",uid);m.put("createdAt",FieldValue.serverTimestamp());d.getReference().set(m).addOnSuccessListener(v->toast("Blocked"));}});}
+    private boolean profileSafetyBusy=false;
+    private boolean safetyAccount(String owner,String target){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return !isFinishing()&&!isDestroyed()&&current!=null&&owner.equals(current.getUid())&&target.equals(uid);
+    }
+    private void report(){
+        if(me==null||db==null){toast("Sign in first");return;}
+        final String owner=me.getUid(),target=uid;
+        if(!safetyAccount(owner,target)||owner.equals(target)||profileSafetyBusy)return;
+        String[] reasons={"Spam","Harassment","Inappropriate content","Impersonation","Other"};
+        new AlertDialog.Builder(this).setTitle("Report "+name).setItems(reasons,(d,w)->{
+            if(!safetyAccount(owner,target)||profileSafetyBusy)return;
+            if(!KingNetwork.online(this)){toast("Connect to submit a report");return;}
+            profileSafetyBusy=true;
+            com.google.firebase.firestore.DocumentReference reportRef=db.collection("reports").document();
+            com.google.firebase.firestore.DocumentReference receiptRef=db.collection("user_report_history").document(owner).collection("items").document(reportRef.getId());
+            Map<String,Object>m=new HashMap<>();m.put("reporterUid",owner);m.put("targetUid",target);m.put("target",target);m.put("reason",reasons[w]);m.put("source","profile");m.put("createdAt",FieldValue.serverTimestamp());
+            Map<String,Object>receipt=new HashMap<>();receipt.put("reporterUid",owner);receipt.put("reportId",reportRef.getId());receipt.put("target",target);receipt.put("reason",reasons[w]);receipt.put("submittedAt",FieldValue.serverTimestamp());
+            com.google.firebase.firestore.WriteBatch batch=db.batch();
+            batch.set(reportRef,m);batch.set(receiptRef,receipt);
+            batch.commit().addOnSuccessListener(this,v->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Report submitted • saved in Report History");})
+                .addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Report not confirmed. Retry online.");});
+        }).setNegativeButton("Cancel",null).show();
+    }
+    private void toggleBlock(){
+        if(me==null||db==null){toast("Sign in first");return;}
+        final String owner=me.getUid(),target=uid;
+        if(owner.equals(target)){toast("You cannot block yourself");return;}
+        if(!safetyAccount(owner,target)||profileSafetyBusy)return;
+        profileSafetyBusy=true;
+        db.collection("blocks").whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target).limit(1)
+            .get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(this,existing->{
+                if(!safetyAccount(owner,target)){profileSafetyBusy=false;return;}
+                boolean blocked=!existing.isEmpty();
+                new AlertDialog.Builder(this).setTitle(blocked?"Unblock user?":"Block user?")
+                    .setMessage(name).setNegativeButton("Cancel",(d,w)->profileSafetyBusy=false)
+                    .setOnCancelListener(d->profileSafetyBusy=false).setPositiveButton(blocked?"Unblock":"Block",(d,w)->{
+                        if(!safetyAccount(owner,target)){profileSafetyBusy=false;return;}
+                        com.google.firebase.firestore.DocumentReference ref=db.collection("blocks").document(owner+"_"+target);
+                        com.google.android.gms.tasks.Task<Void> write;
+                        if(blocked)write=ref.delete();
+                        else{Map<String,Object>m=new HashMap<>();m.put("ownerUid",owner);m.put("targetUid",target);m.put("createdAt",FieldValue.serverTimestamp());write=ref.set(m);}
+                        write.addOnSuccessListener(this,v->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast(blocked?"Unblocked":"Blocked");})
+                            .addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Block change not confirmed. Retry online.");});
+                    }).show();
+            }).addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Block status unavailable. Retry online.");});
+    }
     private String displayName(){String n=getSharedPreferences("MainActivity",MODE_PRIVATE).getString("name","KING User");return safe(n,"KING User");}
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();} private String safe(String s){return safe(s,"Unknown error");}
     private String publicId(String uid){return KingSocialIdentity965.publicId(uid);}
@@ -345,16 +519,19 @@ public class KingPublicProfileActivity extends Activity {
         FirebaseUser signed=FirebaseAuth.getInstance().getCurrentUser();
         if(me==null||signed==null||!me.getUid().equals(signed.getUid())){finish();return;}
         profileVisible10068=true;load();
+        attachWornMedal();
         if(publicFollowers940!=null && incoming965==null && outgoing965==null)loadPublicCounts940();
         if(followBtn!=null && followDoc965==null)checkFollow();
     }
     @Override protected void onStop(){
         profileVisible10068=false;++profileEpoch10068;
+        detachWornMedal();
         if(profileLive10068!=null){profileLive10068.remove();profileLive10068=null;}
         removePublicFollowListeners965();
         super.onStop();
     }
     @Override protected void onDestroy(){
+        detachWornMedal();
         if(profileLive10068!=null){profileLive10068.remove();profileLive10068=null;}
         removePublicFollowListeners965();
         super.onDestroy();

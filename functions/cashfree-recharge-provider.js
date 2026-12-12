@@ -8,7 +8,7 @@ function createProvider({clientId,clientSecret,mode,fetchImpl=fetch}){
     const res=await fetchImpl(base+path,{
       method, headers:{'x-client-id':clientId,'x-client-secret':clientSecret,
         'x-api-version':'2025-01-01','Content-Type':'application/json',
-        ...(id?{'x-idempotency-key':id}:{})},
+        ...(id?{'x-idempotency-key':id.slice(5).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')}:{})},
       ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000)
     });
     if(!res.ok)throw Error('Cashfree API response: '+res.status);
