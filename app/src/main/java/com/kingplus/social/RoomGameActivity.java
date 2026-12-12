@@ -473,13 +473,13 @@ public class RoomGameActivity extends Activity {
         String[] localNames={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice","🔢 Guess","🎰 Slot","🪙 Coin","🧠 Memory","⚡ Reaction","🃏 High/Low","🎡 Wheel","🐑 Sheep","🐺 Werewolf","🕵 Spy","🎨 Draw & Guess","🎱 Live Bingo 5×5","🦁 Crazy Zoo","🁣 Domino","💎 Treasure Hunt"};
         for(int base=0;base<localCodes.length;base+=3){
             LinearLayout row=new LinearLayout(this);
-            for(int j=0;j<3&&base+j<localCodes.length;j++){int k=base+j;final String code=localCodes[k];Button g=button(localNames[k]);g.setTextSize(11);g.setOnClickListener(v->openPlayableRoomGame(code));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(50),1);gp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(g,gp);}
+            for(int j=0;j<3&&base+j<localCodes.length;j++){int k=base+j;final String code=localCodes[k];Button g=button(localNames[k]);KingTrim228.tile(g,k);g.setOnClickListener(v->openPlayableRoomGame(code));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,dp(76),1);gp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(g,gp);}
             controls.addView(row);
         }
         if(moderator){
             TextView h=tv("Start a synchronized room round",15,Color.WHITE,true);controls.addView(h);
             String[] n={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice Duel","🔢 Pick Number","🪙 Coin Pick","🎡 Lucky Wheel","🎱 Live Bingo 5×5","🎰 Slot Clash","⚡ Reaction Tap","🃏 High / Low","🐑 Live Sheep Sprint","🦁 Crazy Zoo","🧠 Memory Duel","🁣 Domino Match","🐺 Werewolf","🕵 Spy Game","🎨 Draw & Guess","💎 Treasure Hunt"};String[] t={"ttt","rps","dice","number","coin","wheel","bingo","slot","reaction","highlow","sheep","zoo","memory","domino","werewolf","spy","draw","treasure"};
-            for(int base=0;base<n.length;base+=3){LinearLayout row=new LinearLayout(this);for(int j=0;j<3&&base+j<n.length;j++){int i=base+j;final String gt=t[i];Button b=button(n[i]);b.setEnabled(!"active".equals(status));b.setOnClickListener(v->startRound(gt));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,lp);}controls.addView(row);}
+            for(int base=0;base<n.length;base+=3){LinearLayout row=new LinearLayout(this);for(int j=0;j<3&&base+j<n.length;j++){int i=base+j;final String gt=t[i];Button b=button(n[i]);KingTrim228.tile(b,i+8);b.setEnabled(!"active".equals(status));b.setOnClickListener(v->startRound(gt));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(76),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,lp);}controls.addView(row);}
             if(roundId>0&&!"active".equals(status)){LinearLayout rr=new LinearLayout(this);Button rem=button("↻ Rematch");rem.setOnClickListener(v->rematch750());rr.addView(rem,new LinearLayout.LayoutParams(0,dp(50),1));Button reset=button("Clear Ready");reset.setOnClickListener(v->clearReady750());LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(50),1);rp.setMargins(dp(6),0,0,0);rr.addView(reset,rp);controls.addView(rr);}
         }
         if(roundId>0&&"active".equals(status)){

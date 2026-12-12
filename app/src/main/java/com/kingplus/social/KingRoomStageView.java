@@ -244,11 +244,54 @@ public final class KingRoomStageView extends View {
         p.setShader(new LinearGradient(0,h*.48f,0,h,new int[]{0x00080e1b,0xd9080e1b,0xff080e1b},null,Shader.TileMode.CLAMP));
         c.drawRect(0,h*.48f,w,h,p);p.setShader(null);p.setAlpha(255);
     }
+    private Bitmap lake;
+    private int backdrop;
+    private final RectF destination=new RectF();
+    private final Paint lakePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private boolean drawLake(Canvas c,float w,float h,float t){
+        int id="Classic".equals(theme)?R.drawable.lounge228_0:"Sakura".equals(theme)?R.drawable.lounge228_1:
+            "Aurora".equals(theme)?R.drawable.lounge228_2:0;
+        if(id==0)return false;
+        if(id!=backdrop){
+            backdrop=id;
+            BitmapFactory.Options options=new BitmapFactory.Options();
+            options.inSampleSize=preview?2:1;
+            try{lake=BitmapFactory.decodeResource(getResources(),id,options);}
+            catch(OutOfMemoryError ignored){lake=null;}
+        }
+        if(lake==null)return false;
+        float scale=Math.max(w/lake.getWidth(),h/lake.getHeight())*1.04f;
+        float bw=scale*lake.getWidth(),bh=scale*lake.getHeight();
+        float x=(w-bw)*(.5f+.23f*(float)Math.sin(.16*t)),y=(h-bh)*.38f;
+        destination.set(x,y,x+bw,y+bh);
+        c.drawBitmap(lake,null,destination,lakePaint);
+        if(!preview)c.drawColor(0x50110621);
+        boolean petal="Sakura".equals(theme);
+        p.setStyle(Paint.Style.FILL);p.setShader(null);
+        for(int i=0;i<40;i++){
+            float f=(stars[3*i+1]+t*velocity[i])%1;
+            float px=w*(stars[i*3]+.035f*(float)Math.sin(t+i)),py=h*(petal?f:1-f);
+            float r=w*.003f*stars[i*3+2];
+            p.setColor(petal?0xffffbdde:"Aurora".equals(theme)?0xff88ffec:0xffffde80);
+            p.setAlpha((int)(118+95*Math.sin(t*2+i)));
+            c.drawOval(px-r,py-r,px+r*(petal?2.5f:1),py+r,p);
+            if(i%3==0)c.drawOval(px-r*5,h*(.51f+f*.31f),px+5*r,h*(.51f+f*.31f)+r*.45f,p);
+        }
+        p.setAlpha(255);
+        return true;
+    }
+
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return;
         float t=preview?0f:(android.os.SystemClock.uptimeMillis()-started)/1000f;
+        if(royalStage&&drawLake(c,w,h,t)){
+            if(!preview)royalReadability(c,w,h,t);
+            drawFrame(c,w,h,t);
+            if(!preview&&isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(55);
+            return;
+        }
         if(royalStage&&("Classic".equals(theme)||"Royal".equals(theme))){
             drawRoyalStage(c,w,h,t);
             patterns.draw(c,w,h,t,"Royal".equals(theme)?KingCityPatterns.Pattern.DIAMONDS:KingCityPatterns.Pattern.STARS,.55f);

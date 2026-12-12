@@ -13,6 +13,8 @@ final class KingSeatFrameView extends View {
     private final boolean micOn;
     private final boolean customFrame;
     private final int color;
+    private int rank228;
+    void setRank228(int rank){rank228=rank;}
     private final float dp;
     private float voiceLevel;
     private long voiceLevelAt;
@@ -42,6 +44,17 @@ final class KingSeatFrameView extends View {
         if (radius <= 0) return;
         long now=SystemClock.uptimeMillis();
         float phase=(now%2_400L)/2_400f;
+        if(rank228>0){
+            paint.setStyle(Paint.Style.FILL);
+            int facets=4+rank228%9;
+            canvas.save();canvas.rotate(phase*360,x,y);
+            for(int j=0;j<facets;j++){
+                canvas.rotate(360f/facets,x,y);
+                paint.setColor(j%2==0?color:0xffffebad);
+                canvas.drawCircle(x,y-radius,dp*(1.2f+rank228%3*.38f),paint);
+            }
+            canvas.restore();paint.setStyle(Paint.Style.STROKE);
+        }
         paint.setColor(color);
         paint.setStrokeWidth(1.6f * dp);
         if (customFrame) {
