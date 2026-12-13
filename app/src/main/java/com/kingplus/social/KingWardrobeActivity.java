@@ -66,7 +66,7 @@ public class KingWardrobeActivity extends Activity {
         db.collection("public_profiles").document(me.getUid()).get(Source.SERVER).addOnSuccessListener(doc->{
             if(!activeAccount())return;
             equippedFrame=known(doc.getString("equippedFrame"),KingCosmetics.FRAMES,"Minimal Frame");
-            equippedEffect=known(doc.getString("entranceEffect"),KingCosmetics.EFFECTS,"None");
+            equippedEffect=known(doc.getString("entranceEffect"),KingCosmetics.EFFECTS,"Welcome Sparkle");
             equippedBubble=known(doc.getString("chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
             equippedBadge=known(doc.getString("nameBadge"),KingCosmetics.BADGES,"None");
             profileLoaded=true;
@@ -94,6 +94,7 @@ public class KingWardrobeActivity extends Activity {
         LinearLayout modes=new LinearLayout(this);
         for(String mode:new String[]{"All items","Obtained"}){boolean obtained=mode.equals("Obtained");TextView tab=tv(mode,14,obtained==obtainedOnly?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(obtained==obtainedOnly?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),0,dp(3),0);modes.addView(tab,lp);tab.setOnClickListener(v->{obtainedOnly=obtained;render();});}
         body.addView(modes);
+        body.addView(tv("Free starter set  •  Minimal Frame  ·  Welcome Sparkle  ·  Classic Purple",14,INK,true));
         TextView note=tv(status,12,MUTED,false);note.setOnClickListener(v->{if(!loading&&!saving)loadCollection();});body.addView(note);
         addPreview();
         HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);

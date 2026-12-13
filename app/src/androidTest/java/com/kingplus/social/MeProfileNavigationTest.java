@@ -729,6 +729,19 @@ public class MeProfileNavigationTest {
         }
         frame.recycle();
     }
+    @Test public void starterSetAndDistinctGiftAudio235(){
+        LevelSystem.Snapshot first=new LevelSystem.Snapshot(1,0,0,0);
+        assertTrue(KingCosmetics.unlockedFrame("Minimal Frame",first));
+        assertTrue(KingCosmetics.unlockedEffect("Welcome Sparkle",first));
+        assertTrue(KingCosmetics.unlockedBubble("Classic Purple",first));
+        java.util.HashSet<Integer> audio=new java.util.HashSet<>();
+        for(int i=0;i<PartyActivity.giftNames.length;i++){
+            if(PartyActivity.retiredGift234(i)||"VIP Night".equals(PartyActivity.giftCategories[i]))continue;
+            String gift=PartyActivity.giftNames[i];
+            assertTrue(gift,audio.add(java.util.Arrays.hashCode(KingFoley227.render(gift))));
+        }
+        assertEquals(152,audio.size());
+    }
     @Test public void allAnimatedGiftAssetsDecodeAndChangeFrames(){
         android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
         Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);

@@ -13,11 +13,11 @@ public final class KingCosmetics {
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
     private KingCosmetics(){}
 
-    private static SharedPreferences p(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
+    private static SharedPreferences p(Context c){com.google.firebase.auth.FirebaseUser account=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        return c.getSharedPreferences(account==null?PREFS:PREFS+"_"+account.getUid(),Context.MODE_PRIVATE);}
     public static String frame(Context c){
         String v=p(c).getString("frame","");
         if(v==null||v.isEmpty()){
-            if(c instanceof Activity){String old=((Activity)c).getPreferences(0).getString("equipped_frame","");if(old!=null&&!old.isEmpty())v=old;}
             if(v==null||v.isEmpty())v="Minimal Frame";
             p(c).edit().putString("frame",v).apply();
         }
@@ -26,7 +26,6 @@ public final class KingCosmetics {
     public static String effect(Context c){
         String v=p(c).getString("effect","");
         if(v==null||v.isEmpty()){
-            if(c instanceof Activity){String old=((Activity)c).getPreferences(0).getString("equipped_effect","");if(old!=null&&!old.isEmpty())v=old;}
             if(v==null||v.isEmpty())v="Welcome Sparkle";
             p(c).edit().putString("effect",v).apply();
         }
@@ -58,7 +57,7 @@ public final class KingCosmetics {
     }
     public static boolean unlockedEffect(String name,LevelSystem.Snapshot s){
         if("None".equals(name))return true;
-        if("Welcome Sparkle".equals(name))return s.level>=3;
+        if("Welcome Sparkle".equals(name))return true;
         if("Crown Drop".equals(name))return s.vipLevel>=3;
         if("Rose Shower".equals(name))return s.vipLevel>=5;
         if("Galaxy Portal".equals(name))return s.vipLevel>=7;
@@ -76,7 +75,7 @@ public final class KingCosmetics {
     }
     public static String requirementEffect(String name){
         if("None".equals(name))return "Free";
-        if("Welcome Sparkle".equals(name))return "Lv.3";
+        if("Welcome Sparkle".equals(name))return "Free";
         if("Crown Drop".equals(name))return "VIP 3";
         if("Rose Shower".equals(name))return "VIP 5";
         if("Galaxy Portal".equals(name))return "VIP 7";
@@ -111,7 +110,7 @@ public final class KingCosmetics {
         if("Royal Frame".equals(name))return new int[]{0xffffc83d,0xffff8c2d};
         if("Galaxy Frame".equals(name))return new int[]{0xff4b2b83,0xff2864d7,0xffd14cff};
         if("Crown Frame".equals(name))return new int[]{0xffffd95a,0xffff4fc3,0xff8e4cff};
-        return new int[]{0xffe9e6ef,0xffffffff};
+        return new int[]{0xff5ee5df,0xff8455cf,0xff392272};
     }
     private static int stroke(String name){
         if("Music Frame".equals(name))return 0xff5ed7ff;
@@ -119,7 +118,7 @@ public final class KingCosmetics {
         if("Royal Frame".equals(name))return 0xffffc13a;
         if("Galaxy Frame".equals(name))return 0xffa363ff;
         if("Crown Frame".equals(name))return 0xffffd84f;
-        return 0xffa79eaf;
+        return 0xffa0ffeb;
     }
     private static int dp(Context c,int n){return (int)(n*c.getResources().getDisplayMetrics().density+.5f);}
 }

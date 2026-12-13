@@ -45,14 +45,21 @@ final class KingFoley227 {
         int rate=16000,n=millis(scene(gift))*16;
         byte[] pcm=new byte[n*2];double low=0,slow=0,phase=0;
         java.util.Random rng=new java.util.Random(seed);
-        double[] chord={1,1.25,1.5,2,1.5,1.25};
+        // Pick pitches, rhythm and instrument from the gift, independently of playback order.
+        int[] scale=kind.equals("rustle")?new int[]{0,4,7,9,14,16}:
+            kind.equals("pulse")?new int[]{0,3,7,10,12,15}:new int[]{0,2,4,7,9,12,16,19};
+        double[] chord=new double[8];
+        for(int j=0;j<8;j++)chord[j]=pow(2,scale[rng.nextInt(scale.length)]/12.);
+        double tempo=.16+(seed%17)*.009,root=196*pow(2,(seed%12)/12.);
+        boolean score=kind.matches("bell|chord|rustle|brass|pulse|beat|water|wing");
+        double harmonic=2+(seed%4);
         for(int i=0;i<n;i++){
             double t=i/(double)rate,u=i/(double)n,x=rng.nextDouble()*2-1;
             low+=.27*(x-low);slow+=.045*(x-slow);
             double a=0,q=t%(0.23+variant*.09),h=sin(PI*u),p=t*f;
             switch(kind){
                 case "egg":
-                    double e=t-.95;
+                    double e=t-1.456;
                     if(e<0)a=.18*sinHz(390*t+300*t*t);
                     else {a=env(e,39)*2.2*x+env(e-.035,9)*(1.7*low+.5*sinHz(170*e-90*e*e));
                         for(int j=0;j<10;j++){double b=e-.072*j;a+=.39*env(b,24)*sinHz((200+j*37)*b+1100*b*b);}}
@@ -90,8 +97,8 @@ final class KingFoley227 {
                     break;
                 case "proposal":
                     for(int j=0;j<8;j++){
-                        double z=t-j*.43;
-                        a+=.32*env(z,2.5)*sinHz(z*329.63*chord[j%6]*(1+.04*variant));
+                        double z=t-j*(tempo+.17);
+                        a+=.32*env(z,2.5)*sinHz(z*root*chord[j]*(1+.04*variant));
                     }
                     if(t<2)a+=.85*env(t%.34,24)*slow;
                     for(int j=0;j<3;j++)a+=.25*env(t-3.02-.18*j,2)*sinHz((880+variant*90)*t*chord[j]);
@@ -105,6 +112,12 @@ final class KingFoley227 {
                 default:
                     double note=chord[(int)(t/(.23+variant*.09))%6],r=q*f*note;
                     a=env(q,kind.equals("chord")?6:10)*(.45*sinHz(r)+.19*sinHz(r*(kind.equals("chord")?2:2.73))+.08*sinHz(r*3.7));
+            }
+            if(score){
+                int step=(int)(t/tempo)%8;
+                double offset=t%tempo,cycles=offset*root*chord[step];
+                double voice=sinHz(cycles)+.32*sinHz(cycles*harmonic+.35*sinHz(offset*6));
+                a=.71*a+(.26+.12*((seed>>step)&1))*env(offset,4+seed%10)*voice;
             }
             int v=(int)((13400+seed%1700)*tanh(a)*min(1,t*100)*min(1,(n-i)/1900.));
             pcm[i*2]=(byte)v;pcm[i*2+1]=(byte)(v>>8);
