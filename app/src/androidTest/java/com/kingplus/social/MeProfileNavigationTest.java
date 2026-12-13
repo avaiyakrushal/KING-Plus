@@ -681,6 +681,30 @@ public class MeProfileNavigationTest {
         assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
     }
 
+    @Test(timeout=60000L) public void soloPreviewPlaysAndClosesWithoutLeavingParty(){
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+            scenario.onActivity(a->a.openLocalRoom("Solo rehearsal","Host"));
+            scenario.onActivity(a->{
+                assertTrue(find("More room controls",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Send a gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            SystemClock.sleep(550);
+            scenario.onActivity(a->{
+                find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            SystemClock.sleep(450);
+            scenario.onActivity(a->{
+                View film=find("Solo GIF preview: Royal Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(film instanceof GiftBurstView);
+                assertTrue(film.getHeight()>0&&film.getWidth()>0);
+                assertTrue(film.performClick());
+                assertNull(film.getParent());
+                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            });
+        }
+    }
+
     @Test public void eachProposalHasItsOwnMovingGif(){
         android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
         java.util.Set<Integer> unique=new java.util.HashSet<>();

@@ -10,7 +10,7 @@ assert 'R.layout.king_me_identity_10064' in me and 'meIdentityListener10064.remo
 assert 'R.layout.king_party_gift_header_10064' in p
 assert 'R.layout.king_party_mic_seat_10064' in p
 assert 'R.layout.king_party_host_action_10064' in p
-assert p.index('roomRoot.addView(roomActions9916') < p.index('roomRoot.addView(seatsBox')
+assert p.index('tools233.addView(roomActions9916') < p.index('roomRoot.addView(tools233') < p.index('roomRoot.addView(seatsBox')
 assert p.index('roomRoot.addView(stageControls') < p.index('roomRoot.addView(seatsBox')
 assert 'Room shortcuts' not in p
 assert 'paidGiftEvent10064(event)' in p
