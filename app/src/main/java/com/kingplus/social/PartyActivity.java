@@ -857,7 +857,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(linksWatch236!=null){linksWatch236.remove();linksWatch236=null;}
         partner236=null;cpRanks236.clear();
         if(ownerWatch235!=null){ownerWatch235.remove();ownerWatch235=null;}
-        verifiedOwner235=null;bubbles235.clear();micWaves239.clear();
+        verifiedOwner235=null;bubbles235.clear();verifiedFrames241.clear();micWaves239.clear();
         chatProfileWatches199.clear();chatPrestigeWatches199.clear();chatProfilePhotos199.clear();chatVerifiedVip199.clear();chatVerifiedNoble199.clear();
         partyPromo198=null;roomAudio198=null;
         if(memberRecoveryDialog184!=null){memberRecoveryDialog184.dismiss();memberRecoveryDialog184=null;}
@@ -2884,6 +2884,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             hostConsoleAvatar.setBackground(vipFrame720(10,true));
             hostConsoleAvatar.setPadding(dp(5),dp(5),dp(5),dp(5));
             hostConsoleAvatar.setClipToOutline(true);
+            decorate241(hostConsoleAvatar,roomFrame241(occupied?consoleUid:ownerUid),true,32);
             ImageView photo=new ImageView(this);
             photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
             hostConsoleAvatar.addView(photo,new FrameLayout.LayoutParams(-1,-1));
@@ -2959,8 +2960,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String n=names.get(i),uid=i<uids.size()?uids.get(i):"";
             String initial=n.trim().isEmpty()?"?":n.trim().substring(0,1).toUpperCase();
             TextView fallback=tv(initial,12,Color.WHITE,true);fallback.setGravity(Gravity.CENTER);fallback.setBackground(bg(0xff5b3a78,40));
-            FrameLayout frame=new FrameLayout(this);String equipped=memberFrame730.get(uid);if(equipped==null||equipped.trim().isEmpty())equipped="Minimal Frame";frame.setBackground(KingCosmetics.avatarFrame(this,equipped,uid!=null&&!uid.isEmpty()&&uid.equals(ownerUid)));frame.setPadding(dp(2),dp(2),dp(2),dp(2));
-            frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+            FrameLayout frame=new FrameLayout(this);String equipped=roomFrame241(uid);if(equipped==null||equipped.trim().isEmpty())equipped="Minimal Frame";frame.setBackground(KingCosmetics.avatarFrame(this,equipped,uid!=null&&!uid.isEmpty()&&uid.equals(ownerUid)));frame.setPadding(dp(2),dp(2),dp(2),dp(2));
+            decorate241(frame,equipped,uid.equals(ownerUid),36);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
             String photoUrl=memberPhotos540.get(uid);if(user!=null&&uid!=null&&uid.equals(user.getUid())){String own=cloudProfilePhoto868();if(own.isEmpty()&&user.getPhotoUrl()!=null)own=user.getPhotoUrl().toString();photoUrl=own;}if(photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,fallback,photoUrl);
             final String tapUid=uid, tapName=n;frame.setOnClickListener(v->{if(tapUid!=null&&!tapUid.isEmpty())memberProfileDialog(tapUid,tapName);});
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(36),dp(36));lp.setMargins(0,0,dp(5),0);memberStripBox.addView(frame,lp);
@@ -3009,10 +3010,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 String icon = duplicate?"🔒":hostVisualV532 ? "👑" : (n==null?(seatLocked?"🔒":"🎙"):(mine?"👑":avatarForSeat(no,n)));
                 TextView av=seat.findViewById(R.id.party_seat_fallback_10064);av.setText(icon);av.setTextSize(hostVisualV532?25:(n==null?22:24));av.setTextColor(hostVisualV532?Color.WHITE:(n==null?0xbfffffff:Color.WHITE));
                 av.setGravity(Gravity.CENTER); av.setBackground(bg(hostVisualV532?0xff52b69a:(n==null?Color.TRANSPARENT:(mine?0xff2e9d83:seatColor(no))),27));
-                String seatUid720=duplicate?null:seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":memberFrame730.get(seatUid720);
+                String seatUid720=duplicate?null:seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":roomFrame241(seatUid720);
                 if(frame730==null||frame730.trim().isEmpty())frame730=vip720>=10?"Crown Frame":vip720>=7?"Galaxy Frame":vip720>=4?"Royal Frame":"Minimal Frame";
-                if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;frame730=KingCosmetics.frame(this);}
-                FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?vipFrame720(0,false):KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);
+                if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;if(!cloudRoom)frame730=KingCosmetics.frame(this);}
+                FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?vipFrame720(0,false):KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));if(n!=null)decorate241(avatarFrame,frame730,hostVisualV532,avatarDp9920);ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);
                 String photoUrl=memberPhotos540.get(seatUids.get(no));if(mine){String localPhoto868=localProfilePhoto868();if(!localPhoto868.isEmpty())photoUrl=localPhoto868;else{String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())photoUrl=cloudPhoto868;else if(user!=null&&user.getPhotoUrl()!=null)photoUrl=user.getPhotoUrl().toString();}}if(n!=null&&photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,av,photoUrl);
                 boolean seatMicOpen=!duplicate&&(mine&&soloLive231||Boolean.TRUE.equals(seatMics.get(no)));
                 int rank228=KingTrim228.rank(level720,roomTier235(seatUid720,chatVerifiedVip199.getOrDefault(seatUid720,0)));
@@ -5297,6 +5298,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(follow)scrollRoomChatToEnd();
     }
 
+    private final Map<String,String> verifiedFrames241=new HashMap<>();
+    private String roomFrame241(String uid){
+        return cloudRoom?verifiedFrames241.getOrDefault(uid,"Minimal Frame"):KingCosmetics.frame(this);
+    }
+    private void decorate241(FrameLayout box,String frame,boolean host,int size){
+        if(KingCosmetics.rewardTier(frame)<=0)return;
+        android.graphics.drawable.GradientDrawable ring=KingCosmetics.avatarFrame(this,frame,host);
+        if(!(ring instanceof KingRoyalFrame238))return;
+        box.setBackground(null);
+        box.setClipToOutline(false);
+        int inset=dp(Math.round(size*.18f));
+        box.setPadding(inset,inset,inset,inset);
+        box.setForegroundGravity(Gravity.FILL);
+        box.setForeground(ring);
+    }
     private final Map<String,String> bubbles235=new HashMap<>(),micWaves239=new HashMap<>();
     private String verifiedOwner235;
     private com.google.firebase.firestore.ListenerRegistration ownerWatch235;
@@ -5343,7 +5359,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(self&&lv==null&&!cloudRoom){LevelSystem.Snapshot me=LevelSystem.read(this);lv=me.level;}
         int rank228=KingTrim228.rank(lv==null?1:lv,vip==null?0:vip);
         if(row.message235!=null){
-            int color=KingCosmetics.bubbleColor(self?KingCosmetics.bubble(this):bubbles235.get(uid));
+            int color=KingCosmetics.bubbleColor(self&&!cloudRoom?KingCosmetics.bubble(this):bubbles235.get(uid));
             row.message235.setBackground(royalNeon9924((color&0xffffff)|0x64000000,0x45140d29,
                 rank228==0?(color&0xffffff)|0xb0000000:KingTrim228.jewel(rank228),13));
         }
@@ -5368,10 +5384,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             chatProfileWatches199.put(uid,db.collection("public_profiles").document(uid)
                 .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
                     if(!activeRoomCallback982(room,viewer,visit,binding)||error!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
+                    if(!chatProfileWatches199.containsKey(uid))return;
+                    Object rawFrame=doc.get("equippedFrame");
+                    String frame=rawFrame instanceof String&&java.util.Arrays.asList(KingCosmetics.FRAMES).contains(rawFrame)?(String)rawFrame:"Minimal Frame";
+                    String oldFrame=verifiedFrames241.put(uid,frame);
                     String photo=doc.getString("photoUrl");if(doc.get("chatBubble") instanceof String)bubbles235.put(uid,doc.getString("chatBubble"));else bubbles235.remove(uid);
                     String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
                     KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);
                     chatProfilePhotos199.put(uid,photo==null?"":photo);refreshChatIdentities197();
+                    if(!frame.equals(oldFrame==null?"Minimal Frame":oldFrame)){
+                        if(seatUids.containsValue(uid)||uid.equals(ownerUid))rebuildSeats();
+                        rebuildMemberStrip();
+                    }
                 }));
         if(chatPrestigeWatches199.size()<60&&!chatPrestigeWatches199.containsKey(uid))
             chatPrestigeWatches199.put(uid,db.collection("king_public_prestige").document(uid)
@@ -5484,11 +5508,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         Set<String> active=new java.util.LinkedHashSet<>();
         if(user!=null&&cloudRoom)active.add(user.getUid());
         for(String seated:seatUids.values())if(KingDocumentId10036.valid(seated))active.add(seated);
+        if(KingDocumentId10036.valid(ownerUid))active.add(ownerUid);
+        int visible241=0;
+        for(String member:memberNames){
+            String id=memberUids.get(member);
+            if(KingDocumentId10036.valid(id))active.add(id);
+            if(++visible241>=6)break;
+        }
         for(int i=chatBox.getChildCount()-1;i>=0&&active.size()<60;i--){Object tag=chatBox.getChildAt(i).getTag();if(tag instanceof ChatRow197){String uid=((ChatRow197)tag).uid;if(uid!=null&&!uid.isEmpty())active.add(uid);}}
         for(Map<String,ListenerRegistration> map:java.util.Arrays.asList(chatRoleWatches198,chatMedalWatches198,chatProfileWatches199,chatPrestigeWatches199)){
             java.util.Iterator<Map.Entry<String,ListenerRegistration>> it=map.entrySet().iterator();while(it.hasNext()){Map.Entry<String,ListenerRegistration> watch=it.next();if(!active.contains(watch.getKey())){watch.getValue().remove();it.remove();}}
         }
-        chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);bubbles235.keySet().retainAll(active);micWaves239.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
+        chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);bubbles235.keySet().retainAll(active);verifiedFrames241.keySet().retainAll(active);micWaves239.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
         for(String uid:active)requestChatBadges197(uid);
     }
 
@@ -10903,7 +10934,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             memberFrame730.clear();memberFrame730.putAll(frames);
             memberLevel720.clear();memberLevel720.putAll(levels);
             memberVip720.clear();memberVip720.putAll(vip);
-            rebuildSeats();rebuildMemberStrip();refreshChatIdentities197();
+            pruneChatWatches199();rebuildSeats();rebuildMemberStrip();refreshChatIdentities197();
         }
         memberEffect730.clear();memberEffect730.putAll(effects);
         liveMemberCount=documents.size();

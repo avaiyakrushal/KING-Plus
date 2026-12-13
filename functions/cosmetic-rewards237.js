@@ -9,7 +9,7 @@ const requirements=Object.freeze({
  ride:{'None':[0,0]},micWave:{'None':[0,0]},giftBanner:{'None':[0,0]},profileCard:{'None':[0,0]},roomFrameReward:{'None':[0,0]}
 });
 function eligible(field,name,level,vip){
- if(!Object.hasOwn(requirements,field)||typeof name!=='string')return false;
+ if(typeof field!=='string'||!Object.hasOwn(requirements,field)||typeof name!=='string')return false;
  const extra={ride:'Ride',micWave:'Wave',giftBanner:'Banner',profileCard:'Card',roomFrameReward:'Room'}[field];
  if(extra){const match=/^SVIP (Ride|Wave|Banner|Card|Room) (10|[1-9])$/.exec(name);if(match)return match[1]===extra&&svipFor(vip)>=Number(match[2]);}
  if(['equippedFrame','entranceEffect','chatBubble'].includes(field)){

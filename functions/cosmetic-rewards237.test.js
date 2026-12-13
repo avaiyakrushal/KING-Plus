@@ -39,6 +39,10 @@ test('reward callable enforces verified ownership, account status and room owner
  const invoke=(data,admin=false)=>handler({auth:{uid:'alice',token:{admin}},data});
  const denied=promise=>assert.rejects(promise,{code:'permission-denied'});
  await assert.rejects(handler({data:{action:'status'}}),{code:'unauthenticated'});
+ await denied(invoke({action:'equip',field:['equippedFrame'],name:'Minimal Frame'}));
+ await denied(invoke({action:'equip',field:{toString:null},name:'Minimal Frame'}));
+ await denied(invoke({action:'equip',field:'entranceEffect',name:'VIP Arrival 4'}));
+ await denied(invoke({action:'equip',field:'chatBubble',name:'SVIP Bubble 2'}));
  const status=await invoke({action:'status'},true);
  assert.equal(status.vipLevel,3);assert.equal(status.svipLevel,1);assert.equal(status.ownerCatalog,true);
  assert.equal(writes.length,0);
