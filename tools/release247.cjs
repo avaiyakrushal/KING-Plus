@@ -40,7 +40,7 @@ async function read(){
  for(const collection of ['wallets','king_daily_checkins']){
   const header='    match /'+collection+'/{uid} {';
   const prefix=tested.slice(tested.indexOf(header)).split('\n').slice(0,3).join('\n');
-  if(!live.includes(prefix))throw Error('Review '+collection+' permissions');
+  if(!live.includes(prefix)){console.log('Review section',live.includes(header)?live.slice(live.indexOf(header),live.indexOf(header)+500):'absent');throw Error('Review '+collection+' permissions');}
  }
  const section=(start,end)=>{
    const a=tested.indexOf(start),b=tested.indexOf(end,a+start.length);
