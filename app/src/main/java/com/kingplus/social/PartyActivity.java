@@ -3511,7 +3511,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String[] pack=KingPartyGifCatalog158.tokens(group);
             if(group==groups.length)pack=favorites.toArray(new String[0]);
             final int previousY=scroll.getScrollY();
-            fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
+            fillEmojiGrid610(grid,pack,group==0?4:Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
                 FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
                 if(dialog!=liveEmojiSheet||!dialog.isShowing()||partyUiDead()
                     ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
@@ -3636,7 +3636,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             else if(live>=0){art=new LiveEmojiView(this,live,0);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
             else{TextView text=tv(token,32,KingRoyalTheme10021.INK,false);text.setGravity(Gravity.CENTER);text.setPadding(0,0,0,0);text.setContentDescription("Send "+token);art=text;}
             FrameLayout cell=new FrameLayout(this);
-            cell.setBackground(bg(0xfff6f2fa,10));
+            if(!KingPartyGifCatalog158.isFace(live))cell.setBackground(bg(0xfff6f2fa,10));
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(artSize,artSize,Gravity.CENTER);
             cell.addView(art,ap);
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,rowHeight,1);
@@ -5546,7 +5546,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftTargetName=recipients.get(giftTargetUid);
         if(giftTargetName==null){giftTargetUid="";giftTargetName="";}
         giftQuantity=1;giftCategory="Live GIF";giftSelectedIndex=featured232[0];
-        if(initialGift>=0&&initialGift<giftNames.length){
+        if(initialGift>=0&&initialGift<giftNames.length&&!retiredGift234(initialGift)){
             giftCategory=giftCategories[initialGift];
             giftSelectedIndex=initialGift;
         }
@@ -5656,6 +5656,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void previewGift(int index){
+        if(retiredGift234(index))return;
         FrameLayout stage=new FrameLayout(this);
         stage.setBackground(bg(0xff211633,14));
         stage.setMinimumHeight(dp(270));
@@ -5689,6 +5690,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void sendSelectedGift(){
+        if(retiredGift234(giftSelectedIndex))return;
         if(giftShopDialog==null||!giftShopDialog.isShowing()||partyUiDead())return;
         int index=giftSelectedIndex;
         if(index<0||index>=giftNames.length)return;
@@ -5742,8 +5744,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             giftCategoryBar867.addView(tab,params);
         }
     }
-    private static final int[] featured232={166,165,162,163,164,23,22,19};
+    // Preserve historical gift indices in receipts and artwork.
+    static boolean retiredGift234(int index){return index==162||index==163||index==165;}
+    private static final int[] featured232={166,164,23,22,19};
     private boolean matchesGiftCategory(int index){
+        if(retiredGift234(index))return false;
         if("Live GIF".equals(giftCategory)){
             for(int item:featured232)if(item==index)return true;
             return false;
@@ -5916,6 +5921,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void sendGiftQuantityVerified9950(String targetUid,String targetName,String gift,
             String icon,int unitCost,int quantity,int totalCost,Runnable onCommitted9950){
+        if(retiredGift234(java.util.Arrays.asList(giftNames).indexOf(gift))){toast("Gift unavailable");return;}
         final String sender973=user==null?null:user.getUid();
         final long now973=System.currentTimeMillis();
         if(!cloudRoom){

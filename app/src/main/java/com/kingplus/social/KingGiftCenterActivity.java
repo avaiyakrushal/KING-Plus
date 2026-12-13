@@ -67,6 +67,7 @@ public class KingGiftCenterActivity extends Activity {
         Runnable render=()->{
             list.removeAllViews();String q=search.getText().toString().trim().toLowerCase(Locale.ROOT);int shown=0;
             for(int n=0;n<PartyActivity.giftNames.length;n++){
+                if(PartyActivity.retiredGift234(n))continue;
                 String name=PartyActivity.giftNames[n],category=PartyActivity.giftCategories[n];
                 if(!q.isEmpty()&&!name.toLowerCase(Locale.ROOT).contains(q)&&!category.toLowerCase(Locale.ROOT).contains(q))continue;
                 String price=n<KingGiftCatalog10064.COSTS.length?"💎 "+String.format(Locale.US,"%,d",KingGiftCatalog10064.COSTS[n]):"VIP Night".equals(category)?"Locked • preview only":"💎 0 • Free in Party";

@@ -80,7 +80,7 @@ public final class LiveEmojiView extends View {
         if(!gifChecked){gifChecked=true;gifArt=KingGifArt.emoji(getContext(),expression);}
         if(gifArt!=null){
             float size=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;
-            if(duration>=0&&size>0){
+            if(duration>=0&&size>0&&!KingPartyGifCatalog158.isFace(expression)){
                 float cycle=(t%1.25f)/1.25f;
                 paint.setShader(new RadialGradient(cx,cy,size*.48f,new int[]{0x55ffd76a,0x22ff9cce,0x00000000},null,Shader.TileMode.CLAMP));
                 paint.setStyle(Paint.Style.FILL);c.drawCircle(cx,cy,size*.48f,paint);paint.setShader(null);

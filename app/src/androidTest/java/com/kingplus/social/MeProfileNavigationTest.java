@@ -393,7 +393,7 @@ public class MeProfileNavigationTest {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
-            panel.equals("emoji")?"Royal Puppies":"Gift tools";
+            panel.equals("emoji")?"GIF Faces":"Gift tools";
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
@@ -465,6 +465,7 @@ public class MeProfileNavigationTest {
             });
             capturePanel("emoji");
             scenario.onActivity(a->{
+                find("Preview Angel",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Royal Puppies",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 // The picker now sends stable [live:id] tokens rather than legacy
                 // Unicode Adoration and [king:lion:*] stickers. Verify the actual
@@ -489,12 +490,15 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->{
                 java.util.Set<String> gifts=new java.util.HashSet<>();
                 for(int i=0;i<PartyActivity.giftNames.length;i++){
+                    if(PartyActivity.retiredGift234(i))continue;
                     if("VIP Night".equals(PartyActivity.giftCategories[i]))continue;
                     String name=PartyActivity.giftNames[i];
                     assertTrue(gifts.add(name));
                     assertNotNull(KingGiftPicture.find(a.getResources(),name));
                 }
-                assertEquals(155,gifts.size());
+                assertEquals(152,gifts.size());
+                for(String retired:new String[]{"Royal Bomb","Slipper Surprise","Teddy Kiss"})assertFalse(gifts.contains(retired));
+                assertTrue(gifts.contains("Egg Splash")&&gifts.contains("Royal Proposal"));
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 View play=find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 android.graphics.Rect visible=new android.graphics.Rect();
@@ -534,7 +538,7 @@ public class MeProfileNavigationTest {
             java.util.Set<Integer> ids=new java.util.HashSet<>();
             for(int group=0;group<KingPartyGifCatalog158.GROUPS.length;group++){
                 int[] pack=KingPartyGifCatalog158.ids(group);
-                assertEquals(group==KingPartyGifCatalog158.GROUPS.length-1?2:5,pack.length);
+                assertEquals(group==0?16:group==KingPartyGifCatalog158.GROUPS.length-1?2:5,pack.length);
                 for(int id:pack){
                     assertTrue(ids.add(id));
                     assertTrue(KingEmojiAccess993.canSend(id,1,0));
@@ -559,7 +563,7 @@ public class MeProfileNavigationTest {
                     }finally{bitmap.recycle();}
                 }
             }
-            assertEquals(27,ids.size());
+            assertEquals(43,ids.size());assertTrue(ids.contains(40));
             assertFalse(KingPartyGifCatalog158.contains(311));
             assertFalse(KingPartyGifCatalog158.contains(274));
             assertTrue(ids.contains(200));assertTrue(ids.contains(201));assertFalse(ids.contains(0));

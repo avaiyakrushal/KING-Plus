@@ -141,20 +141,20 @@ print("PASS golden Home grid, saved rooms, direct entry and metadata-aware live 
 # Reference-video-inspired compact Party sheets preserve the existing real send methods.
 emoji_sheet=party.split("private void showLiveEmojiPanelV530()",1)[1].split("private void previewLockedAction993",1)[0]
 gift_sheet=party.split("private void giftDialogFor(",1)[1].split("private void rebuildGiftCategories867()",1)[0]
-assert 'fillEmojiGrid610(grid,pack,Math.max(4,Math.min(6,' in emoji_sheet and 'sheet.setBackground(bg(Color.WHITE,16))' in emoji_sheet
+assert 'fillEmojiGrid610(grid,pack,group==0?4:Math.max(4,Math.min(6,' in emoji_sheet and 'sheet.setBackground(bg(Color.WHITE,16))' in emoji_sheet
 emoji_grid=party.split("private void fillEmojiGrid610(",1)[1].split("private String[] stickerPack550(",1)[0]
 assert 'final int artSize=Math.round(rowHeight*.76f);' in emoji_grid
 assert 'new LinearLayout.LayoutParams(0,dp(124),1)' in party
 # The replacement picker uses the live catalog, not legacy static packs.
 assert 'String[] pack=KingPartyGifCatalog158.tokens(group);' in emoji_sheet
 catalog=(java/'KingPartyGifCatalog158.java').read_text()
-assert 'COUNT=27' in catalog and 'PACKS[group].clone()' in catalog
+assert 'COUNT=43' in catalog and 'PACKS[group].clone()' in catalog
 assert '{200,201}' in catalog
 import re as _catalog_re
 _pack_rows=_catalog_re.search(r'PACKS=\{(.*)\};',catalog).group(1)
 _packs=[list(map(int,row.split(','))) for row in _catalog_re.findall(r'\{([0-9,]+)\}',_pack_rows)]
-assert len(_packs)==6 and all(len(row)==5 for row in _packs[:-1]) and _packs[-1]==[200,201]
-assert len({item for row in _packs for item in row})==27
+assert len(_packs)==7 and _packs[0]==[40,41,7,2,224,1,232,207,6,214,221,5,3,233,36,24] and all(len(row)==5 for row in _packs[1:-1]) and _packs[-1]==[200,201]
+assert len({item for row in _packs for item in row})==43
 assert 'KingPartyStickerView.DICE' not in emoji_sheet and 'KingPartyStickerView.COIN' not in emoji_sheet
 assert 'stickerPack550(0,67)' not in emoji_sheet
 assert 'new LinearLayout.LayoutParams(0,rowHeight,1)' in emoji_grid
@@ -391,7 +391,7 @@ assert 'uid.equals(current.getString("ownerUid"))' in atmosphere_write
 assert 'member.getString("sessionId")' in atmosphere_write
 print('PASS distinct animated atmospheres, consistent still previews and verified host-session theme changes')
 
-# The curated 27-GIF picker retains only the two approved originals. Historical token IDs remain stable.
+# The curated 43-GIF picker retains only the two approved originals. Historical token IDs remain stable.
 emoji_source=(java/'LiveEmojiView.java').read_text()
 assert '"Crown Chameleon","Sapphire Rose Angel"' in emoji_source
 assert '"Honey Wink"' in emoji_source and '"Leopard Hello"' in emoji_source
@@ -425,18 +425,34 @@ _approved={
     358: '0025112936fe1cba57952225cf7a9d47b4e362135c9e16bf89359cac992bdcf2',
     360: '3e37597d6453683f0fc63795ba5363b914619ccb77a778fdd5923e6cc38776b0',
     415: 'f13ac138cc356c7d017bd5611b20fdfd3112a684dbf23d62312265fbe872a9db',
+    1: '967a715aedb2634e65ceb899fa13649674357b3a5ed90fe89aa1c575bf68b454',
+    2: '0a6bb8eb2f9abbc11fc71c377a3b4b33e0588fb745abd478d5d947089aed5047',
+    3: '03fa2b9be65da43362807a92715eadb7d7bf4d796065590b1f45a292b22c8ddd',
+    5: '5115ffe59973c0912df0a7605433f2b7f8c3f800efa5b1d3d8bc6d8033b4b47e',
+    6: '28181a894a5d9359fa4e21630d270c24be608e5bb24181fc555c3d5850b3f965',
+    7: '14c6e3eb75e51872e07b85761d0f268068fb9f8d99f1191999228b0e133169fb',
+    24: 'c556a97272ba86538f1c91ec4d0e1d4fb554a212638bac98d29756231f3b9552',
+    36: '7086c8610fbaf6e572d1eb393596c27a9af231ae615d1c36108aaa02cb384f72',
+    40: 'eab8272cd7ebc15ea0c561f2f0811ba13ddd90b953f43c142da1d26fb9b835df',
+    41: '1e76f49928b5ab6f0ad25274cd794e029814f15d5e2b727c3160b191972d76da',
+    207: 'd57cc9270194be5218508aab7e85ae6c3cbe71b72c703890b03618755cd8eeca',
+    214: '6d4055100a61995527e32dfa0082021ae379f0d9bd4e704556f7a397bc29d794',
+    221: 'f1cd1715ef2cbb1e66b8af05e5f29593bc2d1e8c28e10ef68bd915f2f74c3149',
+    224: '056e4d9cf36747b57be4a3345e53bd8aab467d9a719a45c50486833796a4bd57',
+    232: 'daf16e24a0ca562cc3818661a54f21d677e7639dfae2ff60b9acbb6c8f85e49a',
+    233: '0b751fbfae9789a44abd5e1d5784cc3882b18ef086e70e2e2780068b7bc16f62',
     450: '9185d4585869e4930a3ee39bee4478bf7eb2f96b86e30fa2d71b9c72347171b4',
 }
 _assets=root/'app/src/main/assets/king_gif/emoji'
 assert set(_approved)=={item for row in _packs for item in row}
-assert len(set(_approved.values()))==27
+assert len(set(_approved.values()))==43
 assert {int(p.stem):hashlib.sha256(p.read_bytes()).hexdigest() for p in _assets.glob('*.gif')}==_approved
 assert 'generateKingEmoji196' not in (root/'app/build.gradle').read_text()
 free_gift=party.split('private void addGiftEvent(',1)[1].split('private void recoverRecentGifts9942(',1)[0]
 assert 'db.runTransaction(tx->' in free_gift and 'KingPartyChat185.serverAllows(' in free_gift
 assert 'targetSession205.equals(recipient.getString("sessionId"))' in free_gift
 assert 'tx.set(room971.collection("events")' in free_gift and 'tx.set(room971.collection("messages")' in free_gift
-print('PASS curated 27-GIF replacement, full-stage gift motion and session-bound free gift delivery')
+print('PASS curated 43-GIF replacement, full-stage gift motion and session-bound free gift delivery')
 
 # Server allowlist must cover every new catalog ID, not only the historical 0–255 range.
 import re as _reaction_re
