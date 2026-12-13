@@ -28,7 +28,16 @@ public final class KingCosmetics {
         for(int i=1;i<=10;i++)items.add("SVIP "+kind+" "+i);
         return items.toArray(new String[0]);
     }
-    private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ");}
+    private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ").replace(" Ride "," Royal ").replace(" Wave "," Royal ").replace(" Banner "," Royal ");}
+    public static String[] svipItems(String kind){
+        String[] out=new String[11];out[0]="None";for(int i=1;i<=10;i++)out[i]="SVIP "+kind+" "+i;return out;
+    }
+    static int svipItem(String name,String kind){
+        if(name==null||!name.startsWith("SVIP "+kind+" "))return 0;
+        int n=rewardTier(name);return n>=1&&n<=10&&name.equals("SVIP "+kind+" "+n)?n:0;
+    }
+    static boolean extraUnlocked(String name,String kind,LevelSystem.Snapshot s){return "None".equals(name)||(svipItem(name,kind)>0&&LevelSystem.svipFor(s.vipLevel)>=svipItem(name,kind));}
+    static String rideIcon(String name){int n=svipItem(name,"Ride");return n==0?"":new String[]{"🐎","🏍","🏎","🦅","🦄","🛥","✈","🐉","🚀","👑"}[n-1];}
     static int rewardTier(String name){return royalTier(royalKey(name));}
     static boolean rewardUnlocked(String name,LevelSystem.Snapshot s){return rewardTier(name)>0&&unlockedFrame(royalKey(name),s);}
     static int rewardColor(String name){int tier=rewardTier(name);return android.graphics.Color.HSVToColor(new float[]{(tier*29+(name.startsWith("SVIP")?42:name.startsWith("VIP")?12:195))%360,.76f,.82f});}

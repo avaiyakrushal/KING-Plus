@@ -17,6 +17,9 @@ final class KingSeatFrameView extends View {
     void setRank228(int rank){rank228=rank;}
     private final float dp;
     private float voiceLevel;
+    private int waveColor;
+    private int waveTier;
+    void setWaveStyle(String name){waveTier=KingCosmetics.svipItem(name,"Wave");waveColor=waveTier>0?KingCosmetics.rewardColor(name):0;invalidate();}
     private long voiceLevelAt;
 
     KingSeatFrameView(Context context, boolean micOn, boolean customFrame, int color) {
@@ -73,7 +76,8 @@ final class KingSeatFrameView extends View {
         long voiceRemaining=VOICE_LEVEL_TIMEOUT_MS-(now-voiceLevelAt);
         if (micOn && voiceLevel>0 && voiceRemaining>0) {
             float strength=(float)Math.sqrt(voiceLevel);
-            for (int i=0; i<3; i++) {
+            if(waveTier>0){paint.setColor(waveColor);paint.setStrokeWidth(dp*(1.3f+waveTier*.11f));}
+            for (int i=0; i<(waveTier>0?4:3); i++) {
                 float r=radius-i*2.6f*dp;
                 if(r<=0)break;
                 paint.setAlpha((int)(82+173*strength));

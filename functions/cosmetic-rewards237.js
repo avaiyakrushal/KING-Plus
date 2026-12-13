@@ -5,10 +5,13 @@ const requirements=Object.freeze({
  equippedFrame:{'Minimal Frame':[0,0],'Music Frame':[5,0],'Heart Frame':[10,0],'Royal Frame':[0,4],'Galaxy Frame':[0,7],'Crown Frame':[0,10]},
  entranceEffect:{'None':[0,0],'Welcome Sparkle':[0,0],'Crown Drop':[0,3],'Rose Shower':[0,5],'Galaxy Portal':[0,7],'Royal Arrival':[0,10]},
  chatBubble:{'Classic Purple':[0,0],'Rose Bubble':[5,0],'Ocean Bubble':[10,0],'Royal Gold':[0,4],'Galaxy Bubble':[0,7]},
- nameBadge:{'None':[0,0],'Music Star':[10,0],'Social Heart':[20,0],'Royal Crown':[0,6],'Galaxy Elite':[0,9]}
+ nameBadge:{'None':[0,0],'Music Star':[10,0],'Social Heart':[20,0],'Royal Crown':[0,6],'Galaxy Elite':[0,9]},
+ ride:{'None':[0,0]},micWave:{'None':[0,0]},giftBanner:{'None':[0,0]}
 });
 function eligible(field,name,level,vip){
  if(!Object.hasOwn(requirements,field)||typeof name!=='string')return false;
+ const extra={ride:'Ride',micWave:'Wave',giftBanner:'Banner'}[field];
+ if(extra){const match=/^SVIP (Ride|Wave|Banner) (10|[1-9])$/.exec(name);if(match)return match[1]===extra&&svipFor(vip)>=Number(match[2]);}
  if(['equippedFrame','entranceEffect','chatBubble'].includes(field)){
   const kind=field==='equippedFrame'?'Royal':field==='entranceEffect'?'Arrival':'Bubble';
   const match=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);

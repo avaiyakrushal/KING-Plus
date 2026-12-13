@@ -1490,7 +1490,10 @@ service cloud.firestore {
         && request.resource.data.get('equippedFrame','Minimal Frame') == 'Minimal Frame'
         && request.resource.data.get('entranceEffect','Welcome Sparkle') in ['None','Welcome Sparkle']
         && request.resource.data.get('chatBubble','Classic Purple') == 'Classic Purple'
-        && request.resource.data.get('nameBadge','None') == 'None';
+        && request.resource.data.get('nameBadge','None') == 'None'
+        && request.resource.data.get('ride','None') == 'None'
+        && request.resource.data.get('micWave','None') == 'None'
+        && request.resource.data.get('giftBanner','None') == 'None';
       // A legitimate server-granted VIP must still be able to edit their photo/name.
       // Editing a profile cannot create, remove, increase or downgrade an entitlement.
       allow update: if owner(uid)
@@ -1501,7 +1504,10 @@ service cloud.firestore {
         && request.resource.data.get('equippedFrame','Minimal Frame') == resource.data.get('equippedFrame','Minimal Frame')
         && request.resource.data.get('entranceEffect','Welcome Sparkle') == resource.data.get('entranceEffect','Welcome Sparkle')
         && request.resource.data.get('chatBubble','Classic Purple') == resource.data.get('chatBubble','Classic Purple')
-        && request.resource.data.get('nameBadge','None') == resource.data.get('nameBadge','None');
+        && request.resource.data.get('nameBadge','None') == resource.data.get('nameBadge','None')
+        && request.resource.data.get('ride','None') == resource.data.get('ride','None')
+        && request.resource.data.get('micWave','None') == resource.data.get('micWave','None')
+        && request.resource.data.get('giftBanner','None') == resource.data.get('giftBanner','None');
       allow delete: if owner(uid);
 
       match /visitors/{visitorUid} {

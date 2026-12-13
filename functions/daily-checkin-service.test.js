@@ -46,5 +46,5 @@ test('Kolkata date uses India local day boundary',()=>{
 });
 test('account level derives only from verified server Activity XP',()=>{
  assert.equal(levelFor(0),1);assert.equal(levelFor(499),1);assert.equal(levelFor(500),2);
- assert.equal(levelFor(levelThreshold(99)),99);
+ assert.equal(levelFor(levelThreshold(60)),60);assert.equal(levelFor(levelThreshold(99)),60);
 });

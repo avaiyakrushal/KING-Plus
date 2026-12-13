@@ -15,6 +15,8 @@ public final class GiftBurstView extends View {
     private final KingGifArt gifArt;
 
     private final int accent;
+    private String rewardBanner;
+    public void setRewardBanner(String name){rewardBanner=KingCosmetics.svipItem(name,"Banner")>0?name:null;}
     private final KingGiftMotion motion;
     private final boolean proposal;
     private final int index235;
@@ -233,6 +235,7 @@ public final class GiftBurstView extends View {
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
         drewVisibleFrame=true;
+        if(rewardBanner!=null){float x=w*.08f,y=h*.10f,ww=w*.84f,hh=Math.max(32,min*.16f);int tint=KingCosmetics.rewardColor(rewardBanner);p.setStyle(Paint.Style.FILL);p.setShader(new android.graphics.LinearGradient(x,y,x+ww,y+hh,new int[]{tinted(0xff271b23,alpha),tinted(tint,alpha),tinted(0xff342020,alpha)},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(x,y,x+ww,y+hh,hh*.25f,hh*.25f,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,min*.006f));p.setColor(tinted(0xffffdb82,alpha));c.drawRoundRect(x,y,x+ww,y+hh,hh*.25f,hh*.25f,p);p.setStyle(Paint.Style.FILL);centerText(c,"♛ "+rewardBanner+" • "+title,w*.5f,y+hh*.41f,hh*.27f,tinted(Color.WHITE,alpha),true,ww*.94f);centerText(c,subtitle,w*.5f,y+hh*.78f,hh*.22f,tinted(Color.WHITE,alpha),false,ww*.94f);}
         float t=progress,u=min;
         float lane=.36f+.075f*(route%5);
         float side=(route&1)==0?1:-1;

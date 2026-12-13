@@ -104,7 +104,13 @@ function createGiftService({db,timestamp}) {
         const actorName=String(profile.get('displayName')||'KING member').slice(0,60);
         const targetName=String(target.get('displayName')||'KING member').slice(0,60);
         const text=actorName+' sent '+gift.giftName+' x'+gift.quantity+' to '+targetName;
+        const banner=profile.get('giftBanner');
+        const total=a.get('rechargeDiamondsTotal');
+        const {levelFromVerifiedSpend}=require('./king-vip-level');
+        const {eligible}=require('./cosmetic-rewards237');
+        const verifiedBanner=typeof banner==='string'&&banner!=='None'&&eligible('giftBanner',banner,1,levelFromVerifiedSpend(total))?banner:null;
         const event={type:'gift',actorUid:senderUid,actorName,targetUid,targetName,text,giftId,
+          ...(verifiedBanner?{giftBanner:verifiedBanner}:{}),
           giftName:gift.giftName,giftQty:gift.quantity,giftUnitCost:gift.unit,
           giftValue:gift.total,freeGift:false,createdAt:at};
         tx.set(room.collection('events').doc(giftId),filter?{...event,...filter}:event);

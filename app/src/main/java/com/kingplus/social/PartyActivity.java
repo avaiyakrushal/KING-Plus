@@ -857,7 +857,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(linksWatch236!=null){linksWatch236.remove();linksWatch236=null;}
         partner236=null;cpRanks236.clear();
         if(ownerWatch235!=null){ownerWatch235.remove();ownerWatch235=null;}
-        verifiedOwner235=null;bubbles235.clear();
+        verifiedOwner235=null;bubbles235.clear();micWaves239.clear();
         chatProfileWatches199.clear();chatPrestigeWatches199.clear();chatProfilePhotos199.clear();chatVerifiedVip199.clear();chatVerifiedNoble199.clear();
         partyPromo198=null;roomAudio198=null;
         if(memberRecoveryDialog184!=null){memberRecoveryDialog184.dismiss();memberRecoveryDialog184=null;}
@@ -2895,7 +2895,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(micOpen){
                 KingSeatFrameView meter=new KingSeatFrameView(this,true,false,0xffffdf85);
                 hostConsoleAvatar.addView(meter,new FrameLayout.LayoutParams(-1,-1));
-                seatVoiceMeters.put(consoleUid,meter);
+                meter.setWaveStyle(micWaves239.get(consoleUid));seatVoiceMeters.put(consoleUid,meter);
             }
             FrameLayout.LayoutParams avatar=new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.START|Gravity.CENTER_VERTICAL);
             avatar.leftMargin=dp(4);
@@ -3021,7 +3021,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(n!=null&&(seatMicOpen||animatedFrame)){
                     KingSeatFrameView meter=new KingSeatFrameView(this,seatMicOpen,animatedFrame,
                         rank228>0?KingTrim228.jewel(rank228):hostVisualV532?0xffffdf85:0xffcdb0ff);
-                    meter.setRank228(rank228);
+                    meter.setRank228(rank228);meter.setWaveStyle(micWaves239.get(seatUid720));
                     avatarFrame.addView(meter,new FrameLayout.LayoutParams(-1,-1));
                     if(seatMicOpen&&seatUid720!=null)seatVoiceMeters.put(seatUid720,meter);
                 }
@@ -5297,7 +5297,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(follow)scrollRoomChatToEnd();
     }
 
-    private final Map<String,String> bubbles235=new HashMap<>();
+    private final Map<String,String> bubbles235=new HashMap<>(),micWaves239=new HashMap<>();
     private String verifiedOwner235;
     private com.google.firebase.firestore.ListenerRegistration ownerWatch235;
     private int roomTier235(String uid,int base){
@@ -5369,6 +5369,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
                     if(!activeRoomCallback982(room,viewer,visit,binding)||error!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
                     String photo=doc.getString("photoUrl");if(doc.get("chatBubble") instanceof String)bubbles235.put(uid,doc.getString("chatBubble"));else bubbles235.remove(uid);
+                    String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
+                    KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);
                     chatProfilePhotos199.put(uid,photo==null?"":photo);refreshChatIdentities197();
                 }));
         if(chatPrestigeWatches199.size()<60&&!chatPrestigeWatches199.containsKey(uid))
@@ -5486,7 +5488,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(Map<String,ListenerRegistration> map:java.util.Arrays.asList(chatRoleWatches198,chatMedalWatches198,chatProfileWatches199,chatPrestigeWatches199)){
             java.util.Iterator<Map.Entry<String,ListenerRegistration>> it=map.entrySet().iterator();while(it.hasNext()){Map.Entry<String,ListenerRegistration> watch=it.next();if(!active.contains(watch.getKey())){watch.getValue().remove();it.remove();}}
         }
-        chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);bubbles235.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
+        chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);bubbles235.keySet().retainAll(active);micWaves239.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
         for(String uid:active)requestChatBadges197(uid);
     }
 
@@ -6280,7 +6282,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             boolean actuallyStarted=showGiftEffectConfirmed9944(
                 str(next.event,"actorName","User"),str(next.event,"targetName","Member"),
                 name,str(next.event,"giftIcon",giftIconFor(name)),
-                qty==null?1:qty,value==null?0:value,next.event.getString("targetUid"),()->{
+                qty==null?1:qty,value==null?0:value,next.event.getString("targetUid"),next.event.getString("giftBanner"),()->{
                     inFlightGiftIds9944.remove(entry.id);
                     // Receipt is written AFTER GiftBurstView completes successfully.
                     if(next.recipient&&isActivePresence967(expectedRoom,expectedUid,expectedGen)
@@ -7377,8 +7379,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
+        if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
+        final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
+        Runnable fallback=()->{if(!done[0]&&activeRoomCallback982(room,viewer,visit,binding)){done[0]=true;showRankEntryWithRide239(actor,name,level,"Welcome Sparkle","Minimal Frame","None");}};
+        partyJoinHandler977.postDelayed(fallback,950);
+        db.collection("public_profiles").document(actor).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{
+            if(done[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
+            if(!doc.exists()||doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()){fallback.run();return;}
+            done[0]=true;String ride=doc.getString("ride"),fx=doc.getString("entranceEffect"),fr=doc.getString("equippedFrame");
+            showRankEntryWithRide239(actor,name,level,fx==null?"Welcome Sparkle":fx,fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
+        }).addOnFailureListener(err->fallback.run());
+    }
+    private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
-            showEntranceEffect730(name,level,cloudRoom?roomTier235(actor,chatVerifiedVip199.getOrDefault(actor,0)):0,effect,frame);
+            showEntranceEffect730(name,level,cloudRoom?roomTier235(actor,chatVerifiedVip199.getOrDefault(actor,0)):0,effect,frame,ride);
             return;
         }
         final String room=roomId,viewer=user.getUid();
@@ -7388,7 +7402,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         java.util.function.IntConsumer play=tier->{
             if(played[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
             played[0]=true;
-            showEntranceEffect730(name,level,roomTier235(actor,tier),effect,frame);
+            showEntranceEffect730(name,level,roomTier235(actor,tier),effect,frame,ride);
         };
         partyJoinHandler977.postDelayed(()->play.accept(chatVerifiedVip199.getOrDefault(actor,0)),950);
         db.collection("king_public_prestige").document(actor).get(com.google.firebase.firestore.Source.SERVER)
@@ -7402,14 +7416,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }).addOnFailureListener(error->play.accept(0));
     }
 
-    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame){
-        if(partyUiDead()||!partyVisualForeground995||"None".equals(effect)||liveEmojiStageV530==null)return;
+    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ride){
+        if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
         loadRoomPersonalSettings();
         if(!skipEntranceSound)KingSoundFx.join(this);
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
-        try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}
+        try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame,ride);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}
         if(reactionBanner==null||partyUiDead())return;try{final TextView entranceBanner10006=reactionBanner;
         final int entranceSerial10006=claimBanner10006(entranceBanner10006);
         final int entranceBinding10006=roomListenerGeneration982;
@@ -7451,6 +7465,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     /** true only when a visible GiftBurstView has actually been started. */
     private boolean showGiftEffectConfirmed9944(String actor,String target,String gift,
                               String icon,long qty,long value,String recipientUid,Runnable afterVisualComplete9944){
+        return showGiftEffectConfirmed9944(actor,target,gift,icon,qty,value,recipientUid,null,afterVisualComplete9944);
+    }
+    private boolean showGiftEffectConfirmed9944(String actor,String target,String gift,String icon,long qty,long value,String recipientUid,String rewardBanner,Runnable afterVisualComplete9944){
         if(partyUiDead()||!partyVisualForeground995||liveEmojiStageV530==null
            ||giftFxActive971>=3)return false;
         boolean started9944=false;
@@ -7464,6 +7481,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             final FrameLayout effectStage183=liveEmojiStageV530;
             try{
                 fx=new GiftBurstView(this,g,ic,g+(giftCombo720>1?" ×"+giftCombo720:""),sub,accent,total);
+                fx.setRewardBanner(rewardBanner);
                 FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);
                 View recipientAvatar=roomGiftFilterAvatar(recipientUid);
                 if(recipientAvatar!=null&&recipientAvatar.isShown()&&recipientAvatar.getWidth()>0){

@@ -9,7 +9,7 @@ gradle = (root / "app/build.gradle").read_text()
 drawer = main[main.index("private void sideMenu()") : main.index("private void openDeepFlow810(")]
 for item in (
     "Square / Moments", "Coin Mall", "Data Center", "Privilege Pack",
-    "Privilege Shop", "VIP Level", "Noble Center", "Family",
+    "Privilege Shop", "VIP Level", "SVIP Level", "Family",
     "User Level Center", "Wallet", "Web Diamond Recharge",
     "Gift Wall / Share Gift", "Social Media", "Invite Friends",
     "Settings", "Help & Customer Support", "Rules and Policies",
@@ -23,7 +23,7 @@ assert "startActivity(new Intent(this,KingGiftCenterActivity.class))" in drawer
 menu = deep[deep.index("private void profileMenu()") : deep.index("private void dataCenter()")]
 for item in (
     "Account & status", "Agency & Agent Recharge", "User Level Center", "VIP Level",
-    "Noble Center", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
+    "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
     "Privilege Pack", "Privilege Shop", "Rankings", "Tasks / Check-in",

@@ -13,7 +13,7 @@ assert 'case "profile_menu": profileMenu();break;' in deep
 menu = deep[deep.index("private void profileMenu()") : deep.index("private void dataCenter()")]
 for item in (
     "Account & status", "Agency & Agent Recharge", "User Level Center", "VIP Level",
-    "Noble Center", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
+    "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Profile Center", "My Gallery", "Followers & Friends", "Backpack / Collection", "Notifications",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
