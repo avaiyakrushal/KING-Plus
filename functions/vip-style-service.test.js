@@ -89,3 +89,18 @@ test('frames, colors and premium IDs require correct prices and ownership',async
  }
  assert.equal(documents.get('wallets/alice').coins,265000);
 });
+
+test('Only verified owner can wear premium frames and colors without buying',async()=>{
+ const {documents,purchase,req}=setup();
+ const grant='king_vip_identity_grants/alice';
+ documents.set(grant,{uid:'alice',vipNumber:'000001'});
+ for(const [product,key] of [['paid_frame','imperial'],['name_color','mixed']]){
+  const request=req('alice',product,key,'style_248_'+key);
+  request.data.action='equip';
+  await assert.rejects(purchase(request),{code:'permission-denied'});
+  request.auth.token.admin=true;
+  assert.equal((await purchase(request)).equipped,true);
+ }
+ assert.equal(documents.get(grant).paidFrame,'imperial');
+ assert.equal(documents.get('wallets/alice').coins,300000);
+});

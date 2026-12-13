@@ -1181,8 +1181,14 @@ public class KingDeepFlowActivity extends Activity {
         FirebaseUser owner=FirebaseAuth.getInstance().getCurrentUser();
         if(owner==null||owner.isAnonymous()){view.setText("Sign in to a permanent KING account to load verified progress.");return;}
         final String uid=owner.getUid();
+        final boolean[] owner248={false};
+        KingLive247.watch(view,"king_vip_identity_grants/"+uid,g->{
+            owner248[0]=g!=null&&uid.equals(g.get("uid"))&&"000001".equals(g.get("vipNumber"));
+            if(owner248[0])view.setText("KING Account Level 60 / 60 • Owner");
+        });
         FirebaseFunctions.getInstance().getHttpsCallable("getDailyCheckinStatus").call()
             .addOnSuccessListener(result->{
+                if(owner248[0])return;
                 FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
                 if(isFinishing()||isDestroyed()||!expectedRoute.equals(route)||view.getParent()!=body
                     ||now==null||!uid.equals(now.getUid())||!(result.getData() instanceof Map))return;
@@ -1195,6 +1201,7 @@ public class KingDeepFlowActivity extends Activity {
                     (level>=LevelSystem.MAX_LEVEL?"":"Level progress "+Math.max(0,xp-current)+" / "+Math.max(1,next-current)+" XP\n")+nextText+
                     "\n🔥 "+streak+" day streak  •  "+claims+" total check-ins\nXP is nonredeemable; no local or game XP is counted.");
             }).addOnFailureListener(error->{
+                if(owner248[0])return;
                 FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
                 if(!isFinishing()&&!isDestroyed()&&expectedRoute.equals(route)&&view.getParent()==body
                     &&now!=null&&uid.equals(now.getUid()))view.setText("Verified account progress is unavailable right now. No device-only level or medal is shown; retry from Daily Check-in when online.");

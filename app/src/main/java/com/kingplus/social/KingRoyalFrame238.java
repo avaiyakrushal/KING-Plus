@@ -29,6 +29,7 @@ final class KingRoyalFrame238 extends GradientDrawable {
     double a=2*Math.PI*i/count+Math.PI/2;float x=cx+(float)Math.cos(a)*r,y=cy+(float)Math.sin(a)*r;
     gem(canvas,x,y,r*(.13f+(n%4)*.016f),jewel);
   }
+  if(name.startsWith("SVIP "))royalTrim(canvas,cx,cy,r,n,jewel);
   if(isVisible() && getCallback()!=null && android.animation.ValueAnimator.areAnimatorsEnabled()){
     long now=android.os.SystemClock.uptimeMillis();
     double phase=2*Math.PI*(now%3600L)/3600;
@@ -43,6 +44,32 @@ final class KingRoyalFrame238 extends GradientDrawable {
     float x=cx,y=cy-r*1.03f,k=r*.25f;Path crown=new Path();crown.moveTo(x-k,y);crown.lineTo(x-k*1.05f,y-k*.8f);crown.lineTo(x-k*.45f,y-k*.35f);crown.lineTo(x,y-k*1.14f);crown.lineTo(x+k*.45f,y-k*.35f);crown.lineTo(x+k*1.05f,y-k*.8f);crown.lineTo(x+k,y);crown.close();
     p.setColor(jewel);canvas.drawPath(crown,p);
   }
+ }
+ private final Path crest=new Path();
+ private void royalTrim(Canvas c,float x,float y,float r,int tier,int tint){
+  c.save();c.translate(x,y);
+  int repeats=3+tier;
+  for(int i=0;i<repeats;i++){
+   c.rotate(360f/repeats);
+   crest.rewind();
+   crest.moveTo(-.18f*r,1.08f*r);
+   switch(tier){
+    case 1:crest.quadTo(0,1.55f*r,.18f*r,1.08f*r);break;
+    case 2:crest.lineTo(-.13f*r,1.22f*r);crest.lineTo(.13f*r,1.22f*r);break;
+    case 3:crest.lineTo(.13f*r,1.36f*r);crest.lineTo(.06f*r,1.15f*r);break;
+    case 4:crest.cubicTo(-.39f*r,1.36f*r,0,1.16f*r,.1f*r,1.32f*r);break;
+    case 5:crest.cubicTo(-.31f*r,1.4f*r,.31f*r,1.4f*r,.18f*r,1.08f*r);break;
+    case 6:crest.quadTo(-.08f*r,1.37f*r,.16f*r,1.29f*r);crest.quadTo(0,1.21f*r,.18f*r,1.08f*r);break;
+    case 7:crest.lineTo(-.05f*r,1.15f*r);crest.lineTo(0,1.39f*r);crest.lineTo(.05f*r,1.15f*r);break;
+    case 8:crest.lineTo(-.15f*r,1.3f*r);crest.lineTo(0,1.16f*r);crest.lineTo(.15f*r,1.3f*r);break;
+    case 9:crest.lineTo(-.06f*r,1.25f*r);crest.lineTo(0,1.37f*r);crest.lineTo(.06f*r,1.25f*r);break;
+    default:crest.lineTo(-.16f*r,1.26f*r);crest.lineTo(-.07f*r,1.19f*r);crest.lineTo(0,1.36f*r);crest.lineTo(.07f*r,1.19f*r);crest.lineTo(.16f*r,1.26f*r);
+   }
+   crest.lineTo(.18f*r,1.08f*r);crest.close();
+   p.setStyle(Paint.Style.FILL);p.setColor(tint);c.drawPath(crest,p);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.022f*r);p.setColor(0xffffe5a0);c.drawPath(crest,p);
+  }
+  p.setStyle(Paint.Style.FILL);c.restore();
  }
  private void gem(Canvas c,float x,float y,float r,int color){
   Path d=new Path();d.moveTo(x,y-r);d.lineTo(x+r*.72f,y);d.lineTo(x,y+r);d.lineTo(x-r*.72f,y);d.close();

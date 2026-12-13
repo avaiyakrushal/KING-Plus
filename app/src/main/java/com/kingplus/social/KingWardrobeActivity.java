@@ -35,7 +35,8 @@ public class KingWardrobeActivity extends Activity {
     private LevelSystem.Snapshot progress;
     private FirebaseFirestore db;
     private FirebaseUser me;
-    private String category="Entrances";
+    private String category="Frames";
+    private Map<?,?> gifts=java.util.Collections.emptyMap();
     private boolean obtainedOnly=true,loading=true,saving=false,profileLoaded=false,ownerCatalog=false;
     private LinearLayout itemRow;
     private int itemCount;
@@ -80,20 +81,29 @@ public class KingWardrobeActivity extends Activity {
             equippedBadge=known(doc.getString("nameBadge"),KingCosmetics.BADGES,"None");
             for(String field:new String[]{"ride","micWave","giftBanner","profileCard","roomFrameReward"}){String val=doc.getString(field);extraEquipped.put(field,val==null?"None":val);}
             profileLoaded=true;
-            FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call()
-                .addOnSuccessListener(result->{
-                    if(!activeAccount())return;
-                    Object data=result.getData();
-                    if(!(data instanceof Map)){loadFailed();return;}
-                    Map<?,?> m=(Map<?,?>)data;
-                    int level=number(m.get("activityLevel"),1),xp=number(m.get("activityXp"),0);
-                    int vip=number(m.get("vipLevel"),0);long points=m.get("rechargeDiamondsTotal") instanceof Number?((Number)m.get("rechargeDiamondsTotal")).longValue():0L;
-                    progress=new LevelSystem.Snapshot(Math.max(1,Math.min(LevelSystem.MAX_LEVEL,level)),xp,Math.min(LevelSystem.MAX_VIP,vip),points);
-                    loading=false;status="User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);render();
-                    ownerCatalog=Boolean.TRUE.equals(m.get("ownerCatalog"))&&Boolean.TRUE.equals(m.get("matchingSets"));
-                    if(!ownerCatalog&&("Frames".equals(category)||"Room Frame".equals(category)))category="Entrances";
-                    render();
-                }).addOnFailureListener(e->loadFailed());
+            String uid=me.getUid();
+            com.google.android.gms.tasks.Task<com.google.firebase.firestore.DocumentSnapshot>
+                wallet=db.collection("wallets").document(uid).get(Source.SERVER),
+                activity=db.collection("king_daily_checkins").document(uid).get(Source.SERVER),
+                grant=db.collection("king_vip_identity_grants").document(uid).get(Source.SERVER);
+            com.google.android.gms.tasks.Task<com.google.firebase.auth.GetTokenResult> token=me.getIdToken(true);
+            com.google.android.gms.tasks.Tasks.whenAllComplete(wallet,activity,grant,token).addOnSuccessListener(this,done->{
+                if(!activeAccount())return;
+                boolean verified=grant.isSuccessful()&&uid.equals(grant.getResult().get("uid"));
+                ownerCatalog=verified&&"000001".equals(grant.getResult().get("vipNumber"))&&token.isSuccessful()
+                    &&Boolean.TRUE.equals(token.getResult().getClaims().get("admin"));
+                Object items=verified?grant.getResult().get("ownedCosmetics"):null;
+                gifts=items instanceof Map?(Map<?,?>)items:java.util.Collections.emptyMap();
+                if(!wallet.isSuccessful()&&!activity.isSuccessful()&&!verified){loadFailed();return;}
+                Object x=activity.isSuccessful()?activity.getResult().get("activityXp"):null;
+                Object r=wallet.isSuccessful()?wallet.getResult().get("rechargeDiamondsTotal"):null;
+                long xp=x instanceof Long?Math.max(0L,(Long)x):0L,points=r instanceof Long?Math.max(0L,(Long)r):0L;
+                progress=new LevelSystem.Snapshot(ownerCatalog?60:LevelSystem.levelFor(xp),xp,ownerCatalog?30:LevelSystem.vipFor(points),points);
+                loading=false;
+                status=ownerCatalog?"Owner 000001 • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
+                if(!wallet.isSuccessful()||!activity.isSuccessful()||!grant.isSuccessful()||!token.isSuccessful())status+=" • Partial collection. Tap to retry.";
+                render();
+            });
         }).addOnFailureListener(e->loadFailed());
     }
     private void loadFailed(){if(!activeAccount())return;loading=false;profileLoaded=false;ownerCatalog=false;obtainedOnly=true;progress=new LevelSystem.Snapshot(1,0,0,0);status="Collection could not be verified online. Tap Retry.";render();}
@@ -122,20 +132,20 @@ public class KingWardrobeActivity extends Activity {
         TextView note=tv(status,12,MUTED,false);note.setOnClickListener(v->{if(!loading&&!saving)loadCollection();});body.addView(note);
         if(ownerCatalog&&profileLoaded&&!loading&&activeAccount())addPreview();
         HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);
-        for(String c:new String[]{"Frames","Ride","Profile Card","Bubbles","Mic Wave","Gift Banner","Entrances","Room Frame","Badges","All"}){if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue;String tabName=c.equals("Frames")?"Avatar Frame":c.equals("Bubbles")?"Chat Bubble":c.equals("Entrances")?"Entrance Effects":c;TextView tab=tv(tabName,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{category=c;render();});}
+        for(String c:new String[]{"Frames","Ride","Profile Card","Bubbles","Mic Wave","Gift Banner","Entrances","Room Frame","Badges","All"}){String tabName=c.equals("Frames")?"Avatar Frame":c.equals("Bubbles")?"Chat Bubble":c.equals("Entrances")?"Entrance Effects":c;TextView tab=tv(tabName,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{category=c;render();});}
         scroll.addView(tabs);body.addView(scroll);
         if(profileLoaded&&!loading&&activeAccount()){
-            if(ownerCatalog&&("All".equals(category)||"Frames".equals(category))){section("Avatar Frames");for(String f:KingCosmetics.FRAMES)addFrame(f);}
+            if(("All".equals(category)||"Frames".equals(category))){section("Avatar Frames");for(String f:KingCosmetics.FRAMES)addFrame(f);}
             if("All".equals(category)||"Entrances".equals(category)){section("Entrance Effects");for(String e:KingCosmetics.EFFECTS)addEffect(e);}
             if("All".equals(category)||"Bubbles".equals(category)){section("Chat Bubbles");for(String x:KingCosmetics.BUBBLES)addBubble(x);}
             if("All".equals(category)||"Ride".equals(category))addExtraSection("Ride","ride","Ride");
             if("All".equals(category)||"Mic Wave".equals(category))addExtraSection("Mic Wave","micWave","Wave");
             if("All".equals(category)||"Gift Banner".equals(category))addExtraSection("Gift Banner","giftBanner","Banner");
             if("All".equals(category)||"Profile Card".equals(category))addExtraSection("Profile Card","profileCard","Card");
-            if(ownerCatalog&&("All".equals(category)||"Room Frame".equals(category)))addExtraSection("Room Frame","roomFrameReward","Room");
+            if(("All".equals(category)||"Room Frame".equals(category)))addExtraSection("Room Frame","roomFrameReward","Room");
             if("All".equals(category)||"Badges".equals(category)){section("Name Badges");for(String x:KingCosmetics.BADGES)addBadge(x);}
         }
-        body.addView(tv(ownerCatalog&&!obtainedOnly?"Owner catalog • preview only for locked items":"Only server-verified earned cosmetics are shown.",12,MUTED,false));
+        body.addView(tv(loading||!profileLoaded?"":ownerCatalog?"All styles included":itemCount==0?"No rewards in this category yet":"Your earned and gifted styles",12,MUTED,false));
         setContentView(sc);
         ViewCompat.setOnApplyWindowInsetsListener(sc,(v,insets)->{Insets area=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());v.setPadding(area.left,area.top,area.right,area.bottom);return insets;});ViewCompat.requestApplyInsets(sc);
     }
@@ -164,7 +174,12 @@ public class KingWardrobeActivity extends Activity {
                 "SVIP "+KingCosmetics.svipItem(name,kind),KingCosmetics.extraUnlocked(name,kind,progress),name.equals(extraEquipped.get(field)));
         }
     }
-    private void addItem(String field,String name,String icon,String requirement,boolean unlocked,boolean equipped){
+    private boolean gifted(String field,String name){
+        Object list=gifts.get(field);
+        return list instanceof java.util.List&&((java.util.List<?>)list).contains(name);
+    }
+    private void addItem(String field,String name,String icon,String requirement,boolean earned,boolean equipped){
+        final boolean unlocked=earned||gifted(field,name);
         if(!activeAccount()||!profileLoaded||loading||(!unlocked&&(!ownerCatalog||obtainedOnly)))return;
         if(itemRow==null||itemCount%2==0){
             itemRow=new LinearLayout(this);itemRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -174,17 +189,17 @@ public class KingWardrobeActivity extends Activity {
         GradientDrawable surface=bg(equipped?0xffe8f8fa:0xfffafafa,16);surface.setStroke(dp(equipped?2:1),equipped?PURPLE:0xffe5e5e5);row.setBackground(surface);
         TextView art=tv(icon.isEmpty()?"◇":icon,30,INK,true);art.setGravity(Gravity.CENTER);
         if("equippedFrame".equals(field)){art.setBackground(KingCosmetics.avatarFrame(this,name,false));if(KingCosmetics.rewardTier(name)>0)art.setText("");}
-        else if("chatBubble".equals(field)){art.setBackground(bg(KingCosmetics.bubbleColor(name),16));art.setTextColor(Color.WHITE);}
+        else if("chatBubble".equals(field)){art.setBackground(KingCosmetics.rewardTier(name)>0?KingCosmetics.bubble247(name,getResources().getDisplayMetrics().density):bg(KingCosmetics.bubbleColor(name),16));art.setTextColor(Color.WHITE);}
         if(!extraKind(field).isEmpty()){art.setBackground(KingCosmetics.idFrame(this,name));art.setTextColor(Color.WHITE);}
         row.addView(art,new LinearLayout.LayoutParams(dp(88),dp(76)));
-        TextView label=tv(name+"\n"+(equipped?"Wearing":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
+        TextView label=tv(name+"\n"+(equipped?"Wearing":gifted(field,name)?"Gifted":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
         row.addView(label,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams((getResources().getDisplayMetrics().widthPixels-dp(44))/2,dp(164));p.setMargins(dp(4),dp(4),dp(4),dp(4));itemRow.addView(row,p);itemCount++;
         row.setOnClickListener(v->{
             TextView preview=tv(icon+"  "+name+"\n"+(unlocked?"Available":"Locked • "+requirement),18,INK,true);
             preview.setGravity(Gravity.CENTER);preview.setMinHeight(dp(112));
             if("equippedFrame".equals(field))preview.setBackground(KingCosmetics.idFrame(this,name));
-            if("chatBubble".equals(field)){preview.setBackground(bg(KingCosmetics.bubbleColor(name),16));preview.setTextColor(Color.WHITE);}
+            if("chatBubble".equals(field)){preview.setBackground(KingCosmetics.rewardTier(name)>0?KingCosmetics.bubble247(name,getResources().getDisplayMetrics().density):bg(KingCosmetics.bubbleColor(name),16));preview.setTextColor(Color.WHITE);}
             AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Preview").setNegativeButton("Close",null);
             if(("entranceEffect".equals(field)||"ride".equals(field))&&!"None".equals(name)){android.widget.FrameLayout stage=new android.widget.FrameLayout(this);stage.setMinimumHeight(dp(260));KingEntranceView fx=new KingEntranceView(this,"KING Plus","ride".equals(field)?"Welcome Sparkle":name,equippedFrame,"ride".equals(field)?name:"None");stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));dialog.setView(stage);stage.post(()->fx.start(null));}
             else if("equippedFrame".equals(field)){preview.setBackground(KingCosmetics.avatarFrame(this,name,false));preview.setText(name);dialog.setView(preview);}
@@ -192,7 +207,7 @@ public class KingWardrobeActivity extends Activity {
             else if("roomFrameReward".equals(field)){KingRoomStageView stage=new KingRoomStageView(this,"Royal");stage.setMinimumHeight(dp(240));stage.setFrame(KingRoomFrame.from("svip"+KingCosmetics.svipItem(name,"Room")));dialog.setView(stage);}
             else if("micWave".equals(field)||"giftBanner".equals(field)){KingRewardPreview239 demo=new KingRewardPreview239(this,field,name);dialog.setView(demo);}
             else dialog.setView(preview);
-            if(unlocked&&!equipped&&profileLoaded&&!loading&&!saving)dialog.setPositiveButton(KingCosmetics.rewardTier(name)>0&&extraKind(field).isEmpty()?"Apply matching set":"Dress up",(di,which)->saveItem(field,name));
+            if(unlocked&&!equipped&&profileLoaded&&!loading&&!saving)dialog.setPositiveButton(earned&&KingCosmetics.rewardTier(name)>0&&extraKind(field).isEmpty()?"Apply matching set":"Dress up",(di,which)->saveItem(field,name));
             if(equipped&&unlocked&&profileLoaded&&!loading&&!saving){
                 String fallback="equippedFrame".equals(field)?"Minimal Frame":"entranceEffect".equals(field)?"None":"chatBubble".equals(field)?"Classic Purple":"None";
                 if(!fallback.equals(name))dialog.setNeutralButton("Undress",(di,which)->saveItem(field,fallback));
@@ -203,12 +218,12 @@ public class KingWardrobeActivity extends Activity {
 
     private void saveItem(String field,String name){
         if(!activeAccount()||!profileLoaded||loading||saving)return;
-        if(!ownerCatalog&&("equippedFrame".equals(field)||"roomFrameReward".equals(field)))return;
+
         boolean allowed="equippedFrame".equals(field)?KingCosmetics.unlockedFrame(name,progress):
             "entranceEffect".equals(field)?KingCosmetics.unlockedEffect(name,progress):
             "chatBubble".equals(field)?KingCosmetics.unlockedBubble(name,progress):
             "nameBadge".equals(field)?KingCosmetics.unlockedBadge(name,progress):!extraKind(field).isEmpty()&&KingCosmetics.extraUnlocked(name,extraKind(field),progress);
-        if(!allowed)return;
+        if(!allowed&&!gifted(field,name))return;
         saving=true;status="Saving "+name+"…";render();
         Map<String,Object> m=new HashMap<>();m.put("action","equip");m.put("field",field);m.put("name",name);
         FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(m).addOnSuccessListener(this,v->{
@@ -218,12 +233,12 @@ public class KingWardrobeActivity extends Activity {
             else if("chatBubble".equals(field)){equippedBubble=name;KingCosmetics.setBubble(this,name);}
             else if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
             else if(!extraKind(field).isEmpty())extraEquipped.put(field,name);
-            if(KingCosmetics.rewardTier(name)>0&&extraKind(field).isEmpty()){
+            if(allowed&&KingCosmetics.rewardTier(name)>0&&extraKind(field).isEmpty()){
                 if(!(v.getData() instanceof Map)||!Boolean.TRUE.equals(((Map<?,?>)v.getData()).get("matchingSets"))){saving=false;loadCollection();return;}
                 String[] parts=name.split(" ");
                 equippedBubble=parts[0]+" Bubble "+parts[2];KingCosmetics.setBubble(this,equippedBubble);
                 equippedEffect=parts[0]+" Arrival "+parts[2];KingCosmetics.setEffect(this,equippedEffect);
-                if(ownerCatalog){equippedFrame=parts[0]+" Royal "+parts[2];KingCosmetics.setFrame(this,equippedFrame);}
+                {equippedFrame=parts[0]+" Royal "+parts[2];KingCosmetics.setFrame(this,equippedFrame);}
             }
             saving=false;status=name+" • synced to your account"+("roomFrameReward".equals(field)?" • apply from your Party room controls":"");render();
         }).addOnFailureListener(this,e->{if(!activeAccount())return;saving=false;status="Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});

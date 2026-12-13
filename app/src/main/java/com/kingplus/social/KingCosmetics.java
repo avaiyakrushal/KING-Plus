@@ -46,6 +46,7 @@ public final class KingCosmetics {
     }
     static int rewardColor(String name){
         int key=design(name);
+        if(key>=0&&name.startsWith("SVIP "))return KingTier249.gems[rewardTier(name)];
         if(key==13)return 0xffc0c0c0;
         return android.graphics.Color.HSVToColor(new float[]{Math.max(0,key)*3.6f,.54f+.08f*(key%4),.96f});
     }

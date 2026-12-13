@@ -2184,7 +2184,7 @@ public class MainActivity extends Activity {
 
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(10),dp(12),dp(24));sv.addView(content);
         LinearLayout header=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_identity_10064,content,false);
-        String equippedFrame730="Minimal Frame";
+        String equippedFrame730=KingCosmetics.frame(this);
         FrameLayout avatarFrame730=header.findViewById(R.id.me_avatar_10064);
         liveMeAvatar10067=avatarFrame730;liveMeAvatarUrl10067=remotePhoto931;
         avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,equippedFrame730,false));
@@ -2198,10 +2198,15 @@ public class MainActivity extends Activity {
         id.setBackground(KingCosmetics.idFrame(this,equippedFrame730));
         loadVerifiedMeId10002(id,"profile",equippedFrame730);
         if(currentProfileOwner10031!=null&&!currentProfileOwner10031.isEmpty()){
+            KingLive247.watch(avatarFrame730,"public_profiles/"+currentProfileOwner10031,profile->{
+                if(profile==null)return;
+                String selected=profile.getString("equippedFrame");
+                if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
+                avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,selected,false));
+                id.setBackground(KingCosmetics.idFrame(this,selected));
+            });
             KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
                 KingVipIdentityStyle.applyGrant(g,name,id);
-                if(g!=null&&"000001".equals(g.get("vipNumber"))&&currentProfileOwner10031.equals(g.get("uid")))
-                    avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,KingCosmetics.frame(this),false));
                 KingShop247.bind(avatarFrame730,g);
             });
         }
@@ -2495,10 +2500,17 @@ public class MainActivity extends Activity {
         if(badge==null||ownerUid==null||ownerUid.isEmpty())return;
         badge.setText("Lv.…");
         badge.setOnClickListener(v->openDeepFlow810("level_center"));
+        final boolean[] owner248={false};
+        final String[] earned248={"Lv.…"};
+        KingLive247.watch(badge,"king_vip_identity_grants/"+ownerUid,g->{
+            owner248[0]=g!=null&&ownerUid.equals(g.get("uid"))&&"000001".equals(g.get("vipNumber"));
+            badge.setText(owner248[0]?"Lv.60":earned248[0]);
+        });
         KingLive247.watch(badge,"king_daily_checkins/"+ownerUid,d->{
             if(badge!=liveMeLevel10095)return;
             Object xp=d==null?null:d.exists()?d.get("activityXp"):Long.valueOf(0);
-            badge.setText(xp instanceof Long&&(Long)xp>=0?"Lv."+LevelSystem.levelFor((Long)xp):"Lv.—");
+            earned248[0]=xp instanceof Long&&(Long)xp>=0?"Lv."+LevelSystem.levelFor((Long)xp):"Lv.—";
+            badge.setText(owner248[0]?"Lv.60":earned248[0]);
         });
     }
     private int profileFollowGeneration10008;

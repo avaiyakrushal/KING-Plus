@@ -102,13 +102,20 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout profileHead=new LinearLayout(this);profileHead.setGravity(Gravity.CENTER_VERTICAL);profileHead.setPadding(dp(12),dp(10),dp(12),dp(10));profileHead.setBackground(bg(Color.WHITE,18));
         android.graphics.drawable.GradientDrawable card=KingCosmetics.profileCard(this,p.getString("profileCard"));if(card!=null)profileHead.setBackground(card);
         KingProfileAvatar avatar=new KingProfileAvatar(this,n,28);
-        FrameLayout frameHolder=new FrameLayout(this);frameHolder.setBackground(KingCosmetics.avatarFrame(this,"Minimal Frame",false));frameHolder.setPadding(dp(8),dp(8),dp(8),dp(8));frameHolder.addView(avatar,new FrameLayout.LayoutParams(-1,-1));profileHead.addView(frameHolder,new LinearLayout.LayoutParams(dp(86),dp(86)));
+        FrameLayout frameHolder=new FrameLayout(this);frameHolder.setBackground(KingCosmetics.avatarFrame(this,frame,false));frameHolder.setPadding(dp(8),dp(8),dp(8),dp(8));frameHolder.addView(avatar,new FrameLayout.LayoutParams(-1,-1));profileHead.addView(frameHolder,new LinearLayout.LayoutParams(dp(86),dp(86)));
         if(!photo.isEmpty())loadProfilePhoto940(avatar.photo,avatar.initial,photo);
         LinearLayout idBlock=new LinearLayout(this);idBlock.setOrientation(LinearLayout.VERTICAL);idBlock.setPadding(dp(12),0,0,0);TextView nm=tv(n,20,INK,true);idBlock.addView(nm,new LinearLayout.LayoutParams(-1,dp(32)));String issued9998=KingPublicId9996.verified(p.getString("publicId"));
         TextView pid=tv("◇ KING ID  "+(issued9998==null?"Not issued":issued9998)+" ◇",12,MUTED,true);pid.setBackground(bg(0xfff2eff6,14));idBlock.addView(pid,new LinearLayout.LayoutParams(-1,dp(32)));TextView lvLine=tv("VIP not verified  ·  Activity Lv."+(lv==null?1:lv),12,PURPLE,true);idBlock.addView(lvLine,new LinearLayout.LayoutParams(-1,dp(28)));profileHead.addView(idBlock,new LinearLayout.LayoutParams(0,dp(90),1));body.addView(profileHead,new LinearLayout.LayoutParams(-1,dp(108)));
-        KingLive247.watch(nm,"king_vip_identity_grants/"+uid,g->{KingVipIdentityStyle.applyGrant(g,nm,pid);KingShop247.bind(frameHolder,g);});
-
+        final boolean[] owner248={false};
+        final String[] ordinary248={lvLine.getText().toString()};
         TextView hero=tv("KING Plus • "+LevelSystem.levelTier((int)(long)(lv==null?1L:lv))+"  •  "+(xp==null?0:xp)+" XP",13,MUTED,true);hero.setGravity(Gravity.CENTER);hero.setBackground(bg(0xfffff0a5,14));body.addView(hero,new LinearLayout.LayoutParams(-1,dp(44)));
+        final String regularHero=hero.getText().toString();
+        KingLive247.watch(nm,"king_vip_identity_grants/"+uid,g->{
+            KingVipIdentityStyle.applyGrant(g,nm,pid);KingShop247.bind(frameHolder,g);
+            owner248[0]=g!=null&&uid.equals(g.get("uid"))&&"000001".equals(g.get("vipNumber"));
+            lvLine.setText(owner248[0]?"Owner • Lv.60":ordinary248[0]);
+            hero.setText(owner248[0]?"KING Plus • Owner • Level 60":regularHero);
+        });
         // Public paid prestige requires a trusted backend grant, never self-authored profile fields.
         String nobleText=KingPrestigeIdentity9988.nobleLabel(false,0);
         TextView nobleBadge997=tv(nobleText,13,0xff684c91,true);
@@ -127,7 +134,7 @@ public class KingPublicProfileActivity extends Activity {
                 if(v==null||nobleTier9988==null||total==null||
                     !KingPrestigeIdentity9988.allowedVerifiedPublic(
                         v.intValue(),nobleTier9988.intValue(),total.longValue()))return;
-                lvLine.setText("✓ Verified VIP "+v+" · Activity Lv."+(lv==null?1:lv));
+                ordinary248[0]="✓ Verified VIP "+v+" · Activity Lv."+(lv==null?1:lv);if(!owner248[0])lvLine.setText(ordinary248[0]);
                 nobleBadge997.setText("✓ Verified Noble "+nobleTier9988+" (server record)");
             }).addOnFailureListener(err->{
                 // Never substitute unverified local state on network error.

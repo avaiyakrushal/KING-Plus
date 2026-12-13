@@ -79,10 +79,11 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
    "\nSVIP is calculated from verified VIP. Cosmetics are checked separately by the server.",
     14,Color.WHITE));
   for(int n=1;n<=10;n++){
-   int target=n*3;
-   body.addView(text("◇ SVIP "+n+"  •  Unlocks at VIP "+target+
-      (walletReady&&verifiedVip>=target?"  •  earned":"  •  not earned"),
-      13,0xffe2d9ee));
+   final int target=n*3;
+   button("SVIP "+n+" • "+KingTier249.royal[n]+"  ›\nVIP "+target+
+       (walletReady&&verifiedVip>=target?" • Earned":" • Preview"),
+       ()->startActivity(new Intent(this,KingVipVisualActivity.class)
+           .putExtra("previewTier214",target).putExtra("svip249",true)));
   }
   body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
   body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and SVIP special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",

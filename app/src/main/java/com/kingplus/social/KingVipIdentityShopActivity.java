@@ -145,6 +145,11 @@ public final class KingVipIdentityShopActivity extends Activity {
             for(String field:new String[]{"ownedColors","ownedFrames"})if(d.get(field) instanceof java.util.List)
                 for(Object k:(java.util.List<?>)d.get(field))if(k instanceof String)inventory.add((String)k);
             String id=d.getString("vipNumber"),color=d.getString("nameColor");
+            if("000001".equals(id)&&uid.equals(d.get("uid"))){
+                java.util.Collections.addAll(inventory,KingShop247.frames);
+                java.util.Collections.addAll(inventory,KingShop247.names);
+                color="mixed";
+            }
             ownsId=KingVipIdentityStyle.validNumber(id);hasColor=KingVipIdentityStyle.color(color)!=0;
             owned.setText((ownsId?"VIP "+id+"  •  ":"")+KingVipIdentityStyle.colorLabel(color)+"  •  "+inventory.size()+" styles owned");
             KingVipIdentityStyle.applyGrant(d,previewName,null);updateButtons();

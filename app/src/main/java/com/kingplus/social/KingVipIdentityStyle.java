@@ -25,6 +25,8 @@ public final class KingVipIdentityStyle {
         if(doc==null||!doc.exists()||doc.getString("uid")==null||
             !doc.getId().equals(doc.getString("uid")))return;
         int c=color(doc.getString("nameColor"));
+        if(name!=null&&"000001".equals(doc.getString("vipNumber")))KingShop247.paint(name,"mixed");
+        else
         if(name!=null&&c!=0){KingShop247.paint(name,doc.getString("nameColor"));name.setTypeface(font(doc.getString("nameFont")));}
         String premium=doc.getString("vipNumber");
         if(number!=null&&validNumber(premium))number.setText("👑 VIP ID "+premium+"  ✓");

@@ -195,14 +195,14 @@ assert 'm.put("vipLevel"' not in wardrobe and 'm.put("vipPoints"' not in wardrob
 assert 'Cloud sync failed. Previous equipped item retained.' in wardrobe
 print('PASS Party direct controls, bounded current-day room stats and entitlement-safe cosmetic sync')
 
-assert 'getHttpsCallable("cosmeticRewards237").call()' in wardrobe
+assert 'Tasks.whenAllComplete(wallet,activity,grant,token)' in wardrobe
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in wardrobe
 assert 'm.put("action","equip")' in wardrobe and 'm.put("field",field)' in wardrobe
 assert '(!unlocked&&(!ownerCatalog||obtainedOnly))' in wardrobe
-assert 'Math.min(LevelSystem.MAX_LEVEL,level)' in wardrobe and 'Math.min(LevelSystem.MAX_VIP,vip)' in wardrobe
+assert 'LevelSystem.levelFor(xp)' in wardrobe and 'LevelSystem.vipFor(points)' in wardrobe
 reward=(root/'functions/cosmetic-rewards237.js').read_text()
 assert 'levelFromVerifiedSpend(raw)' in reward and 'levelFor(xp)' in reward
-assert 'if(!eligible(field,name,activityLevel,vipLevel))' in reward
+assert 'if(!allowed(field,name))' in reward
 assert 'permission-denied' in reward and "g.get('vipNumber')==='000001'" in reward
 public=(java/'KingPublicProfileActivity.java').read_text()
 assert 'db.collection("king_worn_medals").document(uid)' in public
@@ -523,9 +523,12 @@ assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowAc
 _deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
 _shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
 assert 'openWardrobe("Entrances",true)' in _shop
-assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' in wardrobe
-assert 'if(ownerCatalog&&("All".equals(category)||"Frames".equals(category)))' in wardrobe
+assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' not in wardrobe
+assert 'if(("All".equals(category)||"Frames".equals(category)))' in wardrobe
 assert 'KingVipIdentityShopActivity.class' in wardrobe
+assert 'earned||gifted(field,name)' in wardrobe and 'getClaims().get("admin")' in wardrobe
+assert "eligible(key,value,60,30)" in reward and "request.auth.token?.admin===true" in reward
+assert 'tierStyles(body,target)' in _vip215 and 'KingEntranceView' in _vip215
 assert 'syncCosmetics()' not in _deep_confirmed
 _wish=_deep_confirmed.split('private void giftWish()',1)[1].split('private void giftLucky()',1)[0]
 assert 'db.runTransaction(tx->' in _wish and 'tx.get(wishRef);tx.set(wishRef,data)' in _wish
@@ -550,8 +553,8 @@ assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in _wardrobe
 assert 'db.runTransaction(tx->' not in _wardrobe
-assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(ownerCatalog)updates.equippedFrame' in reward
-assert "if(!eligible(field,name,activityLevel,vipLevel))" in reward
+assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel))' in reward
+assert "if(!allowed(field,name))" in reward
 print('PASS live privacy, block and wardrobe transaction source guards')
 
 # Public profile safety routes use authorized owner queries and atomic report receipts.

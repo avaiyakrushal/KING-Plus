@@ -33,7 +33,14 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
    if(!Number.isSafeInteger(raw)||raw<0||!Number.isSafeInteger(xp)||xp<0)throw new HttpsError('failed-precondition','Invalid verified reward history');
    const vipLevel=levelFromVerifiedSpend(raw),activityLevel=levelFor(xp);
    const ownerCatalog=request.auth.token?.admin===true&&g.get('uid')===uid&&g.get('vipNumber')==='000001';
-   if(!ownerCatalog&&(action==='roomFrame'||(action==='equip'&&['equippedFrame','roomFrameReward'].includes(field))))
+   const grants=g.get('uid')===uid?g.get('ownedCosmetics'):null;
+   const ownedCosmetics={};
+   for(const key of Object.keys(requirements)){
+    if(Array.isArray(grants?.[key]))ownedCosmetics[key]=grants[key].filter(value=>eligible(key,value,60,30));
+   }
+   const allowed=(key,value)=>eligible(key,value,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel)||
+    (typeof key==='string'&&Object.hasOwn(ownedCosmetics,key)&&ownedCosmetics[key].includes(value));
+   if(!ownerCatalog&&action==='roomFrame')
     throw new HttpsError('permission-denied','Owner frame required');
    if(action==='font'){
     if(!['Default','Serif','Script','Monospace','Condensed'].includes(name))throw new HttpsError('invalid-argument','Unknown font');
@@ -41,23 +48,23 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
     tx.update(grant,{nameFont:name});
    }
    if(action==='roomFrame'){
-    if(typeof roomId!=='string'||!roomId||roomId.length>128||roomId.includes('/')||!eligible('roomFrameReward',name,activityLevel,vipLevel)||name==='None')throw new HttpsError('permission-denied','Room frame is not earned');
+    if(typeof roomId!=='string'||!roomId||roomId.length>128||roomId.includes('/')||!allowed('roomFrameReward',name)||name==='None')throw new HttpsError('permission-denied','Room frame is not earned');
     const room=db.collection('live_rooms').doc(roomId),doc=await tx.get(room);
     if(!doc.exists||doc.get('ownerUid')!==uid||doc.get('closed')===true)throw new HttpsError('permission-denied','Only the current room owner can apply a frame');
     tx.update(room,{roomFrame:'svip'+Number(name.split(' ').pop()),updatedAt:stamp()});
    }
    if(action==='equip'){
-    if(!eligible(field,name,activityLevel,vipLevel))throw new HttpsError('permission-denied','Reward is not earned');
+    if(!allowed(field,name))throw new HttpsError('permission-denied','Reward is not earned');
     const updates={uid,[field]:name,updatedAt:stamp()};
     const set=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);
-    if(set){
+    if(set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel)){
      updates.chatBubble=set[1]+' Bubble '+set[3];
      updates.entranceEffect=set[1]+' Arrival '+set[3];
-     if(ownerCatalog)updates.equippedFrame=set[1]+' Royal '+set[3];
+     updates.equippedFrame=set[1]+' Royal '+set[3];
     }
     tx.set(profile,updates,{merge:true});
    }
-   return {ok:true,matchingSets:true,activityXp:xp,activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
+   return {ok:true,matchingSets:true,ownedCosmetics,activityXp:xp,activityLevel:ownerCatalog?60:activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
   });
  };
 }
