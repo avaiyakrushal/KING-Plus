@@ -224,7 +224,16 @@ print('PASS Home multi-page search, shared Party admission, Host Console and min
 
 assert 'applyRoomTheme(str(doc,"theme",roomTheme))' in party
 assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,photo)' in party
-assert 'liveChatRows.get(message.getId())' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
+# Joins and messages may share a document ID. Require full paths for both.
+assert 'String rowId252=message.getReference().getPath();' in party
+assert 'ids.add(message.getReference().getPath())' in party and 'liveChatRows.put(rowId252,row)' in party
+assert 'if(isOwner()) changeCloudSeat190(1,false,true);' in party
+assert 'ownerEntry252 && (!host || no!=1 || leave)' in party
+assert 'reaction.setOnClickListener(v->showLiveEmojiPanelV530())' in party
+assert 'emoji252.setOnClickListener(v->showLiveEmojiPanelV530())' in party
+assert 'chatContent.addView(cards251' not in party
+assert '"join".equals(d.getString("type"))&&currentVisitDocument10026(d)' in party
+assert 'liveChatRows.get(rowId252)' in party and 'buildChatRow(who,text,message.getString("senderUid"))' in party
 assert 'new KingSeatFrameView(this,seatMicOpen,animatedFrame' in party and 'meter.setVoiceLevel(' in party
 print('PASS live Party cover and atmosphere, stable account-bound chat, and mic indicator wiring')
 
