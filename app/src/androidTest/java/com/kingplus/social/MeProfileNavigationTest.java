@@ -685,27 +685,41 @@ public class MeProfileNavigationTest {
         assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
     }
 
-    @Test(timeout=60000L) public void soloPreviewPlaysAndClosesWithoutLeavingParty(){
+    @Test(timeout=60000L) public void soloPreviewPlaysAndClosesWithoutLeavingParty() throws Exception {
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
             scenario.onActivity(a->a.openLocalRoom("Solo rehearsal","Host"));
             scenario.onActivity(a->{
                 assertTrue(find("More room controls",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Send a gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
-            SystemClock.sleep(550);
+            // ActivityScenario waits for idle. A continuous animation can finish
+            // before the next onActivity call, so observe draw events during playback.
+            java.util.concurrent.CountDownLatch closed=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
             scenario.onActivity(a->{
                 find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-            });
-            SystemClock.sleep(450);
-            scenario.onActivity(a->{
                 View film=find("Solo GIF preview: Royal Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(film instanceof GiftBurstView);
-                assertTrue(film.getHeight()>0&&film.getWidth()>0);
-                assertTrue(film.performClick());
-                assertNull(film.getParent());
-                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                film.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener(){
+                    int count;
+                    public void onDraw(){
+                        if(++count!=3)return;
+                        film.post(()->{
+                            try{
+                                if(film.getViewTreeObserver().isAlive())film.getViewTreeObserver().removeOnDrawListener(this);
+                                assertTrue(film.isShown()&&film.getHeight()>0&&film.getWidth()>0);
+                                assertTrue(film.performClick());
+                                assertNull(film.getParent());
+                                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                            }catch(Throwable error){failure.set(error);}
+                            finally{closed.countDown();}
+                        });
+                    }
+                });
             });
+            assertTrue("Solo preview did not draw",closed.await(10,java.util.concurrent.TimeUnit.SECONDS));
+            if(failure.get()!=null)throw new AssertionError(failure.get());
         }
     }
 
