@@ -19,6 +19,93 @@ public final class GiftBurstView extends View {
     private final boolean proposal;
     private Bitmap film227;
     private final String scene227;
+    private final int romance231;
+    private void drawRomance231(Canvas c,float w,float h,float alpha){
+        int id=romance231;
+        float t=progress,u=Math.min(w,h),x=w*.5f,y=h*.43f;
+        float a=(float)(t*Math.PI*2),wave=(float)Math.sin(a),rise=1-Math.min(1,t*3);
+        float size=u*.57f,turn=0,dx=0,dy=0;
+        int shade=Color.HSVToColor(new float[]{(325+id*47)%360,.74f,.86f});
+        c.drawColor(tinted(0xff090822,alpha*.64f));
+        drawLight(c,x,y,u*.71f,shade,alpha);
+        switch(id){
+            case 0: // Velvet ring box
+                dy=u*.42f*rise;size*=1-.65f*rise+.05f*Math.sin(a*3);
+                star(c,x,y-u*.18f,u*.06f,alpha);break;
+            case 1: // Rose petals open from the centre
+                size*=.32f+.78f*Math.min(1,t*2);turn=wave*9;
+                for(int j=0;j<22;j++){
+                    float f=(j*.17f+t)%1;
+                    p.setColor(tinted(j%2==0?0xfffa4074:0xffff9aac,alpha*(1-f)));
+                    c.save();c.translate(x+u*f*.55f*(float)Math.sin(j*4.1+a),y+u*(f-.5f));
+                    c.rotate(720*f);c.drawOval(-u*.012f,-u*.033f,u*.012f,u*.033f,p);c.restore();
+                }break;
+            case 2: // Swan ripples
+            case 14: // Gondola crossing
+                dx=u*(id==2?.13f*wave:t*1.28f-.64f);dy=.023f*u*(float)Math.sin(a*3);
+                turn=wave*4;
+                for(int j=0;j<6;j++){
+                    float f=(t*2+j/6f)%1;
+                    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(u*.005f);
+                    p.setColor(tinted(0xff94eeff,alpha*(1-f)));
+                    c.drawOval(x+dx-u*f*.45f,y+u*.2f-u*f*.09f,x+dx+u*f*.45f,y+u*.2f+u*f*.09f,p);
+                }p.setStyle(Paint.Style.FILL);break;
+            case 3: // Heart lock, key arrives from the right
+                turn=6*(float)Math.sin(a*7)*rise;
+                companion231(c,92,x+u*(.16f+.67f*rise),y+u*.12f,u*.26f,alpha);
+                size*=1+.12f*Math.sin(Math.max(0,t-.35f)*18);break;
+            case 4:
+                companion231(c,91,x-u*.18f,y,u*.37f,alpha);
+                dx=u*(.10f+rise*.5f);turn=180*Math.min(1,Math.max(0,t-.32f)*3);size*=.68f;break;
+            case 5: // wedding arch and bouquet
+                size*=1.22f-.55f*rise;
+                companion231(c,94,x,y+u*(.24f+.4f*rise),u*.25f,alpha);break;
+            case 6: // Bouquet tossed in an arc
+                dx=u*(t-.5f)*.84f;dy=u*(.18f-.35f*(float)Math.sin(a*.5));turn=wave*33;break;
+            case 7: // Tiara settles into a halo
+                dy=-u*.66f*rise;turn=-18*rise;size*=1.07f;break;
+            case 8: // Pendulum
+                turn=(float)Math.sin(a*2)*32*(1-t);dx=u*.34f*(float)Math.sin(Math.toRadians(turn));
+                dy=-u*.08f*Math.abs(turn)/32;break;
+            case 9: // Converging wedding bands
+                for(int side:new int[]{-1,1}){
+                    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(u*.013f);
+                    p.setColor(tinted(side<0?0xffffdd76:0xfffff3ee,alpha));
+                    c.drawCircle(x+side*u*(.12f+.51f*rise),y,u*.23f,p);
+                }p.setStyle(Paint.Style.FILL);size*=1-rise;break;
+            case 10: // Letter sweeps in and releases hearts
+                dx=-u*rise*.7f;turn=-23*rise;dy=u*.10f*wave;
+                for(int j=0;j<9;j++){
+                    float f=(j*.21f+t*1.5f)%1;
+                    centerText(c,"♥",x+u*.25f*(float)Math.sin(j+a),y-u*.46f*f,u*.09f,tinted(0xffff7a9a,alpha*(1-f)),true,u*.14f);
+                }break;
+            case 11: // Candlelight
+                for(int j=-1;j<=1;j++)drawLight(c,x+u*.15f*j,y-u*.14f,u*(.23f+.04f*(float)Math.sin(12*a+j)),0xffff931c,alpha);
+                size*=.72f+.33f*t;break;
+            case 12:dx=u*.15f*wave;dy=u*(.45f-t*.88f);turn=wave*11;break;
+            case 13:dx=u*(float)Math.pow(2*t-1,3)*.76f;dy=u*.015f*(float)Math.sin(10*a);break;
+            case 15:dx=u*.22f*wave;dy=u*.13f*(float)Math.sin(a*2);turn=wave*14;break;
+            default:turn=360*(1-rise);size*=1-.6f*rise;break;
+        }
+        for(int i=0;i<24;i++){
+            double angle=a*(1+id%3)*.4+i*Math.PI/12;
+            float orbit=u*(.37f+.07f*(float)Math.sin(a*2+i));
+            star(c,x+orbit*(float)Math.cos(angle),y+orbit*.8f*(float)Math.sin(angle),u*(i%3==0?.021f:.009f),alpha);
+        }
+        c.save();c.rotate(turn,x+dx,y+dy);
+        if(gifArt==null||!gifArt.draw(c,x+dx,y+dy,size,(long)(t*duration),alpha)){
+            if(picture!=null)picture.draw(c,x+dx,y+dy,size,alpha);
+        }
+        c.restore();
+        centerText(c,title,x,h*.81f,u*.06f,tinted(0xffffe8bd,alpha),true,w*.94f);
+        centerText(c,subtitle,x,h*.81f+u*.078f,u*.043f,tinted(Color.WHITE,alpha),false,w*.95f);
+    }
+    private KingGifArt extra231;
+    private void companion231(Canvas c,int id,float x,float y,float size,float alpha){
+        if(extra231==null)extra231=KingGifArt.gift(getContext(),id);
+        if(extra231!=null)extra231.draw(c,x,y,size,(long)(progress*duration),alpha);
+    }
+
     private final Rect source230=new Rect();
     private final Paint filmPaint230=new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Path clip230=new Path();
@@ -71,13 +158,15 @@ public final class GiftBurstView extends View {
 
     public GiftBurstView(Context c,String gift,String icon,String title,String subtitle,int accent,long value){
         super(c);
-        scene227=KingFoley227.scene(gift==null?"":gift);
+
         this.icon=icon==null||icon.isEmpty()?"🎁":icon;
         this.title=title==null?"KING Gift":title;
         this.subtitle=subtitle==null?"":subtitle;
         this.accent=accent;
         picture=KingGiftPicture.find(getResources(),gift);
         int index=java.util.Arrays.asList(PartyActivity.giftNames).indexOf(gift);
+        romance231=index>=88&&index<=103?index-88:index==2?16:-1;
+        scene227=romance231>=0?"":KingFoley227.scene(gift==null?"":gift);
         gifArt=KingGifArt.gift(c,index);
         glyphOverlay=index>=76 && index<88;
         String group=index<88?"":PartyActivity.giftCategories[index];
@@ -102,6 +191,7 @@ public final class GiftBurstView extends View {
     public void start(Runnable endAction,long durationMs){
         completed=endAction;
         duration=proposal?4500L:motion==KingGiftMotion.QUICK?2200L:Math.max(2600L,Math.min(5500L,durationMs));
+        if(romance231>=0)duration=5000;
         if(!scene227.isEmpty())duration=KingFoley227.millis(scene227);
         prepareFilm230();
         started=-1L;
@@ -164,7 +254,7 @@ public final class GiftBurstView extends View {
         long now=SystemClock.uptimeMillis();
         if(started<0L)started=now;
         progress=Math.min(1f,(now-started)/(float)duration);
-        if(preview)progress=Math.min(film227==null?.78f:.995f,progress);
+        if(preview)progress=((now-started)%duration)/(float)duration;
         if(progress>=1f&&!drewVisibleFrame){
             // A missed frame must not acknowledge a Gift the member never saw.
             started=now;
@@ -177,13 +267,14 @@ public final class GiftBurstView extends View {
             if(done!=null)post(()->{if(isAttachedToWindow())done.run();});
             return;
         }
-        if(!preview||progress<(film227==null?.78f:.995f))postInvalidateOnAnimation();
+        if(preview)postInvalidateDelayed(50);else postInvalidateOnAnimation();
         float min=Math.min(w,h),cx=w*.5f,cy=h*.43f;
-        float fadeIn=Math.min(1f,progress/.12f);
+        float fadeIn=preview?1f:Math.min(1f,progress/.12f);
         float fadeOut=preview?1f:progress>.82f?Math.max(0,(1f-progress)/.18f):1f;
         float alpha=fadeIn*fadeOut;
         if(alpha<=.001f)return;
         drewVisibleFrame=true;
+        if(romance231>=0){drawRomance231(c,w,h,alpha);return;}
         if(film227!=null&&c.getMaximumBitmapWidth()>=3520&&c.getMaximumBitmapHeight()>=1584){
             float fw=Math.min(w*.98f,h*1.22f),fh=fw*244/432,fy=(h-fh)*.42f;
             RectF box=box230;box.set(cx-fw/2,fy,cx+fw/2,fy+fh);

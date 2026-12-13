@@ -676,6 +676,26 @@ public class MeProfileNavigationTest {
         assertSame(KingCityPatterns.ALL[0],KingCityPatterns.at(18*KingCityPatterns.PERIOD_MS));
     }
 
+    @Test public void eachProposalHasItsOwnMovingGif(){
+        android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
+        java.util.Set<Integer> unique=new java.util.HashSet<>();
+        Bitmap frame=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);
+        Canvas c=new Canvas(frame);int[] pixels=new int[144*144];
+        for(int id=88;id<=103;id++){
+            assertEquals("Proposal",PartyActivity.giftCategories[id]);
+            KingGifArt art=KingGifArt.gift(ctx,id);assertNotNull(art);
+            java.util.Set<Integer> times=new java.util.HashSet<>();
+            for(int t:new int[]{0,350,710,990}){
+                frame.eraseColor(0);assertTrue(art.draw(c,72,72,140,t,1f));
+                frame.getPixels(pixels,0,144,0,0,144,144);
+                int signature=java.util.Arrays.hashCode(pixels);
+                if(t==0)assertTrue("Repeated proposal GIF "+id,unique.add(signature));
+                times.add(signature);
+            }
+            assertTrue("Still proposal "+id,times.size()>1);
+        }
+        frame.recycle();
+    }
     @Test public void allAnimatedGiftAssetsDecodeAndChangeFrames(){
         android.content.Context ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext();
         Bitmap frame=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);

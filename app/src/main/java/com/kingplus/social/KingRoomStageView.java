@@ -249,7 +249,7 @@ public final class KingRoomStageView extends View {
     private final RectF destination=new RectF();
     private final Paint lakePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private boolean drawLake(Canvas c,float w,float h,float t){
-        int id="Classic".equals(theme)?R.drawable.lounge228_0:"Sakura".equals(theme)?R.drawable.lounge228_1:
+        int id="Classic".equals(theme)?R.drawable.emerald231:"Royal".equals(theme)?R.drawable.lounge228_0:"Sakura".equals(theme)?R.drawable.lounge228_1:
             "Aurora".equals(theme)?R.drawable.lounge228_2:0;
         if(id==0)return false;
         if(id!=backdrop){
@@ -263,6 +263,10 @@ public final class KingRoomStageView extends View {
         float scale=Math.max(w/lake.getWidth(),h/lake.getHeight())*1.04f;
         float bw=scale*lake.getWidth(),bh=scale*lake.getHeight();
         float x=(w-bw)*(.5f+.23f*(float)Math.sin(.16*t)),y=(h-bh)*.38f;
+        if(id==R.drawable.emerald231){
+            y=h*.15f;
+            c.drawColor(0xff041b1a);
+        }
         destination.set(x,y,x+bw,y+bh);
         c.drawBitmap(lake,null,destination,lakePaint);
         if(!preview)c.drawColor(0x50110621);
