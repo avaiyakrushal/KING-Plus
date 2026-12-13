@@ -7931,6 +7931,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void chooseRoomFrame(){
         if(!cloudRoom||!memberSeen||!isOwner()||db==null||user==null||roomId==null)return;
         String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call().addOnSuccessListener(result->{
+            if(!isActivePresence967(room,uid,visit)||!isOwner())return;
+            Object raw=result.getData();Object tier=raw instanceof Map?((Map<?,?>)raw).get("svipLevel"):null;
+            chooseRoomFrame240(tier instanceof Number?Math.max(0,Math.min(10,((Number)tier).intValue())):0);
+        }).addOnFailureListener(error->{if(isActivePresence967(room,uid,visit)&&isOwner())chooseRoomFrame240(0);});
+    }
+    private void chooseRoomFrame240(int earned){
+        if(!cloudRoom||!memberSeen||!isOwner()||db==null||user==null||roomId==null)return;
+        String room=roomId,uid=user.getUid();int visit=presenceGeneration967;
         KingRoomFrame[] styles=KingRoomFrame.values();
         KingRoomFrame[] selected={roomFrame};
         LinearLayout content=new LinearLayout(this);
@@ -7947,6 +7956,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         RadioGroup options=new RadioGroup(this);
         options.setOrientation(LinearLayout.VERTICAL);
         for(KingRoomFrame style:styles){
+            if(style.svip()>earned)continue;
             RadioButton option=new RadioButton(this);
             option.setId(View.generateViewId());option.setText(style.label);
             option.setMinHeight(dp(48));
@@ -7962,6 +7972,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(!isActivePresence967(room,uid,visit)||!isOwner())return;
                 DocumentReference ref=db.collection("live_rooms").document(room);
                 KingRoomFrame choice=selected[0];
+                if(choice.svip()>0){Map<String,Object> args=new HashMap<>();args.put("action","roomFrame");args.put("roomId",room);args.put("name",choice.label);com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(args).addOnSuccessListener(saved->{if(isActivePresence967(room,uid,visit))toast("Room frame saved.");}).addOnFailureListener(error->{if(isActivePresence967(room,uid,visit))toast("Room frame is not available.");});return;}
                 db.runTransaction(transaction->{
                     DocumentSnapshot latest=transaction.get(ref);
                     if(!latest.exists()||!uid.equals(latest.getString("ownerUid"))

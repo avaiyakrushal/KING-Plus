@@ -28,7 +28,7 @@ public final class KingCosmetics {
         for(int i=1;i<=10;i++)items.add("SVIP "+kind+" "+i);
         return items.toArray(new String[0]);
     }
-    private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ").replace(" Ride "," Royal ").replace(" Wave "," Royal ").replace(" Banner "," Royal ");}
+    private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ").replace(" Ride "," Royal ").replace(" Wave "," Royal ").replace(" Banner "," Royal ").replace(" Card "," Royal ").replace(" Room "," Royal ");}
     public static String[] svipItems(String kind){
         String[] out=new String[11];out[0]="None";for(int i=1;i<=10;i++)out[i]="SVIP "+kind+" "+i;return out;
     }
@@ -43,6 +43,13 @@ public final class KingCosmetics {
     static int rewardColor(String name){int tier=rewardTier(name);return android.graphics.Color.HSVToColor(new float[]{(tier*29+(name.startsWith("SVIP")?42:name.startsWith("VIP")?12:195))%360,.76f,.82f});}
     public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple","Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"});
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
+    static GradientDrawable profileCard(Context context,String name){
+        if(svipItem(name,"Card")==0)return null;
+        int color=rewardColor(name),soft=android.graphics.Color.rgb(
+            (android.graphics.Color.red(color)+765)/4,(android.graphics.Color.green(color)+765)/4,(android.graphics.Color.blue(color)+765)/4);
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xfffff9e6,soft,0xfffff1c7});
+        d.setCornerRadius(dp(context,18));d.setStroke(dp(context,3),0xffc99a3e);return d;
+    }
     private KingCosmetics(){}
 
     private static SharedPreferences p(Context c){com.google.firebase.auth.FirebaseUser account=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();

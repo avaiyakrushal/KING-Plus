@@ -6,12 +6,12 @@ const requirements=Object.freeze({
  entranceEffect:{'None':[0,0],'Welcome Sparkle':[0,0],'Crown Drop':[0,3],'Rose Shower':[0,5],'Galaxy Portal':[0,7],'Royal Arrival':[0,10]},
  chatBubble:{'Classic Purple':[0,0],'Rose Bubble':[5,0],'Ocean Bubble':[10,0],'Royal Gold':[0,4],'Galaxy Bubble':[0,7]},
  nameBadge:{'None':[0,0],'Music Star':[10,0],'Social Heart':[20,0],'Royal Crown':[0,6],'Galaxy Elite':[0,9]},
- ride:{'None':[0,0]},micWave:{'None':[0,0]},giftBanner:{'None':[0,0]}
+ ride:{'None':[0,0]},micWave:{'None':[0,0]},giftBanner:{'None':[0,0]},profileCard:{'None':[0,0]},roomFrameReward:{'None':[0,0]}
 });
 function eligible(field,name,level,vip){
  if(!Object.hasOwn(requirements,field)||typeof name!=='string')return false;
- const extra={ride:'Ride',micWave:'Wave',giftBanner:'Banner'}[field];
- if(extra){const match=/^SVIP (Ride|Wave|Banner) (10|[1-9])$/.exec(name);if(match)return match[1]===extra&&svipFor(vip)>=Number(match[2]);}
+ const extra={ride:'Ride',micWave:'Wave',giftBanner:'Banner',profileCard:'Card',roomFrameReward:'Room'}[field];
+ if(extra){const match=/^SVIP (Ride|Wave|Banner|Card|Room) (10|[1-9])$/.exec(name);if(match)return match[1]===extra&&svipFor(vip)>=Number(match[2]);}
  if(['equippedFrame','entranceEffect','chatBubble'].includes(field)){
   const kind=field==='equippedFrame'?'Royal':field==='entranceEffect'?'Arrival':'Bubble';
   const match=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);
@@ -24,8 +24,8 @@ function eligible(field,name,level,vip){
 function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
  return async request=>{
   const uid=permanentUser(request);await assertActiveUser(uid);
-  const {action='status',field,name}=request.data||{};
-  if(action!=='status'&&action!=='equip')throw new HttpsError('invalid-argument','Unknown reward action');
+  const {action='status',field,name,roomId}=request.data||{};
+  if(action!=='status'&&action!=='equip'&&action!=='roomFrame')throw new HttpsError('invalid-argument','Unknown reward action');
   const wallet=db.collection('wallets').doc(uid),activity=db.collection('king_daily_checkins').doc(uid),grant=db.collection('king_vip_identity_grants').doc(uid),profile=db.collection('public_profiles').doc(uid);
   return db.runTransaction(async tx=>{
    const [w,a,g]=await Promise.all([tx.get(wallet),tx.get(activity),tx.get(grant)]);
@@ -33,6 +33,12 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
    if(!Number.isSafeInteger(raw)||raw<0||!Number.isSafeInteger(xp)||xp<0)throw new HttpsError('failed-precondition','Invalid verified reward history');
    const vipLevel=levelFromVerifiedSpend(raw),activityLevel=levelFor(xp);
    const ownerCatalog=request.auth.token?.admin===true&&g.get('vipNumber')==='000001';
+   if(action==='roomFrame'){
+    if(typeof roomId!=='string'||!roomId||roomId.length>128||roomId.includes('/')||!eligible('roomFrameReward',name,activityLevel,vipLevel)||name==='None')throw new HttpsError('permission-denied','Room frame is not earned');
+    const room=db.collection('live_rooms').doc(roomId),doc=await tx.get(room);
+    if(!doc.exists||doc.get('ownerUid')!==uid||doc.get('closed')===true)throw new HttpsError('permission-denied','Only the current room owner can apply a frame');
+    tx.update(room,{roomFrame:'svip'+Number(name.split(' ').pop()),updatedAt:stamp()});
+   }
    if(action==='equip'){
     if(!eligible(field,name,activityLevel,vipLevel))throw new HttpsError('permission-denied','Reward is not earned');
     tx.set(profile,{uid,[field]:name,updatedAt:stamp()},{merge:true});
