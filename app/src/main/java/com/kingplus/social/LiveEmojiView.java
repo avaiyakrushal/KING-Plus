@@ -83,7 +83,7 @@ public final class LiveEmojiView extends View {
             switch(expression){
                 case 40:kind=0;break;case 41:kind=5;break;case 224:kind=3;break;
                 case 232:kind=11;break;case 207:kind=0;break;case 214:kind=6;break;
-                case 221:kind=4;break;case 233:kind=3;break;
+                case 221:kind=4;break;case 233:kind=9;break;
             }
             drawFace(c,t,kind);return;
         }
@@ -143,10 +143,15 @@ public final class LiveEmojiView extends View {
     private void drawFace(Canvas c,float t,int expression){
         float wave=(float)Math.sin(t*6.2);float blink=1f-.92f*Math.max(0f,1f-Math.abs(t%3.2f-2.95f)/.16f);
         c.save();float scale=Math.min(getWidth(),getHeight())/100f;c.translate(getWidth()/2f,getHeight()/2f);c.scale(scale,scale);c.translate(0,wave*(expression==1?4.5f:1.8f));if(expression==1||expression==5)c.rotate(wave*5);c.translate(-50,-50);
-        paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(35,25,70,expression==5?new int[]{0xffffdc82,0xffff7940,0xffc62d12}:new int[]{0xfffffff0,0xffffdf35,0xffffa000,0xffd86b00},null,Shader.TileMode.CLAMP));c.drawCircle(50,49,37,paint);paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);paint.setShader(new RadialGradient(35,25,70,this.expression==224?new int[]{0xffefffff,0xff78ddff,0xff4383dc,0xff29479c}:expression==5?new int[]{0xffffdc82,0xffff7940,0xffc62d12}:new int[]{0xfffffff0,0xffffdf35,0xffffa000,0xffd86b00},null,Shader.TileMode.CLAMP));c.drawCircle(50,49,37,paint);paint.setShader(null);
         oval(c,27,17,53,25,0x80ffffff);
         int dark=0xff48200b;float eyeH=6*blink;
-        if(expression==2){heart(c,36,40,10);heart(c,64,40,10);}
+        if(this.expression==224){
+            arc(c,26,33,45,45,8,164,dark,3);
+            arc(c,55,33,74,45,8,164,dark,3);
+            arc(c,26,20,43,30,15,120,dark,2);
+            arc(c,57,20,74,30,45,120,dark,2);
+        }else if(expression==2){heart(c,36,40,10);heart(c,64,40,10);}
         else if(expression==8){oval(c,23,32,47,48,0xff252635);oval(c,53,32,77,48,0xff252635);color(dark);paint.setStrokeWidth(4);c.drawLine(44,37,56,37,paint);}
         else if(expression==9||(expression==1&&t%1.8f>.25f)){arc(c,26,33,44,44,190,160,dark,3);arc(c,56,33,74,44,190,160,dark,3);}
         else{
@@ -157,10 +162,18 @@ public final class LiveEmojiView extends View {
         if(expression==5){color(dark);paint.setStrokeWidth(4);c.drawLine(27,25,43,30,paint);c.drawLine(57,30,73,25,paint);arc(c,36,56,64,72,195,150,dark,3);}
         else if(expression==6||expression==9)oval(c,43,56,57,73+wave*2,dark);
         else if(expression==7){heart(c,51,63,7);float f=(t%1.5f)/1.5f;heart(c,69+f*13,51-f*20,4+f*4);}
-        else if(expression==3){arc(c,34,60,66,76,195,150,dark,3);float drop=(t%0.8f)/.8f;oval(c,27,45+drop*22,34,55+drop*22,0xff54cafa);oval(c,66,45+((drop+.5f)%1)*22,73,55+((drop+.5f)%1)*22,0xff54cafa);}
+        else if(this.expression==224){
+            float breath=(t%1.6f)/1.6f;
+            oval(c,47,55,58,62+wave*2,dark);
+            int mist=Color.argb((int)(230*(1-breath)),245,254,255);
+            for(int i=0;i<3;i++){
+                float x=61+25*breath+i*5,y=60+9*breath-(i%2)*4,r=3+6*breath;
+                oval(c,x-r,y-r,x+r,y+r,mist);
+            }
+        }else if(expression==3){arc(c,34,60,66,76,195,150,dark,3);float drop=(t%0.8f)/.8f;oval(c,27,45+drop*22,34,55+drop*22,0xff54cafa);oval(c,66,45+((drop+.5f)%1)*22,73,55+((drop+.5f)%1)*22,0xff54cafa);}
         else if(expression==1){float bottom=76+wave*3;Path mouth=new Path();mouth.moveTo(25,50);mouth.quadTo(50,57,75,50);mouth.cubicTo(72,bottom,28,bottom,25,50);mouth.close();color(0xff4b1007);c.drawPath(mouth,paint);c.save();c.clipPath(mouth);oval(c,34,64,66,82,0xfff54d49);oval(c,41,65,57,72,0x66ffaaaa);c.restore();}
         else arc(c,32,47,68,71,8,165,dark,3.5f);
-        if(expression!=2&&expression!=8&&expression!=9&&expression!=1){if(blink>.4f){oval(c,33,35,36,38,Color.WHITE);if(expression!=4)oval(c,61,35,64,38,Color.WHITE);}}
+        if(this.expression!=224&&expression!=2&&expression!=8&&expression!=9&&expression!=1){if(blink>.4f){oval(c,33,35,36,38,Color.WHITE);if(expression!=4)oval(c,61,35,64,38,Color.WHITE);}}
         if(expression==11||expression==0){oval(c,22,49,36,55,0x80fa6c65);oval(c,64,49,78,55,0x80fa6c65);}
         if(expression==10){for(int i=0;i<9;i++){float f=(t*.6f+i*.12f)%1;color(i%2==0?0xfffa61a7:0xff57caff);c.drawRect(7+i*10,5+f*85,10+i*10,10+f*85,paint);}}
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
@@ -170,6 +183,10 @@ public final class LiveEmojiView extends View {
             c.drawOval(27,6+wave,73,14+wave,paint);paint.setStyle(Paint.Style.FILL);}
         else if(this.expression==41){for(int x:new int[]{25,75})oval(c,x-4,8,x+4,25,0xff822089);}
         else drawFaceCrown(c,50,16,wave);
+        if(this.expression==232){
+            arc(c,24,21-wave,45,32-wave,195,135,dark,3);
+            arc(c,56,20,76,30,20,133,dark,3);
+        }
         if(this.expression==221)oval(c,49,63,61,78+4*wave,0xffff417a);
         if(this.expression==233)oval(c,72,20+wave,80,34+wave,0xff47bbff);
         if(this.expression==214)for(int j=-2;j<=2;j++)oval(c,48+j*5,25,51+j*5,29,0xff632021);
