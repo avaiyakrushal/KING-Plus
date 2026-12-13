@@ -1,12 +1,13 @@
-name: KING 247 rules review
+name: KING 247 scoped release
 on:
   push:
     branches: [work/king-bolohi-parity-start]
-    paths: [.github/workflows/king247-rules.yml]
+    paths: [.github/workflows/king247-rules.yml, tools/release247.cjs]
 permissions:
   contents: read
 jobs:
-  review:
+  release:
+    if: contains(github.event.head_commit.message, '[scoped247]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -18,16 +19,22 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-      - name: Compare deployed Firebase rules
+      - name: Prepare reviewed production changes
         working-directory: functions
+        run: node ../tools/release247.cjs prepare
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix tests/firestore
+      - name: Exercise merged production rules locally
         run: |
-          node <<'NODE'
-          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
-          require('firebase-admin/security-rules').getSecurityRules().getFirestoreRuleset().then(({source})=>{
-            if(source.length!==1)throw Error('Expected single rules file');
-            require('fs').writeFileSync('/tmp/live.rules',source[0].content);
-          });
-          NODE
-          sha256sum /tmp/live.rules
-          git diff --no-index --stat /tmp/live.rules ../firestore.rules || test $? -eq 1
-          diff -U1 /tmp/live.rules ../firestore.rules | grep -E '^@@|^[+-] +match |^[+-] +function ' | head -100 || true
+          cp firestore.rules /tmp/source247.rules
+          cp /tmp/candidate247.rules firestore.rules
+          ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/scoped247.test.mjs"
+          mv /tmp/source247.rules firestore.rules
+      - name: Release only CP, style shop and cosmetic rewards
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:cosmeticRewards237,functions:buyVipIdentity --non-interactive
+      - name: Recheck live baseline and publish tested rules
+        working-directory: functions
+        run: node ../tools/release247.cjs apply
