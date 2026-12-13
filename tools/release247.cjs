@@ -37,7 +37,7 @@ async function read(){
  const profile=tested.slice(start,end);
  const changes=profile.split('\n').filter(l=>/get\('(equippedFrame|entranceEffect|chatBubble|nameBadge|ride|micWave|giftBanner|profileCard|roomFrameReward)'/.test(l));
  if(changes.length!==18||profile.split('\n').filter(l=>!changes.includes(l)).join('\n').replace(/(.*nobleLevel.*)$/gm,'$1;')!==original)throw Error('Unexpected profile edits');
- for(const collection of ['wallets','king_daily_checkins']){
+ for(const collection of ['wallets']){
   const header='    match /'+collection+'/{uid} {';
   const prefix=tested.slice(tested.indexOf(header)).split('\n').slice(0,3).join('\n');
   if(!live.includes(prefix)){console.log('Review section',live.includes(header)?live.slice(live.indexOf(header),live.indexOf(header)+500):'absent');throw Error('Review '+collection+' permissions');}
@@ -60,7 +60,11 @@ async function read(){
    room=room.replace(pattern,(_,prior)=>'allow '+verb+': if '+condition+' && ('+prior+');');
  }
  room=room.replace(rooms,()=>rooms+'\n'+guard);
- const next=(live.slice(0,a)+room+live.slice(b)).replace(original,()=>cp+gallery+profile);
+ let additions='';
+ for(const [name,end] of [['king_daily_checkins','    match /notifications/'],['king_vip_style_catalog','    match /king_vip_identity_grants/'],['king_vip_identity_grants','    match /king_vip_number_registry/'],['king_vip_number_registry','    match /king_public_prestige/'],['king_public_prestige','    // Cashfree pricing']]){
+   if(!live.includes('match /'+name+'/'))additions+=section('    match /'+name+'/',end);
+ }
+ const next=(live.slice(0,a)+room+live.slice(b)).replace(original,()=>cp+gallery+additions+profile);
  const candidate='/tmp/candidate247.rules';
  if(process.argv[2]==='prepare'){
    fs.writeFileSync(candidate,next);

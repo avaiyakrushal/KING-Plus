@@ -8,6 +8,11 @@ try{
   for(const [path,data] of Object.entries({'cp_private/alice':{partner:'bob'},'live_rooms/room247':{ownerUid:'alice',closed:false},'public_profiles/alice':{uid:'alice'},'wallets/alice':{coins:80}}))await setDoc(doc(ctx.firestore(),path),data);
  });
  await assertSucceeds(getDoc(doc(a,'cp_private/alice')));
+ await assertSucceeds(getDoc(doc(a,'king_daily_checkins/alice')));
+ await assertFails(getDoc(doc(b,'king_daily_checkins/alice')));
+ await assertFails(setDoc(doc(a,'king_daily_checkins/alice'),{xp:9999}));
+ await assertSucceeds(getDoc(doc(a,'king_vip_identity_grants/alice')));
+ await assertSucceeds(getDoc(doc(a,'king_vip_style_catalog/current')));
  await assertFails(getDoc(doc(b,'cp_private/alice')));
  await assertFails(setDoc(doc(a,'cp_card_changes/alice'),{changed:true}));
  await assertFails(updateDoc(doc(a,'live_rooms/room247'),{roomFrame:'royal'}));
