@@ -1,0 +1,47 @@
+name: Review KING Plus reward protections
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: [.github/workflows/rewards241-audit.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Compare live profile restrictions without writing data
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
+          const service=require('firebase-admin/security-rules').getSecurityRules();
+          (async()=>{
+            const files=(await service.getFirestoreRuleset()).source;
+            if(files.length!==1)throw Error('Check file count');
+            const live=files[0].content, local=fs.readFileSync('../firestore.rules','utf8');
+            console.log('AUDIT digest',crypto.createHash('sha256').update(live).digest('hex'));
+            function profile(text){
+              const start=text.indexOf('match /public_profiles/{uid} {');
+              if(start<0)throw Error('Cannot locate profile');
+              return text.slice(start).split('match /visitors/')[0];
+            }
+            const a=profile(live),b=profile(local);
+            const fields=['equippedFrame','entranceEffect','chatBubble','nameBadge','ride','micWave','giftBanner','profileCard','roomFrameReward'];
+            for(const f of fields){
+              const lines=b.split('\n').filter(l=>l.includes("'"+f+"'"));
+              console.log('AUDIT',f,lines.length===2 && lines.every(l=>a.includes(l.trim())));
+            }
+            console.log('AUDIT profileExact',a===b,'otherExact',live.replace(a,'')===local.replace(b,''));
+            console.log('AUDIT line counts',live.split('\n').length,local.split('\n').length);
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          NODE
