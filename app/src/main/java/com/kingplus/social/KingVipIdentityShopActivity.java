@@ -31,7 +31,7 @@ public final class KingVipIdentityShopActivity extends Activity {
     private LinearLayout column;
     private EditText numberInput;
     private TextView status,previewName,owned,priceNum,priceColor,balance;
-    private Button buyNumber,buyColor,claimOwnerNumber;
+    private Button buyNumber,buyColor,claimOwnerNumber,cpAdmin236;
     private String chosenColor="gold",uid="";
     private boolean shopEnabled=false,requesting=false;
     private long numberPrice=-1,colorPrice=-1;
@@ -57,6 +57,9 @@ public final class KingVipIdentityShopActivity extends Activity {
         claimOwnerNumber=action("Claim owner VIP ID 000001");
         claimOwnerNumber.setVisibility(android.view.View.GONE);
         claimOwnerNumber.setOnClickListener(v->claimOwnerVipNumber());
+        cpAdmin236=action("Owner • Manage CP");
+        cpAdmin236.setVisibility(android.view.View.GONE);
+        cpAdmin236.setOnClickListener(v->manageCP236("settings"));
         refreshOwnerAccess(signed);
         owned=label("My VIP identity: verifying server…",14,gold,true);row(owned);
         balance=label("💎 Wallet: loading…",13,Color.WHITE,true);row(balance);
@@ -96,10 +99,26 @@ public final class KingVipIdentityShopActivity extends Activity {
         db.collection("wallets").document(uid).get(Source.SERVER).addOnSuccessListener(d->{if(!accountOk())return;Object n=d.get("coins");balance.setText("💎 Verified Wallet: "+(n instanceof Number?((Number)n).longValue():"unavailable"));})
           .addOnFailureListener(e->{if(accountOk())balance.setText("💎 Wallet verification unavailable");});
     }
+    private void manageCP236(String action){
+        if(!accountOk())return;
+        cpAdmin236.setEnabled(false);
+        FirebaseFunctions.getInstance().getHttpsCallable("cp236").call(java.util.Collections.singletonMap("action",action))
+            .addOnCompleteListener(task->{
+                if(!accountOk()||isFinishing()||isDestroyed())return;
+                cpAdmin236.setEnabled(true);
+                if(!task.isSuccessful()){status.setText("CP • "+task.getException().getMessage());return;}
+                boolean paused=Boolean.TRUE.equals(((java.util.Map<?,?>)task.getResult().getData()).get("paused"));
+                status.setText(paused?"CP paused":"CP active");
+                if(action.equals("settings"))new android.app.AlertDialog.Builder(this).setTitle(paused?"CP paused":"CP active")
+                  .setMessage("Girlfriend 5,000 diamonds · other types free. Pausing stops new requests, acceptance and check-ins for everyone.")
+                  .setNegativeButton("Close",null).setPositiveButton(paused?"Resume CP":"Pause CP",(d,i)->manageCP236(paused?"resume":"pause")).show();
+            });
+    }
     private void refreshOwnerAccess(FirebaseUser user){
         user.getIdToken(false).addOnSuccessListener(token->{
             if(!accountOk()||claimOwnerNumber==null)return;
             boolean admin=Boolean.TRUE.equals(token.getClaims().get("admin"));
+            cpAdmin236.setVisibility(admin?android.view.View.VISIBLE:android.view.View.GONE);
             claimOwnerNumber.setVisibility(admin?android.view.View.VISIBLE:android.view.View.GONE);
         });
     }

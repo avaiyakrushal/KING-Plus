@@ -3205,7 +3205,7 @@ public class MainActivity extends Activity {
            firebaseAuth.getCurrentUser()==null){if(counter!=null)counter.setText("—");return;}
         final String account9985=firebaseAuth.getCurrentUser().getUid();
         final java.util.List<String[]> pairs9985=new java.util.ArrayList<>();
-        final int[] remaining9985={2};
+        final int[] remaining9985={3};
         final boolean[] unavailable9985={false};
         Runnable finish9985=()->{
             remaining9985[0]--;
@@ -3224,6 +3224,12 @@ public class MainActivity extends Activity {
             }
             finish9985.run();
         };
+        firestore.collection("cp_private").document(account9985).collection("links")
+            .whereEqualTo("status","active").get(com.google.firebase.firestore.Source.SERVER)
+            .addOnSuccessListener(rows->{
+                for(DocumentSnapshot row:rows)pairs9985.add(new String[]{account9985,row.getString("peer"),"accepted"});
+                finish9985.run();
+            }).addOnFailureListener(e->finish9985.run());
         firestore.collection("relationships").whereEqualTo("uidA",account9985).limit(100)
           .get(com.google.firebase.firestore.Source.SERVER)
           .addOnSuccessListener(take9985::accept)

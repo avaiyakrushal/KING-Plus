@@ -379,3 +379,36 @@ jobs:
             console.log('Verified active KING Plus Firestore rules');
           })().catch(e => {console.error(e.message); process.exitCode = 1;});
           NODE
+
+  cp236-release:
+    needs: [verify, unsigned-release]
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cp236-release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Check production rules against the reviewed base before releasing CP
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
+          const service=require('firebase-admin/security-rules').getSecurityRules();
+          (async()=>{
+            const files=(await service.getFirestoreRuleset()).source;
+            if(files.length!==1)throw Error('Review live rules first');
+            const base=crypto.createHash('sha256').update(files[0].content).digest('hex');
+            if(base!=='f112e102e5cafdf7051f250a956c7dfdf04ea64d5ba7567aa8ea1f9595d3e6f4'&&files[0].content!==fs.readFileSync('../firestore.rules','utf8'))throw Error('Live rules changed. Review before deployment.');
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          NODE
+      - name: Deploy only the CP callable and partner-aware gifting
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:sendRoomGift,functions:sendGift --non-interactive
+      - name: Apply verified CP rules
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only firestore:rules --non-interactive

@@ -52,6 +52,8 @@ function createGiftService({db,timestamp}) {
       if(room)refs.push(room,room.collection('members').doc(senderUid),room.collection('members').doc(targetUid));
       const docs=[];for(const ref of refs)docs.push(await tx.get(ref));
       const [a,b,profile,target,banA,banB,blockA,blockB,roomDoc,memberA,memberB]=docs;
+      if(gift.giftName==="Diamond Ring"&&(await tx.get(db.collection("cp_private").doc(senderUid))).get("partner")!==targetUid)
+        throw new GiftError("permission-denied","This proposal requires your Girlfriend CP partner.");
       if(!profile.exists||!target.exists||banA.get('active')===true||banB.get('active')===true||blockA.exists||blockB.exists)
         throw new GiftError('permission-denied','Gift unavailable for these accounts.');
       if(room&&(!roomDoc.exists||roomDoc.get('closed')===true||!memberA.exists||!memberB.exists||

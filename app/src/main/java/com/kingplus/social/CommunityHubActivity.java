@@ -1188,6 +1188,7 @@ public class CommunityHubActivity extends Activity {
         TextView intro952=tv("Build a mutual KING connection • requests, private chat and shared profile identity",12,MUTED,false);intro952.setPadding(0,0,0,dp(8));body.addView(intro952,new LinearLayout.LayoutParams(-1,dp(46)));
         if(!cloud()){body.addView(tv("Sign in to use Relationship.",14,MUTED,false));return;}
 
+        body.addView(button("♡ CP • Pick back, levels & requests",()->new KingCP236(this,null).show()));
         LinearLayout quick952=new LinearLayout(this);quick952.setGravity(Gravity.CENTER);
         TextView find952=button("🔎 Find People",()->render("Search"));TextView moments952=button("▣ Square",()->render("Moments"));
         LinearLayout.LayoutParams qp952=new LinearLayout.LayoutParams(0,dp(46),1);qp952.setMargins(dp(2),0,dp(2),0);quick952.addView(find952,qp952);quick952.addView(moments952,new LinearLayout.LayoutParams(qp952));body.addView(quick952,new LinearLayout.LayoutParams(-1,dp(52)));
@@ -1195,7 +1196,7 @@ public class CommunityHubActivity extends Activity {
         if(!targetUid.isEmpty()&&!targetUid.equals(me.getUid())){
             LinearLayout selected952=new LinearLayout(this);selected952.setGravity(Gravity.CENTER_VERTICAL);selected952.setPadding(dp(12),dp(8),dp(12),dp(8));selected952.setBackground(bg(0xffffedf5,16));
             TextView who952=tv("💞  "+safe(targetName,"KING User"),15,DARK,true);selected952.addView(who952,new LinearLayout.LayoutParams(0,dp(46),1));
-            TextView req952=button("Send Request",()->sendRelationship(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
+            TextView req952=button("Send Request",()->new KingCP236(this,null).invite(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
         }
 
         LinearLayout cpActions10017=new LinearLayout(this);
@@ -1208,7 +1209,7 @@ public class CommunityHubActivity extends Activity {
         });
         cpActions10017.addView(refreshCp10017,new LinearLayout.LayoutParams(-1,dp(46)));
         body.addView(cpActions10017,new LinearLayout.LayoutParams(-1,dp(54)));
-        body.addView(tv("Your Relationship Status",16,DARK,true));
+        body.addView(tv("Earlier relationships",16,DARK,true));
         TextView loading952=tv("Loading requests and CP connections…",13,MUTED,true);loading952.setGravity(Gravity.CENTER);loading952.setBackground(bg(CARD,14));body.addView(loading952,new LinearLayout.LayoutParams(-1,dp(58)));
         Set<String> seen10016=new HashSet<>();
         final int[] accepted10016={0},pending10016={0};

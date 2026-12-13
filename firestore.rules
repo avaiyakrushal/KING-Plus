@@ -90,7 +90,22 @@ service cloud.firestore {
       let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
       return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
     }
+    match /cp_private/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      match /links/{pair} {allow read: if signedIn() && request.auth.uid == uid;}
+    }
+    function cpPeer236() {
+      let profile = /databases/$(database)/documents/cp_private/$(request.auth.uid);
+      return exists(profile) ? get(profile).data.get('partner',null) : null;
+    }
+    function cpGift236() {
+      return !(request.resource.data.get('giftName','') in ['Diamond Ring', 'Royal Proposal', 'Velvet ring box', 'Ruby rose', 'Twin swans', 'Heart lock', 'Golden key', 'Wedding arch', 'Floral bouquet', 'Pearl tiara', 'Heart necklace', 'Engagement bands', 'Love letter', 'Candle dinner', 'Heart balloon', 'Wedding carriage', 'Honeymoon gondola', 'Forever knot'])
+        || (request.resource.data.get('targetUid','') != '' && cpPeer236() == request.resource.data.targetUid);
+    }
     function partyEmojiAllowed(token) {
+      return (!(token in ['[live:202]','[live:203]','[live:204]']) || cpPeer236() != null) && standardEmoji236(token);
+    }
+    function standardEmoji236(token) {
       return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
         || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
         || token.matches('^\\[live:(17[6-9]|18[0-7]|[23][0-9][0-9]|4[0-4][0-9]|45[0-3])\\]$')
@@ -322,6 +337,7 @@ service cloud.firestore {
           && (request.resource.data.get('type','') == 'gift' || canPostInChannel(roomId,'chatMode'))
           && (request.resource.data.get('type','') != 'gift'
               || (request.resource.data.get('giftId','') == messageId
+                  && cpGift236()
                   && request.resource.data.get('giftValue',-1) == 0
                   && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId))
                   && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.type == 'gift'
@@ -377,6 +393,7 @@ service cloud.firestore {
           // Free gifting must target an actual live member, not any guessed UID.
           && (request.resource.data.type != 'gift'
               || (request.resource.data.get('freeGift',false) == true
+                  && cpGift236()
                   && request.resource.data.get('giftValue',-1) == 0
                   && request.resource.data.get('giftUnitCost',-1) == 0
                   && request.resource.data.get('giftQty',0) is int

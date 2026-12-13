@@ -71,7 +71,7 @@ public class KingGiftCenterActivity extends Activity {
                 String name=PartyActivity.giftNames[n],category=PartyActivity.giftCategories[n];
                 if(!q.isEmpty()&&!name.toLowerCase(Locale.ROOT).contains(q)&&!category.toLowerCase(Locale.ROOT).contains(q))continue;
                 String price=n<KingGiftCatalog10064.COSTS.length?"💎 "+String.format(Locale.US,"%,d",KingGiftCatalog10064.COSTS[n]):"VIP Night".equals(category)?"Locked • preview only":"💎 0 • Free in Party";
-                TextView row=new TextView(this);row.setText(name+"  •  "+price+"\n"+category);row.setTextColor(0xff2d2438);row.setTextSize(14);row.setPadding(dp(10),dp(8),dp(10),dp(8));row.setMinHeight(dp(58));list.addView(row,new LinearLayout.LayoutParams(-1,-2));shown++;
+                TextView row=new TextView(this);row.setText(name+"  •  "+(PartyActivity.proposal236(n)?"Girlfriend CP only · ":"")+price+"\n"+category);row.setTextColor(0xff2d2438);row.setTextSize(14);row.setPadding(dp(10),dp(8),dp(10),dp(8));row.setMinHeight(dp(58));list.addView(row,new LinearLayout.LayoutParams(-1,-2));shown++;
             }
             if(shown==0){TextView empty=new TextView(this);empty.setText("No matching gifts");list.addView(empty);}
         };

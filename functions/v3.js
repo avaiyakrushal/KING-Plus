@@ -404,6 +404,7 @@ const resumeCashfreeRecharge=onCall(cashfreeConfig,req=>cashfreeCall(req,(servic
 
 module.exports = {
   ...base,
+  cp236: onCall(require("./cp236").createCP({db,HttpsError,requireAuth})),
   partySocial172: onCall(require('./party-social172').createSocial({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
   partyBingo171: onCall(require('./bingo171').createBingo({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
   partyRandom165: onCall(require('./party-random165').createPartyRandom({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),

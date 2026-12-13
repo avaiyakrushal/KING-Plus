@@ -76,7 +76,19 @@ public final class LiveEmojiView extends View {
     }
 
     // Deterministic frame rendering is also used by the real Android preview test.
+    private KingGifArt left236,right236;
     void drawFrame(Canvas c,float t){
+        if(expression>=202&&expression<=204){
+            if(left236==null)left236=KingGifArt.emoji(getContext(),expression==202?200:expression==203?7:40);
+            if(right236==null)right236=KingGifArt.emoji(getContext(),expression==202?201:expression==203?2:41);
+            float side=Math.min(getWidth(),getHeight()),x=getWidth()/2f,y=getHeight()/2f;
+            float beat=(float)Math.sin(t*(expression-198)),gap=side*(.21f+.045f*beat);
+            if(left236!=null)left236.draw(c,x-gap,y+side*.08f,side*.58f,(long)(t*1000),1f);
+            if(right236!=null)right236.draw(c,x+gap,y+side*.08f,side*.58f,(long)(t*1000),1f);
+            paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);
+            paint.setColor(0xffff3979);paint.setTextSize(side*(.23f+beat*.045f));
+            c.drawText("♥",x,y-side*.18f,paint);return;
+        }
         if(!gifChecked){gifChecked=true;gifArt=KingGifArt.emoji(getContext(),expression);}
         if(gifArt!=null){
             float size=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;

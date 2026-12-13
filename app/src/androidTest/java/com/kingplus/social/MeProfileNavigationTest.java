@@ -392,7 +392,7 @@ public class MeProfileNavigationTest {
     private static void capturePanel(String panel,View decor) throws Exception {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
-        String label=panel.equals("proposal")?"Animated gift: Velvet ring box":
+        String label=panel.equals("proposal")?"Velvet ring box · CP only":
             panel.equals("emoji")?"GIF Faces":"Gift tools";
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
@@ -414,13 +414,7 @@ public class MeProfileNavigationTest {
             if(shot!=display)display.recycle();
             if(shot==null)continue;
             if(!visible.intersect(0,0,shot.getWidth(),shot.getHeight())){shot.recycle();continue;}
-            if(panel.equals("proposal")){
-                int bright=0;
-                for(int y=visible.top+visible.height()/4;y<visible.top+visible.height()*2/3;y+=6)
-                    for(int x=visible.left+visible.width()/3;x<visible.left+visible.width()*2/3;x+=6)
-                        if(android.graphics.Color.red(shot.getPixel(x,y))>175)bright++;
-                if(bright<30){shot.recycle();continue;}
-            }
+            // Locked proposal is now a catalogue card, never a playing preview.
             frame[0]=shot;
         }
         assertNotNull(frame[0]);
@@ -507,7 +501,9 @@ public class MeProfileNavigationTest {
                 find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Gift tab Classic",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Gift tab Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                assertTrue(find("Velvet ring box · Propose · Free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performLongClick());
+                find("Velvet ring box · CP only",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(PartyActivity.proposal236(166));assertTrue(PartyActivity.proposal236(2));
+                assertFalse(PartyActivity.proposal236(164));
             });
             android.os.SystemClock.sleep(1050);
             capturePanel("proposal");
@@ -699,7 +695,7 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->{
                 find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                View film=find("Solo GIF preview: Royal Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View film=find("Solo GIF preview: Egg Splash",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(film instanceof GiftBurstView);
                 film.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener(){
                     int count;

@@ -22,6 +22,14 @@ try {
   await assertSucceeds(setDoc(member(db,id),{uid:id,name:id}));
   if(id!=='cohost')await assertSucceeds(setDoc(ready(db,id),{uid:id,name:id,ready:true}));
  }
+ const love=doc(A,base,'messages','cp-love');
+ const sendLove=()=>setDoc(love,{senderUid:'alice',text:'[live:202]',createdAt:serverTimestamp()});
+ await assertFails(setDoc(doc(A,'cp_private/alice'),{partner:'bob'}));
+ await assertFails(sendLove());
+ await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'cp_private/alice'),{partner:'bob'}));
+ await assertFails(getDoc(doc(B,'cp_private/alice')));
+ await assertSucceeds(sendLove());
+ await env.withSecurityRulesDisabled(async ctx=>deleteDoc(doc(ctx.firestore(),'cp_private/alice')));
  await assertSucceeds(setDoc(doc(H,base,'roles','cohost'),{uid:'cohost',role:'cohost'}));
  await assertSucceeds(deleteDoc(member(E,'eve'))); // ghost READY remains
  await assertSucceeds(setDoc(state(H),{type:'coin',roundId:10,status:'closed',
