@@ -70,6 +70,33 @@ public final class KingBackend976 {
         }
     }
 
+    private static void verifiedDocument(com.google.firebase.firestore.DocumentSnapshot doc,WalletCallback done){
+        long coins=!doc.contains("coins")?0L:doc.get("coins") instanceof Long?doc.getLong("coins"):-1L;
+        long total=!doc.contains("rechargeDiamondsTotal")?0L:doc.get("rechargeDiamondsTotal") instanceof Long?doc.getLong("rechargeDiamondsTotal"):-1L;
+        long vip=!doc.contains("vipLevel")?0L:doc.get("vipLevel") instanceof Long?doc.getLong("vipLevel"):-1L;
+        if(vip<0||vip>50||!KingWalletRules976.validWallet(coins,total,(int)vip)){
+            done.completed(null,"Invalid wallet data.");return;
+        }
+        done.completed(new Wallet(coins,total,LevelSystem.vipFor(total)),null);
+    }
+    static com.google.firebase.firestore.ListenerRegistration watchWallet(Activity screen,WalletCallback done){
+        FirebaseUser owner=FirebaseAuth.getInstance().getCurrentUser();
+        if(owner==null||workerUrl(screen)!=null){
+            fetchWallet(screen,done);
+            return null;
+        }
+        String uid=owner.getUid();
+        return com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("wallets").document(uid)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
+                if(screen.isDestroyed()||screen.isFinishing())return;
+                FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+                if(current==null||!uid.equals(current.getUid())){screen.finish();return;}
+                if(error!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites()){
+                    done.completed(null,"Wallet unavailable. Reconnect and retry.");return;
+                }
+                verifiedDocument(doc,done);
+            });
+    }
     public static void fetchWallet(Activity screen,WalletCallback done){
         if(screen==null||done==null)return;
         FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
@@ -87,13 +114,7 @@ public final class KingBackend976 {
                         done.completed(null,"Wallet unavailable. Reconnect and retry.");return;
                     }
                     com.google.firebase.firestore.DocumentSnapshot doc=task.getResult();
-                    long coins=!doc.contains("coins")?0L:doc.get("coins") instanceof Long?doc.getLong("coins"):-1L;
-                    long total=!doc.contains("rechargeDiamondsTotal")?0L:doc.get("rechargeDiamondsTotal") instanceof Long?doc.getLong("rechargeDiamondsTotal"):-1L;
-                    long vip=!doc.contains("vipLevel")?0L:doc.get("vipLevel") instanceof Long?doc.getLong("vipLevel"):-1L;
-                    if(vip<0||vip>50||!KingWalletRules976.validWallet(coins,total,(int)vip)){
-                        done.completed(null,"Invalid wallet data.");return;
-                    }
-                    done.completed(new Wallet(coins,total,LevelSystem.vipFor(total)),null);
+                    verifiedDocument(doc,done);
                 });
             return;
         }

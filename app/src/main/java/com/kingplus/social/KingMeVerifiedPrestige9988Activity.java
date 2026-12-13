@@ -14,6 +14,13 @@ import com.google.firebase.auth.FirebaseUser;
  * NO spend, no VIP/Noble grants, no paid entitlement from local activity.
  */
 public final class KingMeVerifiedPrestige9988Activity extends Activity {
+    private com.google.firebase.firestore.ListenerRegistration walletLive247;
+    @Override protected void onStop(){
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=null;
+        super.onStop();
+    }
+
  private LinearLayout body;
  private FirebaseUser me;
  private int verifiedVip=0;
@@ -40,7 +47,8 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
   if(now==null){walletReady=false;message="Sign in to see actual verified VIP.";render();return;}
   final String owner=now.getUid();
   walletReady=false;message="Checking verified recharge…";render();
-  KingBackend976.fetchWallet(this,(wallet,error)->{
+  if(walletLive247!=null)walletLive247.remove();
+        walletLive247=KingBackend976.watchWallet(this,(wallet,error)->{
    FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
    if(current==null||!owner.equals(current.getUid())||isFinishing()||isDestroyed())return;
    if(wallet!=null&&KingPrestigeIdentity9988.validVip(wallet.vipLevel)

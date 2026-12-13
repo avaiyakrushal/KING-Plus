@@ -20,6 +20,13 @@ import com.google.firebase.auth.GetTokenResult;
  * client-side wallet writes, Google billing or purchase checkout are used.
  */
 public final class KingWallet976Activity extends Activity {
+    private com.google.firebase.firestore.ListenerRegistration walletLive247;
+    @Override protected void onStop(){
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=null;
+        super.onStop();
+    }
+
     private TextView diamonds,vip,status,account;
     private int seq976;
     private boolean ownerUnlimited=false;
@@ -108,7 +115,8 @@ public final class KingWallet976Activity extends Activity {
         diamonds.setText("💎 Diamonds: checking server…");
         vip.setText("👑 Recharge VIP: checking server…");
         status.setText("Checking verified Diamond Wallet…");
-        KingBackend976.fetchWallet(this,(verified,error)->{
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=KingBackend976.watchWallet(this,(verified,error)->{
             if(requestId!=seq976)return;
             if(verified==null){
                 if(!ownerUnlimited)diamonds.setText("💎 Diamonds: unavailable (not zero)");

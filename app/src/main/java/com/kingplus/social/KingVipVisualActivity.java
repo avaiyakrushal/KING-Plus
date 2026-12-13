@@ -9,6 +9,13 @@ import android.view.*;
 import android.widget.*;
 
 public class KingVipVisualActivity extends Activity {
+    private com.google.firebase.firestore.ListenerRegistration walletLive247;
+    @Override protected void onStop(){
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=null;
+        super.onStop();
+    }
+
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable grad(int a,int b,int r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(dp(r));return g;}
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(10),dp(6),dp(10),dp(6));return t;}
@@ -21,6 +28,9 @@ public class KingVipVisualActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         if(getIntent().hasExtra("previewTier214"))selectedTier9930=Math.max(0,Math.min(LevelSystem.MAX_VIP,getIntent().getIntExtra("previewTier214",0)));
+    }
+    @Override protected void onStart(){
+        super.onStart();
         com.google.firebase.auth.FirebaseUser signed976=
             com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if(signed976==null){
@@ -33,7 +43,8 @@ public class KingVipVisualActivity extends Activity {
         waiting976.setBackgroundColor(0xff081d2d);
         waiting976.setGravity(Gravity.CENTER);
         setContentView(waiting976);
-        KingBackend976.fetchWallet(this,(wallet976,error976)->{
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=KingBackend976.watchWallet(this,(wallet976,error976)->{
             if(isFinishing()||isDestroyed())return;
             if(wallet976!=null){
                 verifiedWallet972=true;

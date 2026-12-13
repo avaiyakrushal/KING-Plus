@@ -435,3 +435,26 @@ jobs:
       - name: Protect server awarded cosmetics
         working-directory: functions
         run: node ../tools/release-rewards242.cjs apply
+
+  firebase247:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy247]')
+    needs: [verify, unsigned-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Verify deployed rules against the previous release
+        working-directory: functions
+        run: node ../tools/release247.cjs check
+      - name: Update only the three verified shop, level and CP callables
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:cosmeticRewards237,functions:buyVipIdentity --non-interactive
+      - name: Recheck and apply the tested rules
+        working-directory: functions
+        run: node ../tools/release247.cjs apply
