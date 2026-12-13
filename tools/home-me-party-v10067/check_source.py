@@ -546,8 +546,10 @@ assert _privacy.count('db.runTransaction(tx->')>=2
 assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _privacy
 assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
-assert 'db.runTransaction(tx->' in _wardrobe and 'tx.get(profile)' in _wardrobe
-assert 'tx.set(profile,m,SetOptions.merge())' in _wardrobe
+assert 'getHttpsCallable("cosmeticRewards237").call(m)' in _wardrobe
+assert 'db.runTransaction(tx->' not in _wardrobe
+assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,{uid,[field]:name,updatedAt:stamp()},{merge:true})' in reward
+assert "if(!eligible(field,name,activityLevel,vipLevel))" in reward
 print('PASS live privacy, block and wardrobe transaction source guards')
 
 # Public profile safety routes use authorized owner queries and atomic report receipts.

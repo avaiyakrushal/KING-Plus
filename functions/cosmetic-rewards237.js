@@ -9,9 +9,11 @@ const requirements=Object.freeze({
 });
 function eligible(field,name,level,vip){
  if(!Object.hasOwn(requirements,field)||typeof name!=='string')return false;
- if(field==='equippedFrame'){
-  const match=/^(User|VIP|SVIP) Royal ([1-9][0-9]?)$/.exec(name);
-  if(match){const n=Number(match[2]);return match[1]==='User'?n<=60&&level>=n:match[1]==='VIP'?n<=30&&vip>=n:n<=10&&svipFor(vip)>=n;}
+ if(['equippedFrame','entranceEffect','chatBubble'].includes(field)){
+  const kind=field==='equippedFrame'?'Royal':field==='entranceEffect'?'Arrival':'Bubble';
+  const match=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);
+  if(match&&match[2]!==kind)return false;
+  if(match){const n=Number(match[3]);return match[1]==='User'?n<=60&&level>=n:match[1]==='VIP'?n<=30&&vip>=n:n<=10&&svipFor(vip)>=n;}
  }
  if(!Object.hasOwn(requirements[field],name))return false;
  const [minLevel,minVip]=requirements[field][name];return level>=minLevel&&vip>=minVip;

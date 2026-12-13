@@ -35,7 +35,7 @@ public class KingWardrobeActivity extends Activity {
     private LevelSystem.Snapshot progress;
     private FirebaseFirestore db;
     private FirebaseUser me;
-    private String category="All";
+    private String category="Frames";
     private boolean obtainedOnly=true,loading=true,saving=false,profileLoaded=false,ownerCatalog=false;
     private LinearLayout itemRow;
     private int itemCount;
@@ -114,9 +114,9 @@ public class KingWardrobeActivity extends Activity {
         body.addView(modes);
         } else {obtainedOnly=true;}
         TextView note=tv(status,12,MUTED,false);note.setOnClickListener(v->{if(!loading&&!saving)loadCollection();});body.addView(note);
-        addPreview();
+        if(profileLoaded&&!loading&&activeAccount())addPreview();
         HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);
-        for(String c:new String[]{"All","Frames","Entrances","Bubbles","Badges"}){TextView tab=tv(c,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{category=c;render();});}
+        for(String c:new String[]{"Frames","Bubbles","Entrances","Badges","All"}){String tabName=c.equals("Frames")?"Avatar Frame":c.equals("Bubbles")?"Chat Bubble":c.equals("Entrances")?"Entrance Effects":c;TextView tab=tv(tabName,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{category=c;render();});}
         scroll.addView(tabs);body.addView(scroll);
         if(profileLoaded&&!loading&&activeAccount()){
             if("All".equals(category)||"Frames".equals(category)){section("Avatar Frames");for(String f:KingCosmetics.FRAMES)addFrame(f);}
@@ -154,7 +154,7 @@ public class KingWardrobeActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setGravity(Gravity.CENTER);
         GradientDrawable surface=bg(equipped?0xffe8f8fa:0xfffafafa,16);surface.setStroke(dp(equipped?2:1),equipped?PURPLE:0xffe5e5e5);row.setBackground(surface);
         TextView art=tv(icon.isEmpty()?"◇":icon,30,INK,true);art.setGravity(Gravity.CENTER);
-        if("equippedFrame".equals(field))art.setBackground(KingCosmetics.avatarFrame(this,name,false));
+        if("equippedFrame".equals(field)){art.setBackground(KingCosmetics.avatarFrame(this,name,false));if(KingCosmetics.rewardTier(name)>0)art.setText("");}
         else if("chatBubble".equals(field)){art.setBackground(bg(KingCosmetics.bubbleColor(name),16));art.setTextColor(Color.WHITE);}
         row.addView(art,new LinearLayout.LayoutParams(dp(88),dp(76)));
         TextView label=tv(name+"\n"+(equipped?"Wearing":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
@@ -165,7 +165,10 @@ public class KingWardrobeActivity extends Activity {
             preview.setGravity(Gravity.CENTER);preview.setMinHeight(dp(112));
             if("equippedFrame".equals(field))preview.setBackground(KingCosmetics.idFrame(this,name));
             if("chatBubble".equals(field)){preview.setBackground(bg(KingCosmetics.bubbleColor(name),16));preview.setTextColor(Color.WHITE);}
-            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Preview").setView(preview).setNegativeButton("Close",null);
+            AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Preview").setNegativeButton("Close",null);
+            if("entranceEffect".equals(field)&&!"None".equals(name)){android.widget.FrameLayout stage=new android.widget.FrameLayout(this);stage.setMinimumHeight(dp(260));KingEntranceView fx=new KingEntranceView(this,"KING Plus",name,equippedFrame);stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));dialog.setView(stage);stage.post(()->fx.start(null));}
+            else if("equippedFrame".equals(field)){preview.setBackground(KingCosmetics.avatarFrame(this,name,false));preview.setText(name);dialog.setView(preview);}
+            else dialog.setView(preview);
             if(unlocked&&!equipped&&profileLoaded&&!loading&&!saving)dialog.setPositiveButton("Dress up",(di,which)->saveItem(field,name));
             if(equipped&&unlocked&&profileLoaded&&!loading&&!saving){
                 String fallback="equippedFrame".equals(field)?"Minimal Frame":"entranceEffect".equals(field)?"None":"chatBubble".equals(field)?"Classic Purple":"None";
