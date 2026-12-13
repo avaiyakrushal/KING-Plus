@@ -16,9 +16,9 @@ import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FieldValue;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.functions.FirebaseFunctions;
+
+
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,7 +32,8 @@ public final class KingFrameGallery981Activity extends Activity {
     private LinearLayout catalog;
     private TextView status;
     private int normalLevel;
-    private int verifiedVipLevel=0; // no paid backend entitlement until verified.
+    private LevelSystem.Snapshot verified;
+    private String galleryUid;
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     private GradientDrawable panel(int color,int radius){
         GradientDrawable d=new GradientDrawable();
@@ -53,8 +54,24 @@ public final class KingFrameGallery981Activity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         showingFrames=getIntent()==null||getIntent().getBooleanExtra("frames",true);
-        normalLevel=LevelSystem.read(this).level;
+        FirebaseUser account=FirebaseAuth.getInstance().getCurrentUser();
+        normalLevel=account==null?LevelSystem.read(this).level:1;
         render();
+        if(account==null)return;
+        galleryUid=account.getUid();
+        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call()
+            .addOnSuccessListener(result->{
+                FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+                if(isFinishing()||isDestroyed()||current==null||!galleryUid.equals(current.getUid()))return;
+                if(!(result.getData() instanceof Map))return;
+                Map<?,?> data=(Map<?,?>)result.getData();
+                if(!(data.get("activityLevel") instanceof Number)||!(data.get("vipLevel") instanceof Number))return;
+                normalLevel=Math.max(1,Math.min(60,((Number)data.get("activityLevel")).intValue()));
+                int vip=Math.max(0,Math.min(30,((Number)data.get("vipLevel")).intValue()));
+                verified=new LevelSystem.Snapshot(normalLevel,0,vip,0L);
+                render();
+            }).addOnFailureListener(this,e->status.setText("Rewards unavailable • reopen to retry"));
+
     }
     private void rankPreview229(LinearLayout page){
         LinearLayout showcase=new LinearLayout(this);
@@ -127,7 +144,7 @@ public final class KingFrameGallery981Activity extends Activity {
         TextView help=text("Original visual designs • save a frame to show it on your profile and Party seat",13,0xffc9c2db,false);
         page.addView(help);
         status=text("Normal Level "+normalLevel+
-            " • Premium VIP awaits verified Diamond Recharge",12,0xffffd479,true);
+            (verified==null?" • Preview":" • VIP "+verified.vipLevel+" • SVIP "+LevelSystem.svipFor(verified.vipLevel)),12,0xffffd479,true);
         page.addView(status);
         rankPreview229(page);
         LinearLayout tabs=new LinearLayout(this);
@@ -156,9 +173,10 @@ public final class KingFrameGallery981Activity extends Activity {
         setContentView(sc);
     }
     private void createCard(String name,String equipped){
-        final boolean can=showingFrames?
-            KingPremiumAccess981.allowedFrame(name,normalLevel,verifiedVipLevel):
-            KingPremiumAccess981.allowedEffect(name,normalLevel,verifiedVipLevel);
+        final boolean can=verified!=null?(showingFrames?
+            KingCosmetics.unlockedFrame(name,verified):KingCosmetics.unlockedEffect(name,verified)):showingFrames?
+            KingPremiumAccess981.allowedFrame(name,normalLevel,0):
+            KingPremiumAccess981.allowedEffect(name,normalLevel,0);
         final String requirement=showingFrames?
             KingCosmetics.requirementFrame(name):KingCosmetics.requirementEffect(name);
         LinearLayout card=new LinearLayout(this);
@@ -213,15 +231,17 @@ public final class KingFrameGallery981Activity extends Activity {
             Toast.makeText(this,"Saved on this phone • sign in to sync with other phones",Toast.LENGTH_LONG).show();
             render();return;
         }
+        if(verified==null||!account.getUid().equals(galleryUid)){
+            status.setText("Reopen to verify this account before saving");return;
+        }
         saving=true;
         status.setText("Saving "+selected+" to Firebase profile…");
         String uid=account.getUid();
         Map<String,Object> update=new HashMap<>();
-        update.put("uid",uid);
-        update.put(frames?"equippedFrame":"entranceEffect",selected);
-        update.put("updatedAt",FieldValue.serverTimestamp());
-        FirebaseFirestore.getInstance().collection("public_profiles").document(uid)
-            .set(update,SetOptions.merge())
+        update.put("action","equip");
+        update.put("field",frames?"equippedFrame":"entranceEffect");
+        update.put("name",selected);
+        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(update)
             .addOnSuccessListener(ok->{
                 saving=false;
                 FirebaseUser live=FirebaseAuth.getInstance().getCurrentUser();

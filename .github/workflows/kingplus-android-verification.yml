@@ -427,18 +427,11 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-      - name: Confirm deployed profile protections match tested rules
+      - name: Check scoped production reward rule change
         working-directory: functions
-        run: |
-          node <<'NODE'
-          const fs=require('node:fs');
-          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
-          const service=require('firebase-admin/security-rules').getSecurityRules();
-          (async()=>{
-            const files=(await service.getFirestoreRuleset()).source;
-            if(files.length!==1||files[0].content!==fs.readFileSync('../firestore.rules','utf8'))
-              throw Error('Live rules differ. Review profile permissions before release.');
-          })().catch(e=>{console.error(e.message);process.exit(1)});
-          NODE
+        run: node ../tools/release-rewards242.cjs check
       - name: Release cosmetic rewards only
         run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cosmeticRewards237 --non-interactive
+      - name: Protect server awarded cosmetics
+        working-directory: functions
+        run: node ../tools/release-rewards242.cjs apply
