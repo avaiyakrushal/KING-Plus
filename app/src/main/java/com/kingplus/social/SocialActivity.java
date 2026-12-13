@@ -453,7 +453,7 @@ public class SocialActivity extends Activity {
         String q = raw.toLowerCase(Locale.US);
         if (q.isEmpty()) { loadDiscover(); return; }
         setLoading("Searching…");
-        if(raw.matches("(?i)VIP[1-9][0-9]{5}")) {
+        if(raw.matches("(?i)VIP[0-9]{6}")) {
             final String premium=raw.substring(3);
             db.collection("king_vip_number_registry").document(premium)
                 .get(com.google.firebase.firestore.Source.SERVER)

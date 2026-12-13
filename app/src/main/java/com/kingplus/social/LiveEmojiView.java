@@ -78,6 +78,15 @@ public final class LiveEmojiView extends View {
     // Deterministic frame rendering is also used by the real Android preview test.
     private KingGifArt left236,right236;
     void drawFrame(Canvas c,float t){
+        if(KingPartyGifCatalog158.isFace(expression)&&expression!=36&&expression!=24){
+            int kind=expression;
+            switch(expression){
+                case 40:kind=0;break;case 41:kind=5;break;case 224:kind=3;break;
+                case 232:kind=11;break;case 207:kind=0;break;case 214:kind=6;break;
+                case 221:kind=4;break;case 233:kind=3;break;
+            }
+            drawFace(c,t,kind);return;
+        }
         if(expression>=202&&expression<=204){
             if(left236==null)left236=KingGifArt.emoji(getContext(),expression==202?200:expression==203?7:40);
             if(right236==null)right236=KingGifArt.emoji(getContext(),expression==202?201:expression==203?2:41);
@@ -157,7 +166,14 @@ public final class LiveEmojiView extends View {
         if(expression==9){color(0xff727ad5);paint.setTextSize(14);paint.setFakeBoldText(true);c.drawText("Z",75,25-wave*4,paint);paint.setFakeBoldText(false);}
         if(expression==2){float f=(t%1.7f)/1.7f;heart(c,14,45-f*28,3+f*3);heart(c,86,51-f*32,4+f*2);}
         // Royal face artwork, with individually moving hands and polished highlights.
-        drawFaceCrown(c,50,16,wave);
+        if(this.expression==40){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);paint.setColor(0xffffb600);
+            c.drawOval(27,6+wave,73,14+wave,paint);paint.setStyle(Paint.Style.FILL);}
+        else if(this.expression==41){for(int x:new int[]{25,75})oval(c,x-4,8,x+4,25,0xff822089);}
+        else drawFaceCrown(c,50,16,wave);
+        if(this.expression==221)oval(c,49,63,61,78+4*wave,0xffff417a);
+        if(this.expression==233)oval(c,72,20+wave,80,34+wave,0xff47bbff);
+        if(this.expression==214)for(int j=-2;j<=2;j++)oval(c,48+j*5,25,51+j*5,29,0xff632021);
+        if(this.expression==207)oval(c,18,46+wave,29,65+wave,0xffffd357);
         if(expression==0||expression==1||expression==2||expression==3||expression==5||expression==6||expression==7||expression==11){
             float y=expression==3||expression==6||expression==11?64:77;
             drawFaceHand(c,17,y-wave*4, -1,expression);

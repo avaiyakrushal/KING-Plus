@@ -423,9 +423,9 @@ module.exports = {
   createCashfreeRechargeLink,
   confirmCashfreeRecharge,
   resumeCashfreeRecharge,
-  buyVipIdentity: require('./vip-style-service').createVipStyleService({
+  buyVipIdentity: onCall(require('./vip-style-service').createVipStyleService({
     db, FieldValue, HttpsError, requireAuth, isBanned
-  }),
+  })),
   claimOwnerVipNumber,
   cosmeticRewards237: onCall(require('./cosmetic-rewards237').createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp:()=>FieldValue.serverTimestamp()})),
   getDailyCheckinStatus,

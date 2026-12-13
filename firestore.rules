@@ -90,6 +90,7 @@ service cloud.firestore {
       let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
       return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
     }
+    match /cp_card_changes/{uid} {allow get: if signedIn();}
     match /cp_private/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       match /links/{pair} {allow read: if signedIn() && request.auth.uid == uid;}
@@ -166,7 +167,10 @@ service cloud.firestore {
 
     match /live_rooms/{roomId} {
       function validRoomFrame() {
-        return request.resource.data.get('roomFrame', 'none') in ['none','royal','aurora','crystal'];
+        let style = request.resource.data.get('roomFrame','none');
+        let grant = /databases/$(database)/documents/king_vip_identity_grants/$(request.auth.uid);
+        return style == 'none' || (style in ['royal','aurora','crystal']
+          && admin() && get(grant).data.uid == request.auth.uid && get(grant).data.vipNumber == '000001');
       }
       function passwordSecretPath() {
         return /databases/$(database)/documents/live_rooms/$(roomId)/secrets/password;

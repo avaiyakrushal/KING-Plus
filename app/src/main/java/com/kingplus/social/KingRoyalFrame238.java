@@ -12,12 +12,19 @@ final class KingRoyalFrame238 extends GradientDrawable {
   if(r<=0)return;
   int jewel=KingCosmetics.rewardColor(name),n=KingCosmetics.rewardTier(name);
   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(r*.23f);
-  p.setShader(new SweepGradient(cx,cy,new int[]{0xff372233,jewel,0xfffff5c1,0xff9b6321,jewel,0xff372233},null));
+  p.setShader(new SweepGradient(cx,cy,new int[]{0xff372233,jewel,0xfffff5c1,jewel,jewel,0xff372233},null));
   canvas.drawCircle(cx,cy,r,p);p.setShader(null);
   p.setStrokeWidth(r*.035f);p.setColor(0xfffce5a0);canvas.drawCircle(cx,cy,r*1.105f,p);
   p.setColor(0xff583520);canvas.drawCircle(cx,cy,r*.88f,p);
   p.setStyle(Paint.Style.FILL);
-  int count=name.startsWith("SVIP")?10:name.startsWith("VIP")?8:6;
+  int style=KingCosmetics.design(name),count=4+style/10;
+  for(int j=0;j<count;j++){
+    canvas.save();canvas.translate(cx,cy);canvas.rotate((j+.5f)*360f/count);
+    p.setColor(jewel);canvas.translate(0,-r*1.11f);
+    canvas.rotate((style%10)*18f);
+    canvas.drawOval(-r*.06f,-r*.20f,r*.06f,r*.20f,p);
+    p.setColor(Color.WHITE);canvas.drawCircle(0,0,r*.032f,p);canvas.restore();
+  }
   for(int i=0;i<count;i++){
     double a=2*Math.PI*i/count+Math.PI/2;float x=cx+(float)Math.cos(a)*r,y=cy+(float)Math.sin(a)*r;
     gem(canvas,x,y,r*(.13f+(n%4)*.016f),jewel);
@@ -34,7 +41,7 @@ final class KingRoyalFrame238 extends GradientDrawable {
   }
   if(name.startsWith("VIP")||name.startsWith("SVIP")||host){
     float x=cx,y=cy-r*1.03f,k=r*.25f;Path crown=new Path();crown.moveTo(x-k,y);crown.lineTo(x-k*1.05f,y-k*.8f);crown.lineTo(x-k*.45f,y-k*.35f);crown.lineTo(x,y-k*1.14f);crown.lineTo(x+k*.45f,y-k*.35f);crown.lineTo(x+k*1.05f,y-k*.8f);crown.lineTo(x+k,y);crown.close();
-    p.setColor(0xffffd468);canvas.drawPath(crown,p);
+    p.setColor(jewel);canvas.drawPath(crown,p);
   }
  }
  private void gem(Canvas c,float x,float y,float r,int color){

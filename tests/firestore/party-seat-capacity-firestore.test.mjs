@@ -87,9 +87,10 @@ try{
  await assertSucceeds(changeGuestCapacity(H,12));
  await assertSucceeds(move(H,'host',12));
  if((await getDoc(seat(B,13))).exists())throw Error('leaving Console left a second seat behind');
- await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg',roomFrame:'crystal'}));
+ await assertFails(updateDoc(room(H),{roomFrame:'crystal'}));
+ await assertSucceeds(updateDoc(room(H),{theme:'Royal',coverUrl:'https://example.com/room-cover.jpg'}));
  const roomForMember=await assertSucceeds(getDoc(room(B)));
- if(roomForMember.get('theme')!=='Royal'||!roomForMember.get('coverUrl')||roomForMember.get('roomFrame')!=='crystal')
+ if(roomForMember.get('theme')!=='Royal'||!roomForMember.get('coverUrl')||roomForMember.get('roomFrame')==='crystal')
    throw Error('Room presentation did not sync');
  await assertFails(updateDoc(room(B),{theme:'KTV'}));
  await assertFails(updateDoc(room(B),{coverUrl:'https://example.com/changed-cover.jpg'}));

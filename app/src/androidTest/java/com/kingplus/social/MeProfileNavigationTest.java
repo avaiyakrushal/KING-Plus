@@ -498,7 +498,7 @@ public class MeProfileNavigationTest {
                 android.graphics.Rect visible=new android.graphics.Rect();
                 assertTrue("Solo playback must be on screen",play.getGlobalVisibleRect(visible));
                 assertTrue("Solo playback must not be clipped",visible.height()>=play.getHeight()-1);
-                find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Gift tab All",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Gift tab Classic",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Gift tab Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 find("Velvet ring box · CP only",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
@@ -693,7 +693,7 @@ public class MeProfileNavigationTest {
             java.util.concurrent.CountDownLatch closed=new java.util.concurrent.CountDownLatch(1);
             java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
             scenario.onActivity(a->{
-                find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                find("Gift tab All",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 View film=find("Solo GIF preview: Egg Splash",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(film instanceof GiftBurstView);

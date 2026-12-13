@@ -102,11 +102,11 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout profileHead=new LinearLayout(this);profileHead.setGravity(Gravity.CENTER_VERTICAL);profileHead.setPadding(dp(12),dp(10),dp(12),dp(10));profileHead.setBackground(bg(Color.WHITE,18));
         android.graphics.drawable.GradientDrawable card=KingCosmetics.profileCard(this,p.getString("profileCard"));if(card!=null)profileHead.setBackground(card);
         KingProfileAvatar avatar=new KingProfileAvatar(this,n,28);
-        FrameLayout frameHolder=new FrameLayout(this);frameHolder.setBackground(KingCosmetics.avatarFrame(this,frame,false));frameHolder.setPadding(dp(8),dp(8),dp(8),dp(8));frameHolder.addView(avatar,new FrameLayout.LayoutParams(-1,-1));profileHead.addView(frameHolder,new LinearLayout.LayoutParams(dp(86),dp(86)));
+        FrameLayout frameHolder=new FrameLayout(this);frameHolder.setBackground(KingCosmetics.avatarFrame(this,"Minimal Frame",false));frameHolder.setPadding(dp(8),dp(8),dp(8),dp(8));frameHolder.addView(avatar,new FrameLayout.LayoutParams(-1,-1));profileHead.addView(frameHolder,new LinearLayout.LayoutParams(dp(86),dp(86)));
         if(!photo.isEmpty())loadProfilePhoto940(avatar.photo,avatar.initial,photo);
         LinearLayout idBlock=new LinearLayout(this);idBlock.setOrientation(LinearLayout.VERTICAL);idBlock.setPadding(dp(12),0,0,0);TextView nm=tv(n,20,INK,true);idBlock.addView(nm,new LinearLayout.LayoutParams(-1,dp(32)));String issued9998=KingPublicId9996.verified(p.getString("publicId"));
         TextView pid=tv("◇ KING ID  "+(issued9998==null?"Not issued":issued9998)+" ◇",12,MUTED,true);pid.setBackground(bg(0xfff2eff6,14));idBlock.addView(pid,new LinearLayout.LayoutParams(-1,dp(32)));TextView lvLine=tv("VIP not verified  ·  Activity Lv."+(lv==null?1:lv),12,PURPLE,true);idBlock.addView(lvLine,new LinearLayout.LayoutParams(-1,dp(28)));profileHead.addView(idBlock,new LinearLayout.LayoutParams(0,dp(90),1));body.addView(profileHead,new LinearLayout.LayoutParams(-1,dp(108)));
-        KingVipIdentityStyle.load(this,uid,nm,pid);
+        KingLive247.watch(nm,"king_vip_identity_grants/"+uid,g->{KingVipIdentityStyle.applyGrant(g,nm,pid);KingShop247.bind(frameHolder,g);});
 
         TextView hero=tv("KING Plus • "+LevelSystem.levelTier((int)(long)(lv==null?1L:lv))+"  •  "+(xp==null?0:xp)+" XP",13,MUTED,true);hero.setGravity(Gravity.CENTER);hero.setBackground(bg(0xfffff0a5,14));body.addView(hero,new LinearLayout.LayoutParams(-1,dp(44)));
         // Public paid prestige requires a trusted backend grant, never self-authored profile fields.
@@ -152,7 +152,7 @@ public class KingPublicProfileActivity extends Activity {
                 if(!isFinishing()&&!isDestroyed()&&wishUid9983.equals(uid))
                     wishBadge9983.setText("🎁 Gift Wish unavailable online");
             });
-        TextView cosmetics=tv("🖼 "+frame+"     ✨ "+effect+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge+"     💬 "+bubble),12,PURPLE,true);cosmetics.setGravity(Gravity.CENTER_VERTICAL);cosmetics.setBackground(bg(0xfff7f3fb,13));LinearLayout.LayoutParams c953=new LinearLayout.LayoutParams(-1,dp(badge.equals("None")?48:62));c953.setMargins(0,dp(5),0,0);body.addView(cosmetics,c953);
+        TextView cosmetics=tv( "✨ "+effect+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge+"     💬 "+bubble),12,PURPLE,true);cosmetics.setGravity(Gravity.CENTER_VERTICAL);cosmetics.setBackground(bg(0xfff7f3fb,13));LinearLayout.LayoutParams c953=new LinearLayout.LayoutParams(-1,dp(badge.equals("None")?48:62));c953.setMargins(0,dp(5),0,0);body.addView(cosmetics,c953);
         section("About me");
         StringBuilder aboutText=new StringBuilder(bio);
         String hometown=profileText(p,"hometown");
@@ -193,7 +193,7 @@ public class KingPublicProfileActivity extends Activity {
             startActivity(gallery);
         });
         row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
-        row("🎭 Collection & cosmetics","Frame, entrance and chat bubble",()->showPublicCollection953(p));
+        row("🎭 Collection & cosmetics","Entrance and chat bubble",()->showPublicCollection953(p));
         if(!ownProfile)row("🎁 Send a gift","Open gifting for this profile",this::openGift);
         row("💞 Relationship","CP / relationship center",()->openCommunity("Relationship"));
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
@@ -298,7 +298,7 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));
         TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title);
         TextView progress=tv("Checking verified prestige…",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));root.addView(progress,new LinearLayout.LayoutParams(-1,-2));
-        TextView cosmetic=tv("🖼 "+frame+"\n✨ "+effect+"\n💬 "+bubble+"\n🏷 "+badge,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
+        TextView cosmetic=tv( "✨ "+effect+"\n💬 "+bubble+"\n🏷 "+badge,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
         root.addView(tv("Frame, entrance, badge and chat bubble reflect this member’s profile selections.",12,MUTED,false));
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Collection").setView(root).setPositiveButton("Send Gift",(di,which)->openGift()).setNegativeButton("Close",null);
         FirebaseUser viewer=FirebaseAuth.getInstance().getCurrentUser();

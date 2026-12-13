@@ -32,7 +32,6 @@
         <activity android:name=".KingVipVisualActivity" android:exported="false" />
         <activity android:name=".KingSavedRooms9990Activity" android:exported="false" />
         <activity android:name=".KingMeVerifiedPrestige9988Activity" android:exported="false" />
-        <activity android:name=".KingFrameGallery981Activity" android:exported="false" />
         <activity android:name=".KingRecharge974Activity" android:exported="false" />
         <activity android:name=".KingConnection983Activity" android:exported="false" />
         <activity android:name=".KingPhoneOtp975Activity" android:exported="false" />

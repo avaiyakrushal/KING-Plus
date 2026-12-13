@@ -1140,36 +1140,43 @@ public class MainActivity extends Activity {
         photoUploadPending10067=true;photoStatus10067("Preparing profile photo…");
         new Thread(()->{
             try{
-                byte[] jpeg=KingProfilePhoto10067.prepareFreeThumbnail195(KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri));
+                byte[] jpeg=KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri);
                 runOnUiThread(()->{
                     if(!photoAttemptActive10157(owner10067,attempt))return;
-                    pendingPhotoJpeg10157=jpeg;
                     pendingPhotoUrl10157=Uri.parse("kingphoto://"+owner10067.getUid()+"/"+java.util.UUID.randomUUID());
                     if(isFinishing()||isDestroyed()){clearPendingPhoto10157();return;}
-                    ImageView preview=new ImageView(this);
-                    preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    preview.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length));
-                    preview.setBackgroundColor(0xff26183c);
-                    preview.setClipToOutline(true);
-                    preview.setOutlineProvider(new android.view.ViewOutlineProvider(){
-                        @Override public void getOutline(android.view.View v,android.graphics.Outline outline){
-                            outline.setOval(0,0,v.getWidth(),v.getHeight());
-                        }
-                    });
+                    KingCrop247 preview=new KingCrop247(this,android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length));
                     FrameLayout box=new FrameLayout(this);
-                    box.addView(preview,new FrameLayout.LayoutParams(dp(184),dp(184),android.view.Gravity.CENTER));
+                    box.addView(preview,new FrameLayout.LayoutParams(dp(236),dp(236),android.view.Gravity.CENTER));
                     box.setPadding(0,dp(12),0,dp(12));
                     photoStatus10067("Preview • tap Save to publish");
                     Runnable discard=()->{
                         if(!photoAttemptActive10157(owner10067,attempt))return;
                         clearPendingPhoto10157();photoStatus10067("Your previous photo is unchanged");
                     };
-                    new AlertDialog.Builder(this).setTitle("Profile photo preview").setView(box)
+                    new AlertDialog.Builder(this).setTitle("Crop photo").setMessage("Drag to move • Pinch to zoom").setView(box)
                         .setNegativeButton("Cancel",(d,w)->discard.run()).setOnCancelListener(d->discard.run())
                         .setNeutralButton("Choose again",(d,w)->{
                             if(!photoAttemptActive10157(owner10067,attempt))return;
                             discard.run();chooseProfilePhoto10067();
-                        }).setPositiveButton("Save",(d,w)->commitPreparedPhoto10157(owner10067,attempt)).show();
+                        }).setPositiveButton("Save",(d,w)->{
+                            if(!photoAttemptActive10157(owner10067,attempt))return;
+                            java.util.concurrent.Callable<byte[]> crop=preview.snapshot();
+                            new Thread(()->{
+                                try{
+                                    byte[] cropped=crop.call();
+                                    runOnUiThread(()->{
+                                        if(!photoAttemptActive10157(owner10067,attempt))return;
+                                        pendingPhotoJpeg10157=cropped;
+                                        commitPreparedPhoto10157(owner10067,attempt);
+                                    });
+                                }catch(Exception|OutOfMemoryError failure){
+                                    runOnUiThread(()->{if(photoAttemptActive10157(owner10067,attempt)){
+                                        clearPendingPhoto10157();photoStatus10067("Crop failed. Please choose the photo again.");
+                                    }});
+                                }
+                            }).start();
+                        }).show();
                 });
             }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{
                 if(!photoAttemptActive10157(owner10067,attempt))return;
@@ -1684,13 +1691,12 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Privilege Pack","Privilege Shop","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
-        String[] icons={"▣","🪙","📊","🎁","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
+        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
             ()->openDeepFlow810("coin_mall"),
             ()->openDeepFlow810("data_center"),
-            ()->openDeepFlow810("privilege_pack"),
             ()->openDeepFlow810("privilege_shop"),
             ()->startActivity(new Intent(this,KingVipVisualActivity.class)),
             ()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),
@@ -2079,11 +2085,7 @@ public class MainActivity extends Activity {
         button("Back to Wallet",CARD,this::walletPage);
     }
     private void backpackPage(){
-        screen="backpack"; base("Backpack","Your room items and rewards");
-        text("On-device gift activity (not paid Diamonds)",18,Color.WHITE,true);text("🎁 Sent gifts   ×"+giftCount,17,Color.WHITE,false);text("📥 Received gifts   ×"+receivedGiftCount,17,Color.WHITE,false);
-        String frame=KingCosmetics.frame(this);String effect=KingCosmetics.effect(this);
-        text("ID Frames & Entrance Effects",18,Color.WHITE,true);text(KingCosmetics.frameEmoji(frame)+"  ID frame: "+frame,15,MUTED,false);text(KingCosmetics.effectEmoji(effect)+"  Entry effect: "+effect,15,MUTED,false);button("🖼 Choose ID / Profile Frame",CARD,()->selectCosmetic730(true));button("✨ Choose Room Entry Effect",CARD,()->selectCosmetic730(false));
-        button("Back",CARD,this::profile);
+        startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","All"));
     }
 
     private void levelPage(){
@@ -2103,7 +2105,7 @@ public class MainActivity extends Activity {
             13,MUTED,false);
         text("Achievements • locked",18,Color.WHITE,true);
         text("Voice, room and game activity are not verified for rewards yet.",14,MUTED,false);
-        button("🎒 Collection & Frames",PURPLE,()->openCommunityHub700("Collection"));
+        button("🎒 Collection",PURPLE,()->openCommunityHub700("Collection"));
         button("Back",CARD,this::profile);
     }
 
@@ -2182,7 +2184,7 @@ public class MainActivity extends Activity {
 
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(10),dp(12),dp(24));sv.addView(content);
         LinearLayout header=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_identity_10064,content,false);
-        String equippedFrame730=KingCosmetics.frame(this);
+        String equippedFrame730="Minimal Frame";
         FrameLayout avatarFrame730=header.findViewById(R.id.me_avatar_10064);
         liveMeAvatar10067=avatarFrame730;liveMeAvatarUrl10067=remotePhoto931;
         avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,equippedFrame730,false));
@@ -2195,7 +2197,14 @@ public class MainActivity extends Activity {
         TextView id=header.findViewById(R.id.me_id_10064);id.setText("ID: "+uid);
         id.setBackground(KingCosmetics.idFrame(this,equippedFrame730));
         loadVerifiedMeId10002(id,"profile",equippedFrame730);
-        KingVipIdentityStyle.load(this,currentProfileOwner10031,name,null);
+        if(currentProfileOwner10031!=null&&!currentProfileOwner10031.isEmpty()){
+            KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
+                KingVipIdentityStyle.applyGrant(g,name,id);
+                if(g!=null&&"000001".equals(g.get("vipNumber"))&&currentProfileOwner10031.equals(g.get("uid")))
+                    avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,KingCosmetics.frame(this),false));
+                KingShop247.bind(avatarFrame730,g);
+            });
+        }
         LinearLayout mini=header.findViewById(R.id.me_badges_10064);
         TextView vip=smallBadge("VIP …",0xffffe57b,0xff5a4100);
         vip.setContentDescription("Open VIP Center");
@@ -2230,7 +2239,7 @@ public class MainActivity extends Activity {
         mePhotoStatus10156.setTextSize(12);mePhotoStatus10156.setTextColor(0xff725d00);mePhotoStatus10156.setPadding(dp(6),dp(4),dp(6),dp(6));
         identityCard.addView(mePhotoStatus10156,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->new KingCP236(this,null).show());loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
         addMeSectionHeader100155(content,"Account & benefits");
         // The entry is visible only after a fresh Firebase admin claim for this account.
         final FirebaseUser owner191=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
@@ -2251,16 +2260,19 @@ public class MainActivity extends Activity {
             owner191.getIdToken(true).addOnSuccessListener(token->{
                 FirebaseUser now=firebaseAuth.getCurrentUser();
                 if(!isFinishing()&&!isDestroyed()&&ownerPanel191.isAttachedToWindow()&&"profile".equals(screen)&&now!=null&&owner191.getUid().equals(now.getUid())&&Boolean.TRUE.equals(token.getClaims().get("admin")))
-                    ownerPanel191.setVisibility(View.VISIBLE);
+                    KingLive247.watch(ownerPanel191,"king_vip_identity_grants/"+owner191.getUid(),grant->{
+                        boolean owner=grant!=null&&owner191.getUid().equals(grant.get("uid"))&&"000001".equals(grant.get("vipNumber"));
+                        ownerPanel191.setVisibility(owner?View.VISIBLE:View.GONE);
+                    });
             });
         }
         addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{this::walletPage,()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
-        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Privilege Shop","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("settings"),this::privacySafetyPage});
+        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Style Center","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("settings"),this::privacySafetyPage});
         addMeSectionHeader100155(content,"Social & profile");
         addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Backpack","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),this::backpackPage,()->openDeepFlow810("data_center"),this::helpCenterPage});
 
         addMeSectionHeader100155(content,"Activity & rewards");
-        addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","Dress & Effects","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->openDeepFlow810("privilege_shop"),()->openDeepFlow810("discover_center")});
+        addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","SVIP","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),()->openDeepFlow810("discover_center")});
         addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Visitors","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::showProfileVisitors940,()->openCommunityHub700("Moments")});
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingRoyalTheme10021.card(this,16));TextView fi=new TextView(this);fi.setText("👑");fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         // Avoid truncating Me shortcuts on narrow phones or increased Android font scale.
@@ -2483,19 +2495,11 @@ public class MainActivity extends Activity {
         if(badge==null||ownerUid==null||ownerUid.isEmpty())return;
         badge.setText("Lv.…");
         badge.setOnClickListener(v->openDeepFlow810("level_center"));
-        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("getDailyCheckinStatus").call()
-            .addOnSuccessListener(result->{
-                FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(isFinishing()||isDestroyed()||!"profile".equals(screen)||badge!=liveMeLevel10095
-                    ||badge.getParent()==null||current==null||!ownerUid.equals(current.getUid())
-                    ||!(result.getData() instanceof Map))return;
-                Object level=((Map<?,?>)result.getData()).get("activityLevel");
-                badge.setText(level instanceof Number?"Lv."+((Number)level).intValue():"Lv.—");
-            }).addOnFailureListener(error->{
-                FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(!isFinishing()&&!isDestroyed()&&"profile".equals(screen)&&badge==liveMeLevel10095
-                    &&badge.getParent()!=null&&current!=null&&ownerUid.equals(current.getUid()))badge.setText("Lv.—");
-            });
+        KingLive247.watch(badge,"king_daily_checkins/"+ownerUid,d->{
+            if(badge!=liveMeLevel10095)return;
+            Object xp=d==null?null:d.exists()?d.get("activityXp"):Long.valueOf(0);
+            badge.setText(xp instanceof Long&&(Long)xp>=0?"Lv."+LevelSystem.levelFor((Long)xp):"Lv.—");
+        });
     }
     private int profileFollowGeneration10008;
     private void stopProfileFollowUpdates965(){
@@ -3204,40 +3208,18 @@ public class MainActivity extends Activity {
         if(counter==null||firestore==null||firebaseAuth==null||
            firebaseAuth.getCurrentUser()==null){if(counter!=null)counter.setText("—");return;}
         final String account9985=firebaseAuth.getCurrentUser().getUid();
-        final java.util.List<String[]> pairs9985=new java.util.ArrayList<>();
-        final int[] remaining9985={3};
-        final boolean[] unavailable9985={false};
-        Runnable finish9985=()->{
-            remaining9985[0]--;
-            if(remaining9985[0]!=0||isFinishing()||isDestroyed()||
-               firebaseAuth==null||firebaseAuth.getCurrentUser()==null||
-               !account9985.equals(firebaseAuth.getCurrentUser().getUid()))return;
-            if(unavailable9985[0])counter.setText("—");
-            else counter.setText(String.valueOf(
-                KingMeCouplePolicy9985.countAccepted(account9985,pairs9985)));
-        };
-        java.util.function.Consumer<com.google.firebase.firestore.QuerySnapshot> take9985=snapshot->{
-            if(snapshot!=null)for(DocumentSnapshot item:snapshot.getDocuments()){
-                String a=item.getString("uidA"),b=item.getString("uidB");
-                String status=item.getString("status");
-                pairs9985.add(new String[]{a,b,status});
+        counter.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            com.google.firebase.firestore.ListenerRegistration registration;
+            public void onViewAttachedToWindow(View view){
+                registration=firestore.collection("cp_private").document(account9985).collection("links")
+                    .whereEqualTo("status","active").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(rows,error)->{
+                        FirebaseUser now=firebaseAuth.getCurrentUser();
+                        if(registration==null||now==null||!account9985.equals(now.getUid()))return;
+                        counter.setText(error==null&&rows!=null&&!rows.getMetadata().isFromCache()&&!rows.getMetadata().hasPendingWrites()?String.valueOf(rows.size()):"—");
+                    });
             }
-            finish9985.run();
-        };
-        firestore.collection("cp_private").document(account9985).collection("links")
-            .whereEqualTo("status","active").get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(rows->{
-                for(DocumentSnapshot row:rows)pairs9985.add(new String[]{account9985,row.getString("peer"),"accepted"});
-                finish9985.run();
-            }).addOnFailureListener(e->finish9985.run());
-        firestore.collection("relationships").whereEqualTo("uidA",account9985).limit(100)
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(take9985::accept)
-          .addOnFailureListener(e->{unavailable9985[0]=true;finish9985.run();});
-        firestore.collection("relationships").whereEqualTo("uidB",account9985).limit(100)
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(take9985::accept)
-          .addOnFailureListener(e->{unavailable9985[0]=true;finish9985.run();});
+            public void onViewDetachedFromWindow(View v){if(registration!=null)registration.remove();registration=null;}
+        });
     }
 
     private void meRow(LinearLayout host,String icon,String title,String subtitle,Runnable action){
@@ -3469,11 +3451,6 @@ public class MainActivity extends Activity {
     private void shareText(String value){Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,value);startActivity(Intent.createChooser(send,"Share with"));}
     private void appendNotification(String value){String old=getPreferences(0).getString("notifications_log","");getPreferences(0).edit().putString("notifications_log",value+(old.isEmpty()?"":"|||"+old)).putBoolean("notifications_read",false).apply();}
     private void newMessageDialog(){final EditText e=new EditText(this);e.setHint("User name");new AlertDialog.Builder(this).setTitle("New message").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{String n=e.getText().toString().trim();if(n.isEmpty())n="New Friend";conversation(n);}).show();}
-    private void selectCosmetic730(boolean frame){
-        Intent i=new Intent(this,KingFrameGallery981Activity.class);
-        i.putExtra("frames",frame);
-        startActivity(i);
-    }
     private void selectCosmetic(String key,String[] values,Runnable refresh){int selected=0;String current=getPreferences(0).getString(key,values[0]);for(int i=0;i<values.length;i++)if(values[i].equals(current))selected=i;new AlertDialog.Builder(this).setTitle("Choose item").setSingleChoiceItems(values,selected,(d,w)->{getPreferences(0).edit().putString(key,values[w]).apply();d.dismiss();refresh.run();}).setNegativeButton("Cancel",null).show();}
 
     private void helpCenterPage(){screen="help";base("Help & Feedback","KING Plus support center");button("Login & OTP help",CARD,this::authDiagnostics910);

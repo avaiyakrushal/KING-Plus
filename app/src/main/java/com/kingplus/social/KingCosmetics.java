@@ -40,7 +40,23 @@ public final class KingCosmetics {
     static String rideIcon(String name){int n=svipItem(name,"Ride");return n==0?"":new String[]{"🐎","🏍","🏎","🦅","🦄","🛥","✈","🐉","🚀","👑"}[n-1];}
     static int rewardTier(String name){return royalTier(royalKey(name));}
     static boolean rewardUnlocked(String name,LevelSystem.Snapshot s){return rewardTier(name)>0&&unlockedFrame(royalKey(name),s);}
-    static int rewardColor(String name){int tier=rewardTier(name);return android.graphics.Color.HSVToColor(new float[]{(tier*29+(name.startsWith("SVIP")?42:name.startsWith("VIP")?12:195))%360,.76f,.82f});}
+    static int design(String name){
+        int n=rewardTier(name);
+        return n<=0?-1:((n-1+(name.startsWith("SVIP")?90:name.startsWith("VIP")?60:0))*37+13)%100;
+    }
+    static int rewardColor(String name){
+        int key=design(name);
+        if(key==13)return 0xffc0c0c0;
+        return android.graphics.Color.HSVToColor(new float[]{Math.max(0,key)*3.6f,.54f+.08f*(key%4),.96f});
+    }
+    static GradientDrawable bubble247(String name,float density){
+        int key=design(name),gem=rewardColor(name);
+        float a=(4+key%10*2)*density,b=(4+key/10*2)*density,c=26*density-a,e=26*density-b;
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.values()[key%8],
+            new int[]{(gem&0xffffff)|0xaa000000,0xee15142a,0xf528153b});
+        d.setCornerRadii(new float[]{a,a,b,b,c,c,e,e});
+        d.setStroke(Math.max(1,Math.round(density*1.5f)),gem);return d;
+    }
     public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple","Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"});
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
     static GradientDrawable profileCard(Context context,String name){

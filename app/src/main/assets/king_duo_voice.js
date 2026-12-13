@@ -38,8 +38,8 @@ const KingRtc = (() => {
   function mute(){if(track){track.enabled=false;track.stop();track=null;}}
   async function capture(ticket){
     if(!sender||!wanted||track||ticket!==generation||closed)return;
-    const stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{
-      echoCancellation:true,autoGainControl:true,noiseSuppression:true}});
+    let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{
+      echoCancellation:true,autoGainControl:true,noiseSuppression:true}});}catch(error){if(closed||!wanted||ticket!==generation)return;throw error;}
     const t=stream.getAudioTracks()[0];
     if(closed||!wanted||ticket!==generation){t.stop();return;}
     track=t;await sender.replaceTrack(t);
@@ -49,11 +49,11 @@ const KingRtc = (() => {
     wanted=on;const ticket=++generation;
     if(!on)mute();else run(()=>capture(ticket));
   }
-  function hear(on){audible=on;if(audio)audio.muted=!on;}
+  function hear(on){audible=on;if(audio){audio.muted=!on;if(on&&audio.paused)audio.play().catch(fail);}}
   async function send(desc){
     await pc.setLocalDescription(desc);
     if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
-      const timer=setTimeout(resolve,4500);
+      const timer=setTimeout(resolve,8000);
       pc.onicegatheringstatechange=()=>{
         if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve();}
       };
@@ -71,7 +71,7 @@ const KingRtc = (() => {
         const other=await crypto.subtle.importKey('raw',decode(remote),{name:'ECDH',namedCurve:'P-256'},false,[]);
         key=await crypto.subtle.deriveKey({name:'ECDH',public:other},pair.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
         if(closed)return;
-        pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
+        pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]});
         pc.onconnectionstatechange=()=>{
           if(closed)return;
           if(pc.connectionState==='connected'){

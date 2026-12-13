@@ -1487,8 +1487,8 @@ public class CommunityHubActivity extends Activity {
         android.widget.ProgressBar levelBar952=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);long nextXp952=Math.max(1,s.nextLevelXp());levelBar952.setMax((int)Math.min(Integer.MAX_VALUE,nextXp952));levelBar952.setProgress((int)Math.min(Integer.MAX_VALUE,Math.max(0,s.xp)));hero952.addView(levelBar952,new LinearLayout.LayoutParams(-1,dp(10)));
         LinearLayout.LayoutParams hp952=new LinearLayout.LayoutParams(-1,dp(92));hp952.setMargins(0,dp(6),0,dp(8));body.addView(hero952,hp952);
 
-        TextView wardrobe=button("👗 Open Wardrobe • Frames, Effects, Bubbles & Badges",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView equipped952=tv("🖼 "+KingCosmetics.frame(this)+"   ✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
+        TextView wardrobe=button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
+        TextView equipped952=tv( "✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
 
         body.addView(tv("Medals & Achievements",16,DARK,true));
         LinearLayout medals952=new LinearLayout(this);medals952.setOrientation(LinearLayout.VERTICAL);

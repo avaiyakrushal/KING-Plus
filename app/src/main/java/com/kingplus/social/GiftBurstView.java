@@ -244,6 +244,16 @@ public final class GiftBurstView extends View {
         float drift=(float)Math.sin(t*Math.PI*(1.3+index235*.031)+index235*2.4);
         float x=w*(.5f+side*.55f*approach),y=h*lane+u*.048f*drift;
         float size=u*(.40f+.022f*(index235%7))*(1-.46f*approach);
+        if(!preview&&t<.82f){
+            float wave=(float)Math.sin(Math.PI*t/.82f);
+            drawLight(c,x,y,size*.72f,KingTrim228.jewel(index235+1),alpha*.52f*wave);
+            for(int k=0;k<12;k++){
+                double orbit=k*Math.PI/6+side*t*3.5;
+                float radius=size*(.33f+.26f*wave+.05f*(k%3));
+                star(c,x+radius*(float)Math.cos(orbit),y+radius*(float)Math.sin(orbit),
+                    u*(.006f+.009f*(k%3)),alpha*wave);
+            }
+        }
         float angle=0;
         if(romance231>=0){
             c.save();c.translate(side*w*.28f*approach,(lane-.48f)*h*.55f);

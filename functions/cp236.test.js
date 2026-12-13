@@ -80,3 +80,21 @@ test('Blocks, depleted balance and admin-only pause',async()=>{
  await assert.rejects(call('bobby','alice','accept',{offer:find('alice').offer}));
  assert.equal(find('bobby').status,'pending');
 });
+test('room bio hides requests, other bonds, blocked and ended couples',async()=>{
+ const {db,call,find}=setup(),card=()=>call('carol','alice','roomCouple',{room:'test'});
+ await assert.rejects(card());
+ db.data.set('live_rooms/test',{closed:false});
+ for(const uid of ['alice','carol'])db.data.set('live_rooms/test/members/'+uid,{uid});
+ await call('alice','bobby','invite',{type:'Girlfriend',price:5000});
+ assert.deepEqual(await card(),{});
+ const {offer}=find('bobby');
+ await call('bobby','alice','accept',{offer});
+ assert.deepEqual(await card(),{partner:'bobby'});
+ db.data.set('blocks/bobby_carol',{});
+ assert.deepEqual(await card(),{});
+ db.data.delete('blocks/bobby_carol');
+ const link=find('alice');
+ for(const type of ['Friend','Sister','Brother']){link.type=type;assert.deepEqual(await card(),{});}
+ link.type='Girlfriend';
+ await call('alice','bobby','end',{offer});assert.deepEqual(await card(),{});
+});

@@ -360,9 +360,7 @@ public class KingDeepFlowActivity extends Activity {
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
         row("🧱","My Gift Wall","Received gift collection","gift_wall");
-        row("🎭","Privilege Pack","Frames, entrances, bubbles and badges","privilege_pack");
-        row("🛍","Privilege Shop","Equip KING Plus cosmetics","privilege_shop");
-        row("🎭","Dress & Effects","Frames, entrance, bubbles and room cosmetics","privilege_shop");
+        row("🎭","Style Center","VIP number, paid frames, names and effects","privilege_shop");
         row("🏆","Rankings","Contribution, charisma, games and events","discover_center");
         row("✅","Tasks / Check-in","Daily level and activity tasks","task_center");
         row("🎪","Events","Party, PK, gift and relationship events","event_center");
@@ -391,29 +389,15 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void privilegePack(){
         hero("👑 My Privilege Pack","Account collection • preview, obtained items and equip");
-        row("🖼","Avatar Frame","View verified free frames",()->openWardrobe("Frames",true));
-        row("✨","Entrance Effects","View eligible entrance effects",()->openWardrobe("Entrances",true));
-        row("💬","Chat Bubble","View eligible chat bubbles",()->openWardrobe("Bubbles",true));
-        row("🏷","Badge","View eligible name badges",()->openWardrobe("Badges",true));
+        row("🎭","Style Center","VIP number, name styles and effects","privilege_shop");
         row("🏅","Medal Wall","Server-confirmed check-in achievements","medal_center");
         section("Room tools");
         row("🎨","Room Background","Change a joined room's theme with permission","detail_room_theme");
         row("🪑","Seat Layout","Manage seats in a joined room","detail_vip_seat");
-        section("Manage");row("🛍","Privilege Shop","Browse and preview available and locked items",()->openWardrobe("All",false));row("💎","VIP Progress","Review VIP tiers and privileges","vip");
-        section("Not available yet");
-        body.addView(tv("Sound Wave · Couple Entrance Effect · Unique ID · Bowler Hat · Profile Background · Voucher · Dynamic Personal Page · Seat Dynamic Effect · Keepsake · Relationship Card · Room Frame · Emoji Collection · Nickname Effects. No purchases or entitlements are granted by this list.",13,sub(),false));
+        row("💎","VIP Progress","Review VIP tiers and privileges","vip");
     }
-    private void privilegeShop(){
-        hero("🛍 Privilege Shop","Preview or equip account-verified KING Plus cosmetics.");
-        section("Collections");
-        row("🖼","Avatar Frames","Preview and equip verified frames",()->openWardrobe("Frames",false));
-        row("✨","Entrance Effects","Preview and equip verified entrance effects",()->openWardrobe("Entrances",false));
-        row("💬","Chat Bubbles","Preview and equip verified bubbles",()->openWardrobe("Bubbles",false));
-        row("🏷","Name Badges","Preview and equip verified badges",()->openWardrobe("Badges",false));
-        row("🎭","All Cosmetics","Open your cloud-confirmed wardrobe",()->openWardrobe("All",false));
-    }
-
-    private void vipCenter(){LevelSystem.Snapshot s=LevelSystem.read(this);hero("💎 VIP "+s.vipLevel+" / "+LevelSystem.MAX_VIP,LevelSystem.vipName(s.vipLevel)+" • "+s.vipPoints+" VIP points");long from=LevelSystem.vipThreshold(s.vipLevel),to=s.nextVipPoints();int pc=s.vipLevel>=LevelSystem.MAX_VIP?100:(int)Math.max(0,Math.min(100,(s.vipPoints-from)*100/Math.max(1,to-from)));ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pc);body.addView(p,new LinearLayout.LayoutParams(-1,dp(24)));TextView progress=tv(s.vipLevel>=LevelSystem.MAX_VIP?"MAX VIP 30":pc+"% to VIP "+(s.vipLevel+1)+" • next at "+to,12,sub(),false);body.addView(progress);section("VIP level cards");for(int start=0;start<=LevelSystem.MAX_VIP;start+=5){int end=Math.min(LevelSystem.MAX_VIP,start+4);final int a=start,b=end;row("💠","VIP "+a+" – "+b,"Tap to preview privileges",()->showVipRange(a,b,s.vipLevel));}section("Privileges");row("👑","Identity","VIP badge, name styling and profile card","detail_vip_identity");row("✨","Entrance","VIP linked entrance effect","privilege_shop");row("🖼","Frames","VIP linked profile / ID frame","privilege_shop");row("🪑","VIP Seat","Room seat styling and identity","detail_vip_seat");row("🎁","Gift privileges","VIP gift catalog unlocks","gift_center");row("ⓘ","VIP Rules","Progression and maintenance rules","vip_rules");}
+    private void privilegeShop(){openWardrobe("Entrances",true);}
+    private void vipCenter(){startActivity(new Intent(this,KingVipVisualActivity.class));back();}
     private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));r.setMinimumHeight(dp(62));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));r.addView(x,lp);}new AlertDialog.Builder(this).setTitle("VIP "+a+"–"+b).setView(r).setPositiveButton("OK",null).show();}
     private void vipRules(){hero("Verified VIP Rules","Paid VIP ONLY rises after validated Recharge in trusted Wallet Server. Local free gifts, XP or TEST coins grant no VIP.");section("Progression");chip("VIP 0–30 preview: account proof comes from authenticated Wallet",null);chip("VIP/SVIP entitlements cannot be bought or granted by this TEST app",null);chip("No production billing or unverified VIP benefits enabled",null);section("Unlock path");row("💎","VIP 1–9","Identity, starter frames, stickers","detail_vip_1_9");row("👑","VIP 10–19","Royal frames, entrance effects, seat styles","detail_vip_10_19");row("🏆","VIP 20–30","Premium cosmetics and gift classes","detail_vip_20_34");row("🔥","VIP 30 / SVIP 10","KING Supreme tier","detail_vip_50");}

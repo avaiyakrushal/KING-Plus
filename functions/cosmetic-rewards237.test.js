@@ -19,7 +19,7 @@ test('reward callable enforces verified ownership, account status and room owner
  const records=new Map([
   ['wallets/alice',{rechargeDiamondsTotal:threshold(3)}],
   ['king_daily_checkins/alice',{activityXp:0}],
-  ['king_vip_identity_grants/alice',{vipNumber:'000001'}],
+  ['king_vip_identity_grants/alice',{uid:'alice',vipNumber:'000001'}],
   ['live_rooms/owned',{ownerUid:'alice',closed:false}],
   ['live_rooms/other',{ownerUid:'bob',closed:false}],
   ['live_rooms/closed',{ownerUid:'alice',closed:true}]
@@ -53,9 +53,12 @@ test('reward callable enforces verified ownership, account status and room owner
  await denied(invoke({action:'roomFrame',roomId:'closed',name:'SVIP Room 1'}));
  await denied(invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 2'}));
  assert.equal(writes.length,0);
- await invoke({action:'equip',field:'equippedFrame',name:'SVIP Royal 1'});
- assert.deepEqual(writes[0],{ref:'public_profiles/alice',data:{uid:'alice',equippedFrame:'SVIP Royal 1',updatedAt:123},options:{merge:true}});
- await invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 1'});
+ await denied(invoke({action:'equip',field:'equippedFrame',name:'SVIP Royal 1'}));
+ await denied(invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 1'}));
+ await denied(invoke({action:'font',name:'Script'}));
+ await invoke({action:'equip',field:'equippedFrame',name:'SVIP Royal 1'},true);
+ assert.deepEqual(writes[0],{ref:'public_profiles/alice',data:{uid:'alice',equippedFrame:'SVIP Royal 1',entranceEffect:'SVIP Arrival 1',chatBubble:'SVIP Bubble 1',updatedAt:123},options:{merge:true}});
+ await invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 1'},true);
  assert.deepEqual(writes[1],{ref:'live_rooms/owned',data:{roomFrame:'svip1',updatedAt:123}});
  active=false;
  await denied(invoke({action:'equip',field:'equippedFrame',name:'Minimal Frame'}));

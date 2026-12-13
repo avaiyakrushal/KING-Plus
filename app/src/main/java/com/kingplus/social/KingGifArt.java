@@ -30,6 +30,7 @@ final class KingGifArt {
     private KingGifArt(Movie movie) {
         this.movie = movie;
         buffer = Bitmap.createBitmap(movie.width(), movie.height(), Bitmap.Config.ARGB_8888);
+        buffer.setHasMipMap(true);
         software = new Canvas(buffer);
     }
     static KingGifArt emoji(Context context, int id) {
@@ -64,7 +65,7 @@ final class KingGifArt {
             if (!frameVisible) return false;
             float scale = diameter / Math.max(buffer.getWidth(), buffer.getHeight());
             float rx = buffer.getWidth()*scale/2f, ry = buffer.getHeight()*scale/2f;
-            dst.set(x-rx,y-ry,x+rx,y+ry);
+            dst.set(Math.round(x-rx),Math.round(y-ry),Math.round(x+rx),Math.round(y+ry));
             paint.setAlpha(Math.round(Math.max(0,Math.min(1,alpha))*255));
             canvas.drawBitmap(buffer,null,dst,paint);
             return true;

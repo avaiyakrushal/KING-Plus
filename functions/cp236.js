@@ -17,6 +17,27 @@ function createCP({db,HttpsError,requireAuth,now=Date.now}){
    if(action!=='settings')await settings.set({paused:action==='pause',actor:uid,at:now()});
    return {paused:(await settings.get()).get('paused')===true,price:5000};
   }
+  if(action==='roomCouple'){
+   check(valid(uid)&&valid(peer)&&typeof room==='string'&&room.length>0&&room.length<=128&&!room.includes('/'),'Invalid room card','invalid-argument');
+   return db.runTransaction(async tx=>{
+    const read=path=>tx.get(db.doc(path));
+    const base='live_rooms/'+room;
+    const [r,viewer,member]=await Promise.all([base,base+'/members/'+uid,base+'/members/'+peer].map(read));
+    check(r.exists&&!r.get('closed')&&viewer.get('uid')===uid&&member.get('uid')===peer,'Room membership required','permission-denied');
+    const partner=(await read('cp_private/'+peer)).get('partner');
+    if(!valid(partner)||partner===peer)return {};
+    const pair=key(peer,partner);
+    const [other,left,right]=await Promise.all(['cp_private/'+partner,'cp_private/'+peer+'/links/'+pair,'cp_private/'+partner+'/links/'+pair].map(read));
+    if(other.get('partner')!==peer||left.get('peer')!==partner||right.get('peer')!==peer||
+       !left.get('offer')||left.get('offer')!==right.get('offer')||
+       ![left,right].every(d=>d.get('status')==='active'&&d.get('type')==='Girlfriend'))return {};
+    const banned=await Promise.all([...new Set([uid,peer,partner])].map(id=>read('bans/'+id)));
+    if(banned.some(d=>d.get('active')))return {};
+    const blocks=await Promise.all([...new Set([peer,partner])].filter(id=>id!==uid).flatMap(id=>[read('blocks/'+uid+'_'+id),read('blocks/'+id+'_'+uid)]));
+    if(blocks.some(d=>d.exists))return {};
+    return {partner};
+   });
+  }
   check(valid(uid)&&valid(peer)&&peer!==uid&&['invite','accept','decline','cancel','end','daily'].includes(action),'Choose another member','invalid-argument');
   const id=key(uid,peer),root=u=>db.doc('cp_private/'+u),link=u=>root(u).collection('links').doc(id);
   const time=now(),nonce=randomUUID(),day=Math.floor((time+19800000)/86400000);
@@ -30,7 +51,10 @@ function createCP({db,HttpsError,requireAuth,now=Date.now}){
      check(action==='end'?current.status==='active':current.status==='pending'&&(action==='cancel')===(uid===current.sender),'Action unavailable');
      if(action==='end'&&current.type==='Girlfriend'){
       check(me.get('partner')===peer&&other.get('partner')===uid,'Partner changed');
-      for(const u of [uid,peer])tx.set(root(u),{partner:null},{merge:true});
+      for(const u of [uid,peer]){
+       tx.set(root(u),{partner:null},{merge:true});
+       tx.set(db.doc('cp_card_changes/'+u),{revision:nonce});
+      }
      }
      tx.delete(link(uid));tx.delete(link(peer));return {status:'removed'};
     }
@@ -69,6 +93,7 @@ function createCP({db,HttpsError,requireAuth,now=Date.now}){
    if(cost){
     const wallet=db.doc('wallets/'+peer),balance=(await tx.get(wallet)).get('coins');
     check(Number.isSafeInteger(balance)&&balance>=cost,'Sender needs 5,000 diamonds');
+    for(const u of [uid,peer])tx.set(db.doc('cp_card_changes/'+u),{revision:nonce});
     tx.update(wallet,{coins:balance-cost});
     tx.create(db.doc('wallet_ledger/cp_'+offer),{uid:peer,senderUid:peer,targetUid:uid,delta:-cost,type:'cp_activation',createdAt:new Date(time),balance:balance-cost});
     tx.set(root(uid),{partner:peer},{merge:true});tx.set(root(peer),{partner:uid},{merge:true});

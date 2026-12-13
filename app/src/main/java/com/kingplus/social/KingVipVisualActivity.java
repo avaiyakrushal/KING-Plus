@@ -62,30 +62,27 @@ public class KingVipVisualActivity extends Activity {
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(230));cp.setMargins(0,dp(6),0,dp(14));body.addView(card,cp);
 
         TextView pack=tv("VIP"+preview9930+" Benefit Preview"+(preview9930>vip?" • LOCKED":""),14,0xffffe07b,true);body.addView(pack,new LinearLayout.LayoutParams(-1,dp(40)));
-        if(preview9930>0){TextView earned=tv("VIP Royal "+preview9930+" frame • "+LevelSystem.vipThreshold(preview9930)+" cumulative Diamonds"+(preview9930%3==0?" • SVIP "+LevelSystem.svipFor(preview9930)+" Royal frame":""),14,0xffffe07b,true);earned.setBackground(KingCosmetics.idFrame(this,"VIP Royal "+preview9930));body.addView(earned,new LinearLayout.LayoutParams(-1,-2));TextView details=tv("Rewards: VIP Royal "+preview9930+" • VIP Bubble "+preview9930+" • VIP Arrival "+preview9930+(preview9930%3==0?" • SVIP Bubble, Arrival, Ride, Mic Wave, Gift Banner, Profile Card & Room Frame "+LevelSystem.svipFor(preview9930):""),13,Color.WHITE,true);body.addView(details,new LinearLayout.LayoutParams(-1,-2));}
-        LinearLayout rewards=new LinearLayout(this);String[] ri={"🎁","👑","🖼","✨"};String[] rn={"Gift","Badge","Frame","Entrance"};for(int i=0;i<4;i++){LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setGravity(Gravity.CENTER);x.setBackground(grad(0x332a91e8,0x22111122,12));x.addView(tv(ri[i],28,Color.WHITE,false),new LinearLayout.LayoutParams(-1,dp(48)));TextView n=tv(rn[i],10,0xffd6d6e5,true);n.setGravity(Gravity.CENTER);x.addView(n,new LinearLayout.LayoutParams(-1,dp(28)));final int benefit=i;x.setContentDescription(rn[i]+" • browse");x.setOnClickListener(view->openVipBenefit215(benefit==0?4:benefit==1?5:benefit==2?2:1));LinearLayout.LayoutParams xp=new LinearLayout.LayoutParams(0,dp(82),1);xp.setMargins(dp(3),0,dp(3),0);rewards.addView(x,xp);}body.addView(rewards,new LinearLayout.LayoutParams(-1,dp(86)));
-
-        TextView identityShop=tv("👑 VIP ID Number  +  🎨 VIP Name Colors   ›",16,0xffffdf75,true);
+        TextView identityShop=tv("🎭 Style Center   ›",16,0xffffdf75,true);
         identityShop.setBackground(grad(0xff61470c,0xff352644,12));
         identityShop.setGravity(Gravity.CENTER);
-        identityShop.setOnClickListener(v->startActivity(new android.content.Intent(this,KingVipIdentityShopActivity.class)));
+        identityShop.setOnClickListener(v->startActivity(new android.content.Intent(this,KingWardrobeActivity.class)));
         LinearLayout.LayoutParams shopLp=new LinearLayout.LayoutParams(-1,dp(60));shopLp.setMargins(0,dp(14),0,dp(10));
         body.addView(identityShop,shopLp);
 
         TextView more=tv("See More  ›",12,0xffcbd8ff,true);more.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);more.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("VIP benefits").setMessage("Paid VIP is paused in free mode. FREE Gifts, Family and Chat have no money transfer or billing. Paid benefits are previews only.").setPositiveButton("OK",null).show());body.addView(more,new LinearLayout.LayoutParams(-1,dp(42)));
         TextView unlock=tv(KingRecharge974Activity.LIVE_RECHARGE?"Recharge verified Diamonds to increase VIP":"VIP Recharge setup pending • payments disabled",13,0xffd6d6e5,true);unlock.setGravity(Gravity.CENTER);unlock.setContentDescription("Diamond recharge • view availability");unlock.setOnClickListener(view->startActivity(new android.content.Intent(this,KingRecharge974Activity.class)));body.addView(unlock,new LinearLayout.LayoutParams(-1,dp(52)));
-        String[][] perks={{"💎","Exclusive identity"},{"🪽","Entrance effect"},{"🖼","Profile frame"},{"🎙","VIP mic seat"},{"🎁","Gift privilege"},{"🛡","Priority badge"}};
+        String[][] perks={{"💎","Exclusive identity"},{"🪽","Entrance effect"},{"💬","Chat bubble"},{"🎙","VIP mic seat"},{"🎁","Gift privilege"},{"🛡","Priority badge"}};
         for(int row=0;row<2;row++){LinearLayout r=new LinearLayout(this);for(int col=0;col<3;col++){int i=row*3+col;LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setGravity(Gravity.CENTER);x.setBackground(grad(0x221c2a40,0x11101822,12));x.addView(tv(perks[i][0],28,Color.WHITE,false),new LinearLayout.LayoutParams(-1,dp(48)));TextView n=tv(perks[i][1],10,0xffd7d8e6,true);n.setGravity(Gravity.CENTER);x.addView(n,new LinearLayout.LayoutParams(-1,dp(30)));final int benefit=i;x.setContentDescription(perks[i][1]+" • browse");x.setOnClickListener(view->openVipBenefit215(benefit));LinearLayout.LayoutParams xp=new LinearLayout.LayoutParams(0,dp(88),1);xp.setMargins(dp(4),dp(4),dp(4),dp(4));r.addView(x,xp);}body.addView(r,new LinearLayout.LayoutParams(-1,dp(92)));}
-        TextView note=tv(verifiedWallet972?"VIP is based only on verified Diamond Recharge • Gifts do not add VIP":walletUnavailable972?"Verified VIP is unavailable until secure Cloudflare Wallet is configured":"Recharge VIP preview; sign in to view real progress",11,0xff9da6b6,false);note.setGravity(Gravity.CENTER);body.addView(note,new LinearLayout.LayoutParams(-1,dp(46)));
+        TextView note=tv(verifiedWallet972?"VIP is based only on verified Diamond Recharge • Gifts do not add VIP":walletUnavailable972?"Wallet verification unavailable. Reconnect to retry.":"Recharge VIP preview; sign in to view real progress",11,0xff9da6b6,false);note.setGravity(Gravity.CENTER);body.addView(note,new LinearLayout.LayoutParams(-1,dp(46)));
         setContentView(root);
     }
     private void openVipBenefit215(int benefit){
         android.content.Intent i;
         switch(benefit){
-            case 0:i=new android.content.Intent(this,KingVipIdentityShopActivity.class);break;
+            case 0:i=new android.content.Intent(this,KingWardrobeActivity.class);break;
             case 1:case 2:case 5:
                 i=new android.content.Intent(this,KingWardrobeActivity.class);
-                i.putExtra("category",benefit==1?"Entrances":benefit==2?"Frames":"Badges");break;
+                i.putExtra("category",benefit==1?"Entrances":benefit==2?"Bubbles":"Badges");break;
             case 3:
                 new android.app.AlertDialog.Builder(this).setTitle("VIP mic seat")
                     .setMessage("VIP seat styles are previews. Join a room for actual mic seat access. Host controls and microphone permission still apply.")

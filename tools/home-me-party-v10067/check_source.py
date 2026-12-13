@@ -168,8 +168,8 @@ assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityX
 assert 'ReferenceEmojiView' not in party
 assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
 assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
-assert '"Live GIF","Proposal","Fun","Activity"' in party and 'Play GIF on this phone for free' in party
-assert 'giftCategory="Live GIF"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
+assert '"All","Proposal","Fun","Activity"' in party and 'Play GIF on this phone for free' in party
+assert 'giftCategory="All"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
 assert 'giftVipRequired[index]>0' in gift_sheet
 assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
 assert 'uid.equals(user.getUid())' in gift_sheet and 'memberUids.get(name)' in gift_sheet
@@ -250,7 +250,7 @@ print('PASS Home room-code routing and live Party invitations, gift data, and me
 
 assert 'KingSavedRoomsCloud9990.setFavorite(' in hub and 'stopHomeFavorites()' in hub
 assert 'homeFavoriteButtons.put(roomKey,favorite)' in hub and 'KingRoomFrame.from(doc.get("roomFrame"))' in hub
-assert 'roomStageArt.setFrame(roomFrame)' in party and 'transaction.update(ref,"roomFrame"' in party
+assert 'roomStageArt.setFrame(user!=null&&user.getUid().equals(verifiedOwner235)?roomFrame:KingRoomFrame.NONE)' in party and 'transaction.update(ref,"roomFrame"' in party
 assert 'report.todaySendersComplete' in party and 'report.lifetimeSendersComplete' in party
 print('PASS Home quick Favorites, live room frames, and independent gift total and sender coverage')
 
@@ -522,8 +522,10 @@ assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowAc
 # Account-verified cosmetics and server-acknowledged Gift Wish actions.
 _deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
 _shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
-for _category in ('Frames','Entrances','Bubbles','Badges','All'):
-    assert 'openWardrobe("'+_category+'",false)' in _shop
+assert 'openWardrobe("Entrances",true)' in _shop
+assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' in wardrobe
+assert 'if(ownerCatalog&&("All".equals(category)||"Frames".equals(category)))' in wardrobe
+assert 'KingVipIdentityShopActivity.class' in wardrobe
 assert 'syncCosmetics()' not in _deep_confirmed
 _wish=_deep_confirmed.split('private void giftWish()',1)[1].split('private void giftLucky()',1)[0]
 assert 'db.runTransaction(tx->' in _wish and 'tx.get(wishRef);tx.set(wishRef,data)' in _wish
@@ -548,7 +550,7 @@ assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in _wardrobe
 assert 'db.runTransaction(tx->' not in _wardrobe
-assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,{uid,[field]:name,updatedAt:stamp()},{merge:true})' in reward
+assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(ownerCatalog)updates.equippedFrame' in reward
 assert "if(!eligible(field,name,activityLevel,vipLevel))" in reward
 print('PASS live privacy, block and wardrobe transaction source guards')
 

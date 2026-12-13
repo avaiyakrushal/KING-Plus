@@ -126,7 +126,7 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
             web.loadDataWithBaseURL(ORIGIN,"<!doctype html><meta name=viewport content='width=device-width'>"+
                 "<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; script-src 'unsafe-inline'; media-src blob:\">"+
                 "<body><script>"+script+"</script>","text/html","UTF-8",null);
-            handler.postDelayed(timeout,45000);
+            handler.postDelayed(timeout,duo==null?45000:75000);
         }catch(Exception error){report(false,"Cloudflare voice unavailable • tap to retry");close();}
     }
     private void evaluate(String script){if(web!=null&&!closed)web.evaluateJavascript(script,null);}

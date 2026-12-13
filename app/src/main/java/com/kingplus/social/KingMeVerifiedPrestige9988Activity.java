@@ -32,13 +32,14 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);me=FirebaseAuth.getInstance().getCurrentUser();
-  render();refresh();
+  render();
  }
+ @Override protected void onStart(){super.onStart();refresh();}
  private void refresh(){
   final FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
   if(now==null){walletReady=false;message="Sign in to see actual verified VIP.";render();return;}
   final String owner=now.getUid();
-  walletReady=false;message="Checking Wallet Server using your Firebase login…";render();
+  walletReady=false;message="Checking verified recharge…";render();
   KingBackend976.fetchWallet(this,(wallet,error)->{
    FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
    if(current==null||!owner.equals(current.getUid())||isFinishing()||isDestroyed())return;
@@ -81,10 +82,7 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
   button("↻ Refresh verified Wallet",this::refresh);
   button("💎 Open original verified VIP tiers",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
   button("💳 Verified Wallet Status",()->startActivity(new Intent(this,KingWallet976Activity.class)));
-  button("⭐ Activity Level (TEST only)",()->{
-   new android.app.AlertDialog.Builder(this).setTitle("Activity XP")
-      .setMessage("Local XP/Level reflects this phone's test activity and is NOT paid VIP or SVIP. A production level service still needs server-side proof.")
-      .setPositiveButton("OK",null).show();
-  });
+  button("⭐ Activity level & check-in",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","level_center")));
+  button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));
  }
 }

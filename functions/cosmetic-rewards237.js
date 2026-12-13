@@ -25,14 +25,21 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
  return async request=>{
   const uid=permanentUser(request);await assertActiveUser(uid);
   const {action='status',field,name,roomId}=request.data||{};
-  if(action!=='status'&&action!=='equip'&&action!=='roomFrame')throw new HttpsError('invalid-argument','Unknown reward action');
+  if(action!=='status'&&action!=='equip'&&action!=='roomFrame'&&action!=='font')throw new HttpsError('invalid-argument','Unknown reward action');
   const wallet=db.collection('wallets').doc(uid),activity=db.collection('king_daily_checkins').doc(uid),grant=db.collection('king_vip_identity_grants').doc(uid),profile=db.collection('public_profiles').doc(uid);
   return db.runTransaction(async tx=>{
    const [w,a,g]=await Promise.all([tx.get(wallet),tx.get(activity),tx.get(grant)]);
    const raw=w.get('rechargeDiamondsTotal')??0,xp=a.get('activityXp')??0;
    if(!Number.isSafeInteger(raw)||raw<0||!Number.isSafeInteger(xp)||xp<0)throw new HttpsError('failed-precondition','Invalid verified reward history');
    const vipLevel=levelFromVerifiedSpend(raw),activityLevel=levelFor(xp);
-   const ownerCatalog=request.auth.token?.admin===true&&g.get('vipNumber')==='000001';
+   const ownerCatalog=request.auth.token?.admin===true&&g.get('uid')===uid&&g.get('vipNumber')==='000001';
+   if(!ownerCatalog&&(action==='roomFrame'||(action==='equip'&&['equippedFrame','roomFrameReward'].includes(field))))
+    throw new HttpsError('permission-denied','Owner frame required');
+   if(action==='font'){
+    if(!['Default','Serif','Script','Monospace','Condensed'].includes(name))throw new HttpsError('invalid-argument','Unknown font');
+    if(g.get('uid')!==uid||!require('./vip-style-policy').validColor(g.get('nameColor')))throw new HttpsError('permission-denied','Name color required');
+    tx.update(grant,{nameFont:name});
+   }
    if(action==='roomFrame'){
     if(typeof roomId!=='string'||!roomId||roomId.length>128||roomId.includes('/')||!eligible('roomFrameReward',name,activityLevel,vipLevel)||name==='None')throw new HttpsError('permission-denied','Room frame is not earned');
     const room=db.collection('live_rooms').doc(roomId),doc=await tx.get(room);
@@ -41,9 +48,16 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
    }
    if(action==='equip'){
     if(!eligible(field,name,activityLevel,vipLevel))throw new HttpsError('permission-denied','Reward is not earned');
-    tx.set(profile,{uid,[field]:name,updatedAt:stamp()},{merge:true});
+    const updates={uid,[field]:name,updatedAt:stamp()};
+    const set=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);
+    if(set){
+     updates.chatBubble=set[1]+' Bubble '+set[3];
+     updates.entranceEffect=set[1]+' Arrival '+set[3];
+     if(ownerCatalog)updates.equippedFrame=set[1]+' Royal '+set[3];
+    }
+    tx.set(profile,updates,{merge:true});
    }
-   return {ok:true,activityXp:xp,activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
+   return {ok:true,matchingSets:true,activityXp:xp,activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
   });
  };
 }
