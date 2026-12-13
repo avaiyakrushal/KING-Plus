@@ -1,0 +1,33 @@
+name: KING 247 rules review
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: [.github/workflows/king247-rules.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Compare deployed Firebase rules
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
+          require('firebase-admin/security-rules').getSecurityRules().getFirestoreRuleset().then(({source})=>{
+            if(source.length!==1)throw Error('Expected single rules file');
+            require('fs').writeFileSync('/tmp/live.rules',source[0].content);
+          });
+          NODE
+          sha256sum /tmp/live.rules
+          git diff --no-index --stat /tmp/live.rules ../firestore.rules || test $? -eq 1
+          diff -U1 /tmp/live.rules ../firestore.rules | grep -E '^@@|^[+-] +match |^[+-] +function ' | head -100 || true
