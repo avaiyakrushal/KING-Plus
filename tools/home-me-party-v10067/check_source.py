@@ -183,7 +183,14 @@ print("PASS compact Party emoji and gifting sheets, existing server send and loc
 
 # Party controls and today's bounded server statistics must not overwrite entitlements or stack template sheets.
 assert 'if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab)' in party
-assert '"Treasure Hunt","Chicken Run"' in party
+assert 'String[] names={"Ludo","Carrom","Chess","Diamond Hunt"};' in party
+assert 'String[] games={"ludo","carrom","chess"};' in main
+assert 'String[] pLabels={"Ludo","Carrom","Chess","Diamond Hunt","Vote"};' in party
+assert 'new Intent(this,RoomGameActivity.class)' not in party
+assert 'new Intent(this,KingOnlineCarrom162Activity.class)' in party
+assert 'new Intent(this,OnlineLudoActivity.class)' in party
+assert 'new Intent(this,KingLiveChessActivity.class)' in party
+assert 'new KingHuntPanel250(' in party
 assert 'if(name.contains("(external)"))' in party
 assert 'labels.add("⚙ Room management");actions.add(this::moderationPanel)' in party
 assert 'Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone' in party

@@ -6793,8 +6793,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(14),dp(16),dp(22));root.setBackgroundColor(0xff242333);sv.addView(root);
         TextView playTitle=tv("Play Center",22,Color.WHITE,true);root.addView(playTitle,new LinearLayout.LayoutParams(-1,dp(48)));
-        String[] pIcons={"⭐","🌷","🥊","💣","📦","🎡","🎯","⚔️","💌"};
-        String[] pLabels={"Counter","Guess It","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Party Wheel","Room Battle","Vote"};
+        String[] pIcons={"🎲","◉","♟","💎","💌"};
+        String[] pLabels={"Ludo","Carrom","Chess","Diamond Hunt","Vote"};
         addToolGrid(root,pIcons,pLabels,true);
         TextView toolsTitle=tv("Tools",22,Color.WHITE,true);LinearLayout.LayoutParams ttp=new LinearLayout.LayoutParams(-1,dp(52));ttp.topMargin=dp(12);root.addView(toolsTitle,ttp);
         boolean queueOn=cloudRoom?false:prefs.getBoolean("queue_"+roomId,false);
@@ -6861,6 +6861,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void runPlayCenter(String label){
+        if("Chess".equals(label)||"Ludo".equals(label)||"Carrom".equals(label)||"Diamond Hunt".equals(label)){openRoomGames740(label);return;}
         if("Room Battle".equals(label)){pkBattle();return;}
         if("Vote".equals(label)){votePanel();return;}
         if("Truth or Dare".equals(label)){truthOrDare();return;}
