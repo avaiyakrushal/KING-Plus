@@ -8,8 +8,8 @@ gradle = (root / "app/build.gradle").read_text()
 
 drawer = main[main.index("private void sideMenu()") : main.index("private void openDeepFlow810(")]
 for item in (
-    "Square / Moments", "Coin Mall", "Data Center", "Privilege Pack",
-    "Privilege Shop", "VIP Level", "SVIP Level", "Family",
+    "Square / Moments", "Coin Mall", "Data Center", "Style Center",
+    "VIP Level", "SVIP Level", "Family",
     "User Level Center", "Wallet", "Web Diamond Recharge",
     "Gift Wall / Share Gift", "Social Media", "Invite Friends",
     "Settings", "Help & Customer Support", "Rules and Policies",
@@ -26,7 +26,7 @@ for item in (
     "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
-    "Privilege Pack", "Privilege Shop", "Rankings", "Tasks / Check-in",
+    "Style Center", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
 ):
     assert item in menu, f"missing All Me Options item: {item}"

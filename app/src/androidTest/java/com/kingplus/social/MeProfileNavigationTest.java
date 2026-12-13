@@ -279,7 +279,7 @@ public class MeProfileNavigationTest {
             {"Data Center","Profile Center","Edit Profile"},
             {"User Level Center","Daily Check-in"},
             {"Social Media","People Search"},
-            {"Privilege Pack","Avatar Frame"},
+            {"Style Center"},
             {"Events","Gift Events","Gift History"},
             {"Help & Customer Support","Login / OTP"},
             {"Rules and Policies","Community Rules","Safety Center"}

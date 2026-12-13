@@ -17,7 +17,7 @@ for item in (
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Profile Center", "My Gallery", "Followers & Friends", "Backpack / Collection", "Notifications",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
-    "Privilege Pack", "Privilege Shop", "Rankings", "Tasks / Check-in",
+    "Style Center", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
 ):
     assert item in menu, f"missing All Me Options item: {item}"
