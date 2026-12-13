@@ -1,6 +1,6 @@
 'use strict';
 const XP_PER_CHECKIN=10;
-const MAX_ACTIVITY_LEVEL=99;
+const MAX_ACTIVITY_LEVEL=60;
 const DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
 function levelThreshold(level){if(level<=1)return 0;const n=level-1;return 150*n*n+350*n;}
 function levelFor(xp){let level=1;while(level<MAX_ACTIVITY_LEVEL&&xp>=levelThreshold(level+1))level++;return level;}

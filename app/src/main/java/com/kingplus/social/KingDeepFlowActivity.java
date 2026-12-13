@@ -190,8 +190,8 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_vip_1_9": vipTier214(1);break;
             case "detail_vip_10_19": vipTier214(10);break;
             case "detail_vip_20_34": vipTier214(20);break;
-            case "detail_vip_35_49": vipTier214(35);break;
-            case "detail_vip_50": vipTier214(50);break;
+            case "detail_vip_35_49": vipTier214(30);break;
+            case "detail_vip_50": vipTier214(30);break;
             case "detail_audio_settings": audioControls214();break;
             case "detail_voice_filter": voiceFilter214();break;
             case "detail_beauty": cameraControls214();break;
@@ -252,7 +252,7 @@ public class KingDeepFlowActivity extends Activity {
             case "rules":return "Rules & Policies";
             case "report_history":return "Report History";
         }
-        if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "Noble Center";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
+        if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "SVIP Level";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
     private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}if(!route.equals(r)){
             rememberPage();
             if(!route.equals("detail_reports"))stack.push(route);
@@ -338,8 +338,8 @@ public class KingDeepFlowActivity extends Activity {
             });
         }
         row("⭐","User Level Center","Account-synced Check-in level and verified XP","level_center");
-        row("💎","VIP Level","VIP 0–50 progression and privileges","vip");
-        row("♛","Noble Center","Noble identity and room privileges","noble");
+        row("💎","VIP Level","VIP 0–30 progression and privileges","vip");
+        row("♛","SVIP Level","Every 3 verified VIP levels grants 1 SVIP","noble");
         row("💳","Wallet","Verified Diamonds, recharge and transaction history","wallet");
         row("🪙","Coin Mall","Secure recharge packages","coin_mall");
         row("💎","Web Diamond","Open secure KING Plus recharge","web_diamond");
@@ -413,20 +413,20 @@ public class KingDeepFlowActivity extends Activity {
         row("🎭","All Cosmetics","Open your cloud-confirmed wardrobe",()->openWardrobe("All",false));
     }
 
-    private void vipCenter(){LevelSystem.Snapshot s=LevelSystem.read(this);hero("💎 VIP "+s.vipLevel+" / "+LevelSystem.MAX_VIP,LevelSystem.vipName(s.vipLevel)+" • "+s.vipPoints+" VIP points");long from=LevelSystem.vipThreshold(s.vipLevel),to=s.nextVipPoints();int pc=s.vipLevel>=LevelSystem.MAX_VIP?100:(int)Math.max(0,Math.min(100,(s.vipPoints-from)*100/Math.max(1,to-from)));ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pc);body.addView(p,new LinearLayout.LayoutParams(-1,dp(24)));TextView progress=tv(s.vipLevel>=LevelSystem.MAX_VIP?"MAX VIP 50":pc+"% to VIP "+(s.vipLevel+1)+" • next at "+to,12,sub(),false);body.addView(progress);section("VIP level cards");for(int start=0;start<=50;start+=5){int end=Math.min(50,start+4);final int a=start,b=end;row("💠","VIP "+a+" – "+b,"Tap to preview privileges",()->showVipRange(a,b,s.vipLevel));}section("Privileges");row("👑","Identity","VIP badge, name styling and profile card","detail_vip_identity");row("✨","Entrance","VIP linked entrance effect","privilege_shop");row("🖼","Frames","VIP linked profile / ID frame","privilege_shop");row("🪑","VIP Seat","Room seat styling and identity","detail_vip_seat");row("🎁","Gift privileges","VIP gift catalog unlocks","gift_center");row("ⓘ","VIP Rules","Progression and maintenance rules","vip_rules");}
+    private void vipCenter(){LevelSystem.Snapshot s=LevelSystem.read(this);hero("💎 VIP "+s.vipLevel+" / "+LevelSystem.MAX_VIP,LevelSystem.vipName(s.vipLevel)+" • "+s.vipPoints+" VIP points");long from=LevelSystem.vipThreshold(s.vipLevel),to=s.nextVipPoints();int pc=s.vipLevel>=LevelSystem.MAX_VIP?100:(int)Math.max(0,Math.min(100,(s.vipPoints-from)*100/Math.max(1,to-from)));ProgressBar p=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(pc);body.addView(p,new LinearLayout.LayoutParams(-1,dp(24)));TextView progress=tv(s.vipLevel>=LevelSystem.MAX_VIP?"MAX VIP 30":pc+"% to VIP "+(s.vipLevel+1)+" • next at "+to,12,sub(),false);body.addView(progress);section("VIP level cards");for(int start=0;start<=LevelSystem.MAX_VIP;start+=5){int end=Math.min(LevelSystem.MAX_VIP,start+4);final int a=start,b=end;row("💠","VIP "+a+" – "+b,"Tap to preview privileges",()->showVipRange(a,b,s.vipLevel));}section("Privileges");row("👑","Identity","VIP badge, name styling and profile card","detail_vip_identity");row("✨","Entrance","VIP linked entrance effect","privilege_shop");row("🖼","Frames","VIP linked profile / ID frame","privilege_shop");row("🪑","VIP Seat","Room seat styling and identity","detail_vip_seat");row("🎁","Gift privileges","VIP gift catalog unlocks","gift_center");row("ⓘ","VIP Rules","Progression and maintenance rules","vip_rules");}
     private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));r.setMinimumHeight(dp(62));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));r.addView(x,lp);}new AlertDialog.Builder(this).setTitle("VIP "+a+"–"+b).setView(r).setPositiveButton("OK",null).show();}
-    private void vipRules(){hero("Verified VIP Rules","Paid VIP ONLY rises after validated Recharge in trusted Wallet Server. Local free gifts, XP or TEST coins grant no VIP.");section("Progression");chip("VIP 0–50 preview: account proof comes from authenticated Wallet",null);chip("VIP/Noble entitlements cannot be bought or granted by this TEST app",null);chip("No production billing or unverified VIP benefits enabled",null);section("Unlock path");row("💎","VIP 1–9","Identity, starter frames, stickers","detail_vip_1_9");row("👑","VIP 10–19","Royal frames, entrance effects, seat styles","detail_vip_10_19");row("🏆","VIP 20–34","Premium cosmetics and gift classes","detail_vip_20_34");row("♛","VIP 35–49","Mythic identity and room prestige","detail_vip_35_49");row("🔥","VIP 50","KING Supreme tier","detail_vip_50");}
+    private void vipRules(){hero("Verified VIP Rules","Paid VIP ONLY rises after validated Recharge in trusted Wallet Server. Local free gifts, XP or TEST coins grant no VIP.");section("Progression");chip("VIP 0–30 preview: account proof comes from authenticated Wallet",null);chip("VIP/SVIP entitlements cannot be bought or granted by this TEST app",null);chip("No production billing or unverified VIP benefits enabled",null);section("Unlock path");row("💎","VIP 1–9","Identity, starter frames, stickers","detail_vip_1_9");row("👑","VIP 10–19","Royal frames, entrance effects, seat styles","detail_vip_10_19");row("🏆","VIP 20–30","Premium cosmetics and gift classes","detail_vip_20_34");row("🔥","VIP 30 / SVIP 10","KING Supreme tier","detail_vip_50");}
     private void nobleCenter(){
-        LevelSystem.Snapshot s=LevelSystem.read(this);int noble=Math.min(10,s.vipLevel/5);int nextNoble=Math.min(10,noble+1);int targetVip=Math.min(50,Math.max(5,nextNoble*5));
-        hero("♛ Noble "+noble,"VIP "+s.vipLevel+" • next Noble tier at VIP "+targetVip);
+        LevelSystem.Snapshot s=LevelSystem.read(this);int noble=Math.min(10,s.vipLevel/3);int nextNoble=Math.min(10,noble+1);int targetVip=Math.min(30,Math.max(3,nextNoble*3));
+        hero("♛ SVIP "+noble,"VIP "+s.vipLevel+" • next SVIP tier at VIP "+targetVip);
         android.widget.ProgressBar bar953=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar953.setMax(50);bar953.setProgress(Math.min(50,s.vipLevel));LinearLayout.LayoutParams bp953=new LinearLayout.LayoutParams(-1,dp(16));bp953.setMargins(dp(4),dp(4),dp(4),dp(8));body.addView(bar953,bp953);
-        TextView status953=tv(noble>=10?"MAX NOBLE 10":"VIP "+s.vipLevel+" / "+targetVip+" for Noble "+nextNoble,12,sub(),true);status953.setGravity(Gravity.CENTER);body.addView(status953,new LinearLayout.LayoutParams(-1,dp(34)));
-        section("Noble privileges");
-        String[] perks953={"Profile crown & Noble identity","Priority room entrance styling","Noble seat / name presentation","Exclusive badge & collection status"};
+        TextView status953=tv(noble>=10?"MAX SVIP 10":"VIP "+s.vipLevel+" / "+targetVip+" for SVIP "+nextNoble,12,sub(),true);status953.setGravity(Gravity.CENTER);body.addView(status953,new LinearLayout.LayoutParams(-1,dp(34)));
+        section("SVIP privileges");
+        String[] perks953={"Profile crown & SVIP identity","Priority room entrance styling","SVIP seat / name presentation","Exclusive badge & collection status"};
         for(int i=0;i<perks953.length;i++)row(i<noble?"♛":"◇",perks953[i],noble>i?"Active":"Progress through VIP to unlock","detail_noble_"+Math.min(10,i+1));
-        section("Noble tiers");
-        for(int i=1;i<=10;i++){final int n=i;row(i<=noble?"♛":"🔒","Noble "+i,"Unlocks at VIP "+(i*5),()->{if(s.vipLevel<n*5)toast("Unlocks at VIP "+(n*5));else go("detail_noble_"+n);});}
+        section("SVIP tiers");
+        for(int i=1;i<=10;i++){final int n=i;row(i<=noble?"♛":"🔒","SVIP "+i,"Unlocks at VIP "+(i*3),()->{if(s.vipLevel<n*3)toast("Unlocks at VIP "+(n*3));else go("detail_noble_"+n);});}
     }
 
     /** Me > Wallet now opens the verified recharge shop rather than the old TEST wallet mockup. */
@@ -637,7 +637,7 @@ public class KingDeepFlowActivity extends Activity {
         hero("❓ Help Center","Quick guides for the main KING Plus flows");
         section("Account");row("🔑","Login / OTP","Google login, mobile OTP and account setup","detail_help_login");
         section("Live Party");row("🎤","Party Room","Seats, mic, host, co-host and room controls","detail_help_party");row("🎁","Gifts","Recipients, quantity, history, wall and VIP unlocks","detail_help_gift");
-        section("Games & Progress");row("🎮","Games","Offline Ludo and realtime room multiplayer","detail_help_games");row("💎","VIP / Levels","VIP 0–50, Normal Level 1–99 and Noble tiers","vip_rules");
+        section("Games & Progress");row("🎮","Games","Offline Ludo and realtime room multiplayer","detail_help_games");row("💎","VIP / Levels","VIP 0–30, User Level 1–60 and SVIP tiers","vip_rules");
         section("Safety");row("⚑","Block, report & moderation","Keep rooms and social activity safe","detail_help_safety");row("📜","Rules & Policies","Community, privacy, terms and fair play","rules");
     }
     private void communityGuidelines(){
@@ -1206,9 +1206,9 @@ public class KingDeepFlowActivity extends Activity {
                 int level=number10095(data.get("activityLevel"),1), streak=number10095(data.get("streak"),0);
                 int claims=number10095(data.get("totalClaims"),0), xp=number10095(data.get("activityXp"),0);
         int next=number10095(data.get("nextLevelXp"),500), current=number10095(data.get("currentLevelXp"),0);
-                String nextText=level>=99?"Maximum level reached":"Next level at "+next+" XP  •  "+Math.max(0,next-xp)+" XP to go";
-                view.setText("KING Account Level "+level+" / 99\n"+xp+" verified Activity XP  •  "+
-                    (level>=99?"":"Level progress "+Math.max(0,xp-current)+" / "+Math.max(1,next-current)+" XP\n")+nextText+
+                String nextText=level>=LevelSystem.MAX_LEVEL?"Maximum level reached":"Next level at "+next+" XP  •  "+Math.max(0,next-xp)+" XP to go";
+                view.setText("KING Account Level "+level+" / 60\n"+xp+" verified Activity XP  •  "+
+                    (level>=LevelSystem.MAX_LEVEL?"":"Level progress "+Math.max(0,xp-current)+" / "+Math.max(1,next-current)+" XP\n")+nextText+
                     "\n🔥 "+streak+" day streak  •  "+claims+" total check-ins\nXP is nonredeemable; no local or game XP is counted.");
             }).addOnFailureListener(error->{
                 FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
@@ -1299,7 +1299,7 @@ public class KingDeepFlowActivity extends Activity {
             hero("📄 Terms of Service","Read the current in-app service summary for this TEST build.");
             section("Service summary");
             chip("Use KING Plus lawfully and respectfully. Do not harass, spam, impersonate, or abuse rooms, messages, gifts, or games.",null);
-            chip("Wallet, VIP, Noble and task rewards are not granted from local TEST actions.",null);
+            chip("Wallet, VIP, SVIP and task rewards are not granted from local TEST actions.",null);
             chip("Official Terms of Service URL is not configured in this app build.",null);
             row("📜","Community rules","Open detailed community and fair-play rules","rules");
         }

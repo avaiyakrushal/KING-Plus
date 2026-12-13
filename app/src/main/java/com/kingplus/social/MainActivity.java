@@ -1684,7 +1684,7 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Privilege Pack","Privilege Shop","VIP Level","Noble Center","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Privilege Pack","Privilege Shop","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
         String[] icons={"▣","🪙","📊","🎁","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
@@ -1693,7 +1693,7 @@ public class MainActivity extends Activity {
             ()->openDeepFlow810("privilege_pack"),
             ()->openDeepFlow810("privilege_shop"),
             ()->startActivity(new Intent(this,KingVipVisualActivity.class)),
-            ()->openDeepFlow810("noble"),
+            ()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),
             ()->openCommunityHub700("Family"),
             ()->openDeepFlow810("level_center"),
             ()->openDeepFlow810("wallet"),

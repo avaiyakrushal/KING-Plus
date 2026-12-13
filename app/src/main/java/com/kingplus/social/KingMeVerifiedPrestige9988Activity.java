@@ -65,25 +65,25 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
   if(walletReady)body.addView(text("Verified recharge total: "+rechargePoints+" points",14,0xffe5d8f2));
   else body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
   int preview=walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
-  body.addView(text("♛  Noble tiers — PREVIEW ONLY",19,0xffffdc80));
-  body.addView(text("VIP-based suggested Noble tier: "+preview+"/10"+
-   "\nThis is NOT an active Noble benefit. A trusted Noble grant and production entitlement service are not configured.",
+  body.addView(text("♛  SVIP progression",19,0xffffdc80));
+  body.addView(text("Verified recharge-based SVIP tier: "+preview+"/10"+
+   "\nSVIP is calculated from verified VIP. Cosmetics are checked separately by the server.",
     14,Color.WHITE));
   for(int n=1;n<=10;n++){
-   int target=n*5;
-   body.addView(text("◇ Noble "+n+"  •  Tier preview at VIP "+target+
-      (walletReady&&verifiedVip>=target?"  •  eligibility only":"  •  not earned"),
+   int target=n*3;
+   body.addView(text("◇ SVIP "+n+"  •  Unlocks at VIP "+target+
+      (walletReady&&verifiedVip>=target?"  •  earned":"  •  not earned"),
       13,0xffe2d9ee));
   }
   body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
-  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and Noble special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
+  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and SVIP special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
     13,Color.WHITE));
   button("↻ Refresh verified Wallet",this::refresh);
   button("💎 Open original verified VIP tiers",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
   button("💳 Verified Wallet Status",()->startActivity(new Intent(this,KingWallet976Activity.class)));
   button("⭐ Activity Level (TEST only)",()->{
    new android.app.AlertDialog.Builder(this).setTitle("Activity XP")
-      .setMessage("Local XP/Level reflects this phone's test activity and is NOT paid VIP or Noble. A production level service still needs server-side proof.")
+      .setMessage("Local XP/Level reflects this phone's test activity and is NOT paid VIP or SVIP. A production level service still needs server-side proof.")
       .setPositiveButton("OK",null).show();
   });
  }

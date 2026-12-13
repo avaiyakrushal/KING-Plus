@@ -427,6 +427,7 @@ module.exports = {
     db, FieldValue, HttpsError, requireAuth, isBanned
   }),
   claimOwnerVipNumber,
+  cosmeticRewards237: onCall(require('./cosmetic-rewards237').createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp:()=>FieldValue.serverTimestamp()})),
   getDailyCheckinStatus,
   claimDailyCheckin,
   sendDirectMessageNotification,

@@ -7,7 +7,19 @@ import android.graphics.drawable.GradientDrawable;
 
 public final class KingCosmetics {
     private static final String PREFS="kingplus_cosmetics";
-    public static final String[] FRAMES={"Minimal Frame","Music Frame","Heart Frame","Royal Frame","Galaxy Frame","Crown Frame"};
+    public static final String[] FRAMES=buildFrames();
+    private static String[] buildFrames(){
+        java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList("Minimal Frame","Music Frame","Heart Frame","Royal Frame","Galaxy Frame","Crown Frame"));
+        for(int i=1;i<=60;i++)items.add("User Royal "+i);
+        for(int i=1;i<=30;i++)items.add("VIP Royal "+i);
+        for(int i=1;i<=10;i++)items.add("SVIP Royal "+i);
+        return items.toArray(new String[0]);
+    }
+    private static int tier(String name,String prefix){
+        if(name==null||!name.startsWith(prefix))return 0;
+        try{int n=Integer.parseInt(name.substring(prefix.length()));return n>0&&n<=(prefix.equals("User Royal ")?60:prefix.equals("VIP Royal ")?30:10)?n:0;}catch(NumberFormatException e){return 0;}
+    }
+    private static int royalTier(String name){return Math.max(tier(name,"User Royal "),Math.max(tier(name,"VIP Royal "),tier(name,"SVIP Royal ")));}
     public static final String[] EFFECTS={"None","Welcome Sparkle","Crown Drop","Rose Shower","Galaxy Portal","Royal Arrival"};
     public static final String[] BUBBLES={"Classic Purple","Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"};
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
@@ -47,6 +59,9 @@ public final class KingCosmetics {
     public static String badgeEmoji(String name){if("Music Star".equals(name))return "🎵";if("Social Heart".equals(name))return "💗";if("Royal Crown".equals(name))return "👑";if("Galaxy Elite".equals(name))return "🌌";return "";}
 
     public static boolean unlockedFrame(String name,LevelSystem.Snapshot s){
+        if(tier(name,"User Royal ")>0)return s.level>=tier(name,"User Royal ");
+        if(tier(name,"VIP Royal ")>0)return s.vipLevel>=tier(name,"VIP Royal ");
+        if(tier(name,"SVIP Royal ")>0)return LevelSystem.svipFor(s.vipLevel)>=tier(name,"SVIP Royal ");
         if("Minimal Frame".equals(name))return true;
         if("Music Frame".equals(name))return s.level>=5;
         if("Heart Frame".equals(name))return s.level>=10;
@@ -65,6 +80,7 @@ public final class KingCosmetics {
         return false;
     }
     public static String requirementFrame(String name){
+        if(royalTier(name)>0)return name.replace("Royal ","");
         if("Minimal Frame".equals(name))return "Free";
         if("Music Frame".equals(name))return "Lv.5";
         if("Heart Frame".equals(name))return "Lv.10";
@@ -83,6 +99,7 @@ public final class KingCosmetics {
         return "Locked";
     }
     public static String frameEmoji(String name){
+        if(royalTier(name)>0)return (name.startsWith("SVIP")?"♛":name.startsWith("VIP")?"♚":"◆")+" "+royalTier(name);
         if("Music Frame".equals(name))return "🎵";
         if("Heart Frame".equals(name))return "💗";
         if("Royal Frame".equals(name))return "👑";
@@ -105,6 +122,7 @@ public final class KingCosmetics {
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,colors(name));d.setCornerRadius(dp(c,14));d.setStroke(dp(c,1),stroke(name));return d;
     }
     private static int[] colors(String name){
+        if(royalTier(name)>0){float hue=(royalTier(name)*29+(name.startsWith("SVIP")?42:name.startsWith("VIP")?12:195))%360;return new int[]{android.graphics.Color.HSVToColor(new float[]{hue,.85f,.38f}),0xfffff3c4,android.graphics.Color.HSVToColor(new float[]{hue,.78f,.95f}),0xff23152c};}
         if("Music Frame".equals(name))return new int[]{0xff3a6ad8,0xff55c8ff};
         if("Heart Frame".equals(name))return new int[]{0xffff72a8,0xffffc1d8};
         if("Royal Frame".equals(name))return new int[]{0xffffc83d,0xffff8c2d};
@@ -113,6 +131,7 @@ public final class KingCosmetics {
         return new int[]{0xff5ee5df,0xff8455cf,0xff392272};
     }
     private static int stroke(String name){
+        if(royalTier(name)>0)return 0xffffd878;
         if("Music Frame".equals(name))return 0xff5ed7ff;
         if("Heart Frame".equals(name))return 0xffff4c91;
         if("Royal Frame".equals(name))return 0xffffc13a;

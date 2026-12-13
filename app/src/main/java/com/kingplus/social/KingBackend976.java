@@ -93,7 +93,7 @@ public final class KingBackend976 {
                     if(vip<0||vip>50||!KingWalletRules976.validWallet(coins,total,(int)vip)){
                         done.completed(null,"Invalid wallet data.");return;
                     }
-                    done.completed(new Wallet(coins,total,(int)vip),null);
+                    done.completed(new Wallet(coins,total,LevelSystem.vipFor(total)),null);
                 });
             return;
         }
@@ -124,7 +124,7 @@ public final class KingBackend976 {
                         int vip=result.optInt("vipLevel",-1);
                         if(!KingWalletRules976.validWallet(diamonds,total,vip))
                             error="Verified wallet returned invalid values.";
-                        else wallet=new Wallet(diamonds,total,vip);
+                        else wallet=new Wallet(diamonds,total,LevelSystem.vipFor(total));
                     }
                 }catch(Exception e){error="Cannot reach the verified Wallet server. Try again later.";}
                 finally{if(conn!=null)conn.disconnect();}

@@ -202,12 +202,12 @@ public final class KingRecharge974Activity extends Activity implements Purchases
                 long coins=doc.getLong("coins")==null?0:Math.max(0,doc.getLong("coins"));
                 long points=doc.getLong("rechargeDiamondsTotal")==null?
                     0:Math.max(0,doc.getLong("rechargeDiamondsTotal"));
-                long level=doc.getLong("vipLevel")==null?0:Math.max(0,doc.getLong("vipLevel"));
+                long level=LevelSystem.vipFor(points);
                 serverWalletConfirmed=true;serverCoins=coins;serverPoints=points;serverVipLevel=level;
                 serverBeans=doc.getLong("beans");
                 if(!crystalSelected){
                     balance.setText(String.format(java.util.Locale.US,"%,d",coins));
-                    vip.setText("VIP "+level+"  •  Verified recharge: "+points);
+                    vip.setText("VIP "+level+" • SVIP "+LevelSystem.svipFor((int)level)+" • Verified recharge: "+points);
                     if(beansBalance!=null)beansBalance.setText(serverBeans==null?"Beans —  ›":
                         "Beans "+String.format(java.util.Locale.US,"%,d",Math.max(0,serverBeans))+"  ›");
                 }
@@ -266,6 +266,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
             beansBalance.setText(serverBeans==null?"Beans —  ›":
                 "Beans "+String.format(java.util.Locale.US,"%,d",Math.max(0,serverBeans))+"  ›");
         hero.addView(vip);
+        TextView rewards=item("View VIP / SVIP reward frames & Diamond thresholds ›",13,0xffba8715,true);rewards.setOnClickListener(v->startActivity(new Intent(this,KingVipVisualActivity.class)));hero.addView(rewards);
         if(crystalSelected){
             TextView crystalNotice=item("🔷  Not activated • Crystal wallet and purchase backend pending",13,0xff876b4a,false);
             hero.addView(crystalNotice);

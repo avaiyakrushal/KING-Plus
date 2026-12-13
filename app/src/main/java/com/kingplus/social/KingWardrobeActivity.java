@@ -73,17 +73,17 @@ public class KingWardrobeActivity extends Activity {
             equippedBubble=known(doc.getString("chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
             equippedBadge=known(doc.getString("nameBadge"),KingCosmetics.BADGES,"None");
             profileLoaded=true;
-            FirebaseFunctions.getInstance().getHttpsCallable("getDailyCheckinStatus").call()
+            FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call()
                 .addOnSuccessListener(result->{
                     if(!activeAccount())return;
                     Object data=result.getData();
                     if(!(data instanceof Map)){loadFailed();return;}
                     Map<?,?> m=(Map<?,?>)data;
                     int level=number(m.get("activityLevel"),1),xp=number(m.get("activityXp"),0);
-                    // Paid VIP cosmetics remain disabled until a dedicated server purchase/entitlement flow exists.
-                    progress=new LevelSystem.Snapshot(Math.max(1,Math.min(99,level)),xp,0,0);
-                    loading=false;status="Verified Activity Lv."+progress.level+" • tap an item to preview or equip";render();
-                    verifyOwnerCatalog();
+                    int vip=number(m.get("vipLevel"),0);long points=m.get("rechargeDiamondsTotal") instanceof Number?((Number)m.get("rechargeDiamondsTotal")).longValue():0L;
+                    progress=new LevelSystem.Snapshot(Math.max(1,Math.min(LevelSystem.MAX_LEVEL,level)),xp,Math.min(LevelSystem.MAX_VIP,vip),points);
+                    loading=false;status="User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);render();
+                    ownerCatalog=Boolean.TRUE.equals(m.get("ownerCatalog"));render();
                 }).addOnFailureListener(e->loadFailed());
         }).addOnFailureListener(e->loadFailed());
     }
@@ -124,7 +124,7 @@ public class KingWardrobeActivity extends Activity {
             if("All".equals(category)||"Bubbles".equals(category)){section("Chat Bubbles");for(String x:KingCosmetics.BUBBLES)addBubble(x);}
             if("All".equals(category)||"Badges".equals(category)){section("Name Badges");for(String x:KingCosmetics.BADGES)addBadge(x);}
         }
-        body.addView(tv(ownerCatalog&&!obtainedOnly?"Owner catalog • preview only for locked items":"Only verified eligible items are shown. Paid VIP rewards require server entitlements.",12,MUTED,false));
+        body.addView(tv(ownerCatalog&&!obtainedOnly?"Owner catalog • preview only for locked items":"Only server-verified earned cosmetics are shown.",12,MUTED,false));
         setContentView(sc);
         ViewCompat.setOnApplyWindowInsetsListener(sc,(v,insets)->{Insets area=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());v.setPadding(area.left,area.top,area.right,area.bottom);return insets;});ViewCompat.requestApplyInsets(sc);
     }
@@ -183,18 +183,8 @@ public class KingWardrobeActivity extends Activity {
             "nameBadge".equals(field)&&KingCosmetics.unlockedBadge(name,progress);
         if(!allowed)return;
         saving=true;status="Saving "+name+"…";render();
-        Map<String,Object> m=new HashMap<>();m.put("uid",me.getUid());m.put(field,name);m.put("updatedAt",FieldValue.serverTimestamp());
-        // Never overwrite server-managed VIP/Noble entitlement fields during equip.
-        final String owner=me.getUid();
-        com.google.firebase.firestore.DocumentReference profile=db.collection("public_profiles").document(owner);
-        db.runTransaction(tx->{
-            FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
-            if(active==null||active.isAnonymous()||!owner.equals(active.getUid()))
-                throw new IllegalStateException("Account changed");
-            tx.get(profile);
-            tx.set(profile,m,SetOptions.merge());
-            return null;
-        }).addOnSuccessListener(this,v->{
+        Map<String,Object> m=new HashMap<>();m.put("action","equip");m.put("field",field);m.put("name",name);
+        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(m).addOnSuccessListener(this,v->{
             if(!activeAccount())return;
             if("equippedFrame".equals(field)){equippedFrame=name;KingCosmetics.setFrame(this,name);}
             else if("entranceEffect".equals(field)){equippedEffect=name;KingCosmetics.setEffect(this,name);}
