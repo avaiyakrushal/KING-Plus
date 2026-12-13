@@ -195,9 +195,15 @@ assert 'm.put("vipLevel"' not in wardrobe and 'm.put("vipPoints"' not in wardrob
 assert 'Cloud sync failed. Previous equipped item retained.' in wardrobe
 print('PASS Party direct controls, bounded current-day room stats and entitlement-safe cosmetic sync')
 
-assert 'getHttpsCallable("getDailyCheckinStatus").call()' in wardrobe
-assert 'm.put(field,name)' in wardrobe and 'obtainedOnly&&!unlocked' in wardrobe
-assert 'progress=new LevelSystem.Snapshot(Math.max(1,Math.min(99,level)),xp,0,0)' in wardrobe
+assert 'getHttpsCallable("cosmeticRewards237").call()' in wardrobe
+assert 'getHttpsCallable("cosmeticRewards237").call(m)' in wardrobe
+assert 'm.put("action","equip")' in wardrobe and 'm.put("field",field)' in wardrobe
+assert '(!unlocked&&(!ownerCatalog||obtainedOnly))' in wardrobe
+assert 'Math.min(LevelSystem.MAX_LEVEL,level)' in wardrobe and 'Math.min(LevelSystem.MAX_VIP,vip)' in wardrobe
+reward=(root/'functions/cosmetic-rewards237.js').read_text()
+assert 'levelFromVerifiedSpend(raw)' in reward and 'levelFor(xp)' in reward
+assert 'if(!eligible(field,name,activityLevel,vipLevel))' in reward
+assert 'permission-denied' in reward and "g.get('vipNumber')==='000001'" in reward
 public=(java/'KingPublicProfileActivity.java').read_text()
 assert 'db.collection("king_worn_medals").document(uid)' in public
 assert 'if(activeRoomId997.isEmpty())root.addView(rootNav10068()' in public
