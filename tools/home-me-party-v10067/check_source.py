@@ -312,7 +312,7 @@ print('PASS Saved Rooms uses confirmed account sync and restores room actions af
 
 # Royal compact composer leaves the chat visible and keeps IME-aware controls.
 assert 'final int composerHeight=52' in party and 'int iconTarget=dp(KingNav.ACTION_HEIGHT_DP)' in party
-assert 'composer.addView(micLabel,1' in party and 'this::toggleSound' in party
+assert party.index('composer.addView(composerBox') < party.index('composer.addView(micLabel,') < party.index('composer.addView(roomSendAction') and 'this::toggleSound' in party
 assert 'new LiveEmojiView(this,live,4200)' in party and 'refreshChatIdentities197()' in party
 assert 'chatRoleWatches198.values()' in party and 'chatMedalWatches198.values()' in party
 assert 'bottom.addView(composer,new LinearLayout.LayoutParams(-1,dp(50)))' in party

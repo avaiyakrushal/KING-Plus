@@ -9,9 +9,10 @@ assert 'if(isFinishing()){\n' in p and 'clearVoiceRejoin9957();' in p
 assert 'R.layout.king_me_identity_10064' in me and 'meIdentityListener10064.remove()' in me
 assert 'R.layout.king_party_gift_header_10064' in p
 assert 'R.layout.king_party_mic_seat_10064' in p
-assert 'R.layout.king_party_host_action_10064' in p
-assert p.index('tools233.addView(roomActions9916') < p.index('roomRoot.addView(tools233') < p.index('roomRoot.addView(seatsBox')
-assert p.index('roomRoot.addView(stageControls') < p.index('roomRoot.addView(seatsBox')
+assert 'tools251(stageControls,coverFrame)' in p and 'this::musicPanel,this::pickMePanel940,this::roomRankingDialog,this::eventsPanel' in p
+assert p.index('roomRoot.addView(badges') < p.index('stage251.addView(seatsBox') < p.index('roomRoot.addView(stage251')
+assert 'stageControls.addView(voiceStatus10065' in p and 'stageControls.addView(hostConsoleContainer' in p
+assert 'popup.showAsDropDown(anchor' in p and 'seatMenuCurrent182(room,actor,visit,no,null)' in p
 assert 'Room shortcuts' not in p
 assert 'paidGiftEvent10064(event)' in p
 assert 'profileWalletCoins.setText("◈ "+creditLabel10067)' in me
