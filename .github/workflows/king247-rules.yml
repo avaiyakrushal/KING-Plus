@@ -33,8 +33,9 @@ jobs:
           cp /tmp/candidate247.rules firestore.rules
           ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/scoped247.test.mjs"
           mv /tmp/source247.rules firestore.rules
-      - name: Release only CP, style shop and cosmetic rewards
-        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:cosmeticRewards237,functions:buyVipIdentity --non-interactive
       - name: Recheck live baseline and publish tested rules
         working-directory: functions
         run: node ../tools/release247.cjs apply
+      - name: Release only CP, style shop and cosmetic rewards
+        if: contains(github.event.head_commit.message, '[functions247]')
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:cosmeticRewards237,functions:buyVipIdentity --non-interactive
