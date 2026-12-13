@@ -22,7 +22,10 @@ public final class GiftBurstView extends View {
     private final int romance231;
     private void drawRomance231(Canvas c,float w,float h,float alpha){
         int id=romance231;
-        float t=progress,u=Math.min(w,h),x=w*.5f,y=h*.43f;
+        float t=progress,u=Math.min(w,h),x=w*.5f,y=h*.39f;
+        float caption=h*.80f;
+        int sceneClip=c.save();
+        c.clipRect(0,0,w,caption-u*.025f);
         float a=(float)(t*Math.PI*2),wave=(float)Math.sin(a),rise=1-Math.min(1,t*3);
         float size=u*.57f,turn=0,dx=0,dy=0;
         int shade=Color.HSVToColor(new float[]{(325+id*47)%360,.74f,.86f});
@@ -30,7 +33,7 @@ public final class GiftBurstView extends View {
         drawLight(c,x,y,u*.71f,shade,alpha);
         switch(id){
             case 0: // Velvet ring box
-                dy=u*.42f*rise;size*=1-.65f*rise+.05f*Math.sin(a*3);
+                dy=u*.23f*rise;size*=1-.50f*rise+.05f*Math.sin(a*3);
                 star(c,x,y-u*.18f,u*.06f,alpha);break;
             case 1: // Rose petals open from the centre
                 size*=.32f+.78f*Math.min(1,t*2);turn=wave*9;
@@ -92,13 +95,18 @@ public final class GiftBurstView extends View {
             float orbit=u*(.37f+.07f*(float)Math.sin(a*2+i));
             star(c,x+orbit*(float)Math.cos(angle),y+orbit*.8f*(float)Math.sin(angle),u*(i%3==0?.021f:.009f),alpha);
         }
+        float extent=size*.50f;
+        dy=Math.max(extent-y,Math.min(dy,caption-u*.04f-y-extent));
         c.save();c.rotate(turn,x+dx,y+dy);
         if(gifArt==null||!gifArt.draw(c,x+dx,y+dy,size,(long)(t*duration),alpha)){
             if(picture!=null)picture.draw(c,x+dx,y+dy,size,alpha);
         }
         c.restore();
-        centerText(c,title,x,h*.81f,u*.06f,tinted(0xffffe8bd,alpha),true,w*.94f);
-        centerText(c,subtitle,x,h*.81f+u*.078f,u*.043f,tinted(Color.WHITE,alpha),false,w*.95f);
+        c.restoreToCount(sceneClip);
+        p.setStyle(Paint.Style.FILL);p.setColor(tinted(0xff10152a,alpha*.97f));
+        c.drawRoundRect(w*.055f,caption,w*.945f,caption+u*.18f,u*.044f,u*.044f,p);
+        centerText(c,title,x,caption+u*.075f,u*.056f,tinted(0xffffdf92,alpha),true,w*.84f);
+        centerText(c,subtitle,x,caption+u*.14f,u*.042f,tinted(0xffe1f4ff,alpha),false,w*.84f);
     }
     private KingGifArt extra231;
     private void companion231(Canvas c,int id,float x,float y,float size,float alpha){

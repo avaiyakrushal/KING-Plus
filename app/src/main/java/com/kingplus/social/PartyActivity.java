@@ -2869,7 +2869,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         hostConsoleView.setBackground(royalNeon9924(0xff70236a,0xff240c36,0xffffc950,16));
         hostConsoleView.setTextSize(11);
         String label=hostConsoleEnabled?(occupied
-            ?(Boolean.TRUE.equals(seatMics.get(KingPartyLiveSeats9970.CONSOLE_SEAT))?"Mic on":"Mic off")
+            ?(soloLive231&&mySeat==KingPartyLiveSeats9970.CONSOLE_SEAT?"Solo mic":Boolean.TRUE.equals(seatMics.get(KingPartyLiveSeats9970.CONSOLE_SEAT))?"Mic on":"Mic off")
             :"Available to Host"):"Set up";
         hostConsoleView.setText("♛ HOST • "+shortSeatName(ownerName)+"\n"+label);
         if(hostConsoleAvatar!=null)hostConsoleAvatar.bringToFront();
@@ -4319,13 +4319,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             &&giftRecipients().isEmpty();
     }
     private void stopSolo231(){
-        if(solo231!=null)solo231.close();
+        if(solo231!=null){
+            solo231.close();
+            if(voiceStatus10065!=null){
+                voiceStatus10065.setText("Mic off · Tap to connect");
+                voiceStatus10065.setContentDescription("Microphone off. Tap for voice options");
+            }
+        }
         solo231=null;soloLive231=false;soloSeat231=0;
     }
     private void endSolo231(){
         stopSolo231();refreshMicControl();rebuildSeats();
         voiceState10065("Mic off · Tap to connect");
     }
+    private int lastSoloBars232=-1;
     private void startSolo231(){
         if(!alone231()||soloSeat231!=mySeat||!isActivePresence967(soloRoom231,soloUid231,soloVisit231)){
             stopSolo231();return;
@@ -4334,7 +4341,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},2310);return;
         }
         if(solo231!=null)return;
-        solo231=new KingSolo231();refreshMicControl();
+        lastSoloBars232=-1;solo231=new KingSolo231();refreshMicControl();
         solo231.start((source,level)->{
             if(source!=solo231)return;
             if(level<0||!alone231()||soloSeat231!=mySeat||!isActivePresence967(soloRoom231,soloUid231,soloVisit231)){
@@ -4348,6 +4355,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(meter!=null)meter.setVoiceLevel(level);
             if(voiceStatus10065!=null){
                 int bars=Math.min(8,Math.round(level*8));
+                if(bars==lastSoloBars232&&voiceStatus10065.getText().toString().startsWith("Solo"))return;
+                lastSoloBars232=bars;
                 voiceStatus10065.setText("Solo  "+"▮▮▮▮▮▮▮▮".substring(0,bars)+"········".substring(bars));
                 voiceStatus10065.setContentDescription("Local microphone level "+bars+" of 8. Tap to stop");
             }
@@ -4571,7 +4580,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(micLabel==null)return;
         boolean live10065=soloLive231||micOn&&voiceConferenceConnected10065;
         boolean waiting219=solo231!=null&&!soloLive231||pendingSeat219>0||micTogglePending968||micOn&&!voiceConferenceConnected10065;
-        micLabel.setText(waiting219?"WAIT":live10065?"ON":"OFF");
+        micLabel.setText(waiting219?"WAIT":soloLive231?"SOLO":live10065?"ON":"OFF");
         android.graphics.drawable.Drawable micArt=getDrawable(waiting219?R.drawable.royal_mic_waiting:live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
         micArt.setTint(live10065?0xff79ffcc:waiting219?0xffffda86:0xffffadac);
         micArt.setBounds(0,0,dp(26),dp(26));micLabel.setCompoundDrawables(null,micArt,null,null);
@@ -5442,12 +5451,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private TextView send231;
     private void refreshGiftSelection867(){
-        if(send231!=null)send231.setText(giftRecipients().isEmpty()?"Play GIF":"Send");
+        boolean local232=giftRecipients().isEmpty();
+        if(send231!=null){
+            send231.setText(local232?"Play GIF":giftTargetUid.isEmpty()?"Choose":"Send");
+            send231.setContentDescription(local232?"Play GIF on this phone for free":giftTargetUid.isEmpty()?"Choose gift recipient":"Send selected gift");
+        }
         refreshRecipientPhoto();
-        if(giftSelectionLabel!=null)giftSelectionLabel.setText(giftSelectionText867());
+        if(giftSelectionLabel!=null)giftSelectionLabel.setText(local232?giftNames[giftSelectedIndex]+"  ·  Free preview on this phone":giftSelectionText867());
         if(giftRecipientLabel!=null)giftRecipientLabel.setText(
-            giftTargetUid.isEmpty()?"Choose recipient":"To "+giftTargetName+"  ▾");
-        if(giftQuantityPicker!=null)giftQuantityPicker.setText("×"+giftQuantity+"  ▾");
+            local232?"Only me":giftTargetUid.isEmpty()?"Choose":"To "+giftTargetName+"  ▾");
+        if(giftQuantityPicker!=null){
+            giftQuantityPicker.setVisibility(local232?View.GONE:View.VISIBLE);
+            giftQuantityPicker.setText("×"+giftQuantity+"  ▾");
+        }
     }
 
     private Map<String,String> giftRecipients(){
@@ -5492,7 +5508,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftTargetUid=preferredUid==null?defaultUid:preferredUid;
         giftTargetName=recipients.get(giftTargetUid);
         if(giftTargetName==null){giftTargetUid="";giftTargetName="";}
-        giftQuantity=1;giftCategory="Activity";giftSelectedIndex=0;
+        giftQuantity=1;giftCategory="Live GIF";giftSelectedIndex=featured232[0];
         if(initialGift>=0&&initialGift<giftNames.length){
             giftCategory=giftCategories[initialGift];
             giftSelectedIndex=initialGift;
@@ -5500,7 +5516,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(10),dp(8),dp(10),dp(10));
-        root.setBackground(bg(0xff20202c,14));
+        root.setBackground(royalNeon9924(0xff102b35,0xff090d1d,0x9985baa9,22));
         LinearLayout top=(LinearLayout)getLayoutInflater().inflate(R.layout.king_party_gift_header_10064,root,false);
         TextView title=top.findViewById(R.id.party_gift_title_10064);title.setText("Gifts");
         giftBalanceLabel=top.findViewById(R.id.party_gift_balance_10064);giftBalanceLabel.setText("💎 checking…");
@@ -5538,13 +5554,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftQuantityPicker.setTextSize(KingNav.ACTION_TEXT_SP);
         LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(48),1);
         qp.setMargins(dp(3),0,dp(3),0);qty.addView(giftQuantityPicker,qp);
-        TextView send=pill("Send",0xffffdd20,()->KingSafe.run(this,"gift-send",this::sendSelectedGift));
-        send231=send;send.setTextColor(Color.BLACK);send.setTextSize(14);
+        TextView send=pill("Send",0xffffda79,()->KingSafe.run(this,"gift-send",this::sendSelectedGift));
+        send231=send;send.setTextColor(Color.BLACK);send.setTextSize(14);send.setPadding(dp(4),0,dp(4),0);send.setSingleLine(true);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(86),dp(48));
         sp.setMarginStart(dp(5));qty.addView(send,sp);root.addView(qty);
         refreshGiftSelection867();
 
-        AlertDialog sheet=new AlertDialog.Builder(this).setView(root).create();
+        AlertDialog sheet=new AlertDialog.Builder(this).create();
         giftShopDialog=sheet;
         sheet.setOnDismissListener(d->{
             if(giftShopDialog!=sheet)return;
@@ -5562,9 +5578,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setGravity(Gravity.BOTTOM);
-            window.setLayout(-1,Math.min(dp(540),(int)(getResources().getDisplayMetrics().heightPixels*.49f)));
-            root.setTranslationY(dp(42));root.setAlpha(.88f);
-            root.animate().translationY(0).alpha(1f).setDuration(190).start();
+            int height232=dp(getResources().getConfiguration().screenHeightDp);
+            window.setLayout(-1,Math.min(dp(530),Math.min(height232-dp(12),Math.max(dp(384),(int)(height232*.66f)))));
+            root.setOnApplyWindowInsetsListener((v232,insets232)->{
+                int bottom232=insets232.getSystemWindowInsetBottom();
+                v232.setPadding(dp(10),dp(8),dp(10),dp(10)+bottom232);
+                return insets232;
+            });
+            sheet.setContentView(root,new android.view.ViewGroup.LayoutParams(-1,-1));
+            root.requestApplyInsets();
         });
         sheet.show();
     }
@@ -5665,22 +5687,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }).setNegativeButton("Close",null).show();
     }
     private void rebuildGiftCategories867(){
-        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Activity","Proposal","Fun","All","Free","Garden","Celebration","Fantasy","Animals","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","Voice","VIP Night"};
+        if(giftCategoryBar867==null)return;giftCategoryBar867.removeAllViews();String[] cs={"Live GIF","Proposal","Fun","Activity","All","Free","Garden","Celebration","Fantasy","Animals","Classic","Flying","Relationship","Fame","Privilege","Filters","Parcel","Voice","VIP Night"};
         for(String category:cs){
             TextView tab=tv(category,KingNav.ACTION_TEXT_SP,Color.WHITE,true);
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(12),0,dp(12),0);
             stylePartyTab(tab,category.equals(giftCategory),true);
             tab.setTextSize(12);tab.setPadding(dp(9),0,dp(9),0);
-            tab.setBackgroundColor(Color.TRANSPARENT);
-            tab.setTextColor(tab.isSelected()?0xffffdf4e:0xffdad7e2);
+            tab.setBackground(tab.isSelected()?royalNeon9924(0xff524124,0xff2c241d,0xffffd77c,18):bg(0xff1a3140,18));
+            tab.setTextColor(tab.isSelected()?0xffffdc87:0xffdaedf4);
+            tab.setContentDescription("Gift tab "+category);
             tab.setOnClickListener(v->{giftCategory=category;rebuildGiftCategories867();rebuildGiftGrid();((ScrollView)giftGridBox.getParent()).scrollTo(0,0);});
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
             params.setMargins(dp(2),dp(4),dp(2),dp(4));
             giftCategoryBar867.addView(tab,params);
         }
     }
+    private static final int[] featured232={166,165,162,163,164,23,22,19};
     private boolean matchesGiftCategory(int index){
+        if("Live GIF".equals(giftCategory)){
+            for(int item:featured232)if(item==index)return true;
+            return false;
+        }
         if("Activity".equals(giftCategory)&&(index==0||index==42||index==48))return true;
         if("Free".equals(giftCategory))return index>=64&&giftVipRequired[index]==0;
         return ("All".equals(giftCategory)&&!"VIP Night".equals(giftCategories[index]))||giftCategory.equals(giftCategories[index]);
@@ -5691,7 +5719,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int first=-1;boolean selectedVisible=false;for(int i=0;i<giftNames.length;i++){if(matchesGiftCategory(i)){if(first<0)first=i;if(i==giftSelectedIndex)selectedVisible=true;}}
         if(first<0){giftGridBox.addView(tv("No gifts in this category yet",13,MUTED,false));return;}if(!selectedVisible){giftSelectedIndex=first;giftQuantity=1;}refreshGiftSelection867();
         LinearLayout row=null;int col=0;
-        for(int i=0;i<giftNames.length;i++){
+
+        boolean live232="Live GIF".equals(giftCategory);
+        for(int position232=0;position232<(live232?featured232.length:giftNames.length);position232++){
+            int i=live232?featured232[position232]:position232;
             if(!matchesGiftCategory(i))continue;
             if(row==null||col==4){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);giftGridBox.addView(row,new LinearLayout.LayoutParams(-1,-2));col=0;}
             final int idx=i;final int vipNeed=giftVipRequired[i];
@@ -10736,6 +10767,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         memberEffect730.clear();memberEffect730.putAll(effects);
         liveMemberCount=documents.size();
+        if(solo231!=null&&liveMemberCount>1){
+            endSolo231();
+            voiceState10065("Tap Mic to talk");
+            toast("Solo check stopped · Tap Mic to talk to the room");
+        }
         refreshPeopleCounts();
     }
 
@@ -11029,7 +11065,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",currentEntranceEffect());d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
 
-    private void voiceState10065(String message){if(voiceStatus10065!=null){voiceStatus10065.setContentDescription(message);voiceStatus10065.setText(voiceConferenceConnected10065?(duoPeer223!=null?"● 2-person Mic":"● Voice connected"):message);voiceStatus10065.setTextColor(voiceConferenceConnected10065?0xffa3ffdd:0xfff1dfce);voiceStatus10065.setBackground(royalNeon9924(0xff123b43,0xff142337,voiceConferenceConnected10065?0xff55dfb6:0xffa99873,12));}}
+    private void voiceState10065(String message){if(soloLive231)return;if(voiceStatus10065!=null){voiceStatus10065.setContentDescription(message);voiceStatus10065.setText(voiceConferenceConnected10065?(duoPeer223!=null?"● 2-person Mic":"● Voice connected"):message);voiceStatus10065.setTextColor(voiceConferenceConnected10065?0xffa3ffdd:0xfff1dfce);voiceStatus10065.setBackground(royalNeon9924(0xff123b43,0xff142337,voiceConferenceConnected10065?0xff55dfb6:0xffa99873,12));}}
     private void checkCloudflareVoiceConfig10066(String expectedRoom,String expectedUid,
             int expectedVisit,int expectedBinding,boolean force){
         String sessionKey=expectedRoom+"/"+presenceSession967;

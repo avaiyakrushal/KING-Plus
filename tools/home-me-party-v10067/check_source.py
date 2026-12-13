@@ -168,7 +168,8 @@ assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityX
 assert 'ReferenceEmojiView' not in party
 assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
 assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
-assert 'giftCategory="Activity"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
+assert '"Live GIF","Proposal","Fun","Activity"' in party and 'Play GIF on this phone for free' in party
+assert 'giftCategory="Live GIF"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
 assert 'giftVipRequired[index]>0' in gift_sheet
 assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
 assert 'uid.equals(user.getUid())' in gift_sheet and 'memberUids.get(name)' in gift_sheet

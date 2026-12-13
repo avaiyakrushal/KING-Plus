@@ -496,8 +496,13 @@ public class MeProfileNavigationTest {
                 }
                 assertEquals(155,gifts.size());
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                assertTrue(find("Classic",View.FIND_VIEWS_WITH_TEXT).performClick());
-                assertTrue(find("Proposal",View.FIND_VIEWS_WITH_TEXT).performClick());
+                View play=find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                android.graphics.Rect visible=new android.graphics.Rect();
+                assertTrue("Solo playback must be on screen",play.getGlobalVisibleRect(visible));
+                assertTrue("Solo playback must not be clipped",visible.height()>=play.getHeight()-1);
+                find("Gift tab Live GIF",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(find("Gift tab Classic",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Gift tab Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Velvet ring box · Propose · Free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performLongClick());
             });
             android.os.SystemClock.sleep(1050);
