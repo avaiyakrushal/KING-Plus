@@ -1,0 +1,45 @@
+name: KING CP production review
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/cp-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Compare live rules with pre-CP source and check service availability
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          const {execFileSync}=require('node:child_process');
+          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
+          const service=require('firebase-admin/security-rules').getSecurityRules();
+          (async()=>{
+            const files=(await service.getFirestoreRuleset()).source;
+            if(files.length!==1)throw Error('Unexpected multi-file rules');
+            const live=files[0].content;
+            console.log('active digest',crypto.createHash('sha256').update(live).digest('hex'));
+            fs.writeFileSync('/tmp/live.rules',live);
+            fs.writeFileSync('/tmp/base.rules',execFileSync('git',['show','fd4417646dcb689eca78d1be49bd218541e6dba3:firestore.rules']));
+            const delta=require('node:child_process').spawnSync('diff',['-w','-U1','/tmp/live.rules','/tmp/base.rules'],{encoding:'utf8'});
+            console.log('rules delta',delta.stdout.length);
+            console.log(delta.stdout.slice(0,25000));
+            const {google}=require('googleapis');
+            const auth=new google.auth.GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']});
+            try{const r=await google.cloudbilling({version:'v1',auth}).projects.getBillingInfo({name:'projects/king-plus-2f365'}); console.log('billing enabled',r.data.billingEnabled===true);}catch(e){console.log('billing check',e.code)}
+            try{const r=await google.cloudfunctions({version:'v2',auth}).projects.locations.functions.list({parent:'projects/king-plus-2f365/locations/us-central1'}); console.log('function count',(r.data.functions||[]).length);}catch(e){console.log('functions check',e.code)}
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          NODE
