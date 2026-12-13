@@ -23,7 +23,7 @@ public final class KingLiveChessActivity extends Activity {
   private String roomId="",whiteUid="",blackUid="",whiteName="",blackName="",board=KingChessRules.START;
   private String status="waiting",rights="KQkq",lastMove="";
   private char turn='w';private int ep=-1,selected=-1;
-  private boolean verified=false,busy=false;
+  private boolean local253,verified=false,busy=false;
   private ListenerRegistration listener;
   private TextView state,players,network;private final TextView[] cells=new TextView[64];
   private LinearLayout controls;
@@ -33,7 +33,7 @@ public final class KingLiveChessActivity extends Activity {
   private String uid(){return me==null?"":me.getUid();}
   private boolean w(){return uid().equals(whiteUid)&&!uid().isEmpty();}
   private boolean b(){return uid().equals(blackUid)&&!uid().isEmpty();}
-  private boolean mine(){return verified&&"active".equals(status)&&(turn=='w'?w():b());}
+  private boolean mine(){return verified&&"active".equals(status)&&(local253||(turn=='w'?w():b()));}
   private boolean flip(){return b();}
   private boolean alive(){return !isFinishing()&&!isDestroyed();}
   private String displayName(){String n=me==null?"":s(me.getDisplayName()).trim();return n.isEmpty()?"KING Player":n.substring(0,Math.min(n.length(),45));}
@@ -43,7 +43,15 @@ public final class KingLiveChessActivity extends Activity {
   @Override public void onCreate(Bundle state){super.onCreate(state);
     roomId=s(getIntent().getStringExtra("roomId"));
     try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}
+    local253=getIntent().getBooleanExtra("local253",false);
     build();
+    if(local253){
+      verified=true;status="active";whiteName="White";blackName="Black";
+      if(state!=null && state.containsKey("position253")){
+        board=state.getString("position253");rights=state.getString("rights253");ep=state.getInt("ep253");turn=state.getChar("turn253");lastMove=state.getString("last253");status=state.getString("status253");
+      }
+      network.setText("Two players  •  Select a piece, then a marked square");refresh();return;
+    }
     if(db==null||me==null||roomId.isEmpty()){network.setText("Sign in and join KING Party to play Chess");return;}
     final String id=roomId,user=uid();
     db.collection("live_rooms").document(id).get(Source.SERVER).addOnSuccessListener(room->{
@@ -62,7 +70,7 @@ public final class KingLiveChessActivity extends Activity {
     ScrollView scroll=new ScrollView(this);LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
     page.setPadding(dp(11),dp(16),dp(11),dp(20));scroll.addView(page);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
     ViewCompat.setOnApplyWindowInsetsListener(root,(v,in)->{Insets bars=in.getInsets(WindowInsetsCompat.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;});
-    TextView heading=tv("♟ KING Live Chess",24,GOLD);heading.setTypeface(null,Typeface.BOLD);page.addView(heading,new LinearLayout.LayoutParams(-1,dp(46)));
+    TextView heading=tv(local253?"♟ KING Chess":"♟ KING Live Chess",24,GOLD);heading.setTypeface(null,Typeface.BOLD);page.addView(heading,new LinearLayout.LayoutParams(-1,dp(46)));
     network=tv("Verifying Party access on SERVER…",11,0xffc7b9d8);page.addView(network,new LinearLayout.LayoutParams(-1,dp(37)));
     players=tv("White —  vs  Black —",15,Color.WHITE);page.addView(players,new LinearLayout.LayoutParams(-1,dp(42)));
     state=tv("Waiting for players",14,GOLD);page.addView(state,new LinearLayout.LayoutParams(-1,dp(62)));
@@ -132,7 +140,9 @@ public final class KingLiveChessActivity extends Activity {
     if(at==selected){selected=-1;refresh();return;}
     if(own){selected=at;refresh();return;}
     final int from=selected;selected=-1;
-    try{KingChessRules.play(board,turn,rights,ep,from,at);}
+    try{KingChessRules.Result move253=KingChessRules.play(board,turn,rights,ep,from,at);
+      if(local253){board=move253.board;turn=move253.next;rights=move253.rights;ep=move253.enPassant;status=move253.status;lastMove=square(from)+" → "+square(at);refresh();return;}
+    }
     catch(IllegalArgumentException ex){toast(ex.getMessage());refresh();return;}
     busy=true;final String actor=uid();
     db.runTransaction(tx->{
@@ -196,16 +206,34 @@ public final class KingLiveChessActivity extends Activity {
     else state.setText("🏁 "+status.toUpperCase(Locale.US)+(lastMove.isEmpty()?"":" • "+lastMove));
     for(int i=0;i<64;i++){
       int at=flip()?63-i:i;char p=board.charAt(at);TextView cell=cells[i];
-      cell.setText(glyph(p));GradientDrawable shade=bg(((at/8+at%8)%2==0)?0xfff0dcb4:0xff907196);
+      boolean target=false;
+      if(selected>=0 && at!=selected && mine()){
+        try{KingChessRules.play(board,turn,rights,ep,selected,at);target=true;}catch(IllegalArgumentException ignored){}
+      }
+      boolean last=lastMove.startsWith(square(at)+" →")||lastMove.endsWith("→ "+square(at));
+      GradientDrawable shade=bg(last?0xffccaa53:((at/8+at%8)%2==0)?0xffecd8ae:0xff52786c);
+      shade.setCornerRadius(0);
+      cell.setText(target&&p=='.'?"•":glyph(Character.toLowerCase(p)));
+      cell.setTextSize(p=='.'?19:28);
+      cell.setShadowLayer(p=='.'?0:3,0,dp(1),0xaa1c0f06);
+      if(target&&p!='.')shade.setStroke(dp(3),0xffff6049);
+      if(p==(turn=='w'?'K':'k')&&KingChessRules.inCheck(board,turn))shade.setColor(0xffbf3b3f);
       if(selected==at)shade.setStroke(dp(3),GOLD);
-      cell.setBackground(shade);cell.setTextColor(Character.isUpperCase(p)?0xfffafaf2:0xff171529);
+      cell.setBackground(shade);cell.setTextColor(p=='.'?0xaa112e29:Character.isUpperCase(p)?0xfffffff1:0xff171529);
       cell.setContentDescription(square(at)+" "+(p=='.'?"empty":String.valueOf(p))+(selected==at?" selected":""));
     }
     controls.removeAllViews();if(!verified)return;
+    if(local253){
+      controls.addView(button("New game",()->new AlertDialog.Builder(this).setMessage("Start again?").setPositiveButton("New game",(d,w)->{board=KingChessRules.START;turn='w';ep=-1;rights="KQkq";selected=-1;status="active";lastMove="";refresh();}).setNegativeButton("Cancel",null).show()));
+      return;
+    }
     if(whiteUid.isEmpty())controls.addView(button("♔ Create / Play White",()->join(true)),new LinearLayout.LayoutParams(-1,dp(51)));
     else if(blackUid.isEmpty()&&!w())controls.addView(button("♚ Join as Black",()->join(false)),new LinearLayout.LayoutParams(-1,dp(51)));
     if("active".equals(status)&&(w()||b()))controls.addView(button("Resign match",this::resign),new LinearLayout.LayoutParams(-1,dp(43)));
     else if(!"active".equals(status)&&!"waiting".equals(status)&&w())controls.addView(button("♟ Rematch",this::rematch),new LinearLayout.LayoutParams(-1,dp(52)));
+  }
+  @Override protected void onSaveInstanceState(Bundle out){
+    super.onSaveInstanceState(out);if(local253){out.putString("position253",board);out.putString("rights253",rights);out.putInt("ep253",ep);out.putChar("turn253",turn);out.putString("last253",lastMove);out.putString("status253",status);}
   }
   @Override protected void onDestroy(){if(listener!=null)listener.remove();super.onDestroy();}
 }

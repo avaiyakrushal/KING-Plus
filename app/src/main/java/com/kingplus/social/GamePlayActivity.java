@@ -40,7 +40,8 @@ public class GamePlayActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);KingSoundFx.prepare(this);
         String game=getIntent().getStringExtra("game");
-        if(game==null)game="tic_tac_toe";
+        if("chess".equalsIgnoreCase(game)){startActivity(new android.content.Intent(this,KingLiveChessActivity.class).putExtra("local253",true));finish();return;}
+        if(!"ludo".equals(KingGameRoutes980.localGame(game))&&!"carrom".equals(KingGameRoutes980.localGame(game))){KingNav.openMainTab(this,1);finish();return;}
         String canonical=KingGameRoutes980.localGame(game);if(canonical!=null)game=canonical;
         if("rps".equals(game))showRps();
         else if("dice".equals(game))showDice();

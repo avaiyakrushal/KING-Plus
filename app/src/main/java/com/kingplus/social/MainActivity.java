@@ -1317,20 +1317,7 @@ public class MainActivity extends Activity {
     }
 
     private void roomGames(){
-        final String[] labels={
-            "🎲 Ludo","Carrom • offline","🐑 Sheep Fight","🐺 Werewolf",
-            "🕵 Spy","🎨 Draw & Guess","🎱 Bingo",
-            "🦁 Crazy Zoo","🧠 Memory","✊ Rock Paper Scissors",
-            "🎲 Dice Duel","🁢 Domino","❎ Tic Tac Toe"
-        };
-        final String[] codes={
-            "ludo","carrom","sheep","werewolf","spy","draw","bingo",
-            "zoo","memory","rps","dice","domino","tic_tac_toe"
-        };
-        new AlertDialog.Builder(this).setTitle("🎮 Play a real game")
-            .setItems(labels,(d,w)->openPlayableGame(codes[w]))
-            .setNeutralButton("Party Multiplayer",(d,w)->kingOpenGameRoom("rps"))
-            .setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setTitle("Free games").setItems(new String[]{"Ludo","Carrom","Chess"},(d,w)->openPlayableGame(new String[]{"ludo","carrom","chess"}[w])).show();
     }
     private void playMiniGame(String game){
         String g=game==null?"":game.toLowerCase(java.util.Locale.US);
@@ -1504,69 +1491,46 @@ public class MainActivity extends Activity {
         LinearLayout host=new LinearLayout(this);host.setOrientation(LinearLayout.VERTICAL);
         host.setPadding(dp(14),dp(10),dp(14),dp(36));scroll.addView(host);
         TextView instructions=new TextView(this);
-        instructions.setText("Tap any game to PLAY NOW • solo modes work without another phone");
+        instructions.setText("3 FREE BOARDS    •    Play here or join a Party");
         instructions.setTextSize(13);instructions.setTextColor(0xff645e70);
         instructions.setPadding(dp(6),dp(8),dp(6),dp(10));host.addView(instructions);
 
         TextView multiplayer=new TextView(this);
-        multiplayer.setText("👥  PLAY WITH PARTY MEMBERS\nChoose from 20 games • boards or shared rounds");
+        multiplayer.setText("♛   PLAY TOGETHER IN A PARTY   ›");
         multiplayer.setTextColor(Color.WHITE);multiplayer.setTextSize(14);
         multiplayer.setGravity(Gravity.CENTER);multiplayer.setTypeface(null,Typeface.BOLD);
         multiplayer.setPadding(dp(12),dp(12),dp(12),dp(12));
         multiplayer.setBackground(KingRoyalTheme10021.violetCard(this,18));
         multiplayer.setOnClickListener(v->{
-            final String[] codes={"ludo","carrom","bingo","tic_tac_toe","rps","dice","guess","coin","memory","reaction","highlow","wheel","sheep","werewolf","spy","draw","zoo","domino","slot","hunt"};
-            final String[] names={"Ludo • board","Carrom • board preview","Bingo • live board","Tic Tac Toe","Rock Paper Scissors","Dice Duel","Number Guess","Coin Toss","Memory Duel","Reaction Tap","High / Low","Lucky Wheel","Sheep Sprint","Werewolf","Spy Game","Draw & Guess","Crazy Zoo","Domino challenge","Lucky Slot","Treasure Hunt"};
+            final String[] codes={"ludo","carrom","chess"};
+            final String[] names={"Ludo","Carrom","Chess"};
             new android.app.AlertDialog.Builder(this).setTitle("Choose Party game • free play")
                 .setItems(names,(dialog,index)->kingOpenGameRoom(codes[index]))
                 .setNegativeButton("Cancel",null).show();
         });
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(102));
-        mp.setMargins(0,0,0,dp(12));host.addView(multiplayer,mp);
-
-        TextView f=new TextView(this);f.setText("My Games");
-        f.setTextSize(17);f.setTypeface(null,Typeface.BOLD);
-        f.setTextColor(0xff27242b);f.setPadding(dp(3),dp(8),0,dp(8));
-        host.addView(f,new LinearLayout.LayoutParams(-1,dp(42)));
-        LinearLayout highlights=new LinearLayout(this);
-        highlights.setGravity(Gravity.TOP);
-        addGameVideoCard940(highlights,"ludo","Ludo","Online + solo");
-        addGameVideoCard940(highlights,"carrom","Carrom","Offline + bot");
-        addGameVideoCard940(highlights,"draw","Draw & Guess","Draw now");
-        host.addView(highlights,new LinearLayout.LayoutParams(-1,-2));
-
-        TextView next=new TextView(this);
-        next.setText("20 playable games • free practice, no cash prizes");
-        next.setTextSize(16);next.setTypeface(null,Typeface.BOLD);
-        next.setTextColor(0xff28232f);
-        next.setPadding(dp(3),dp(10),0,dp(8));
-        host.addView(next);
-
-        String[][] games={
-            {"bingo","Bingo"},{"domino","Domino"},{"spy","Spy"},
-            {"sheep","Sheep Fight"},{"zoo","Crazy Zoo"},{"memory","Memory"},
-            {"rps","Rock Paper Scissors"},{"dice","Dice Duel"},{"wheel","Wheel"},
-            {"guess","Number Guess"},{"coin","Coin Toss"},{"reaction","Reaction Tap"},
-            {"highlow","High / Low"},{"tic_tac_toe","Tic Tac Toe"},{"slot","Lucky Slot"},
-            {"werewolf","Werewolf"},{"draw","Draw & Guess"},{"ludo","Ludo"},{"carrom","Carrom"},{"hunt","Treasure Hunt"}
-        };
-        LinearLayout row=null;
-        for(int i=0;i<games.length;i++){
-            if(i%3==0){
-                row=new LinearLayout(this);row.setGravity(Gravity.TOP);
-                host.addView(row,new LinearLayout.LayoutParams(-1,-2));
-            }
-            addGameVideoCard940(row,games[i][0],games[i][1],
-                "ludo".equals(games[i][0])?"Online + solo":"carrom".equals(games[i][0])?"Offline + bot":"Play now");
+        host.addView(multiplayer,new LinearLayout.LayoutParams(-1,dp(58)));
+        String[] titles={"🎲   Ludo","◉   Carrom","♞   Chess"};
+        String[] notes={"2 or 4 players   •   Dice & pawns","Line up a shot   •   Bot or two players","Two players   •   Legal moves highlighted"};
+        String[] games={"ludo","carrom","chess"};
+        for(int i=0;i<3;i++){
+            String code=games[i];
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(22),0,dp(12),0);
+            android.graphics.drawable.GradientDrawable bg253=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{new int[]{0xff653397,0xff176455,0xff763f2e}[i],0xff160e25});
+            bg253.setCornerRadius(dp(20));bg253.setStroke(dp(1),0xffe7bd76);tile.setBackground(bg253);
+            TextView label=new TextView(this);label.setText(titles[i]+"    ›");label.setTextSize(23);label.setTextColor(0xffffdf92);label.setTypeface(null,Typeface.BOLD);tile.addView(label);
+            TextView sub=new TextView(this);sub.setText(notes[i]);sub.setTextSize(13);sub.setTextColor(Color.WHITE);tile.addView(sub);
+            tile.setOnClickListener(v->openPlayableGame(code));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(108));lp.topMargin=dp(12);host.addView(tile,lp);
         }
+        TextView hunt=new TextView(this);hunt.setText("💎   Diamond Hunt   •   Party event   ›");hunt.setTextColor(0xff69278b);hunt.setGravity(Gravity.CENTER);hunt.setTextSize(16);hunt.setOnClickListener(v->kingOpenGameRoom("Diamond Hunt"));host.addView(hunt,new LinearLayout.LayoutParams(-1,dp(66)));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         addBottomNav(root,2);setSafeContentView(root);
     }
     private void searchGames193(){
-        final String[] codes={"ludo","carrom","domino","tic_tac_toe","rps","dice","coin","guess","memory","reaction","highlow","wheel","slot","sheep","werewolf","spy","draw","bingo","zoo","hunt"};
-        final String[] labels={"Ludo","Carrom","Domino","Tic Tac Toe","Rock Paper Scissors","Dice Duel","Coin Toss","Number Guess","Memory","Reaction Tap","High / Low","Lucky Wheel","Lucky Slot","Sheep Fight","Werewolf","Spy Game","Draw & Guess","Bingo","Crazy Zoo","Treasure Hunt"};
+        final String[] codes={"ludo","carrom","chess"},labels={"Ludo","Carrom","Chess"};
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(8),dp(16),dp(8));
-        EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search 20 games");panel.addView(query,new LinearLayout.LayoutParams(-1,dp(54)));
+        EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search free games");panel.addView(query,new LinearLayout.LayoutParams(-1,dp(54)));
         TextView status=new TextView(this);status.setTextColor(0xff645e70);panel.addView(status,new LinearLayout.LayoutParams(-1,dp(32)));
         android.widget.ListView results=new android.widget.ListView(this);panel.addView(results,new LinearLayout.LayoutParams(-1,dp(300)));
         java.util.ArrayList<String> shownLabels=new java.util.ArrayList<>();
@@ -1604,20 +1568,11 @@ public class MainActivity extends Activity {
     }
 
     private void openPlayableGame(String game){
-        final String code=KingGameRoutes980.localGame(game);
-        if(code==null){
-            Toast.makeText(this,"This game is not installed yet",Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if("ludo".equals(code)){
-            startActivity(new Intent(this,KingLudoLobbyActivity.class));
-            return;
-        }
-        // Existing GamePlayActivity contains the playable game boards and
-        // user-controlled actions for all advertised solo codes.
-        Intent play=new Intent(this,GamePlayActivity.class);
-        play.putExtra("game",code);
-        startActivity(play);
+        if("chess".equalsIgnoreCase(game)){startActivity(new Intent(this,KingLiveChessActivity.class).putExtra("local253",true));return;}
+        String code=KingGameRoutes980.localGame(game);
+        if("ludo".equals(code))startActivity(new Intent(this,KingLudoLobbyActivity.class));
+        else if("carrom".equals(code))startActivity(new Intent(this,KingCarromActivity.class));
+        else roomGames();
     }
     private void kingOpenGameRoom(String game){
         Intent i=new Intent(this,PartyActivity.class);

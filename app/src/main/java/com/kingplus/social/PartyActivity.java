@@ -2551,12 +2551,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
         if(!requestedGame940.isEmpty()){
             TextView gamePrompt940=pill("🎮 "+requestedGame940+" • Open Room Games",0x553b1b6b,()->{
-                Intent gi940=new Intent(this,RoomGameActivity.class);
-                gi940.putExtra("roomId",roomId);
-                gi940.putExtra("roomName",roomName);
-                gi940.putExtra("displayName",safeName());
-                gi940.putExtra("requestedGame",requestedGame940);
-                startActivity(gi940);
+                openRoomGames740(requestedGame940);
             });
             gamePrompt940.setTextSize(11);
             roomRoot.addView(gamePrompt940,new LinearLayout.LayoutParams(-1,dp(34)));
@@ -7642,9 +7637,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             body.addView(tv("Interaction",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(40)));
             addActivityTiles(body,new String[]{"💬","💘","💞","🎊"},new String[]{"Chat room","Pick Me!","Coupling","Ceremony"},true,sheet);
             body.addView(tv("Games",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(42)));
-            addActivityTiles(body,new String[]{"🎲","🎯","🐑","🎨","🧩","⚔️","🔫","🔥"},new String[]{"Dominoes Chat Room","Ludo Chat Room","SHEEP & PUZZLES","Draw & Guess","Bingo","Mobile Legends (external)","PUBG Mobile (external)","Free Fire (external)"},true,sheet);
+            addActivityTiles(body,new String[]{"🎲","◉","♟"},new String[]{"Ludo","Carrom","Chess"},false,sheet);
         }else{
-            addActivityTiles(body,new String[]{"💞","🍒","🏰","🐔","🐯","🪄","🏎️","🍬","🎰","🦁"},new String[]{"Relationship","Crazy Fruits","Treasure Hunt","Chicken Run","Animal PK","Magic Lamp","KING Tap Sprint","Candy Legend","Lucky Slot","KING Hunt"},false,sheet);
+            addActivityTiles(body,new String[]{"💞","💎"},new String[]{"Relationship","Diamond Hunt"},false,sheet);
             body.addView(tv("PRIVILEGES",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(44)));
             addActivityTiles(body,new String[]{"💗","🎁","🛍"},new String[]{"Couple","Gift Wall","Style Center"},false,sheet);
         }
@@ -7737,14 +7732,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void eventsPanel(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(8),dp(12),dp(10));root.setBackgroundColor(0xff242333);
         TextView title=tv("Events • Activities",21,Color.WHITE,true);root.addView(title);
-        String[] names={"Relationship","Crazy Fruits","Chicken Run","Animal PK","Lucky Slot","Treasure Hunt","Room Quiz","PK Battle","KING Hunt"};
-        String[] icons={"💞","🍒","🐔","🐯","🎰","💎","❓","⚔️","🦁"};
+        String[] names={"Ludo","Carrom","Chess","Diamond Hunt"};
+        String[] icons={"🎲","◉","♟","💎"};
         LinearLayout row=null;int col=0;
         for(int i=0;i<names.length;i++){if(row==null||col==4){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);root.addView(row,new LinearLayout.LayoutParams(-1,dp(112)));col=0;}final String name=names[i];TextView tile=toolTile(icons[i],name,()->runRoomEvent(name));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(104),1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,p);col++;}
         new AlertDialog.Builder(this).setView(root).setNegativeButton("Close",null).show();
     }
     private void runRoomEvent(String name){
-        if("KING Hunt".equals(name)){
+        if("Ludo".equals(name)||"Chess".equals(name)||"Carrom".equals(name)){openRoomGames740(name);return;}
+        if("KING Hunt".equals(name)||"Diamond Hunt".equals(name)){
             if(!cloudRoom||user==null||!memberSeen||roomId==null){toast("Join a live Party first");return;}
             final String huntRoom=roomId;
             final KingPartyActionVisit187 huntVisit=captureActionVisit187();
@@ -8745,8 +8741,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         publishTeamUpCard940("Ludo",4);toast("No open team found • created a 4-player Ludo team");
     }
     private void createTeamUpCard940(){
-        String[] games={"Ludo","Werewolf","Spy","Draw & Guess","Domino","Dice"};
-        new AlertDialog.Builder(this).setTitle("Choose Team Up game").setItems(games,(d,w)->{final String game=games[w];String[] sizes={"2 players","4 players","6 players"};new AlertDialog.Builder(this).setTitle(game+" team size").setItems(sizes,(x,k)->publishTeamUpCard940(game,new int[]{2,4,6}[k])).setNegativeButton("Cancel",null).show();}).setNegativeButton("Cancel",null).show();
+        String[] games={"Ludo","Carrom","Chess"};
+        new AlertDialog.Builder(this).setTitle("Choose Team Up game").setItems(games,(d,w)->{final String game=games[w];String[] sizes="Ludo".equals(game)?new String[]{"2 players","4 players"}:new String[]{"2 players"};new AlertDialog.Builder(this).setTitle(game+" team size").setItems(sizes,(x,k)->publishTeamUpCard940(game,new int[]{2,4,6}[k])).setNegativeButton("Cancel",null).show();}).setNegativeButton("Cancel",null).show();
     }
     private void publishTeamUpCard940(String game,int capacity){
         Map<String,Object> e=new HashMap<>();e.put("actorUid",user.getUid());e.put("actorName",safeName());e.put("type","team_up_create");e.put("text",safeName()+" created a "+game+" Team Up card");e.put("teamGame",game);e.put("teamCapacity",capacity);e.put("createdAt",FieldValue.serverTimestamp());
@@ -8762,7 +8758,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }).setNegativeButton("Cancel",null).show();
     }
     private void openTeamGame940(String game){
-        Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);i.putExtra("displayName",safeName());i.putExtra("requestedGame",game);startActivity(i);
+        openRoomGames740(game);
     }
 
     /** First true GLES20 3D Party view, using existing Firebase seat permissions.
@@ -10870,8 +10866,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         menu228.addView(heading228,new LinearLayout.LayoutParams(-1,dp(48)));
         android.widget.ScrollView scroll228=new android.widget.ScrollView(this);scroll228.addView(menu228);
         AlertDialog dialog228=new AlertDialog.Builder(this).setView(scroll228).setNegativeButton("Close",null).create();
-        String[] names228={"🎲 Live Room Dice","♟ Live Room Chess","🔪 Flying Knife Arena","🎮 Multiplayer Games Catalog","🎯 Party Play Center"};
-        Runnable[] actions228={this::openInRoomDice997,this::openLiveChess9917,this::openLiveKnife9923,this::openRoomGames740,this::toolsPanel};
+        String[] names228={"🎲 Ludo  •  Free","◉ Carrom  •  Free","♟ Chess  •  Free","💎 Diamond Hunt"};
+        Runnable[] actions228={()->openRoomGames740("Ludo"),()->openRoomGames740("Carrom"),this::openLiveChess9917,()->runRoomEvent("Diamond Hunt")};
         for(int n=0;n<names228.length;n++){
             final int pick=n;
             TextView tile228=tv(names228[n]+"   ›",15,Color.WHITE,true);
@@ -10913,7 +10909,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void openRoomGames740(){openRoomGames740("");}
     private void openRoomGames740(String requestedGame10100){
         if(!cloudRoom||db==null||user==null||roomId==null||roomId.trim().isEmpty()){toast("Join a live Firebase Party room for multiplayer games");return;}
-        Intent i=new Intent(this,RoomGameActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);i.putExtra("displayName",safeName());i.putExtra("requestedGame",requestedGame10100);startActivity(i);
+        if(!memberSeen){toast("Join a live Party first");return;}
+        if("chess".equalsIgnoreCase(requestedGame10100)){openLiveChess9917();return;}
+        if("carrom".equalsIgnoreCase(requestedGame10100)){startActivity(new Intent(this,KingOnlineCarrom162Activity.class).putExtra("roomId",roomId));return;}
+        if("ludo".equalsIgnoreCase(requestedGame10100)){
+            startActivity(new Intent(this,OnlineLudoActivity.class).putExtra("ludoCode",partyLudoCode862(roomId)).putExtra("partyRoomMode",true).putExtra("partyRoomHost",isModerator()).putExtra("partyRoomId",roomId).putExtra("partyRoomName",roomName));return;
+        }
+        if("Diamond Hunt".equalsIgnoreCase(requestedGame10100)){runRoomEvent("Diamond Hunt");return;}
+        openPartyGameChooser9915();
+    }
+    private String partyLudoCode862(String seed){
+        final String chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        try{
+            byte[] d=java.security.MessageDigest.getInstance("SHA-256").digest(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder b=new StringBuilder(6);
+            for(int i=0;i<6;i++)b.append(chars.charAt((d[i]&0xff)%chars.length()));
+            return b.toString();
+        }catch(Exception ignored){
+            long h=seed.hashCode()&0xffffffffL;StringBuilder b=new StringBuilder(6);
+            for(int i=0;i<6;i++){b.append(chars.charAt((int)(h%chars.length())));h=(h*1103515245L+12345L)&0xffffffffL;}
+            return b.toString();
+        }
     }
 
     private void openGames(){openMainTab(2);}

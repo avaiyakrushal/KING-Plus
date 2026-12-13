@@ -403,6 +403,7 @@ const resumeCashfreeRecharge=onCall(cashfreeConfig,req=>cashfreeCall(req,(servic
 })));
 
 module.exports = {
+  diamondHunt253: onCall(require('./hunt253').create({db,HttpsError,requireAuth})),
   ...base,
   cp236: onCall(require("./cp236").createCP({db,HttpsError,requireAuth})),
   partySocial172: onCall(require('./party-social172').createSocial({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
