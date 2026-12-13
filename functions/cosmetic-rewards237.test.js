@@ -11,3 +11,49 @@ test('all earned frame, bubble and arrival rewards match levels',()=>{for(const 
 test('SVIP extra rewards are independent and cannot be equipped early',()=>{for(const [field,kind] of [['ride','Ride'],['micWave','Wave'],['giftBanner','Banner']]){assert.equal(eligible(field,'None',1,0),true);for(let i=1;i<=10;i++){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),true);assert.equal(eligible(field,`SVIP ${kind} ${i}`,60,i*3-1),false);}assert.equal(eligible(field,`SVIP ${kind} 11`,60,30),false);}assert.equal(eligible('giftBanner','SVIP Ride 1',60,30),false);});
 
 test('profile and room frames are SVIP-verified and separate',()=>{for(let i=1;i<=10;i++){for(const [field,kind] of [['profileCard','Card'],['roomFrameReward','Room']]){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),true);assert.equal(eligible(field,`SVIP ${kind} ${i}`,60,i*3-1),false);}}assert.equal(eligible('profileCard','SVIP Room 1',60,30),false);});
+
+
+test('reward callable enforces verified ownership, account status and room ownership before writes',async()=>{
+ const {createRewards}=require('./cosmetic-rewards237');
+ class TestHttpsError extends Error {constructor(code,message){super(message);this.code=code;}}
+ const records=new Map([
+  ['wallets/alice',{rechargeDiamondsTotal:threshold(3)}],
+  ['king_daily_checkins/alice',{activityXp:0}],
+  ['king_vip_identity_grants/alice',{vipNumber:'000001'}],
+  ['live_rooms/owned',{ownerUid:'alice',closed:false}],
+  ['live_rooms/other',{ownerUid:'bob',closed:false}],
+  ['live_rooms/closed',{ownerUid:'alice',closed:true}]
+ ]);
+ const writes=[];
+ const db={collection:collection=>({doc:id=>collection+'/'+id}),
+  runTransaction:async fn=>{const pending=[];const result=await fn({
+   get:async ref=>({exists:records.has(ref),get:key=>records.get(ref)?.[key]}),
+   set:(ref,data,options)=>pending.push({ref,data,options}),
+   update:(ref,data)=>pending.push({ref,data})
+  });writes.push(...pending);return result;}
+ };
+ let active=true;
+ const handler=createRewards({db,HttpsError:TestHttpsError,stamp:()=>123,
+  permanentUser:r=>{if(!r.auth)throw new TestHttpsError('unauthenticated','Sign in');return r.auth.uid;},
+  assertActiveUser:async()=>{if(!active)throw new TestHttpsError('permission-denied','Inactive');}});
+ const invoke=(data,admin=false)=>handler({auth:{uid:'alice',token:{admin}},data});
+ const denied=promise=>assert.rejects(promise,{code:'permission-denied'});
+ await assert.rejects(handler({data:{action:'status'}}),{code:'unauthenticated'});
+ const status=await invoke({action:'status'},true);
+ assert.equal(status.vipLevel,3);assert.equal(status.svipLevel,1);assert.equal(status.ownerCatalog,true);
+ assert.equal(writes.length,0);
+ await denied(invoke({action:'equip',field:'equippedFrame',name:'VIP Royal 30'},true));
+ await denied(invoke({action:'equip',field:'equippedFrame',name:'User Royal 60',activityLevel:60,vipLevel:30}));
+ await denied(invoke({action:'equip',field:'vipLevel',name:'30'}));
+ await denied(invoke({action:'roomFrame',roomId:'other',name:'SVIP Room 1'}));
+ await denied(invoke({action:'roomFrame',roomId:'closed',name:'SVIP Room 1'}));
+ await denied(invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 2'}));
+ assert.equal(writes.length,0);
+ await invoke({action:'equip',field:'equippedFrame',name:'SVIP Royal 1'});
+ assert.deepEqual(writes[0],{ref:'public_profiles/alice',data:{uid:'alice',equippedFrame:'SVIP Royal 1',updatedAt:123},options:{merge:true}});
+ await invoke({action:'roomFrame',roomId:'owned',name:'SVIP Room 1'});
+ assert.deepEqual(writes[1],{ref:'live_rooms/owned',data:{roomFrame:'svip1',updatedAt:123}});
+ active=false;
+ await denied(invoke({action:'equip',field:'equippedFrame',name:'Minimal Frame'}));
+ assert.equal(writes.length,2);
+});
