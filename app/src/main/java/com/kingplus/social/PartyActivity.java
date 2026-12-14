@@ -311,6 +311,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     };
     private long chatDraftRevision185;
+    private boolean chatSending265;
+    private boolean chatKeyboard265;
+    private final java.util.List<View> chatExtraControls265=new java.util.ArrayList<>();
     private String pendingReplyName620 = "";
     private String pendingReplyText620 = "";
 
@@ -738,6 +741,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             if(v==partyShell940&&roomId!=null){
                 int visibility10067=keyboard?View.GONE:View.VISIBLE;
+                for(View control265:chatExtraControls265)control265.setVisibility(visibility10067);
+                if(chatKeyboard265!=keyboard){chatKeyboard265=keyboard;if(keyboard)scrollRoomChatToEnd();}
                 if(seatsBox!=null)seatsBox.setVisibility(visibility10067);
                 if(roomActions10067!=null)roomActions10067.setVisibility(visibility10067);
                 if(roomBadges10067!=null)roomBadges10067.setVisibility(visibility10067);
@@ -747,7 +752,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(partyPromo198!=null)partyPromo198.setVisibility(visibility10067);
             }
             v.setPadding(l,t+bars.top,r,b+bottom);
-            if(keyboard&&roomChatScroll!=null)roomChatScroll.post(()->roomChatScroll.fullScroll(View.FOCUS_DOWN));
+
             return insets;
         });
         root.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
@@ -1063,6 +1068,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         memberVip720.clear();memberLevel720.clear();memberFrame730.clear();memberEffect730.clear();
         mySeat=-1;micOn=false;liveMemberCount=0;pendingSeatRequests=0;
         pendingReplyName620="";pendingReplyText620="";
+        chatSending265=false;chatKeyboard265=false;chatExtraControls265.clear();chatDraftRevision185++;
         roomVisitStarted10026=0L;
         if(giftShopDialog!=null)giftShopDialog.dismiss();
         if(liveEmojiSheet!=null)liveEmojiSheet.dismiss();
@@ -2323,9 +2329,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composerBox.setHintTextColor(0xffd4c8e5);
         composerBox.setSingleLine(true);
         composerBox.setTextSize(KingNav.ACTION_TEXT_SP);
-        composerBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        composerBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        composerBox.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         composerBox.setOnEditorActionListener((v,id,event)->{
-            if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEND)return false;
+            boolean enter265=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;
+            if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_SEND&&!enter265)return false;
+            if(enter265&&event.getAction()!=android.view.KeyEvent.ACTION_DOWN)return true;
             if(v==composerBox)sendMessage(composerBox);
             return true;
         });
@@ -2341,7 +2350,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composerBox.setMinWidth(0);
         final int bottomIcon197=dp(getResources().getConfiguration().screenWidthDp<360?36:40);
         roomAudio198=partyIconAction(soundOn?"🔊":"🔇","Room audio",this::toggleSound);
-        composer.addView(art251(R.drawable.r251_plus,"More room controls",()->tools251(stageControls,coverFrame)),new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
+        chatExtraControls265.clear();chatKeyboard265=false;
+        View more265=art251(R.drawable.r251_plus,"More room controls",()->tools251(stageControls,coverFrame));
+        chatExtraControls265.add(more265);composer.addView(more265,new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
         composer.addView(composerBox,new LinearLayout.LayoutParams(0,iconTarget,1));
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
             new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
@@ -2353,18 +2364,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final EditText boundComposer185=composerBox;
         roomSendAction=partyIconAction("➤","Send message",()->sendMessage(boundComposer185));
         composer.addView(roomSendAction,new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
-        composer.addView(art251(R.drawable.r251_grid,"Room games",this::openRoomGames740),new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
-        composer.addView(art251(R.drawable.r251_gift,"Send a gift",this::giftShopPanel),new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
+        View games265=art251(R.drawable.r251_grid,"Room games",this::openRoomGames740),gift265=art251(R.drawable.r251_gift,"Send a gift",this::giftShopPanel);
+        chatExtraControls265.add(micLabel);chatExtraControls265.add(games265);chatExtraControls265.add(gift265);
+        composer.addView(games265,new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
+        composer.addView(gift265,new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
         TextView sendButton=roomSendAction;
-        sendButton.setVisibility(View.GONE);
+        sendButton.setVisibility(View.VISIBLE);
         composerBox.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence value,int start,int count,int after){}
             public void afterTextChanged(android.text.Editable value){}
             public void onTextChanged(CharSequence value,int start,int before,int count){
                 if(boundComposer185!=composerBox)return;
                 chatDraftRevision185++;
-                sendButton.setVisibility(value.length()>0?View.VISIBLE:View.GONE);
-                sendButton.setAlpha(!canSendRoomChat()?.4f:value.length()>0?1f:.65f);
+                refreshChatSend265();
             }
         });
         refreshMicControl();
@@ -4938,15 +4950,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(composerBox!=null){
             if(!allowed&&composerBox.hasFocus())hideRoomKeyboard(composerBox);
             composerBox.setEnabled(allowed);
-            composerBox.setHint(allowed?"Send a message...":"Host and admins only");
+            composerBox.setHint(!allowed?"Host and admins only":pendingReplyText620.isEmpty()?"Send a message...":"Reply to "+pendingReplyName620+" • "+shortChatPreview620(pendingReplyText620));
         }
-        if(roomSendAction!=null){
-            roomSendAction.setEnabled(allowed);
-            roomSendAction.setAlpha(allowed?1f:.4f);
-        }
+        refreshChatSend265();
         if(roomQuickChat!=null)roomQuickChat.setVisibility(allowed?View.VISIBLE:View.GONE);
     }
 
+    private void refreshChatSend265(){
+        if(roomSendAction==null)return;
+        boolean ready=canSendRoomChat()&&!chatSending265&&composerBox!=null
+            &&composerBox.getText()!=null&&!composerBox.getText().toString().trim().isEmpty();
+        roomSendAction.setEnabled(ready);
+        roomSendAction.setAlpha(ready?1f:.4f);
+        roomSendAction.setText(chatSending265?"…":"➤");
+        roomSendAction.setContentDescription(chatSending265?"Sending message":"Send message");
+    }
     private boolean canUseChatVisit185(String room,String uid,int visit){
         return KingPartyChat185.mayPost(isActivePresence967(room,uid,visit),memberSeen,canSendRoomChat())
             &&!partyMinimized&&!partyUiDead();
@@ -4967,6 +4985,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             toast("Join a live KING Party before sending messages");return;
         }
         if(!canSendRoomChat()){toast("Only the Host and administrators can send room chat.");return;}
+        if(chatSending265)return;
         final String chatRoom9918=roomId, chatUid9918=user.getUid(),chatSession185=presenceSession967;
         final int chatGeneration9918=presenceGeneration967;
         String text=box.getText()==null?"":box.getText().toString().trim();
@@ -4976,14 +4995,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!pendingReplyText620.isEmpty())outgoing="↪ "+pendingReplyName620+": "+shortChatPreview620(pendingReplyText620)+"\n"+text;
         if(outgoing.length()>500){box.setError("Message and reply together must be 500 characters or less");return;}
         final String finalOutgoing=outgoing;
-        final String originalText=text;
-        final String originalReplyName185=pendingReplyName620,originalReplyText185=pendingReplyText620;
         final boolean keepKeyboard=box.hasFocus();
-        // Clear immediately so a successfully sent message never remains in the composer.
-        box.setText("");
-        clearRoomReply620();
+        // Retain the draft until the exact session receives a server ACK.
         final long sentRevision185=chatDraftRevision185;
-        if(keepKeyboard){box.requestFocus();ViewCompat.requestApplyInsets(box);}
+        chatSending265=true;box.setError(null);refreshChatSend265();
         if(cloudRoom&&user!=null&&db!=null){
             Map<String,Object>d=new HashMap<>();d.put("senderUid",user.getUid());d.put("senderName",safeName());d.put("text",finalOutgoing);d.put("type","text");d.put("createdAt",FieldValue.serverTimestamp());
             final DocumentReference targetRoom185=db.collection("live_rooms").document(chatRoom9918);
@@ -4999,25 +5014,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 tx.set(targetMessage185,d);return true;
             }).addOnSuccessListener(v->{
                     if(partyUiDead()||!isActivePresence967(chatRoom9918,chatUid9918,chatGeneration9918))return;
-                    if(box==composerBox&&box.isAttachedToWindow()){
-                        if(keepKeyboard&&box.hasFocus())keepRoomKeyboard881(box);
+                    chatSending265=false;
+                    if(box==composerBox&&box.isAttachedToWindow()&&sentRevision185==chatDraftRevision185){
+                        box.setText("");clearRoomReply620();
                     }
-                    scrollRoomChatToEnd();
+                    refreshChatSend265();scrollRoomChatToEnd();
                 })
                 .addOnFailureListener(e->{
                     if(partyUiDead()||!isActivePresence967(chatRoom9918,chatUid9918,chatGeneration9918))return;
+                    chatSending265=false;refreshChatSend265();
                     if(box!=composerBox||!box.isAttachedToWindow())return;
-                    if(KingPartyChat185.mayRestore(sentRevision185,chatDraftRevision185,box==composerBox,
-                        box.length()==0,pendingReplyText620.isEmpty())){
-                        pendingReplyName620=originalReplyName185;pendingReplyText620=originalReplyText185;
-                        box.setText(originalText);box.setSelection(box.length());
-                        if(canSendRoomChat()&&!originalReplyText185.isEmpty())box.setHint("Reply to "+originalReplyName185+" • "+shortChatPreview620(originalReplyText185));
-                    }
-                    if(canSendRoomChat()){
-                        if(box.hasFocus())keepRoomKeyboard881(box);toast("Message failed: "+msg(e));
-                    }else toast("Only the Host and administrators can send room chat.");
+                    if(canSendRoomChat())toast("Message not confirmed • tap Send to retry: "+msg(e));
+                    else toast("Only the Host and administrators can send room chat.");
                 });
         }else{
+            chatSending265=false;box.setText("");clearRoomReply620();refreshChatSend265();
             appendLocalChat(displayName,finalOutgoing);
             try{ addChatRow(displayName,finalOutgoing); }catch(Exception e){ android.util.Log.e("KINGPlusParty","Local chat row render failed",e); }
             if(keepKeyboard){box.requestFocus();keepRoomKeyboard881(box);}else hideRoomKeyboard(box);
@@ -5338,9 +5349,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String room185=roomId,actor185=user==null?null:user.getUid();final int visit185=presenceGeneration967;
         String uid=senderUid==null?memberUids.get(who):senderUid;if((uid==null||uid.isEmpty())&&who!=null&&who.equals(ownerName))uid=ownerUid;final String targetUid=uid==null?"":uid;
         List<String> items=new ArrayList<>();items.add("↩ Reply");items.add("@ Mention");if(!targetUid.isEmpty()&&(user==null||!targetUid.equals(user.getUid()))){items.add("💬 Private chat");items.add("🎁 Send gift");items.add("👤 Profile");}
-        new AlertDialog.Builder(this).setTitle(who).setItems(items.toArray(new String[0]),(d,w)->{if(!isActivePresence967(room185,actor185,visit185)||!memberSeen||partyMinimized)return;String x=items.get(w);if(x.contains("Reply")){if(!canSendRoomChat())return;chatDraftRevision185++;pendingReplyName620=who;pendingReplyText620=text;if(composerBox!=null){composerBox.setHint("Reply to "+who+" • "+shortChatPreview620(text));composerBox.requestFocus();}}else if(x.contains("Mention")){if(!canSendRoomChat())return;if(composerBox!=null){String now=composerBox.getText().toString();composerBox.setText(now+(now.isEmpty()?"":" ")+"@"+who+" ");composerBox.setSelection(composerBox.length());}}else if(x.contains("Private"))openPrivateChat(targetUid,who);else if(x.contains("gift"))giftDialogFor(targetUid,who);else showRichProfile(targetUid,who,targetUid.equals(ownerUid));}).show();
+        new AlertDialog.Builder(this).setTitle(who).setItems(items.toArray(new String[0]),(d,w)->{if(!isActivePresence967(room185,actor185,visit185)||!memberSeen||partyMinimized)return;String x=items.get(w);if(x.contains("Reply")){if(!canSendRoomChat())return;chatDraftRevision185++;pendingReplyName620=who;pendingReplyText620=text;if(composerBox!=null){composerBox.setHint("Reply to "+who+" • "+shortChatPreview620(text));composerBox.requestFocus();keepRoomKeyboard881(composerBox);}}else if(x.contains("Mention")){if(!canSendRoomChat())return;if(composerBox!=null){String now=composerBox.getText().toString();composerBox.setText(now+(now.isEmpty()?"":" ")+"@"+who+" ");composerBox.setSelection(composerBox.length());composerBox.requestFocus();keepRoomKeyboard881(composerBox);}}else if(x.contains("Private"))openPrivateChat(targetUid,who);else if(x.contains("gift"))giftDialogFor(targetUid,who);else showRichProfile(targetUid,who,targetUid.equals(ownerUid));}).show();
     }
-    private void clearRoomReply620(){chatDraftRevision185++;pendingReplyName620="";pendingReplyText620="";if(composerBox!=null)composerBox.setHint("Send a message...");}
+    private void clearRoomReply620(){chatDraftRevision185++;pendingReplyName620="";pendingReplyText620="";if(composerBox!=null)composerBox.setHint(canSendRoomChat()?"Send a message...":"Host and admins only");}
     private String shortChatPreview620(String s){if(s==null)return "";String x=s.replace('\n',' ').trim();return x.length()>38?x.substring(0,38)+"…":x;}
 
     private void roomChatHistory620(){
