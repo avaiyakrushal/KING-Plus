@@ -16,10 +16,10 @@ test('conservation, refunds and exact proportions across 800 pools',()=>{
  const r=settle([{amounts:[100,0]},{amounts:[300,0]},{amounts:[0,600]}],0);
  assert.deepEqual(r.awards,[225,675,0]);assert.equal(r.gift,50);assert.equal(r.owner,50);
 });
-test('ten leaders, descending gifts and IST rollover',()=>{
- const top=ranks(Array.from({length:20},(_,i)=>({uid:String(i),score:i,wins:1})));
- assert.equal(top.length,10);assert.equal(top[0].score,19);
- assert.deepEqual(gifts(top,550),[100,90,80,70,60,50,40,30,20,10]);
+test('fifty leaders, five descending gifts and IST rollover',()=>{
+ const top=ranks(Array.from({length:70},(_,i)=>({uid:String(i),played:i,score:70-i,wins:1})));
+ assert.equal(top.length,50);assert.equal(top[0].played,69);
+ assert.deepEqual(gifts(top,150),[50,40,30,20,10]);
  assert.equal(dayOf(Date.parse('2026-12-14T18:30Z')),'2026-12-15');
 });
 function memory(){
@@ -59,7 +59,7 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
  const run=(i,data={},admin=false)=>call({auth:{uid:'p'+i,token:{admin}},data:{roomId:'a',action:'view',...data}});
  await assert.rejects(run(55),/permission-denied/);
  for(let i=0;i<20;i++){
-  db.store.set('live_rooms/a/members/p'+i,{uid:'p'+i,name:'Member '+i});
+  db.store.set('live_rooms/a/members/p'+i,{uid:'p'+i,name:'Member '+i,photoUrl:'https://lh3.googleusercontent.com/'+i});
   const pick={action:'pick',round,expected:0,animal:i<15?2:3,stake:550};
   const accepted=await run(i,pick);assert.equal(accepted.score,450);assert.equal(accepted.stop,-1);
   await assert.rejects(run(i,pick),/failed-precondition/);
@@ -82,12 +82,17 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
  assert.equal(first.history[0].podium.length,3);
  assert.equal(first.round,round+1);assert.equal(first.deadline-t,20000);
  assert.equal(first.open,true);assert.equal(first.history[0].pool,undefined);
- assert.ok(first.top.every(p=>!('score' in p)&&!('bonus' in p)));
+ assert.ok(first.top.every(p=>!('score' in p)&&!('played' in p)&&!('uid' in p)));
  const loser=await run(19,{history:true});
  assert.equal(loser.history[0].myAward,0);
  assert.deepEqual(loser.history[0].podium,first.history[0].podium);
- assert.ok(loser.history[0].podium.every(x=>typeof x==='string'));
- assert.equal(first.top.length,10);assert.equal(first.ownerToday,undefined);
+ assert.ok(loser.history[0].podium.every(x=>x.photo.startsWith('https://lh3.googleusercontent.com/')&&x.award===660&&!x.uid));
+ assert.equal(first.todayWon,660);assert.equal(loser.todayWon,0);
+ assert.equal(first.todayPlayed,550);assert.equal(first.playerCount,20);
+ assert.equal(first.history[0].endedAt,t);
+ assert.equal(sum(first.top.map(x=>x.bonus)),550);
+ assert.equal(first.top.filter(x=>x.bonus>0).length,5);
+ assert.equal(first.top.length,20);assert.equal(first.ownerToday,undefined);
  assert.equal(first.score,1110);assert.equal((await run(19)).score,450);
  assert.equal((await run(0,{},true)).ownerToday,550);
  await sweep();t+=60000;await sweep();await sweep();
@@ -98,7 +103,7 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
   assert.equal(a.receipts.length,1);
   assert.equal(a.previous.paid,true);
  }
- assert.equal(total+550,20000);assert.equal(credits,10);
+ assert.equal(total+550,20000);assert.equal(credits,5);
 });
 
 test('live ranks move with new amounts, ignoring animals without entries',()=>{

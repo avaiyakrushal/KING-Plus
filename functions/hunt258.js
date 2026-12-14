@@ -27,9 +27,18 @@ function settle(players,winner){
   winners:refund?0:awards.filter(n=>n>0).length,participants:players.length};
 }
 function ranks(rows){
- return [...rows].filter(r=>r.score>0).sort((a,b)=>b.score-a.score||b.wins-a.wins||a.uid.localeCompare(b.uid)).slice(0,10);
+ return [...rows].filter(r=>r.played>0).sort((a,b)=>b.played-a.played||b.wins-a.wins||a.uid.localeCompare(b.uid)).slice(0,50);
 }
-function gifts(top,pool){return share(pool,top.map((_,i)=>10-i));}
+function gifts(top,pool){return share(pool,top.slice(0,5).map((_,i)=>5-i));}
+function photo(value){
+ if(typeof value!=='string'||value.length>1024)return '';
+ if(/^kingphoto:\/\/[A-Za-z0-9_.:/-]+$/.test(value))return value;
+ try{
+  const u=new URL(value);
+  if(u.protocol==='https:'&&!u.username&&!u.password&&/^(?:[a-z0-9-]+\.)*(?:googleusercontent\.com|firebasestorage\.googleapis\.com|storage\.googleapis\.com)$/.test(u.hostname))return value;
+ }catch{}
+ return '';
+}
 function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>require('firebase-admin/firestore').FieldPath.documentId(),clock=Date.now,draw=()=>randomInt(8)}){
  const col=n=>db.collection('hunt258'+n);
  const player=id=>col('Players').doc(id);
@@ -48,18 +57,20 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const ledger=book.exists?book.data():{day,top:[],pool:0,owner:0,gift:0,paid:false};
    safe(!ledger.paid,'failed-precondition');
    const {awards,...result}=settle(rows,snap.get("stop")??draw());
-   const podium=result.refund?[]:rows.map((p,i)=>({name:p.name,award:awards[i]}))
+   const podium=result.refund?[]:rows.map((p,i)=>({name:p.name,photo:photo(p.photo),award:awards[i]}))
     .filter(p=>p.award>0).sort((a,b)=>b.award-a.award||a.name.localeCompare(b.name))
-    .slice(0,3).map(p=>p.name);
+    .slice(0,3);
    const changed=new Map(ledger.top.map(r=>[r.uid,r]));
    rows.forEach((p,i)=>{
     const a=accounts[i].data(),award=awards[i],stake=sum(p.amounts);
     a.balance+=award;
     a.receipts=[{round:id,amounts:p.amounts,award,stake,...result},...a.receipts].slice(0,50);
     tx.set(player(p.uid),a);
-    if(!result.refund&&award>0){
+    if(!result.refund){
      const entry=scores[i].exists?scores[i].data():{uid:p.uid,wins:0,score:0,name:p.name};
-     entry.wins++;entry.score+=award;entry.name=p.name;
+     if(!scores[i].exists)ledger.count=(ledger.count||0)+1;
+     if(award>0)entry.wins++;
+     entry.played=(entry.played||0)+stake;entry.score+=award;entry.name=p.name;entry.photo=photo(p.photo);
      tx.set(stats[i],entry);changed.set(p.uid,entry);
     }
    });
@@ -77,7 +88,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const end=Date.parse(day+'T00:00:00+05:30')+86400000;
    const pending=await tx.get(col('Open').where('round','<',end/PERIOD).limit(1));
    if(!pending.empty)return;
-   const {top,gift}=d.data(),awards=gifts(top,gift);
+   const {gift}=d.data(),top=d.get("top").slice(0,5),awards=gifts(top,gift);
    const accounts=await read(tx,top.map(r=>player(r.uid)));
    safe(sum(awards)===gift,'failed-precondition');
    top.forEach((r,i)=>{
@@ -114,10 +125,12 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const mine=rows.find(p=>p.uid===uid);
    const amounts=mine?mine.amounts:Array(8).fill(0);
    const ledger=book.exists?book.data():{top:[],gift:0,owner:0,pool:0};
+   const mineToday=await tx.get(daily.collection('scores').doc(uid));
+   const projected=gifts(ledger.top,ledger.gift);
    let history,previous;
    const past=await tx.get(col('Days').doc(dayOf(now-86400000)));
    if(past.exists){
-    previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name})=>({name})),
+    previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name,photo:dp,wins},i)=>({name,photo:photo(dp),wins,bonus:past.get('awards')?.[i]||0})),
      ...(admin?{owner:past.get('owner')}:{})};
    }
    if(data.history===true){
@@ -125,13 +138,13 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     history=recent.docs.map(d=>{
      const {round,winner,winners,refund,podium=[]}=d.data();
      const mine=a.receipts.find(x=>x.round===round);
-     return {round,winner,winners,refund,podium,...(mine?{myAward:mine.award}:{})};
+     return {round,endedAt:(round+1)*PERIOD,winner,winners,refund,podium,...(mine?{myAward:mine.award}:{})};
     });
     if(history.length<50){
      const old=await tx.get(db.collection('huntDraws253').orderBy(documentId(),'desc').limit(50));
      const earliest=history.at(-1)?.round??id;
      for(const d of old.docs)if(Number(d.id)<earliest&&history.length<50)
-      history.push({round:Number(d.id),winner:d.get('winner'),legacy:true});
+      history.push({round:Number(d.id),endedAt:(Number(d.id)+1)*30000,winner:d.get('winner'),legacy:true});
     }
    }
    if(data.action==='pick'){
@@ -152,7 +165,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     }
     safe(debit>0);a.balance-=debit;
     const name=String(m.get('name')||'Player').replace(/[\r\n]/g,' ').slice(0,24)+' · '+createHash('sha256').update(uid).digest('hex').slice(0,6);
-    if(!mine)rows.push({uid,name,amounts});
+    if(!mine)rows.push({uid,name,amounts,photo:photo(m.get('photoUrl'))});
     // Keep the draw private until all entries are locked. Concurrent writers
     // retry against the same Firestore document and retain the first draw.
     tx.set(ref,{round:id,rows,stop:board.get("stop")??draw()});tx.set(player(uid),a);
@@ -169,7 +182,8 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
     hot:hot(rows),stop,
     participants:result.exists?result.get('participants'):rows.length,
-    top:ledger.top.map(({name,wins})=>({name,wins})),
+    todayWon:mineToday.get('score')||0,todayPlayed:mineToday.get('played')||0,playerCount:ledger.count||0,
+    top:ledger.top.map(({name,wins,photo:dp},i)=>({name,wins,photo:photo(dp),bonus:projected[i]||0})),
     gifts:a.gifts,receipts:a.receipts.map(({round,amounts,award,stake,winner,refund,winners})=>({round,amounts,award,stake,winner,refund,winners})),...(history?{history}:{}),
     ...(admin?{ownerToday:ledger.owner,volumeToday:ledger.pool}:{})};
   });
