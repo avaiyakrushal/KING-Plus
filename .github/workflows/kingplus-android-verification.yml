@@ -308,6 +308,7 @@ jobs:
       - run: python3 tools/production_smoke_check.py
       - run: gradle --no-daemon :app:assembleRelease
       - run: |
+          git archive --format=zip --output=KING-Plus-Source.zip HEAD
           mkdir offline
           cp app/build/outputs/apk/release/app-release-unsigned.apk offline/
           cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" offline/
@@ -315,6 +316,12 @@ jobs:
         with:
           name: Offline-release
           path: offline/
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Source-archive
+          path: KING-Plus-Source.zip
+          compression-level: 0
           retention-days: 2
 
   check-signing:
