@@ -147,7 +147,7 @@ const claimOwnerVipNumber = onCall(async request => {
         throw new HttpsError('failed-precondition','This account already has a different VIP number.');
       const now=FieldValue.serverTimestamp();
       tx.set(registry,{uid,number:'000001',reservedForOwner:true,createdAt:now},{merge:true});
-      tx.set(grant,{uid,vipNumber:'000001',updatedAt:now},{merge:true});
+      tx.set(grant,{uid,vipNumber:'000001',vipLevel:30,svipLevel:10,userLevel:60,updatedAt:now},{merge:true});
       let balance=walletSnap.get('coins')??0;
       if(!Number.isSafeInteger(balance)||balance<0)
         throw new HttpsError('failed-precondition','Invalid owner wallet balance.');
@@ -161,7 +161,7 @@ const claimOwnerVipNumber = onCall(async request => {
         tx.set(wallet,{coins:balance,updatedAt:now},{merge:true});
         tx.set(ledger,{type:'owner_promotion',targetUid:uid,adminUid:uid,delta,nonRedeemable:true,createdAt:now});
       }
-      return {ok:true,number:'000001',balance,vipLevel:30,svipLevel:10,promotionApplied:!promotion.exists};
+      return {ok:true,number:'000001',balance,vipLevel:30,svipLevel:10,userLevel:60,promotionApplied:!promotion.exists};
     });
   } catch(error) {
     if(error instanceof HttpsError)throw error;

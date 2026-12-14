@@ -458,3 +458,20 @@ jobs:
       - name: Recheck and apply the tested rules
         working-directory: functions
         run: node ../tools/release247.cjs apply
+
+  owner264:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[owner264]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check functions/v3.js && node functions/owner264.test.js
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - run: node --test functions/cosmetic-rewards237.test.js functions/room-gift-service.test.js
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:claimOwnerVipNumber,functions:cosmeticRewards237,functions:sendGift,functions:sendRoomGift,functions:sendRoomFilterGift --non-interactive
