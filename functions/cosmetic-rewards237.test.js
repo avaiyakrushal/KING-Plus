@@ -44,7 +44,9 @@ test('reward callable enforces verified ownership, account status and room owner
  await denied(invoke({action:'equip',field:'entranceEffect',name:'VIP Arrival 4'}));
  await denied(invoke({action:'equip',field:'chatBubble',name:'SVIP Bubble 2'}));
  const status=await invoke({action:'status'},true);
- assert.equal(status.vipLevel,3);assert.equal(status.svipLevel,1);assert.equal(status.ownerCatalog,true);
+ assert.equal(status.vipLevel,30);assert.equal(status.svipLevel,10);assert.equal(status.ownerCatalog,true);assert.equal(status.rechargeDiamondsTotal,threshold(3));
+ const memberStatus=await invoke({action:'status'},false);
+ assert.equal(memberStatus.vipLevel,3);assert.equal(memberStatus.svipLevel,1);assert.equal(memberStatus.ownerCatalog,false);
  assert.equal(writes.length,0);
  assert.equal(status.activityLevel,60);
  await denied(invoke({action:'equip',field:'equippedFrame',name:'User Royal 60',activityLevel:60,vipLevel:30}));
