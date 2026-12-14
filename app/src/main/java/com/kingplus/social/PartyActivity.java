@@ -10610,16 +10610,26 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         menu228.addView(heading228,new LinearLayout.LayoutParams(-1,dp(48)));
         android.widget.ScrollView scroll228=new android.widget.ScrollView(this);scroll228.addView(menu228);
         AlertDialog dialog228=new AlertDialog.Builder(this).setView(scroll228).setNegativeButton("Close",null).create();
-        String[] names228={"🎲 Ludo  •  Free","◉ Carrom  •  Free","♟ Chess  •  Free","💎 Diamond Hunt"};
+        String[] names228={"Ludo  •  Free","Carrom  •  Free","Chess  •  Free","Diamond Hunt"};
+        String[] art264={"ludo","carrom","chess","diamond hunt"};
         Runnable[] actions228={()->openRoomGames740("Ludo"),()->openRoomGames740("Carrom"),this::openLiveChess9917,()->runRoomEvent("Diamond Hunt")};
         for(int n=0;n<names228.length;n++){
             final int pick=n;
-            TextView tile228=tv(names228[n]+"   ›",15,Color.WHITE,true);
-            tile228.setGravity(Gravity.CENTER_VERTICAL);tile228.setPadding(dp(15),0,dp(5),0);
+            LinearLayout tile228=new LinearLayout(this);tile228.setGravity(Gravity.CENTER_VERTICAL);
+            tile228.setPadding(dp(8),dp(5),dp(12),dp(5));
             tile228.setBackground(KingTrim228.panel(n+3,getResources().getDisplayMetrics().density,true));
+            KingGameArtView preview264=new KingGameArtView(this,art264[n],"");
+            preview264.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            tile228.addView(preview264,new LinearLayout.LayoutParams(dp(88),dp(64)));
+            TextView name264=tv(names228[n],15,Color.WHITE,true);
+            name264.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams nameSlot264=new LinearLayout.LayoutParams(0,-1,1);nameSlot264.leftMargin=dp(12);
+            tile228.addView(name264,nameSlot264);
+            TextView arrow264=tv("›",22,0xffffdc8b,true);tile228.addView(arrow264,new LinearLayout.LayoutParams(dp(20),-2));
+            tile228.setContentDescription(names228[n]);tile228.setFocusable(true);
             tile228.setOnClickListener(v->{dialog228.dismiss();
                 if(isActivePresence967(room228,uid228,visit228)&&memberSeen)actions228[pick].run();});
-            LinearLayout.LayoutParams slot228=new LinearLayout.LayoutParams(-1,dp(58));slot228.topMargin=dp(7);
+            LinearLayout.LayoutParams slot228=new LinearLayout.LayoutParams(-1,dp(76));slot228.topMargin=dp(7);
             menu228.addView(tile228,slot228);
         }
         dialog228.show();
