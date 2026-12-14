@@ -43,13 +43,23 @@ public class TreasureHunt225Test {
         assertEquals(0xffc0c0c0,KingCosmetics.rewardColor("User Royal 1"));
     }
 
+    @Test public void retiredHuntExitsNormalGameLauncher(){
+        Context context=ApplicationProvider.getApplicationContext();
+        Intent intent=new Intent(context,GamePlayActivity.class).putExtra("game","Treasure Hunt");
+        try(ActivityScenario<GamePlayActivity> game=ActivityScenario.launch(intent)){
+            assertEquals(androidx.lifecycle.Lifecycle.State.DESTROYED,game.getState());
+        }
+    }
+
     @Test public void finishFiveMapsResumeAndReplay(){
+        org.junit.Assume.assumeTrue("profileQa".equals(BuildConfig.BUILD_TYPE));
         Context context=ApplicationProvider.getApplicationContext();
         assertEquals("treasure",KingGameRoutes980.roomRoundType("Hunt"));
         assertEquals("hunt",KingGameRoutes980.localGame("Treasure Hunt"));
         android.content.SharedPreferences prefs=context.getSharedPreferences("hunt225",0);
         prefs.edit().clear().commit();
-        Intent intent=new Intent(context,GamePlayActivity.class).putExtra("game","Treasure Hunt");
+        Intent intent=new Intent(context,GamePlayActivity.class).putExtra("game","Treasure Hunt")
+                .putExtra("qaArchivedHunt",true);
         try(ActivityScenario<GamePlayActivity> game=ActivityScenario.launch(intent)){
             game.onActivity(a->tap(a.getWindow().getDecorView(),"Row 1, column 1,"));
             game.recreate();

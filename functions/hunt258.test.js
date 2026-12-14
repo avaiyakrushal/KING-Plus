@@ -1,0 +1,82 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {create,settle,ranks,gifts,dayOf}=require('./hunt258');
+const sum=a=>a.reduce((s,v)=>s+v,0);
+test('conservation, refunds and exact proportions across 800 pools',()=>{
+ for(let count=1;count<=100;count++)for(let win=0;win<8;win++){
+  const players=Array.from({length:count},(_,i)=>({amounts:Array.from({length:8},(_,j)=>(i*j+3*j)%47)}));
+  const r=settle(players,win);
+  assert.equal(sum(r.awards)+r.owner+r.gift,r.pool);
+  assert.equal(r.refund,win===0||count===1);
+  assert.equal(r.owner+r.gift,r.refund?0:Math.floor(r.pool/10));
+  if(!r.refund)players.forEach((p,i)=>{
+   if(!p.amounts[win])assert.equal(r.awards[i],0);
+  });
+ }
+ const r=settle([{amounts:[100,0]},{amounts:[300,0]},{amounts:[0,600]}],0);
+ assert.deepEqual(r.awards,[225,675,0]);assert.equal(r.gift,50);assert.equal(r.owner,50);
+});
+test('ten leaders, descending gifts and IST rollover',()=>{
+ const top=ranks(Array.from({length:20},(_,i)=>({uid:String(i),score:i,wins:1})));
+ assert.equal(top.length,10);assert.equal(top[0].score,19);
+ assert.deepEqual(gifts(top,550),[100,90,80,70,60,50,40,30,20,10]);
+ assert.equal(dayOf(Date.parse('2026-12-14T18:30Z')),'2026-12-15');
+});
+function memory(){
+ const store=new Map();
+ function snapshot(ref){
+  const data=structuredClone(store.get(ref.path));
+  return {exists:!!data,id:ref.path.split('/').pop(),data:()=>data,get:k=>data?.[k]};
+ }
+ function collection(path){
+  const q={doc:id=>({path:path+'/'+id,collection:k=>collection(path+'/'+id+'/'+k)}),
+   orderBy:k=>{q.sort=k;return q;},limit:n=>{q.n=n;return q;},
+   where:(k,op,v)=>{q.match=d=>op==='<'?d[k]<v:op==='<='?d[k]<=v:d[k]===v;return q;},
+   get:async()=>{
+    let docs=[...store.keys()].filter(k=>k.startsWith(path+'/')&&!k.slice(path.length+1).includes('/')).map(k=>snapshot({path:k}));
+    if(q.match)docs=docs.filter(d=>q.match(d.data()));
+    if(q.sort)docs.sort((a,b)=>b.get(q.sort)-a.get(q.sort));
+    return {docs:docs.slice(0,q.n),empty:!docs.length};
+   }};
+  return q;
+ }
+ return {store,collection,runTransaction:async fn=>{
+  const writes=[];
+  const result=await fn({
+   get:async r=>{assert.equal(writes.length,0);return r.path?snapshot(r):r.get();},
+   set:(r,x)=>writes.push(()=>store.set(r.path,structuredClone(x))),
+   delete:r=>writes.push(()=>store.delete(r.path)),
+   update:(r,x)=>writes.push(()=>store.set(r.path,{...store.get(r.path),...x}))
+  });
+  for(const write of writes)write();return result;
+ }};
+}
+test('20 players, 15 winners, history, no duplicate settlement or midnight credits',async()=>{
+ const db=memory();let t=Date.parse('2026-12-14T18:29:30Z');
+ const round=t/30000;
+ db.store.set('live_rooms/a',{closed:false});
+ const {call,sweep}=create({db,clock:()=>t,draw:()=>2,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ const run=(i,data={},admin=false)=>call({auth:{uid:'p'+i,token:{admin}},data:{roomId:'a',action:'view',...data}});
+ await assert.rejects(run(55),/permission-denied/);
+ for(let i=0;i<20;i++){
+  db.store.set('live_rooms/a/members/p'+i,{uid:'p'+i,name:'Member '+i});
+  const pick={action:'pick',round,expected:0,animal:i<15?2:3,stake:550};
+  assert.equal((await run(i,pick)).score,450);
+  await assert.rejects(run(i,pick),/failed-precondition/);
+ }
+ t+=20000;
+ const first=await run(0,{history:true});
+ assert.equal(first.history[0].participants,20);assert.equal(first.winners,15);
+ assert.equal(first.top.length,10);assert.equal(first.ownerToday,undefined);
+ assert.equal(first.score,1110);assert.equal((await run(19)).score,450);
+ assert.equal((await run(0,{},true)).ownerToday,550);
+ await sweep();t+=10000;await sweep();await sweep();
+ let credits=0,total=0;
+ for(let i=0;i<20;i++){
+  const a=await run(i);
+  total+=a.score;credits+=a.gifts.length;
+  assert.equal(a.receipts.length,1);
+  assert.equal(a.previous.paid,true);
+ }
+ assert.equal(total+550,20000);assert.equal(credits,10);
+});

@@ -26,7 +26,7 @@
         <activity android:name=".CommunityHubActivity" android:exported="false" />
         <activity android:name=".GamePlayActivity" android:exported="false" />
         <activity android:name=".KingCarromActivity" android:exported="false" />
-        <activity android:name=".KingOnlineCarrom162Activity" android:exported="false" />
+        <activity android:name=".KingOnlineCarrom162Activity" android:theme="@style/PartyBoard255" android:exported="false" />
         <activity android:name=".KingLudoLobbyActivity" android:exported="false" />
         <activity android:name=".KingVipIdentityShopActivity" android:exported="false" />
         <activity android:name=".KingVipVisualActivity" android:exported="false" />
@@ -38,12 +38,12 @@
         <activity android:name=".KingWallet976Activity" android:exported="false" />
         <activity android:name=".KingWalletVisualActivity" android:exported="false" />
         <activity android:name=".KingWardrobeActivity" android:exported="false" />
-        <activity android:name=".OnlineLudoActivity" android:exported="false" />
+        <activity android:name=".OnlineLudoActivity" android:theme="@style/PartyBoard255" android:exported="false" />
         <activity android:name=".KingOfflineLudoActivity" android:exported="false" />
         <activity android:name=".RoomGameActivity" android:exported="false" />
         <activity android:name=".KingAgency9982Activity" android:exported="false" />
         <activity android:name=".KingLiveBingo9980Activity" android:exported="false" />
-        <activity android:name=".KingLiveChessActivity" android:exported="false" />
+        <activity android:name=".KingLiveChessActivity" android:theme="@style/PartyBoard255" android:exported="false" />
         <activity android:name=".KingKnifeArena9923Activity" android:exported="false" />
         <activity android:name=".SocialActivity" android:exported="false" />
         <activity android:name=".DiscoverActivity" android:exported="false" />

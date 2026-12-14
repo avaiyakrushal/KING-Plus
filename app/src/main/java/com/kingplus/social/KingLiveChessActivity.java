@@ -89,7 +89,7 @@ public final class KingLiveChessActivity extends Activity {
     controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);page.addView(controls,new LinearLayout.LayoutParams(-1,-2));
     Button back=new Button(this);back.setText("‹ Back to Party");back.setAllCaps(false);back.setOnClickListener(v->finish());
     page.addView(back,new LinearLayout.LayoutParams(-1,dp(52)));
-    setContentView(root);refresh();
+    PartyActivity.addBoardMic255(this,page,roomId);setContentView(root);refresh();
   }
   private void listen(){
     if(listener!=null)listener.remove();

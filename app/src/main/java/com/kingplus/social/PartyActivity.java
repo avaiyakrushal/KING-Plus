@@ -611,6 +611,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     @Override protected void onResume(){
         super.onResume();
         partyVisualForeground995=true;
+        foreground255=new java.lang.ref.WeakReference<>(this);
         boolean restoredParty=partyMinimized;
         clearMinimizedParty();
         listenSavedRooms9990();
@@ -4636,6 +4637,51 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(db==null||user==null||!cloudRoom||roomId==null||mySeat<1)return;
         muteSeatForVisit(roomId,user.getUid(),presenceSession967,mySeat).addOnFailureListener(error->
             KingStability.nonFatal(this,"mic-owner-guard-9920:"+cause9920,error));
+    }
+
+    private static java.lang.ref.WeakReference<PartyActivity> foreground255=
+        new java.lang.ref.WeakReference<>(null);
+
+    static void addBoardMic255(android.app.Activity board, LinearLayout page, String room){
+        PartyActivity owner=foreground255.get();
+        if(owner==null||room==null||!room.equals(owner.roomId)||!owner.cloudRoom||!owner.memberSeen
+                ||owner.getTaskId()!=board.getTaskId())return;
+        KingPartyActionVisit187 visit=owner.captureActionVisit187();
+        android.widget.Button mic=new android.widget.Button(board);
+        mic.setAllCaps(false);
+        mic.setTextColor(android.graphics.Color.WHITE);
+        mic.setBackgroundColor(0xff503080);
+        page.addView(mic,0,new LinearLayout.LayoutParams(-1,-2));
+        Runnable sync=new Runnable(){
+            public void run(){
+                if(!mic.isAttachedToWindow())return;
+                PartyActivity p=foreground255.get();
+                boolean live=p!=null&&p.activeActionVisit187(visit)&&p.partyVisualForeground995;
+                mic.setEnabled(live);
+                mic.setText(!live?"Party voice unavailable":p.micTogglePending968?"Mic pending • cancel":
+                    p.micOn?(p.voiceConferenceConnected10065?"Mic ON • mute":"Mic connecting • mute"):
+                    p.mySeat<1?"Mic OFF • take a Party seat":"Mic OFF • talk in Party");
+                mic.postDelayed(this,400);
+            }
+        };
+        mic.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(android.view.View v){sync.run();}
+            public void onViewDetachedFromWindow(android.view.View v){v.removeCallbacks(sync);}
+        });
+        mic.setOnClickListener(v->{
+            PartyActivity p=foreground255.get();
+            if(p==null||!p.activeActionVisit187(visit)||!p.partyVisualForeground995||!v.hasWindowFocus())return;
+            if(p.micOn||p.micTogglePending968){p.suspendPartyMicrophone();return;}
+            if(board==p){p.toggleMic();return;}
+            if(p.mySeat<1||!p.canConnectPartyVoice()||p.alone231()){
+                p.toast("Join a mic seat and connect voice in Party first");return;
+            }
+            if(board.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                board.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},2550);
+                p.toast("Allow microphone, then tap Talk again");return;
+            }
+            p.toggleMic();
+        });
     }
 
     private void suspendPartyMicrophone(){
@@ -11932,6 +11978,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             roomId=null;cloudRoom=false;memberSeen=false;
         }
         stopSavedRooms9990();
+        if(foreground255.get()==this)foreground255.clear();
         partyVisualForeground995=false;
         if(!isFinishing())suspendPartyMicrophone();
         pauseVoiceRejoin9957();

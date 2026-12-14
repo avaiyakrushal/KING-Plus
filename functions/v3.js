@@ -402,7 +402,10 @@ const resumeCashfreeRecharge=onCall(cashfreeConfig,req=>cashfreeCall(req,(servic
   uid,orderId:req.data?.orderId
 })));
 
+const hunt258=require("./hunt258").create({db,HttpsError,requireAuth,assertActiveUser});
 module.exports = {
+  diamondHunt258: onCall(hunt258.call),
+  huntDaily258: require("firebase-functions/v2/scheduler").onSchedule("* * * * *",hunt258.sweep),
   diamondHunt253: onCall(require('./hunt253').create({db,HttpsError,requireAuth})),
   ...base,
   cp236: onCall(require("./cp236").createCP({db,HttpsError,requireAuth})),

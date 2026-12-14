@@ -1,0 +1,160 @@
+'use strict';
+// Closed-loop play points only. No access to payment, gift or cash wallets.
+const {randomInt,createHash}=require('node:crypto');
+const sum=xs=>xs.reduce((s,n)=>s+n,0);
+const dayOf=t=>new Date(t+19800000).toISOString().slice(0,10);
+function share(pool,weights){
+ const denominator=BigInt(sum(weights));
+ if(!denominator)return weights.map(()=>0);
+ const numerators=weights.map(w=>BigInt(pool)*BigInt(w));
+ const out=numerators.map(n=>Number(n/denominator));
+ const ordered=weights.map((_,i)=>i).sort((a,b)=>Number(numerators[b]%denominator-numerators[a]%denominator));
+ for(let i=0,left=pool-sum(out);i<left;i++)out[ordered[i]]++;
+ return out;
+}
+function settle(players,winner){
+ const stakes=players.map(p=>sum(p.amounts)),pool=sum(stakes);
+ const weights=players.map(p=>p.amounts[winner]);
+ const refund=players.length<2||!sum(weights);
+ const fee=refund?0:Math.floor(pool/10),gift=Math.floor(fee/2);
+ const awards=refund?stakes:share(pool-fee,weights);
+ return {pool,winner,refund,fee,gift,owner:fee-gift,awards,
+  winners:refund?0:awards.filter(n=>n>0).length,participants:players.length};
+}
+function ranks(rows){
+ return [...rows].filter(r=>r.score>0).sort((a,b)=>b.score-a.score||b.wins-a.wins||a.uid.localeCompare(b.uid)).slice(0,10);
+}
+function gifts(top,pool){return share(pool,top.map((_,i)=>10-i));}
+function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>require('firebase-admin/firestore').FieldPath.documentId(),clock=Date.now,draw=()=>randomInt(8)}){
+ const col=n=>db.collection('hunt258'+n);
+ const player=id=>col('Players').doc(id);
+ const key=id=>String(id).padStart(12,'0');
+ const blank=()=>({balance:1000,receipts:[],gifts:[]});
+ const safe=(condition,code='invalid-argument')=>{if(!condition)throw new HttpsError(code,'Check Hunt round, amounts or membership');};
+ const read=async(tx,refs)=>Promise.all(refs.map(ref=>tx.get(ref)));
+ async function close(id){
+  const ref=col('Open').doc(key(id)),day=dayOf(id*30000),daily=col('Days').doc(day);
+  await db.runTransaction(async tx=>{
+   const snap=await tx.get(ref);
+   if(!snap.exists||clock()<id*30000+20000)return;
+   const rows=snap.data().rows;
+   const stats=rows.map(p=>daily.collection('scores').doc(p.uid));
+   const [book,accounts,scores]=await Promise.all([tx.get(daily),read(tx,rows.map(p=>player(p.uid))),read(tx,stats)]);
+   const ledger=book.exists?book.data():{day,top:[],pool:0,owner:0,gift:0,paid:false};
+   safe(!ledger.paid,'failed-precondition');
+   const {awards,...result}=settle(rows,draw());
+   const changed=new Map(ledger.top.map(r=>[r.uid,r]));
+   rows.forEach((p,i)=>{
+    const a=accounts[i].data(),award=awards[i],stake=sum(p.amounts);
+    a.balance+=award;
+    a.receipts=[{round:id,amounts:p.amounts,award,stake,...result},...a.receipts].slice(0,50);
+    tx.set(player(p.uid),a);
+    if(!result.refund&&award>0){
+     const entry=scores[i].exists?scores[i].data():{uid:p.uid,wins:0,score:0,name:p.name};
+     entry.wins++;entry.score+=award;entry.name=p.name;
+     tx.set(stats[i],entry);changed.set(p.uid,entry);
+    }
+   });
+   ledger.top=ranks(changed.values());ledger.pool+=result.pool;ledger.owner+=result.owner;ledger.gift+=result.gift;
+   tx.set(daily,ledger);
+   tx.set(col('History').doc(key(id)),{round:id,...result});
+   tx.delete(ref);
+  });
+ }
+ async function pay(day){
+  const ref=col('Days').doc(day);
+  await db.runTransaction(async tx=>{
+   const d=await tx.get(ref);
+   if(!d.exists||d.get('paid')||day>=dayOf(clock()))return;
+   const end=Date.parse(day+'T00:00:00+05:30')+86400000;
+   const pending=await tx.get(col('Open').where('round','<',end/30000).limit(1));
+   if(!pending.empty)return;
+   const {top,gift}=d.data(),awards=gifts(top,gift);
+   const accounts=await read(tx,top.map(r=>player(r.uid)));
+   safe(sum(awards)===gift,'failed-precondition');
+   top.forEach((r,i)=>{
+    if(!awards[i])return;
+    const a=accounts[i].data();a.balance+=awards[i];
+    a.gifts=[{day,rank:i+1,amount:awards[i]},...a.gifts].slice(0,30);
+    tx.set(player(r.uid),a);
+   });
+   tx.update(ref,{paid:true,awards});
+  });
+ }
+ async function sweep(){
+  const ready=await col('Open').where('round','<=',Math.floor((clock()-20000)/30000)).limit(30).get();
+  for(const d of ready.docs)await close(d.get('round'));
+  const days=await col('Days').where('paid','==',false).limit(30).get();
+  for(const d of days.docs)await pay(d.id);
+ }
+ async function call(req){
+  const uid=requireAuth(req),data=req.data||{};
+  safe(typeof data.roomId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(data.roomId)&&['view','pick'].includes(data.action));
+  await assertActiveUser(uid);
+  const room=db.collection('live_rooms').doc(data.roomId),member=room.collection('members').doc(uid);
+  const now=clock(),id=Math.floor(now/30000),open=now%30000<20000;
+  const ref=col('Open').doc(key(id)),daily=col('Days').doc(dayOf(now));
+  const admin=req.auth.token?.admin===true;
+  if(data.action==='view'){
+   const ready=await col('Open').where('round','<=',Math.floor((now-20000)/30000)).limit(2).get();
+   for(const d of ready.docs)await close(d.get('round'));
+  }
+  return db.runTransaction(async tx=>{
+   const [r,m,account,board,book,result]=await read(tx,[room,member,player(uid),ref,daily,col('History').doc(key(id))]);
+   safe(r.exists&&r.get('closed')!==true&&m.exists&&m.get('uid')===uid,'permission-denied');
+   const a=account.exists?account.data():blank(),rows=board.exists?board.data().rows:[];
+   const mine=rows.find(p=>p.uid===uid);
+   const amounts=mine?mine.amounts:Array(8).fill(0);
+   const ledger=book.exists?book.data():{top:[],gift:0,owner:0,pool:0};
+   let history,previous;
+   const past=await tx.get(col('Days').doc(dayOf(now-86400000)));
+   if(past.exists){
+    previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name,score},i)=>({name,score,bonus:past.get('awards')?.[i]||0})),
+     ...(admin?{owner:past.get('owner')}:{})};
+   }
+   if(data.history===true){
+    const recent=await tx.get(col('History').orderBy('round','desc').limit(50));
+    history=recent.docs.map(d=>d.data());
+    if(history.length<50){
+     const old=await tx.get(db.collection('huntDraws253').orderBy(documentId(),'desc').limit(50));
+     const earliest=history.at(-1)?.round??id;
+     for(const d of old.docs)if(Number(d.id)<earliest&&history.length<50)
+      history.push({round:Number(d.id),winner:d.get('winner'),legacy:true});
+    }
+   }
+   if(data.action==='pick'){
+    const t=clock();
+    safe(open&&!result.exists&&data.round===id&&Math.floor(t/30000)===id&&t%30000<20000&&data.expected===sum(amounts),'failed-precondition');
+    safe(mine||rows.length<100,'resource-exhausted');
+    let extra=data.allocations;
+    if(extra===undefined){
+     safe(Number.isSafeInteger(data.stake)&&data.stake>0);
+     safe(data.all===true?data.animal===-1:Number.isInteger(data.animal)&&data.animal>=0&&data.animal<8);
+     extra=amounts.map((_,i)=>data.all===true||data.animal===i?data.stake:0);
+    }else safe(data.stake===undefined&&data.all===undefined&&data.animal===undefined);
+    safe(Array.isArray(extra)&&extra.length===8);
+    let debit=0;
+    for(let i=0;i<8;i++){
+     safe(Number.isSafeInteger(extra[i])&&extra[i]>=0&&extra[i]<=a.balance-debit);
+     debit+=extra[i];amounts[i]+=extra[i];
+    }
+    safe(debit>0);a.balance-=debit;
+    const name=String(m.get('name')||'Player').replace(/[\r\n]/g,' ').slice(0,24)+' · '+createHash('sha256').update(uid).digest('hex').slice(0,6);
+    if(!mine)rows.push({uid,name,amounts});
+    tx.set(ref,{round:id,rows});tx.set(player(uid),a);
+   }
+   const last=a.receipts.find(x=>x.round===id);
+   const projected=gifts(ledger.top,ledger.gift);
+   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*30000+(open?20000:30000),open,
+    score:a.balance,amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
+    award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
+    pool:result.exists?result.get('pool'):sum(rows.map(p=>sum(p.amounts))),
+    participants:result.exists?result.get('participants'):rows.length,
+    top:ledger.top.map(({name,score,wins},i)=>({name,score,wins,bonus:projected[i]})),
+    dailyGift:ledger.gift,gifts:a.gifts,receipts:a.receipts,...(history?{history}:{}),
+    ...(admin?{ownerToday:ledger.owner,volumeToday:ledger.pool}:{})};
+  });
+ }
+ return {call,sweep};
+}
+module.exports={create,settle,ranks,gifts,share,dayOf};
