@@ -436,7 +436,7 @@ public class MeProfileNavigationTest {
 
     @Test(timeout=120000L) public void roomOpensEmojiAndGiftSheetsFromComposer() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
-        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new android.content.Intent(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(),PartyActivity.class).putExtra("rehearsal",true))){
             View[] decor={null};
             if(localProject()){
                 scenario.onActivity(a->{
@@ -682,7 +682,7 @@ public class MeProfileNavigationTest {
     }
 
     @Test(timeout=60000L) public void soloPreviewPlaysAndClosesWithoutLeavingParty() throws Exception {
-        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new android.content.Intent(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(),PartyActivity.class).putExtra("rehearsal",true))){
             scenario.onActivity(a->a.openLocalRoom("Solo rehearsal","Host"));
             scenario.onActivity(a->{
                 assertTrue(find("More room controls",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
@@ -793,7 +793,7 @@ public class MeProfileNavigationTest {
     @Test public void eachPartyAtmosphereMovesBetweenFrames(){
         String[] themes = {"Classic","Midnight Auto","KTV","PK","Love","Game","Royal","Neon",
                 "Galaxy","Festival","Ice","Diamond","Sakura","Ocean","Sunset","Aurora"};
-        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(PartyActivity.class)){
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new android.content.Intent(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(),PartyActivity.class).putExtra("rehearsal",true))){
             for(String theme : themes){
                 KingRoomStageView[] stage = new KingRoomStageView[1];
                 Bitmap first = Bitmap.createBitmap(160, 320, Bitmap.Config.ARGB_8888);

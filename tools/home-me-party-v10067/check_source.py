@@ -18,7 +18,7 @@ assert '"Meet New People","Discover KING Plus members and profiles",()->KingNav.
 assert 'Family & VIP' not in home
 assert 'addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));' in discover
 assert 'KingNav.bottomArea(this,3' in discover
-assert 'str(doc,"coverUrl",str(doc,"roomPhotoUrl",str(doc,"photoUrl","")))' in party
+assert "roomHeaderCover" in party and "roomCoverUrl" in party
 assert 'roomText(doc,"coverUrl",roomText(doc,"roomPhotoUrl",roomText(doc,"photoUrl","")))' in hub
 assert 'roomText(doc,"coverUrl",roomText(doc,"ownerPhoto",""))' not in hub
 create=party[party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'):party.index('    private void finishRoomCreate921',party.index('private void createCloudRoom(String name,String category,int seats,boolean priv)'))]
@@ -27,13 +27,14 @@ assert create.count('put("entranceMode",entranceMode)') == 3
 assert create.count('put("entryEpoch",entryEpoch)') == 3
 assert 'private void retryRoomCreateCompact921(DocumentReference ref,String name,String category,int seats,boolean priv,String joinCode,String entranceMode,String entryEpoch' in create
 assert 'private void retryRoomCreateLegacy921(DocumentReference ref,String name,String category,int seats,boolean priv,String joinCode,String entranceMode,String entryEpoch' in create
-party_nav=party[party.index('private void addBottomNav('):party.index('    private void reducePartyMemory',party.index('private void addBottomNav('))]
+party_nav=party.split('private void openMainTab(',1)[1].split('private void openRealLogin(',1)[0]
 assert 'KingNav.openRoot(this,tab);' in party_nav
 nav=(java/'KingNav.java').read_text()
 assert 'if (tab == 0 || tab == 1)' in nav
 assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
 assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
-for name in ('MainActivity.java','PartyActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
+assert 'KingNav.bottomBar(' not in party and 'KingNav.bottomArea(' not in party
+for name in ('MainActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
     source=(java/name).read_text()
     assert 'KingNav.bottomArea(' in source or 'KingNav.bottomBar(' in source
 assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
@@ -54,14 +55,11 @@ for entry in ("private void showVoiceConnection10065()", "private void attachInR
     assert voice.index("if(!canConnectPartyVoice())") < voice.index(transport)
 assert "if(duoPeer223!=null)return publicDuo223()&&seatUids.containsValue(duoPeer223)" in party
 assert "microphone(!muted&&canConnectPartyVoice()&&canTransmitMic9956(),mySeat)" in party
-assert 'whereIn("category",aliases10067)' in party and 'lobbyPrevious10067' in party
-assert 'showAllLobbyCategories10099' in party and 'Browse Party categories' in party
-assert '"All rooms","Hot","Event","Date","Music","KTV","Radio"' in party
-assert '"Game","PK","Pick Me","Video","Family","Team Up"' in party
-assert 'Search all categories:' in party
-assert '!lobbyFilter.trim().isEmpty()' in party and 'if(q.isEmpty()&&!categoryMatches(selected,category)) continue;' in party
-assert 'tap Next to check more rooms' in party
-assert 'Math.min(300,lobbyRoomLimit9989' not in party
+for obsolete in ('renderLobby(', 'LIVE PARTY ROOMS','All room categories','Join by link / Room ID','addLiveRoomGridCard','lobbyPrevious10067'):
+    assert obsolete not in party
+assert 'if(roomId==null){showJoiningRoom964();join.run();}' in party
+assert 'if(!background&&!partyUiDead())KingNav.openRoot(this,0);' in party
+assert 'openCreateRoom' in hub and 'directRoomId' in hub
 assert 'if(!existing10067.exists())transaction10067.set' in main
 assert 'Profile photo updated' not in main
 assert 'ref.putBytes(jpeg,metadata)' in main and 'batch.commit().addOnSuccessListener' in main
@@ -70,9 +68,9 @@ assert 'keyboard?View.GONE:View.VISIBLE' in party
 assert 'clearPartyVisuals995();' in party
 assert 'if(chatBox!=null)chatBox.removeAllViews();' in party
 assert 'roomId = null; cloudRoom = false; memberSeen=false;' in party
-leave=party[party.index('private void leaveRoom()'):party.index('    private void addBottomNav(',party.index('private void leaveRoom()'))]
-lobby=party[party.index('private void renderLobby('):party.index('    private ',party.index('private void renderLobby(')+20)]
-assert 'renderLobby(\"Hot\")' in leave
+leave=party.split('private void leaveRoom()',1)[1].split('private void reducePartyMemory',1)[0]
+lobby=party.split('private void resetPartySession()',1)[1].split('private void returnToHome()',1)[0]
+assert 'clearRoomForTransition();' in leave and 'resetPartySession();' in leave and 'KingNav.openRoot(this,0)' in leave
 assert 'clearListeners();' in lobby and 'unregisterMember();' in lobby
 assert 'pendingFollow10061.add(uid)' in discover
 assert 'fields.put("followerName",followerName)' in discover
@@ -280,8 +278,8 @@ assert 'change.put("entryPolicyVersion",1)' in entrance and 'db.runTransaction' 
 assert 'transaction.set(passwordRef,secret)' in entrance and 'transaction.delete(passwordRef)' in entrance
 print('PASS floating Party root navigation, session-bound mic cancellation and atomic room entrance wiring')
 
-route = party.split('private void handlePartyIntent9989(',1)[1].split('private void renderLobby(',1)[0]
-assert route.index('stageRoomSwitch(doc)') < route.index('if(roomId!=null)leaveRoom()')
+route = party.split('private void handlePartyIntent9989(',1)[1].split('private void resetPartySession(',1)[0]
+assert route.index('stageRoomSwitch(doc)') < route.index('if(roomId!=null)clearRoomForTransition()')
 assert 'if(cloudRoom&&roomId!=null&&memberSeen)' in route
 promotion = party.split('private boolean completeRoomSwitch(',1)[1].split('private void handlePartyIntent9989(',1)[0]
 assert promotion.index('sourceFor(this)') < promotion.index('source.unregisterMember()')
@@ -289,7 +287,7 @@ assert 'partyVisualForeground995' in promotion and 'getId().equals(destination)'
 ack = party.split('private void finishJoinWrite(',1)[1].split('private void finishMemberJoin921(',1)[0]
 assert 'if(completeRoomSwitch(room))finishMemberJoin921()' in ack
 assert 'else unregisterPartySession(room,uid,session,device)' in ack
-lobby = party.split('private void renderLobby(',1)[1]
+lobby = party.split('private void resetPartySession(',1)[1]
 assert lobby.index('if(stagedRoomSwitch!=null)') < lobby.index('unregisterMember()')
 print('PASS Room switching keeps the current visit until the verified destination acknowledges joining')
 
