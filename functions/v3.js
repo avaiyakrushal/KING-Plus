@@ -135,9 +135,12 @@ const claimOwnerVipNumber = onCall(async request => {
     throw new HttpsError('permission-denied','Super Admin access required.');
   const registry=db.collection('king_vip_number_registry').doc('000001');
   const grant=db.collection('king_vip_identity_grants').doc(uid);
+  const wallet=db.collection('wallets').doc(uid);
+  // One-time owner promotion, not a payment or verified recharge.
+  const ledger=db.collection('wallet_ledger').doc('owner_promotion_264_000001');
   try {
     return await db.runTransaction(async tx=>{
-      const [reserved,existing]=await Promise.all([tx.get(registry),tx.get(grant)]);
+      const [reserved,existing,walletSnap,promotion]=await Promise.all([tx.get(registry),tx.get(grant),tx.get(wallet),tx.get(ledger)]);
       if(reserved.exists&&reserved.get('uid')!==uid)
         throw new HttpsError('already-exists','VIP number 000001 is already reserved.');
       if(existing.exists&&existing.get('vipNumber')&&existing.get('vipNumber')!=='000001')
@@ -145,7 +148,20 @@ const claimOwnerVipNumber = onCall(async request => {
       const now=FieldValue.serverTimestamp();
       tx.set(registry,{uid,number:'000001',reservedForOwner:true,createdAt:now},{merge:true});
       tx.set(grant,{uid,vipNumber:'000001',updatedAt:now},{merge:true});
-      return {ok:true,number:'000001'};
+      let balance=walletSnap.get('coins')??0;
+      if(!Number.isSafeInteger(balance)||balance<0)
+        throw new HttpsError('failed-precondition','Invalid owner wallet balance.');
+      if(promotion.exists&&promotion.get('targetUid')!==uid)
+        throw new HttpsError('failed-precondition','Owner promotion belongs to another account.');
+      if(!promotion.exists){
+        const delta=2000009;
+        if(!Number.isSafeInteger(balance+delta))
+          throw new HttpsError('failed-precondition','Owner wallet limit exceeded.');
+        balance+=delta;
+        tx.set(wallet,{coins:balance,updatedAt:now},{merge:true});
+        tx.set(ledger,{type:'owner_promotion',targetUid:uid,adminUid:uid,delta,nonRedeemable:true,createdAt:now});
+      }
+      return {ok:true,number:'000001',balance,vipLevel:30,svipLevel:10,promotionApplied:!promotion.exists};
     });
   } catch(error) {
     if(error instanceof HttpsError)throw error;
