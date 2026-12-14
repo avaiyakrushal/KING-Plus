@@ -1,5 +1,6 @@
 'use strict';
 // Closed-loop play points only. No access to payment, gift or cash wallets.
+const PERIOD=30000, PICKS=20000;
 const {randomInt,createHash}=require('node:crypto');
 const sum=xs=>xs.reduce((s,n)=>s+n,0);
 const dayOf=t=>new Date(t+19800000).toISOString().slice(0,10);
@@ -37,10 +38,10 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
  const safe=(condition,code='invalid-argument')=>{if(!condition)throw new HttpsError(code,'Check Hunt round, amounts or membership');};
  const read=async(tx,refs)=>Promise.all(refs.map(ref=>tx.get(ref)));
  async function close(id){
-  const ref=col('Open').doc(key(id)),day=dayOf(id*20000),daily=col('Days').doc(day);
+  const ref=col('Open').doc(key(id)),day=dayOf(id*PERIOD),daily=col('Days').doc(day);
   await db.runTransaction(async tx=>{
    const snap=await tx.get(ref);
-   if(!snap.exists||clock()<id*20000+20000)return;
+   if(!snap.exists||clock()<id*PERIOD+PERIOD)return;
    const rows=snap.data().rows;
    const stats=rows.map(p=>daily.collection('scores').doc(p.uid));
    const [book,accounts,scores]=await Promise.all([tx.get(daily),read(tx,rows.map(p=>player(p.uid))),read(tx,stats)]);
@@ -74,7 +75,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const d=await tx.get(ref);
    if(!d.exists||d.get('paid')||day>=dayOf(clock()))return;
    const end=Date.parse(day+'T00:00:00+05:30')+86400000;
-   const pending=await tx.get(col('Open').where('round','<',end/20000).limit(1));
+   const pending=await tx.get(col('Open').where('round','<',end/PERIOD).limit(1));
    if(!pending.empty)return;
    const {top,gift}=d.data(),awards=gifts(top,gift);
    const accounts=await read(tx,top.map(r=>player(r.uid)));
@@ -89,7 +90,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   });
  }
  async function sweep(){
-  const ready=await col('Open').where('round','<=',Math.floor((clock()-20000)/20000)).limit(30).get();
+  const ready=await col('Open').where('round','<=',Math.floor((clock()-PERIOD)/PERIOD)).limit(30).get();
   for(const d of ready.docs)await close(d.get('round'));
   const days=await col('Days').where('paid','==',false).limit(30).get();
   for(const d of days.docs)await pay(d.id);
@@ -99,11 +100,11 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   safe(typeof data.roomId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(data.roomId)&&['view','pick'].includes(data.action));
   await assertActiveUser(uid);
   const room=db.collection('live_rooms').doc(data.roomId),member=room.collection('members').doc(uid);
-  const now=clock(),id=Math.floor(now/20000),open=true;
+  const now=clock(),id=Math.floor(now/PERIOD),open=now%PERIOD<PICKS;
   const ref=col('Open').doc(key(id)),daily=col('Days').doc(dayOf(now));
   const admin=req.auth.token?.admin===true;
   if(data.action==='view'){
-   const ready=await col('Open').where('round','<=',Math.floor((now-20000)/20000)).limit(2).get();
+   const ready=await col('Open').where('round','<=',Math.floor((now-PERIOD)/PERIOD)).limit(2).get();
    for(const d of ready.docs)await close(d.get('round'));
   }
   return db.runTransaction(async tx=>{
@@ -135,7 +136,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    }
    if(data.action==='pick'){
     const t=clock();
-    safe(open&&!result.exists&&data.round===id&&Math.floor(t/20000)===id&&data.expected===sum(amounts),'failed-precondition');
+    safe(open&&!result.exists&&data.round===id&&Math.floor(t/PERIOD)===id&&t%PERIOD<PICKS&&data.expected===sum(amounts),'failed-precondition');
     safe(mine||rows.length<100,'resource-exhausted');
     let extra=data.allocations;
     if(extra===undefined){
@@ -156,7 +157,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    }
    const last=a.receipts.find(x=>x.round===id);
 
-   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:(id+1)*20000,open,
+   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*PERIOD+(open?PICKS:PERIOD),revealAt:(id+1)*PERIOD,open,
     score:a.balance,amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
     hot:hot(rows),
