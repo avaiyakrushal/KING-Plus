@@ -31,8 +31,9 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
    const [w,a,g]=await Promise.all([tx.get(wallet),tx.get(activity),tx.get(grant)]);
    const raw=w.get('rechargeDiamondsTotal')??0,xp=a.get('activityXp')??0;
    if(!Number.isSafeInteger(raw)||raw<0||!Number.isSafeInteger(xp)||xp<0)throw new HttpsError('failed-precondition','Invalid verified reward history');
-   const vipLevel=levelFromVerifiedSpend(raw),activityLevel=levelFor(xp);
    const ownerCatalog=request.auth.token?.admin===true&&g.get('uid')===uid&&g.get('vipNumber')==='000001';
+   // Owner privilege is distinct from real paid recharge history.
+   const vipLevel=ownerCatalog?30:levelFromVerifiedSpend(raw),activityLevel=levelFor(xp);
    const grants=g.get('uid')===uid?g.get('ownedCosmetics'):null;
    const ownedCosmetics={};
    for(const key of Object.keys(requirements)){
