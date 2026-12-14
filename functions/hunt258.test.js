@@ -53,29 +53,29 @@ function memory(){
 }
 test('20 players, 15 winners, history, no duplicate settlement or midnight credits',async()=>{
  const db=memory();let t=Date.parse('2026-12-14T18:29:00Z');
- const round=t/30000;
+ const round=Math.floor(t/27000);t=round*27000;
  db.store.set('live_rooms/a',{closed:false});
- const {call,sweep}=create({db,clock:()=>t,draw:()=>2,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ const {call,sweep}=create({db,clock:()=>t,draw:(()=>{let n=2;return ()=>n++%8;})(),documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
  const run=(i,data={},admin=false)=>call({auth:{uid:'p'+i,token:{admin}},data:{roomId:'a',action:'view',...data}});
  await assert.rejects(run(55),/permission-denied/);
  for(let i=0;i<20;i++){
   db.store.set('live_rooms/a/members/p'+i,{uid:'p'+i,name:'Member '+i});
   const pick={action:'pick',round,expected:0,animal:i<15?2:3,stake:550};
-  assert.equal((await run(i,pick)).score,450);
+  const accepted=await run(i,pick);assert.equal(accepted.score,450);assert.equal(accepted.stop,-1);
   await assert.rejects(run(i,pick),/failed-precondition/);
  }
  t+=20000;
- for(const elapsed of [0,1000,5000,9999]){
-  t=round*30000+20000+elapsed;
+ for(const elapsed of [0,1000,5000,6999]){
+  t=round*27000+20000+elapsed;
   await sweep();
   const spin=await run(0,{history:true});
-  assert.equal(spin.open,false);assert.equal(spin.winner,-1);
-  assert.equal(spin.revealAt-t,10000-elapsed);
+  assert.equal(spin.stop,2);assert.equal(spin.open,false);assert.equal(spin.winner,-1);
+  assert.equal(spin.revealAt-t,7000-elapsed);
   assert.equal(spin.score,450);assert.equal(spin.history.length,0);
   assert.equal(spin.top.length,0);assert.equal(spin.receipts.length,0);
   await assert.rejects(run(0,{action:'pick',round,expected:550,animal:1,stake:1}),/failed-precondition/);
  }
- t=(round+1)*30000;
+ t=(round+1)*27000;
  const first=await run(0,{history:true});
  assert.equal(first.history[0].winners,15);
  assert.equal(first.history[0].myAward,660);
@@ -90,7 +90,7 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
  assert.equal(first.top.length,10);assert.equal(first.ownerToday,undefined);
  assert.equal(first.score,1110);assert.equal((await run(19)).score,450);
  assert.equal((await run(0,{},true)).ownerToday,550);
- await sweep();t+=30000;await sweep();await sweep();
+ await sweep();t+=60000;await sweep();await sweep();
  let credits=0,total=0;
  for(let i=0;i<20;i++){
   const a=await run(i);

@@ -1,6 +1,6 @@
 'use strict';
 // Closed-loop play points only. No access to payment, gift or cash wallets.
-const PERIOD=30000, PICKS=20000;
+const PERIOD=27000, PICKS=20000;
 const {randomInt,createHash}=require('node:crypto');
 const sum=xs=>xs.reduce((s,n)=>s+n,0);
 const dayOf=t=>new Date(t+19800000).toISOString().slice(0,10);
@@ -47,7 +47,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const [book,accounts,scores]=await Promise.all([tx.get(daily),read(tx,rows.map(p=>player(p.uid))),read(tx,stats)]);
    const ledger=book.exists?book.data():{day,top:[],pool:0,owner:0,gift:0,paid:false};
    safe(!ledger.paid,'failed-precondition');
-   const {awards,...result}=settle(rows,draw());
+   const {awards,...result}=settle(rows,snap.get("stop")??draw());
    const podium=result.refund?[]:rows.map((p,i)=>({name:p.name,award:awards[i]}))
     .filter(p=>p.award>0).sort((a,b)=>b.award-a.award||a.name.localeCompare(b.name))
     .slice(0,3).map(p=>p.name);
@@ -153,14 +153,21 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     safe(debit>0);a.balance-=debit;
     const name=String(m.get('name')||'Player').replace(/[\r\n]/g,' ').slice(0,24)+' · '+createHash('sha256').update(uid).digest('hex').slice(0,6);
     if(!mine)rows.push({uid,name,amounts});
-    tx.set(ref,{round:id,rows});tx.set(player(uid),a);
+    // Keep the draw private until all entries are locked. Concurrent writers
+    // retry against the same Firestore document and retain the first draw.
+    tx.set(ref,{round:id,rows,stop:board.get("stop")??draw()});tx.set(player(uid),a);
+   }
+   let stop=-1;
+   if(!open&&!result.exists){
+    stop=board.get("stop")??draw();
+    if(board.get("stop")==null)tx.set(ref,{round:id,rows,stop});
    }
    const last=a.receipts.find(x=>x.round===id);
 
    return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*PERIOD+(open?PICKS:PERIOD),revealAt:(id+1)*PERIOD,open,
     score:a.balance,amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
-    hot:hot(rows),
+    hot:hot(rows),stop,
     participants:result.exists?result.get('participants'):rows.length,
     top:ledger.top.map(({name,wins})=>({name,wins})),
     gifts:a.gifts,receipts:a.receipts.map(({round,amounts,award,stake,winner,refund,winners})=>({round,amounts,award,stake,winner,refund,winners})),...(history?{history}:{}),

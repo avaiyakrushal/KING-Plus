@@ -28,10 +28,10 @@ final class KingHuntPanel250 {
  KingHuntPanel250(Activity a,String room,BooleanSupplier active){this.a=a;this.room=room;this.active=active;}
  private long stake=10,balance,total,historyRound=-1;
  private int spin=-1;
- private long revealAt,flashEnd;
+ private long revealAt,flashEnd,retryStopAt;
  private int flashed=-1;
- private static final int[] PATH={0,1,2,3,7,6,5,4};
- private final int[] shownHot={-1,-1,-1,-1};
+ private int destination=-1;
+
  private final long[] bets=new long[8];
  private final TextView[] labels=new TextView[8];
  private TextView history,custom;
@@ -108,13 +108,27 @@ final class KingHuntPanel250 {
   return row+"\nPlaced "+paid+"   •   Won "+credit+"   •   Net "+(net>0?"+":"")+net;
  }
  private void showRounds(){
-  if(!practice){historySheet();return;}
+
   ScrollView scroll=new ScrollView(a);
   LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
   scroll.addView(list);
   if(receipts.isEmpty())list.addView(text("No completed picks yet",15,0xff493268));
   for(String row:receipts){
-   TextView v=text(row,14,0xffffffff);v.setGravity(Gravity.START);
+   android.text.SpannableStringBuilder visual=new android.text.SpannableStringBuilder(row);
+   // Render both stored legacy receipts and new picks with the actual board artwork.
+   for(int k=0;k<8;k++){
+    int from=0,at;
+    while((at=visual.toString().indexOf(NAMES[k],from))>=0){
+     int end=at+NAMES[k].length();
+     visual.replace(at,end," ");
+     android.graphics.drawable.BitmapDrawable image=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[k]);
+     int size=dp(at<row.indexOf('\n')?34:25);
+     image.setBounds(0,0,size,size);
+     visual.setSpan(new android.text.style.ImageSpan(image),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+     from=at+1;
+    }
+   }
+   TextView v=text("",14,0xffffffff);v.setText(visual);v.setLineSpacing(dp(5),1f);v.setGravity(Gravity.START);
    v.setPadding(dp(14),dp(12),dp(14),dp(12));
    v.setBackground(bg(0xff522382,0xff25134c,0xffb596f5,12));
    list.addView(v);
@@ -251,7 +265,7 @@ final class KingHuntPanel250 {
  private void restorePractice(){
   android.content.SharedPreferences saved=practiceStore();
   localRound=saved.getLong("round",-1);localBalance=saved.getLong("balance",1000);
-  localWin=saved.getInt("winner",-1);
+  localWin=saved.getInt("winner",-1);destination=saved.getInt("destination",-1);
   for(int i=0;i<8;i++)bets[i]=saved.getLong("bet"+i,0);
   for(int i=0;i<12;i++){
    String row=saved.getString("receipt"+i,null);
@@ -262,7 +276,7 @@ final class KingHuntPanel250 {
  }
  private void savePractice(){
   android.content.SharedPreferences.Editor out=practiceStore().edit().clear()
-   .putLong("round",localRound).putLong("balance",localBalance).putInt("winner",localWin);
+   .putLong("round",localRound).putLong("balance",localBalance).putInt("winner",localWin).putInt("destination",destination);
   for(int i=0;i<8;i++)out.putLong("bet"+i,bets[i]);
   for(int i=0;i<receipts.size();i++)out.putString("receipt"+i,receipts.get(i));
   int index=0;
@@ -273,14 +287,15 @@ final class KingHuntPanel250 {
  }
  private void practice253(String action,int animal){
   long previousRound=localRound;int previousWinner=localWin;
-  long now=System.currentTimeMillis(),r=now/30000;
+  long now=System.currentTimeMillis(),r=now/27000;
   if(localRound!=r){spin=-1;
    if(localRound>=0&&localWin<0){
-    int win=random.nextInt(8);settlePractice(localRound,win);
+    int win=destination>=0?destination:random.nextInt(8);settlePractice(localRound,win);
    }
-   java.util.Arrays.fill(bets,0);localWin=-1;localRound=r;
+   java.util.Arrays.fill(bets,0);localWin=-1;localRound=r;destination=random.nextInt(8);
   }
-  open=now%30000<20000;
+  if(destination<0){destination=random.nextInt(8);savePractice();}
+  open=now%27000<20000;
   if("pick".equals(action)&&round==r&&open){
    long[] extra=new long[8];
    long remaining=localBalance;boolean valid=true;
@@ -295,7 +310,7 @@ final class KingHuntPanel250 {
     localBalance=remaining;
    }else Toast.makeText(a,"Choose a smaller amount",Toast.LENGTH_SHORT).show();
   }
-  round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();revealAt=(r+1)*30000;deadline=open?revealAt-10000:revealAt;
+  round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();revealAt=(r+1)*27000;deadline=open?revealAt-7000:revealAt;
   winner=localWin;balance=localBalance;render();
   if(previousRound!=localRound||previousWinner!=localWin||"pick".equals(action))savePractice();
   if(balance==0&&total==0&&open)status.setText("Tap here to reset practice to 1,000");
@@ -305,7 +320,7 @@ final class KingHuntPanel250 {
  private GradientDrawable bg(int top,int bottom,int stroke,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;}
  private TextView text(String s,int size,int color){TextView v=new TextView(a);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER);v.setPadding(dp(3),dp(3),dp(3),dp(3));return v;}
  private boolean current(){return !stopped&&!a.isFinishing()&&!a.isDestroyed()&&active.getAsBoolean()&&dialog!=null&&dialog.isShowing();}
- private final TextView[] hotLabels=new TextView[4],podium=new TextView[3];
+ private final TextView[] hotLabels=new TextView[8],podium=new TextView[3];
  private final int[] ranks=new int[8];
  private java.util.List<?> recentRows=java.util.Collections.emptyList();
  private LinearLayout banner;
@@ -346,7 +361,7 @@ final class KingHuntPanel250 {
   lastPoster=id;int w=(int)num(row,"winner",-1);
   if(w<0||w>=8)return;
   if(id==round-1||practice&&id==localRound){
-   flashed=w;flashEnd=SystemClock.elapsedRealtime()+1600;
+   flashed=w;spin=w;flashEnd=SystemClock.elapsedRealtime()+1600;
   }
   android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[w]);
   icon.setBounds(0,0,dp(19),dp(19));previous.setCompoundDrawables(icon,null,null,null);
@@ -385,14 +400,6 @@ final class KingHuntPanel250 {
    t.setBackground(bg(colors[i],0xff281149,0xffffdb8a,10));podium[i]=t;add(banner,t,42,1);
   }
   banner.setVisibility(View.GONE);body.addView(banner);
-  LinearLayout trends=new LinearLayout(a);
-  for(int pos=0;pos<4;pos++){
-   TextView tag=text("Hot "+(pos+1),10,0xffffdd89);
-   tag.setPadding(dp(3),0,dp(3),0);tag.setGravity(Gravity.CENTER);
-   tag.setBackground(bg(0xff66329f,0xff321658,0xff9452c8,9));
-   hotLabels[pos]=tag;add(trends,tag,25,1);
-  }
-  body.addView(trends);
   for(int r=0;r<2;r++){
    LinearLayout row=new LinearLayout(a);
    for(int c=0;c<4;c++){
@@ -401,6 +408,12 @@ final class KingHuntPanel250 {
      icons[i]=BitmapFactory.decodeStream(stream);
     }catch(java.io.IOException ignored){}
     FrameLayout art=new FrameLayout(a);art.addView(icons[i]==null?text(name(i),11,Color.WHITE):animalImage(i),-1,-1);
+    TextView tag=text("",10,0xff451328);tag.setPadding(0,0,0,0);
+    tag.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    tag.setBackground(bg(0xfffff399,0xffff9330,0xffffeac7,8));
+    tag.setVisibility(View.GONE);hotLabels[i]=tag;
+    FrameLayout.LayoutParams tagSize=new FrameLayout.LayoutParams(dp(38),dp(16),Gravity.TOP|Gravity.END);
+    tagSize.setMargins(0,dp(1),dp(1),0);art.addView(tag,tagSize);
     card.addView(art,new LinearLayout.LayoutParams(-1,0,1));
     TextView multiplier=text("×"+MULT[i],12,0xffffdf7c);
     multiplier.setPadding(0,0,0,0);
@@ -457,28 +470,29 @@ final class KingHuntPanel250 {
    if(!current()){if(dialog!=null&&dialog.isShowing())dialog.dismiss();return;}
    if(round>=0&&deadline>0){
     long now=serverNow();
-    long elapsed=now-(revealAt-10000);
-    boolean rolling=elapsed>=0&&elapsed<10000;
+    long elapsed=now-(revealAt-7000);
+    boolean rolling=elapsed>=0&&elapsed<7000;
     if(rolling&&open){open=false;deadline=revealAt;updateCards();}
     long left=Math.max(0,(deadline-now+999)/1000);
     timer.setText(rolling?"SPIN  "+left+" s":left>0?"HUNT  "+left+" s":"Result…");
     timer.setTextColor(rolling?0xffffe371:left<=5?0xffff988e:0xffffe075);
     int lit=-1;
-    if(rolling){
-     double progress=elapsed/10000.0;
-     int step=(int)(64*progress-22*progress*progress);
-     lit=PATH[(int)((round+step)%8)];
-     status.setText("Picks closed  •  Drawing…");
+    if(rolling||now>=revealAt){
+     lit=KingHuntSpin261.at(round,elapsed,destination);
+     status.setText(rolling?"Picks closed • drawing…":"Getting result…");
     }else if(SystemClock.elapsedRealtime()<flashEnd)lit=flashed;
     if(lit!=spin){spin=lit;updateCards();}
+    if(rolling&&!practice&&destination<0&&!busy&&now>=retryStopAt){
+     retryStopAt=now+700;call("view",-1);
+    }
     if(now>=revealAt&&!busy){updateCards();call("view",-1);}
    }
-   h.postDelayed(this,65);
+   h.postDelayed(this,32);
   }
  };
  private void refresh(){
   h.removeCallbacks(poll);
-  if(current())h.postDelayed(poll,round>=0?Math.max(25,Math.min(open?1200:10000,deadline-serverNow())):3000);
+  if(current())h.postDelayed(poll,round>=0?Math.max(25,Math.min(open?1200:7000,deadline-serverNow())):3000);
  }
  private final Runnable poll=()->call("view",-1);
  private void call(String action,int animal){if(!current()||busy)return;h.removeCallbacks(poll);if(practice){practice253(action,animal);return;}sending="pick".equals(action);busy=true;updateCards();Map<String,Object> data=new HashMap<>();data.put("roomId",room);data.put("history",round<0||historyRound!=round||serverNow()>=deadline);data.put("action",action);if("pick".equals(action)){data.put("round",round);if(animal==-2){
@@ -486,7 +500,7 @@ final class KingHuntPanel250 {
    for(long value:allocation)parts.add(value);
    data.put("allocations",parts);
   }else{data.put("animal",animal);if(animal==-1)data.put("all",true);data.put("stake",stake);}data.put("expected",total);}FirebaseFunctions.getInstance().getHttpsCallable("diamondHunt258").call(data).addOnCompleteListener(task->{busy=false;sending=false;if(!current()||practice)return;if(!task.isSuccessful()){
-  if(revealAt>0&&serverNow()>=revealAt-10000&&serverNow()<revealAt){
+  if(revealAt>0&&serverNow()>=revealAt-7000&&serverNow()<revealAt){
    open=false;deadline=revealAt;updateCards();refresh();return;
   }
   open=false;deadline=0;timer.setText("Checking round…");
@@ -503,7 +517,7 @@ final class KingHuntPanel250 {
    }
   }
   status.setText(reason);
-  updateCards();h.removeCallbacks(poll);h.postDelayed(poll,3000);return;}Object value=task.getResult().getData();if(!(value instanceof Map)){open=false;status.setText("Invalid server response");updateCards();refresh();return;}Map<?,?> m=(Map<?,?>)value;long next=num(m,"round",-1);revealAt=num(m,"revealAt",(next+1)*30000);if(next!=round)spin=-1;round=next;deadline=num(m,"deadline",0);anchorServer=num(m,"serverNow",0);anchorElapsed=SystemClock.elapsedRealtime();open=Boolean.TRUE.equals(m.get("open"));winner=(int)num(m,"winner",-1);
+  updateCards();h.removeCallbacks(poll);h.postDelayed(poll,3000);return;}Object value=task.getResult().getData();if(!(value instanceof Map)){open=false;status.setText("Invalid server response");updateCards();refresh();return;}Map<?,?> m=(Map<?,?>)value;long next=num(m,"round",-1);revealAt=num(m,"revealAt",(next+1)*27000);if(next!=round){destination=-1;spin=-1;}round=next;int stop=(int)num(m,"stop",-1);if(stop>=0&&stop<8)destination=stop;deadline=num(m,"deadline",0);anchorServer=num(m,"serverNow",0);anchorElapsed=SystemClock.elapsedRealtime();open=Boolean.TRUE.equals(m.get("open"));winner=(int)num(m,"winner",-1);
   readLeague(m);
   split=Boolean.TRUE.equals(m.get("split"));
   multi=Boolean.TRUE.equals(m.get("multi"));
@@ -555,23 +569,13 @@ final class KingHuntPanel250 {
   batch.setText(enough?"All 8  •  💎 "+(stake*8):"All 8 • lower amount");
   batch.setEnabled(enough&&open&&!busy&&serverNow()<deadline);
   batch.setAlpha(batch.isEnabled()?1f:.55f);
-  for(int pos=0;pos<4;pos++){
-   int index=-1;
-   for(int k=0;k<8;k++)if(ranks[k]==pos+1)index=k;
-   if(shownHot[pos]==index)continue;
-   shownHot[pos]=index;TextView tag=hotLabels[pos];
-   android.graphics.drawable.BitmapDrawable badge=null;
-   if(index>=0&&icons[index]!=null){
-    badge=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[index]);
-    badge.setBounds(0,0,dp(21),dp(21));
-   }
-   tag.setCompoundDrawables(badge,null,null,null);
-   tag.setText("Hot "+(pos+1)+(index<0?" –":""));
-   tag.setContentDescription("Hot "+(pos+1)+" "+name(index));
-   tag.setAlpha(.35f);tag.animate().alpha(index<0?.55f:1f).setDuration(180).start();
-  }
   for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?"💎 "+bets[i]:"—");
   cards[i].setContentDescription(name(i)+" ×"+MULT[i]+", placed "+bets[i]);
+  TextView tag=hotLabels[i];String rank=ranks[i]>0?"Hot "+ranks[i]:"";
+  if(!rank.contentEquals(tag.getText())){
+   tag.setText(rank);tag.setVisibility(rank.isEmpty()?View.GONE:View.VISIBLE);
+   if(!rank.isEmpty()){tag.setAlpha(.25f);tag.animate().alpha(1f).setDuration(160).start();}
+  }
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff9ac40:hot?0xff9750e8:0xff7440bd,spin==i?0xff8a421e:0xff382173,hot?0xffffdf66:0xffbc9bff,12));
   cards[i].setScaleX(spin==i?1.035f:1f);cards[i].setScaleY(spin==i?1.035f:1f);
