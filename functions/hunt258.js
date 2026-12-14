@@ -12,6 +12,10 @@ function share(pool,weights){
  for(let i=0,left=pool-sum(out);i<left;i++)out[ordered[i]]++;
  return out;
 }
+function hot(rows){
+ const totals=Array.from({length:8},(_,animal)=>({animal,total:sum(rows.map(p=>p.amounts[animal]))}));
+ return totals.filter(x=>x.total>0).sort((a,b)=>b.total-a.total||a.animal-b.animal).slice(0,4).map(x=>x.animal);
+}
 function settle(players,winner){
  const stakes=players.map(p=>sum(p.amounts)),pool=sum(stakes);
  const weights=players.map(p=>p.amounts[winner]);
@@ -33,16 +37,19 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
  const safe=(condition,code='invalid-argument')=>{if(!condition)throw new HttpsError(code,'Check Hunt round, amounts or membership');};
  const read=async(tx,refs)=>Promise.all(refs.map(ref=>tx.get(ref)));
  async function close(id){
-  const ref=col('Open').doc(key(id)),day=dayOf(id*30000),daily=col('Days').doc(day);
+  const ref=col('Open').doc(key(id)),day=dayOf(id*20000),daily=col('Days').doc(day);
   await db.runTransaction(async tx=>{
    const snap=await tx.get(ref);
-   if(!snap.exists||clock()<id*30000+20000)return;
+   if(!snap.exists||clock()<id*20000+20000)return;
    const rows=snap.data().rows;
    const stats=rows.map(p=>daily.collection('scores').doc(p.uid));
    const [book,accounts,scores]=await Promise.all([tx.get(daily),read(tx,rows.map(p=>player(p.uid))),read(tx,stats)]);
    const ledger=book.exists?book.data():{day,top:[],pool:0,owner:0,gift:0,paid:false};
    safe(!ledger.paid,'failed-precondition');
    const {awards,...result}=settle(rows,draw());
+   const podium=result.refund?[]:rows.map((p,i)=>({name:p.name,award:awards[i]}))
+    .filter(p=>p.award>0).sort((a,b)=>b.award-a.award||a.name.localeCompare(b.name))
+    .slice(0,3).map(p=>p.name);
    const changed=new Map(ledger.top.map(r=>[r.uid,r]));
    rows.forEach((p,i)=>{
     const a=accounts[i].data(),award=awards[i],stake=sum(p.amounts);
@@ -57,7 +64,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    });
    ledger.top=ranks(changed.values());ledger.pool+=result.pool;ledger.owner+=result.owner;ledger.gift+=result.gift;
    tx.set(daily,ledger);
-   tx.set(col('History').doc(key(id)),{round:id,...result});
+   tx.set(col('History').doc(key(id)),{round:id,podium,...result});
    tx.delete(ref);
   });
  }
@@ -67,7 +74,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const d=await tx.get(ref);
    if(!d.exists||d.get('paid')||day>=dayOf(clock()))return;
    const end=Date.parse(day+'T00:00:00+05:30')+86400000;
-   const pending=await tx.get(col('Open').where('round','<',end/30000).limit(1));
+   const pending=await tx.get(col('Open').where('round','<',end/20000).limit(1));
    if(!pending.empty)return;
    const {top,gift}=d.data(),awards=gifts(top,gift);
    const accounts=await read(tx,top.map(r=>player(r.uid)));
@@ -82,7 +89,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   });
  }
  async function sweep(){
-  const ready=await col('Open').where('round','<=',Math.floor((clock()-20000)/30000)).limit(30).get();
+  const ready=await col('Open').where('round','<=',Math.floor((clock()-20000)/20000)).limit(30).get();
   for(const d of ready.docs)await close(d.get('round'));
   const days=await col('Days').where('paid','==',false).limit(30).get();
   for(const d of days.docs)await pay(d.id);
@@ -92,11 +99,11 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   safe(typeof data.roomId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(data.roomId)&&['view','pick'].includes(data.action));
   await assertActiveUser(uid);
   const room=db.collection('live_rooms').doc(data.roomId),member=room.collection('members').doc(uid);
-  const now=clock(),id=Math.floor(now/30000),open=now%30000<20000;
+  const now=clock(),id=Math.floor(now/20000),open=true;
   const ref=col('Open').doc(key(id)),daily=col('Days').doc(dayOf(now));
   const admin=req.auth.token?.admin===true;
   if(data.action==='view'){
-   const ready=await col('Open').where('round','<=',Math.floor((now-20000)/30000)).limit(2).get();
+   const ready=await col('Open').where('round','<=',Math.floor((now-20000)/20000)).limit(2).get();
    for(const d of ready.docs)await close(d.get('round'));
   }
   return db.runTransaction(async tx=>{
@@ -109,12 +116,16 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    let history,previous;
    const past=await tx.get(col('Days').doc(dayOf(now-86400000)));
    if(past.exists){
-    previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name,score},i)=>({name,score,bonus:past.get('awards')?.[i]||0})),
+    previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name})=>({name})),
      ...(admin?{owner:past.get('owner')}:{})};
    }
    if(data.history===true){
     const recent=await tx.get(col('History').orderBy('round','desc').limit(50));
-    history=recent.docs.map(d=>d.data());
+    history=recent.docs.map(d=>{
+     const {round,winner,winners,refund,podium=[]}=d.data();
+     const mine=a.receipts.find(x=>x.round===round);
+     return {round,winner,winners,refund,podium,...(mine?{myAward:mine.award}:{})};
+    });
     if(history.length<50){
      const old=await tx.get(db.collection('huntDraws253').orderBy(documentId(),'desc').limit(50));
      const earliest=history.at(-1)?.round??id;
@@ -124,7 +135,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    }
    if(data.action==='pick'){
     const t=clock();
-    safe(open&&!result.exists&&data.round===id&&Math.floor(t/30000)===id&&t%30000<20000&&data.expected===sum(amounts),'failed-precondition');
+    safe(open&&!result.exists&&data.round===id&&Math.floor(t/20000)===id&&data.expected===sum(amounts),'failed-precondition');
     safe(mine||rows.length<100,'resource-exhausted');
     let extra=data.allocations;
     if(extra===undefined){
@@ -144,17 +155,17 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     tx.set(ref,{round:id,rows});tx.set(player(uid),a);
    }
    const last=a.receipts.find(x=>x.round===id);
-   const projected=gifts(ledger.top,ledger.gift);
-   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*30000+(open?20000:30000),open,
+
+   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:(id+1)*20000,open,
     score:a.balance,amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
-    pool:result.exists?result.get('pool'):sum(rows.map(p=>sum(p.amounts))),
+    hot:hot(rows),
     participants:result.exists?result.get('participants'):rows.length,
-    top:ledger.top.map(({name,score,wins},i)=>({name,score,wins,bonus:projected[i]})),
-    dailyGift:ledger.gift,gifts:a.gifts,receipts:a.receipts,...(history?{history}:{}),
+    top:ledger.top.map(({name,wins})=>({name,wins})),
+    gifts:a.gifts,receipts:a.receipts.map(({round,amounts,award,stake,winner,refund,winners})=>({round,amounts,award,stake,winner,refund,winners})),...(history?{history}:{}),
     ...(admin?{ownerToday:ledger.owner,volumeToday:ledger.pool}:{})};
   });
  }
  return {call,sweep};
 }
-module.exports={create,settle,ranks,gifts,share,dayOf};
+module.exports={hot,create,settle,ranks,gifts,share,dayOf};

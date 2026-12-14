@@ -52,8 +52,8 @@ function memory(){
  }};
 }
 test('20 players, 15 winners, history, no duplicate settlement or midnight credits',async()=>{
- const db=memory();let t=Date.parse('2026-12-14T18:29:30Z');
- const round=t/30000;
+ const db=memory();let t=Date.parse('2026-12-14T18:29:20Z');
+ const round=t/20000;
  db.store.set('live_rooms/a',{closed:false});
  const {call,sweep}=create({db,clock:()=>t,draw:()=>2,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
  const run=(i,data={},admin=false)=>call({auth:{uid:'p'+i,token:{admin}},data:{roomId:'a',action:'view',...data}});
@@ -66,11 +66,20 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
  }
  t+=20000;
  const first=await run(0,{history:true});
- assert.equal(first.history[0].participants,20);assert.equal(first.winners,15);
+ assert.equal(first.history[0].winners,15);
+ assert.equal(first.history[0].myAward,660);
+ assert.equal(first.history[0].podium.length,3);
+ assert.equal(first.round,round+1);assert.equal(first.deadline-t,20000);
+ assert.equal(first.open,true);assert.equal(first.history[0].pool,undefined);
+ assert.ok(first.top.every(p=>!('score' in p)&&!('bonus' in p)));
+ const loser=await run(19,{history:true});
+ assert.equal(loser.history[0].myAward,0);
+ assert.deepEqual(loser.history[0].podium,first.history[0].podium);
+ assert.ok(loser.history[0].podium.every(x=>typeof x==='string'));
  assert.equal(first.top.length,10);assert.equal(first.ownerToday,undefined);
  assert.equal(first.score,1110);assert.equal((await run(19)).score,450);
  assert.equal((await run(0,{},true)).ownerToday,550);
- await sweep();t+=10000;await sweep();await sweep();
+ await sweep();t+=20000;await sweep();await sweep();
  let credits=0,total=0;
  for(let i=0;i<20;i++){
   const a=await run(i);
@@ -79,4 +88,13 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
   assert.equal(a.previous.paid,true);
  }
  assert.equal(total+550,20000);assert.equal(credits,10);
+});
+
+test('live ranks move with new amounts, ignoring animals without entries',()=>{
+ const {hot}=require('./hunt258');
+ const rows=[{amounts:[0,20,0,2,0,19,21,7]}];
+ assert.deepEqual(hot(rows),[6,1,5,7]);
+ rows.push({amounts:[0,0,0,50,0,4,0,0]});
+ assert.deepEqual(hot(rows),[3,5,6,1]);
+ assert.deepEqual(hot([]),[]);
 });
