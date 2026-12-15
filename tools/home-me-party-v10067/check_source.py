@@ -630,3 +630,11 @@ assert 'if(!current()||practice)return;busy=false;sending=false;' in hunt275
 assert 'if(practice){practice253(action,animal);return;}' in hunt275
 assert 'TEST ONLY • real wallet untouched' in sandbox
 print('PASS explicit isolated Hunt simulation, no wallet writes, no callable requests in test mode')
+
+# V277: actionable gift catalog, isolated automatic debug fallback and guarded mic retry.
+assert 'if(targetUid.isEmpty())chooseRecipient277(k);else quantity(k);' in gifting
+assert 'request.get(Source.SERVER)' in gifting and 'id.equals(account)' in gifting
+assert 'if("view".equals(action)&&(a.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0)' in hunt275
+assert 'startPractice276();return;' in hunt275
+assert 'voiceRetry277<2' in party and 'ticket==pendingTicket219' in party
+print('PASS direct gift selection, explicit debug-only Hunt fallback, bounded foreground mic retry')
