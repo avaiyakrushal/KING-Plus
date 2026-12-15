@@ -610,7 +610,7 @@ mic275=party.split('private void toggleMic() {',1)[1].split('private com.google.
 continue275=party.split('private void continueMic219(){',1)[1].split('private void startMic219(){',1)[0]
 assert 'chooseMic223()' not in mic275 and 'chooseMic223()' not in continue275
 assert 'private void chooseMic223(){toggleMic();}' in party
-assert 'showMicInvite224(snap.getDocuments());' not in party
+assert 'showMicInvite224(snap.getDocuments());' in party and 'private void chooseMic223(){toggleMic();}' in party
 assert 'transaction968.update(seatRef968,"micOn",desiredMic968)' in mic275
 assert 'if(!desiredMic968)setInlineAudioMuted940(true);' in mic275
 assert 'pickGiftRecipient();return;' in send and 'Solo GIF preview:' not in send
@@ -638,3 +638,12 @@ assert 'if("view".equals(action)&&(a.getApplicationInfo().flags&android.content.
 assert 'startPractice276();return;' in hunt275
 assert 'voiceRetry277<2' in party and 'ticket==pendingTicket219' in party
 print('PASS direct gift selection, explicit debug-only Hunt fallback, bounded foreground mic retry')
+
+# V278: direct call is a separate consent-based fallback, never automatic capture.
+assert 'private void chooseDirectVoice278()' in party and 'chooseDirectVoice278();return true;' in party
+assert 'setPositiveButton("2-person Mic",(d,w)->chooseDirectVoice278())' in party
+assert 'Send Test Gift • Free • Real recipient' in gifting and 'i.putExtra("openTestGift278",true)' in gifting
+assert 'if(openTestGift278&&chatVisible10068)' in chat
+assert 'Test gift saved on server • check recipient chat' in chat
+assert 'round<0&&!sending)startPractice276();' in hunt275
+print('PASS actual test gift path, separate direct voice fallback and bounded Hunt test startup')
