@@ -107,6 +107,7 @@ public class ChatActivity extends Activity {
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         peerName = clean(getIntent().getStringExtra("peerName"), "KING Friend");
         peerUid = clean(getIntent().getStringExtra("peerUid"), "");
+        openTestGift278=getIntent().getBooleanExtra("openTestGift278",false);
         myName = mainPrefs().getString("name", "KING User");
         testCoins = mainPrefs().getInt("coins", 2500);
         try { me = FirebaseAuth.getInstance().getCurrentUser(); } catch (Exception ignored) { me = null; }
@@ -670,6 +671,7 @@ public class ChatActivity extends Activity {
         Intent gift=new Intent(this,KingGiftCenterActivity.class);gift.putExtra("targetUid",peerUid);gift.putExtra("targetName",peerName);startActivity(gift);
     }
     private void directGiftPanel620() {
+        if(!chatSessionCurrent10040()||!cloudBlocksLoaded10082||isBlocked()){Toast.makeText(this,"Chat not ready or blocked • retry after connecting",Toast.LENGTH_SHORT).show();return;}
         final int[] selected={0}; final int[] qty={1};
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(10),dp(12),dp(12));root.setBackgroundColor(0xff181824);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView title=label("Gift • "+peerName,18,Color.WHITE,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(44),1));TextView bal=label("FREE • No billing",13,0xffffdf6b,true);bal.setGravity(Gravity.CENTER);head.addView(bal,new LinearLayout.LayoutParams(dp(100),dp(40)));root.addView(head);
@@ -680,6 +682,7 @@ public class ChatActivity extends Activity {
     }
 
     private boolean directGiftPending972;
+    private boolean openTestGift278;
 
     boolean sendDirectGift620(String name,String icon,int unit,int qty,int total){
         if(isBlocked()){
@@ -698,6 +701,7 @@ public class ChatActivity extends Activity {
             Toast.makeText(this,"Local FREE Gift preview",Toast.LENGTH_SHORT).show();
             return true;
         }
+        if(!chatSessionCurrent10040()||!cloudBlocksLoaded10082||!KingNetwork.online(this)){Toast.makeText(this,"Connect to chat before sending test gifts",Toast.LENGTH_SHORT).show();return false;}
         if(directGiftPending972){Toast.makeText(this,"Gift delivery pending…",Toast.LENGTH_SHORT).show();return false;}
         if(!KingFreeGift973.validDirect(sender973,peerUid,qty)||db==null||
            chatId==null||chatId.isEmpty()||isFinishing()||isDestroyed()){
@@ -742,7 +746,7 @@ public class ChatActivity extends Activity {
                     directGiftPending972=false;
                     if(!chatSessionCurrent10040())return;
                     
-                    Toast.makeText(this,"FREE Gift delivered • no coins used",Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,"Test gift saved on server • check recipient chat",Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(err973->{
                     if(!chatSessionCurrent10040()){directGiftPending972=false;return;}
@@ -889,6 +893,7 @@ public class ChatActivity extends Activity {
                     if(KingMePrivacyPolicy9984.validUid(target))cloudBlockedUids10082.add(target);
                 }
                 cloudBlocksLoaded10082=true;
+                if(openTestGift278&&chatVisible10068){openTestGift278=false;getIntent().removeExtra("openTestGift278");if(!isBlocked())directGiftPanel620();}
                 if(!isBlocked())flushPendingText940();
                 if(peerUid!=null&&cloudBlockedUids10082.contains(peerUid))
                     Toast.makeText(this,"This account is in your synced Block List",Toast.LENGTH_SHORT).show();
