@@ -405,6 +405,8 @@ final class KingHuntPanel250 {
    if(localRound>=0&&localWin<0){
     int win=destination>=0?destination:random.nextInt(8);settlePractice(localRound,win);
    }
+   // Catch up only this device's empty TEST rounds; do not claim global server history.
+   for(long missing=Math.max(localRound+1,r-12);missing<r;missing++)remember(missing,random.nextInt(8));
    java.util.Arrays.fill(bets,0);localWin=-1;localRound=r;destination=random.nextInt(8);
   }
   if(destination<0){destination=random.nextInt(8);savePractice();}
@@ -571,6 +573,8 @@ final class KingHuntPanel250 {
    w.setGravity(Gravity.CENTER);w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
   }
   watchWallet271();h.post(tick);call("view",-1);
+  if((a.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0)
+   h.postDelayed(()->{if(current()&&!practice&&round<0&&!sending)startPractice276();},3500);
  }
  private void confirmPractice276(){
   if(practice||!current())return;
