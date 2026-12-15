@@ -20,12 +20,13 @@ public final class KingGiftSound993 {
     private static volatile long audioGeneration9948=0L;
     private static volatile AudioTrack activeTrack9948;
     public static boolean enabled(Activity a){
-        return a!=null&&a.getSharedPreferences("MainActivity",Activity.MODE_PRIVATE)
-            .getBoolean("gift_audio_993",true);
+        // All gift effects are silent by product design; room music and voice stay separate.
+        return false;
     }
     public static void setEnabled(Activity a,boolean enabled){
+        stopRoomAudio();
         if(a!=null)a.getSharedPreferences("MainActivity",Activity.MODE_PRIVATE)
-          .edit().putBoolean("gift_audio_993",enabled).apply();
+          .edit().putBoolean("gift_audio_993",false).apply();
     }
     public static String style(String gift){
         return KingGiftAudioPolicy9948.style(gift);
