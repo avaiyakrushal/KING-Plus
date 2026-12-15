@@ -5611,7 +5611,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         AlertDialog.Builder builder=new AlertDialog.Builder(this)
             .setTitle("Preview · "+giftNames[index]).setView(stage)
-            .setNeutralButton("Play sound",null).setPositiveButton("Close",null);
+            .setPositiveButton("Close",null);
         if(filter==null)builder.setNegativeButton("Replay",null);
         AlertDialog preview=builder.show();
         if(filter==null){
@@ -5627,8 +5627,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             preview.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->play.run());
             play.run();
         }
-        preview.getButton(AlertDialog.BUTTON_NEUTRAL)
-            .setOnClickListener(v->KingGiftSound993.play(this,giftNames[index]));
     }
 
     private void sendSelectedGift(){
