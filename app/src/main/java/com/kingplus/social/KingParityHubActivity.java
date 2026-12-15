@@ -208,7 +208,7 @@ public class KingParityHubActivity extends Activity {
             chip.setOnClickListener(v->KingSafe.run(this,"home-category:"+item[2],()->{
                 if("home".equals(item[2]))show("home");
                 else if("party".equals(item[2]))openPartyLobby();
-                else if("games".equals(item[2]))KingNav.openRoot(this,2);
+                else if("games".equals(item[2]))KingNav.openMainTab(this,1);
                 else if("discover".equals(item[2]))KingNav.openRoot(this,3);
                 else if("match".equals(item[2]))show("match");
                 else show("vip");
