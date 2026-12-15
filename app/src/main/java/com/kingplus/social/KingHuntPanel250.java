@@ -513,6 +513,12 @@ final class KingHuntPanel250 {
     int i=r*4+c;LinearLayout card=new LinearLayout(a);cards[i]=card;card.setOrientation(LinearLayout.VERTICAL);
     try(java.io.InputStream stream=a.getAssets().open("hunt250/"+NAMES[i].toLowerCase(java.util.Locale.ROOT)+".webp")){
      icons[i]=BitmapFactory.decodeStream(stream);
+     // The original lion artwork contains a baked-in Hot1 banner (top 44/256).
+     // Strip it from the shared bitmap used in the board, result and history.
+     if(i==7&&icons[i]!=null){
+      Bitmap original=icons[i];int top=Math.round(original.getHeight()*44f/256f);
+      if(top>0&&top<original.getHeight())icons[i]=Bitmap.createBitmap(original,0,top,original.getWidth(),original.getHeight()-top);
+     }
     }catch(java.io.IOException ignored){}
     FrameLayout art=new FrameLayout(a);art.addView(icons[i]==null?text(name(i),11,Color.WHITE):animalImage(i),-1,-1);
     card.addView(art,new LinearLayout.LayoutParams(-1,0,1));
