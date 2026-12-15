@@ -331,7 +331,7 @@ final class KingHuntPanel250 {
  private void render(){
   total=0;for(long b:bets)total+=b;
   score.setText(practice?"Practice 💎 "+balance:"💎 "+balance+"  •  Today +"+todayWon);
-  status.setText(stake>balance?"Choose a smaller amount":practice?"Practice • tap to add "+stake:"Placed "+total+"  •  × practice only • online pool");
+  status.setText(stake>balance?"Choose a smaller amount":practice?"Practice • tap to add "+stake:"Placed "+total+"  •  Live online pool");
   if(practice){
    java.util.Arrays.fill(ranks,0);
    for(int n=1;n<=4;n++){
@@ -545,18 +545,10 @@ final class KingHuntPanel250 {
   menu.setOnClickListener(v->{
    LinearLayout options=new LinearLayout(a);options.setOrientation(LinearLayout.VERTICAL);
    if(a instanceof PartyActivity)PartyActivity.addBoardMic255(a,options,room);
-   options.addView(text("× values apply in practice only. Online • 90% shared among winners. 10% fee includes daily gifts. Solo or no match: refund. Game points only.",13,0xff412563));
+   options.addView(text("Live multiplayer Hunt • free game points only. No recharge diamonds, cash, transfers or gift wallet. Solo or no match: refund.",13,0xff412563));
    AlertDialog settings=new AlertDialog.Builder(a).setTitle("Diamond Hunt").setView(options).setPositiveButton("Close",null).create();
    Button mine=new Button(a);mine.setText("My rounds");mine.setOnClickListener(x->{settings.dismiss();showRounds();});options.addView(mine);
-   Button demo=new Button(a);demo.setText(practice?"Return to live Hunt":"Practice on this phone");options.addView(demo);
-   demo.setOnClickListener(x->{
-    if(sending||total>0&&open&&!practice){Toast.makeText(a,"Wait for settlement",Toast.LENGTH_SHORT).show();return;}
-    settings.dismiss();
-    if(practice){dialog.dismiss();new KingHuntPanel250(a,room,active).show();return;}
-    results.clear();receipts.clear();history.setText("History ›");practice=true;legacy=false;league.setVisibility(View.GONE);
-    banner.setVisibility(View.GONE);previous.setCompoundDrawables(null,null,null,null);previous.setText("Practice");
-    custom.setVisibility(View.VISIBLE);busy=false;h.removeCallbacks(poll);round=-1;winner=-1;restorePractice();practice253("view",-1);
-   });settings.show();
+   settings.show();
   });
   ScrollView scroll=new ScrollView(a);scroll.addView(body);
   dialog=new AlertDialog.Builder(a).setView(scroll).create();
