@@ -618,3 +618,15 @@ assert 'send231.setText("Send Gift")' in party
 hunt275=(java/'KingHuntPanel250.java').read_text()
 assert 'Bitmap.createBitmap(original,0,top,original.getWidth(),original.getHeight()-top)' in hunt275
 print('PASS independent room mic action, separate gift preview, recipient required for send and baked Hunt badge removed')
+
+# V276: opt-in isolated offline simulation must not change the live wallet.
+assert 'TEST_START_BALANCE=200000L' in hunt275
+assert 'getSharedPreferences("huntSandbox276_"+practiceUid,0)' in hunt275
+sandbox=hunt275.split('private void startPractice276(){',1)[1].split('private void watchWallet271(){',1)[0]
+assert 'walletListener271.remove()' in sandbox and 'practice=true;' in sandbox
+assert 'restorePractice();styleChips();practice253("view",-1)' in sandbox
+assert 'FirebaseFunctions' not in sandbox and 'collection("wallets")' not in sandbox
+assert 'if(!current()||practice)return;busy=false;sending=false;' in hunt275
+assert 'if(practice){practice253(action,animal);return;}' in hunt275
+assert 'TEST ONLY • real wallet untouched' in sandbox
+print('PASS explicit isolated Hunt simulation, no wallet writes, no callable requests in test mode')
