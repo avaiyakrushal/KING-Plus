@@ -291,7 +291,7 @@ public class KingParityHubActivity extends Activity {
         discoverTitle.setPadding(dp(2),dp(12),dp(2),dp(4));
         body.addView(discoverTitle);
         card("🎤","Voice Party","Join friends and talk together in live rooms",this::openPartyLobby);
-        card("🎮","Games & Activities","Explore games and interactive activities",()->KingNav.openRoot(this,2));
+        card("🎮","Games & Activities","Explore games and interactive activities",()->KingNav.openMainTab(this,1));
         card("💬","Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3));
         card("🎵","KTV Stage","Shared song requests and singer stage",()->chooseRoomForFeature("ktv"));
         card("⚔️","PK Arena","Red vs Blue room battle and score",()->chooseRoomForFeature("pk"));
