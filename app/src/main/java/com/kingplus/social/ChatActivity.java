@@ -213,9 +213,9 @@ public class ChatActivity extends Activity {
         status.setText("Connecting to chat…");
         threadListener=db.collection("direct_threads").document(chatId).addSnapshotListener((doc,error)->{
             if(!liveCurrent10068(epoch)||doc==null||!doc.exists())return;
-            Object reads=doc.get("readAt");Timestamp previous=peerReadAt;
+            Object reads=doc.get("readAt");Timestamp previous=peerReadAt;peerReadAt=null;
             if(reads instanceof Map){Object read=((Map<?,?>)reads).get(peerUid);if(read instanceof Timestamp)peerReadAt=(Timestamp)read;}
-            if(peerReadAt!=null&&!peerReadAt.equals(previous)&&!visible10068.isEmpty())renderHistory10068(false);
+            if(!java.util.Objects.equals(peerReadAt,previous)&&!visible10068.isEmpty())renderHistory10068(false);
         });
         messagesListener=messageQuery10068().addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,error)->{
             if(!liveCurrent10068(epoch))return;
@@ -429,10 +429,13 @@ public class ChatActivity extends Activity {
 
     void sendMedia(Uri uri, String type, String mime) {
         if (uri == null) return;
+        if(cloudMode&&!KingNetwork.online(this)){status.setText("Connect to the internet to send media");return;}
         if (!cloudMode) { saveLocal(type.equals("photo") ? "📷 Photo" : "🎤 Voice note", type, uri.toString(), true); return; }
         if(!chatSessionCurrent10040()||isBlocked()){status.setText("Cannot send to this chat");return;}
         String content="voice".equals(type)?"audio/mp4":"file".equals(uri.getScheme())?mime:getContentResolver().getType(uri);
         if(content==null||("photo".equals(type)&&!content.startsWith("image/"))){status.setText("Select a supported image");return;}
+        if("file".equals(uri.getScheme())&&uri.getPath()!=null&&new File(uri.getPath()).length()>=12582912L){status.setText("Media must be under 12 MB");return;}
+        if("content".equals(uri.getScheme())){try(android.database.Cursor size269=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){if(size269!=null&&size269.moveToFirst()&&!size269.isNull(0)&&size269.getLong(0)>=12582912L){status.setText("Media must be under 12 MB");return;}}catch(Exception ignored){}}
         String ext=android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(content);
         StorageReference ref = FirebaseStorage.getInstance().getReference().child("chat_media/"+me.getUid()+"/"+chatId+"/"+java.util.UUID.randomUUID()+"."+("voice".equals(type)?"m4a":ext==null?"img":ext));
         status.setText("Uploading "+type+"…");
@@ -492,7 +495,7 @@ public class ChatActivity extends Activity {
                     .addOnSuccessListener(sent->{
                         pendingFlush268=false;
                         if(!chatSessionCurrent10040())return;
-                        removePendingHead940(a,p);if(chatVisible10068)status.setText("Message sent");flushPendingText940();
+                        removePendingHead940(a,p);flushPendingText940();
                     }).addOnFailureListener(e->{
                         if(!chatSessionCurrent10040()){pendingFlush268=false;return;}
                         ref10040.collection("messages").document("m_"+id)
