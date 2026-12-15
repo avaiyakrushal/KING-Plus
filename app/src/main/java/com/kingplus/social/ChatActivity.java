@@ -492,6 +492,9 @@ public class ChatActivity extends Activity {
             pendingFlush268=true;
             ref10040.set(skeleton10040,SetOptions.merge()).addOnSuccessListener(v->{
                 if(!chatSessionCurrent10040()){pendingFlush268=false;return;}
+                // An initial query on a not-yet-created thread can fail its membership rule.
+                // Reattach after the server acknowledges the conversation, before writing text.
+                if(chatVisible10068&&(cloudListenFailed10068||latest10068.isEmpty()))restartCloud10068();
                 db.batch().set(ref10040.collection("messages").document("m_"+id),msg).set(ref10040,thread,SetOptions.merge()).commit()
                     .addOnSuccessListener(sent->{
                         pendingFlush268=false;
