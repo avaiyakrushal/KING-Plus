@@ -574,24 +574,24 @@ final class KingHuntPanel250 {
  }
  private void confirmPractice276(){
   if(practice||!current())return;
-  if(busy){Toast.makeText(a,"Wait for the current server check, then tap Test Hunt",Toast.LENGTH_SHORT).show();return;}
+  if(sending){Toast.makeText(a,"Finish the live pick check before entering test mode",Toast.LENGTH_SHORT).show();return;}
   new AlertDialog.Builder(a).setTitle("Test Hunt • offline simulation")
    .setMessage("Free virtual test points only. No recharge, purchases, gifting, transfers, withdrawals or rewards. Results are local to this device, not live multiplayer. Close Hunt and reopen it to return to Live Hunt.")
    .setNegativeButton("Cancel",null).setPositiveButton("Start Test Hunt",(d,w)->startPractice276()).show();
  }
  private void startPractice276(){
-  if(practice||busy||!current())return;
+  if(practice||sending||!current())return;
   com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
   practiceUid=user==null?"guest":user.getUid();
   h.removeCallbacks(poll);
   if(walletListener271!=null){walletListener271.remove();walletListener271=null;}
   if(detail!=null)detail.dismiss();if(editor!=null)editor.dismiss();
-  practice=true;huntBalanceKnown271=true;legacy=false;split=true;multi=true;
+  practice=true;busy=false;sending=false;huntBalanceKnown271=true;legacy=false;split=true;multi=true;
   round=-1;localRound=-1;localWin=-1;lastPoster=-1;lastWinnerRound=-1;
   destination=-1;spin=-1;flashed=-1;flashEnd=0;todayWon=0;todayPlayed=0;playerCount=0;stake=10;
   results.clear();receipts.clear();recentRows=java.util.Collections.emptyList();
   leaders=java.util.Collections.emptyList();latestPodium=java.util.Collections.emptyList();
-  java.util.Arrays.fill(bets,0);java.util.Arrays.fill(allocation,0);
+  java.util.Arrays.fill(bets,0);allocation=new long[8];
   banner.setVisibility(View.GONE);history.setText("Test history");
   leaderboard="Offline test only • no live rankings or prizes";
   league.setText("TEST ONLY");
@@ -607,7 +607,7 @@ final class KingHuntPanel250 {
    final String uid=user.getUid();
    walletListener271=com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("wallets").document(uid)
     .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
-     if(!current())return;
+     if(!current()||practice)return;
      com.google.firebase.auth.FirebaseUser now=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
      if(now==null||!uid.equals(now.getUid())){dialog.dismiss();return;}
      if(error!=null||doc==null){walletDisplay271.setText("Wallet diamonds: unavailable");return;}
@@ -652,7 +652,7 @@ final class KingHuntPanel250 {
    java.util.ArrayList<Long> parts=new java.util.ArrayList<>();
    for(long value:allocation)parts.add(value);
    data.put("allocations",parts);
-  }else{data.put("animal",animal);if(animal==-1)data.put("all",true);data.put("stake",stake);}data.put("expected",total);}FirebaseFunctions.getInstance().getHttpsCallable("diamondHunt258").call(data).addOnCompleteListener(task->{busy=false;sending=false;if(!current()||practice)return;if(!task.isSuccessful()){
+  }else{data.put("animal",animal);if(animal==-1)data.put("all",true);data.put("stake",stake);}data.put("expected",total);}FirebaseFunctions.getInstance().getHttpsCallable("diamondHunt258").call(data).addOnCompleteListener(task->{if(!current()||practice)return;busy=false;sending=false;if(!task.isSuccessful()){
   if(revealAt>0&&serverNow()>=revealAt-7000&&serverNow()<revealAt){
    open=false;deadline=revealAt;updateCards();refresh();return;
   }
