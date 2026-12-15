@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -332,8 +333,8 @@ final class KingHuntPanel250 {
  }
  private void render(){
   total=0;for(long b:bets)total+=b;
-  score.setText(huntBalanceKnown271?"Hunt points: "+balance+"  •  Today +"+todayWon:"Hunt points: —");
-  if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+"  •  Live free-point pool");
+  score.setText(practice?"Test points: "+balance:huntBalanceKnown271?"Hunt points: "+balance+"  •  Today +"+todayWon:"Hunt points: —");
+  if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+(practice?"  •  TEST ONLY":"  •  Live free-point pool"));
   if(practice){
    java.util.Arrays.fill(ranks,0);
    for(int n=1;n<=4;n++){
@@ -348,7 +349,10 @@ final class KingHuntPanel250 {
  private final TextView[] chips=new TextView[5];
  private final int[] values={1,5,10,50,100};
  private boolean practice;
- private long localBalance=1000,localRound=-1;
+ private static final long TEST_START_BALANCE=200000L;
+ private String practiceUid="";
+ private TextView practiceButton276;
+ private long localBalance=TEST_START_BALANCE,localRound=-1;
  private int localWin=-1;
  private final java.security.SecureRandom random=new java.security.SecureRandom();
  private void styleChips(){
@@ -369,11 +373,11 @@ final class KingHuntPanel250 {
  }
  private android.content.SharedPreferences practiceStore(){
   com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-  return a.getSharedPreferences("huntPractice256_"+(user==null?"guest":user.getUid()),0);
+  return a.getSharedPreferences("huntSandbox276_"+practiceUid,0);
  }
  private void restorePractice(){
   android.content.SharedPreferences saved=practiceStore();
-  localRound=saved.getLong("round",-1);localBalance=saved.getLong("balance",1000);
+  localRound=saved.getLong("round",-1);localBalance=saved.getLong("balance",TEST_START_BALANCE);
   localWin=saved.getInt("winner",-1);destination=saved.getInt("destination",-1);
   for(int i=0;i<8;i++)bets[i]=saved.getLong("bet"+i,0);
   for(int i=0;i<12;i++){
@@ -422,13 +426,17 @@ final class KingHuntPanel250 {
   round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();revealAt=(r+1)*27000;deadline=open?revealAt-7000:revealAt;
   winner=localWin;balance=localBalance;render();
   if(previousRound!=localRound||previousWinner!=localWin||"pick".equals(action))savePractice();
-  if(balance==0&&total==0&&open)status.setText("Tap here to reset practice to 1,000");
+  if(balance==0&&total==0&&open)status.setText("Tap here to reset test points to 200,000");
   h.removeCallbacks(poll);h.postDelayed(poll,Math.max(1,Math.min(500,deadline-now)));
  }
  private int dp(int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}
  private GradientDrawable bg(int top,int bottom,int stroke,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;}
  private TextView text(String s,int size,int color){TextView v=new TextView(a);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER);v.setPadding(dp(3),dp(3),dp(3),dp(3));return v;}
- private boolean current(){return !stopped&&!a.isFinishing()&&!a.isDestroyed()&&active.getAsBoolean()&&dialog!=null&&dialog.isShowing();}
+ private boolean current(){
+  if(practice){com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+   if(!practiceUid.equals(user==null?"guest":user.getUid()))return false;}
+  return !stopped&&!a.isFinishing()&&!a.isDestroyed()&&active.getAsBoolean()&&dialog!=null&&dialog.isShowing();
+ }
  private final int[] ranks=new int[8];
  private java.util.List<?> recentRows=java.util.Collections.emptyList();
  private LinearLayout banner;
@@ -476,8 +484,8 @@ final class KingHuntPanel250 {
   if(id==round-1||practice&&id==localRound){
    flashed=w;spin=w;flashEnd=SystemClock.elapsedRealtime()+1600;
   }
-  android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[w]);
-  icon.setBounds(0,0,dp(19),dp(19));previous.setCompoundDrawables(icon,null,null,null);
+  if(icons[w]!=null){android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[w]);
+   icon.setBounds(0,0,dp(19),dp(19));previous.setCompoundDrawables(icon,null,null,null);}else previous.setCompoundDrawables(null,null,null,null);
   String mine=row.containsKey("myAward")?(Boolean.TRUE.equals(row.get("refund"))?"  •  Returned ":"  •  You won ")+num(row,"myAward",0)+" 💎":"";
   previous.setText((row.containsKey("winners")?num(row,"winners",0)+" winners":"Earlier draw")+mine);
   latestPodium=row.get("podium") instanceof java.util.List?(java.util.List<?>)row.get("podium"):java.util.Collections.emptyList();
@@ -535,8 +543,9 @@ final class KingHuntPanel250 {
    body.addView(row);
   }
   status=text("Connecting…",11,0xffffe2a0);body.addView(status);
+  practiceButton276=text("Play Test Hunt • 200,000 free test points",12,0xffffe79a);practiceButton276.setOnClickListener(v->confirmPractice276());body.addView(practiceButton276,-1,dp(36));
   status.setOnClickListener(v->{if(!practice&&!open&&!busy)call("view",-1);
-   if(practice&&open&&balance==0&&total==0){localBalance=1000;savePractice();practice253("view",-1);}});
+   if(practice&&open&&balance==0&&total==0){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}});
   LinearLayout amounts=new LinearLayout(a);
   for(int j=0;j<5;j++){int value=values[j];chips[j]=text(""+value,12,Color.WHITE);chips[j].setOnClickListener(v->{if(open&&huntBalanceKnown271&&!busy){stake=value;styleChips();render();}});add(amounts,chips[j],34,1);}
   custom=text("",11,0xffffdc67);custom.setOnClickListener(v->choose());add(amounts,custom,34,1.6f);
@@ -547,7 +556,7 @@ final class KingHuntPanel250 {
   menu.setOnClickListener(v->{
    LinearLayout options=new LinearLayout(a);options.setOrientation(LinearLayout.VERTICAL);
    if(a instanceof PartyActivity)PartyActivity.addBoardMic255(a,options,room);
-   options.addView(text("Live multiplayer Hunt • free game points only. No recharge diamonds, cash, transfers or gift wallet. Solo or no match: refund.",13,0xff412563));
+   options.addView(text(practice?"Offline test Hunt • no real wallet, gifts, prizes or multiplayer.":"Live multiplayer Hunt • free game points only. No recharge diamonds, cash, transfers or gift wallet. Solo or no match: refund.",13,0xff412563));
    AlertDialog settings=new AlertDialog.Builder(a).setTitle("Diamond Hunt").setView(options).setPositiveButton("Close",null).create();
    Button mine=new Button(a);mine.setText("My rounds");mine.setOnClickListener(x->{settings.dismiss();showRounds();});options.addView(mine);
    settings.show();
@@ -562,6 +571,34 @@ final class KingHuntPanel250 {
    w.setGravity(Gravity.CENTER);w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
   }
   watchWallet271();h.post(tick);call("view",-1);
+ }
+ private void confirmPractice276(){
+  if(practice||!current())return;
+  if(busy){Toast.makeText(a,"Wait for the current server check, then tap Test Hunt",Toast.LENGTH_SHORT).show();return;}
+  new AlertDialog.Builder(a).setTitle("Test Hunt • offline simulation")
+   .setMessage("Free virtual test points only. No recharge, purchases, gifting, transfers, withdrawals or rewards. Results are local to this device, not live multiplayer. Close Hunt and reopen it to return to Live Hunt.")
+   .setNegativeButton("Cancel",null).setPositiveButton("Start Test Hunt",(d,w)->startPractice276()).show();
+ }
+ private void startPractice276(){
+  if(practice||busy||!current())return;
+  com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+  practiceUid=user==null?"guest":user.getUid();
+  h.removeCallbacks(poll);
+  if(walletListener271!=null){walletListener271.remove();walletListener271=null;}
+  if(detail!=null)detail.dismiss();if(editor!=null)editor.dismiss();
+  practice=true;huntBalanceKnown271=true;legacy=false;split=true;multi=true;
+  round=-1;localRound=-1;localWin=-1;lastPoster=-1;lastWinnerRound=-1;
+  destination=-1;spin=-1;flashed=-1;flashEnd=0;todayWon=0;todayPlayed=0;playerCount=0;stake=10;
+  results.clear();receipts.clear();recentRows=java.util.Collections.emptyList();
+  leaders=java.util.Collections.emptyList();latestPodium=java.util.Collections.emptyList();
+  java.util.Arrays.fill(bets,0);java.util.Arrays.fill(allocation,0);
+  banner.setVisibility(View.GONE);history.setText("Test history");
+  leaderboard="Offline test only • no live rankings or prizes";
+  league.setText("TEST ONLY");
+  previous.setCompoundDrawables(null,null,null,null);previous.setText("Test result");
+  walletDisplay271.setText("TEST ONLY • real wallet untouched");walletDisplay271.setContentDescription("Local test points cannot be exchanged or gifted");
+  practiceButton276.setText("Offline test mode • close to return to live");practiceButton276.setEnabled(false);
+  restorePractice();styleChips();practice253("view",-1);
  }
  private void watchWallet271(){
   try{
