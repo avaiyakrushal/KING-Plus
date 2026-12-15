@@ -2357,7 +2357,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
             new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
         micLabel=partyIconAction("🎙","Microphone",this::chooseMic223);
-        micLabel.setOnLongClickListener(null);
+        micLabel.setOnLongClickListener(v->{chooseDirectVoice278();return true;});
         LinearLayout.LayoutParams micSize=new LinearLayout.LayoutParams(iconTarget,iconTarget);
         micSize.gravity=Gravity.CENTER_VERTICAL;
         composer.addView(micLabel,new LinearLayout.LayoutParams(dp(48),Math.max(dp(48),iconTarget)));
@@ -4068,7 +4068,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     .setMessage("Only you two hear the call. A direct connection can reveal your IP to each other. Tap Mic to mute. Tap the voice status to end.")
                     .setNegativeButton("Decline",(d,w)->{dismissedInvite224=key;
                         if(key.equals(visibleInvite224)&&isActivePresence967(room,uid,visit)){
-                            hideInvite224();
+                            showMicInvite224(snap.getDocuments());
                             final String ownVisit=presenceSession967;
                             DocumentReference self=db.collection("live_rooms").document(room).collection("members").document(uid);
                             db.runTransaction(tx->{
@@ -4154,6 +4154,36 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         partyJoinHandler977.postDelayed(()->{if(active==solo231&&!soloLive231){endSolo231();toast("No mic input · retry");}},4000);
     }
     private void chooseMic223(){toggleMic();}
+    private void chooseDirectVoice278(){
+        if(micOn||micTogglePending968||pendingSeat219>0||duoPeer223!=null||!publicDuo223()||user==null){
+            toggleMic();return;
+        }
+        final String room=roomId, uid=user.getUid();
+        final int visit=presenceGeneration967;
+        List<String> labels=new ArrayList<>(), peers=new ArrayList<>();
+        for(int i=1;i<=KingPartyLiveSeats9970.CONSOLE_SEAT;i++){
+            String other=seatUids.get(i);
+            if(other==null||other.equals(uid)||!KingPartySeatRoster190.unique(seatUids,other,i))continue;
+            labels.add("2-person Mic • Seat "+i+" • "+seatNames.get(i));peers.add(other);
+        }
+        if(peers.isEmpty()){toast("Ask the other user to sit on an unlocked mic seat first.");return;}
+        
+        new AlertDialog.Builder(this).setTitle("Microphone")
+            .setItems(labels.toArray(new String[0]),(dialog,which)->{
+                if(!isActivePresence967(room,uid,visit)||micOn||micTogglePending968)return;
+                String peer=peers.get(which);
+                new AlertDialog.Builder(this).setTitle(labels.get(which))
+                    .setMessage("Your partner can accept the invitation in this room. Only you two hear this call. A direct connection can reveal your network IP to each other. Tap Mic to mute, or turn sound off to end.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Connect",(d,w)->{
+                        if(!isActivePresence967(room,uid,visit)||!publicDuo223()||!partyVisualForeground995||
+                            partyMinimized||micOn||micTogglePending968||!seatUids.containsValue(peer))return;
+                        if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
+                        stopInRoomVoice940(true);roomVoiceOptedIn957=false;soundOn=false;
+                        duoPeer223=peer;toggleMic();
+                    }).show();
+            }).setNegativeButton("Cancel",null).show();
+    }
+
     private void toggleMic() {
         if(solo231!=null){endSolo231();return;}
         if(!partyVisualForeground995||partyMinimized)return;
@@ -11235,6 +11265,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(solo231!=null){endSolo231();return;}
         if(!roomVoicePolicyVerified){retryPolicy219();voiceState10065("Checking room…");return;}
         if(!cloudRoom||!memberSeen||partyShell940==null)return;
+        if(!canConnectPartyVoice()&&publicDuo223()){
+            new AlertDialog.Builder(this).setTitle("Voice connection unavailable")
+                .setMessage("Try the separate 2-person voice call. Both seated members must accept. Direct calls can expose your network IP to each other and may fail on some mobile networks.")
+                .setNegativeButton("Close",null)
+                .setNeutralButton("Retry room voice",(d,w)->{if(user!=null)checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,roomListenerGeneration982,true);})
+                .setPositiveButton("2-person Mic",(d,w)->chooseDirectVoice278()).show();return;
+        }
         if(!canConnectPartyVoice()){
             if(roomVoicePolicyVerified&&user!=null)
                 checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,
