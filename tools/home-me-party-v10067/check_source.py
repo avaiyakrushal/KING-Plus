@@ -167,7 +167,7 @@ assert 'getLong("rechargeDiamondsTotal")' in emoji_sheet and 'getLong("activityX
 assert 'ReferenceEmojiView' not in party
 assert 'sendMessage(composerBox)' in emoji_sheet and 'fillEmojiGrid610' in emoji_sheet
 assert 'showCompactGiftTools()' in gift_sheet and 'sendPaidPartyGift10064()' in gift_sheet
-assert '"All","Proposal","Fun","Activity"' in party and 'Play GIF on this phone for free' in party
+assert '"All","Proposal","Fun","Activity"' in party and 'send231.setText("Send Gift")' in party
 assert 'giftCategory="All"' in gift_sheet and 'root.addView(giftSelectionLabel' in gift_sheet
 assert 'giftVipRequired[index]>0' in gift_sheet
 assert 'if(!giftRecipients().containsKey(giftTargetUid))' in gift_sheet
@@ -604,3 +604,17 @@ sound=(java/'KingGiftSound993.java').read_text()
 assert 'return false;' in sound.split('public static boolean enabled(Activity a){',1)[1].split('public static void setEnabled',1)[0]
 assert 'Toggle Gift Sound' not in party and 'Play sound' not in party
 print('PASS compact chat, targeted gift navigation and globally silent gift playback policy')
+
+# V275: room microphone is a self toggle, not a duo invitation or solo simulation.
+mic275=party.split('private void toggleMic() {',1)[1].split('private com.google.android.gms.tasks.Task<Void> muteSeatForVisit',1)[0]
+continue275=party.split('private void continueMic219(){',1)[1].split('private void startMic219(){',1)[0]
+assert 'chooseMic223()' not in mic275 and 'chooseMic223()' not in continue275
+assert 'private void chooseMic223(){toggleMic();}' in party
+assert 'showMicInvite224(snap.getDocuments());' not in party
+assert 'transaction968.update(seatRef968,"micOn",desiredMic968)' in mic275
+assert 'if(!desiredMic968)setInlineAudioMuted940(true);' in mic275
+assert 'pickGiftRecipient();return;' in send and 'Solo GIF preview:' not in send
+assert 'send231.setText("Send Gift")' in party
+hunt275=(java/'KingHuntPanel250.java').read_text()
+assert 'Bitmap.createBitmap(original,0,top,original.getWidth(),original.getHeight()-top)' in hunt275
+print('PASS independent room mic action, separate gift preview, recipient required for send and baked Hunt badge removed')
