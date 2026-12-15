@@ -333,7 +333,7 @@ final class KingHuntPanel250 {
  private void render(){
   total=0;for(long b:bets)total+=b;
   score.setText(huntBalanceKnown271?"Hunt points: "+balance+"  •  Today +"+todayWon:"Hunt points: —");
-  status.setText(stake>balance?"Choose a smaller amount":practice?"Practice • tap to add "+stake:"Placed "+total+"  •  Live online pool");
+  if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+"  •  Live free-point pool");
   if(practice){
    java.util.Arrays.fill(ranks,0);
    for(int n=1;n<=4;n++){
@@ -532,7 +532,7 @@ final class KingHuntPanel250 {
   status.setOnClickListener(v->{if(!practice&&!open&&!busy)call("view",-1);
    if(practice&&open&&balance==0&&total==0){localBalance=1000;savePractice();practice253("view",-1);}});
   LinearLayout amounts=new LinearLayout(a);
-  for(int j=0;j<5;j++){int value=values[j];chips[j]=text(""+value,12,Color.WHITE);chips[j].setOnClickListener(v->{if(!busy){stake=value;styleChips();render();}});add(amounts,chips[j],34,1);}
+  for(int j=0;j<5;j++){int value=values[j];chips[j]=text(""+value,12,Color.WHITE);chips[j].setOnClickListener(v->{if(open&&huntBalanceKnown271&&!busy){stake=value;styleChips();render();}});add(amounts,chips[j],34,1);}
   custom=text("",11,0xffffdc67);custom.setOnClickListener(v->choose());add(amounts,custom,34,1.6f);
   styleChips();body.addView(amounts);
   LinearLayout actions=new LinearLayout(a);batch=text("",11,0xffffe09d);splitButton=text("Split ›",12,Color.WHITE);
