@@ -1,0 +1,51 @@
+name: Verify owner 267
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/owner267.yml']
+permissions:
+  contents: read
+jobs:
+  owner:
+    if: contains(github.event.head_commit.message, '[owner267]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - working-directory: functions
+        run: |
+          node <<'NODE'
+          const admin=require('firebase-admin');
+          const projectId='king-plus-2f365';
+          admin.initializeApp({projectId});
+          const db=admin.firestore();
+          async function main(){
+            const reg=db.doc('king_vip_number_registry/000001');
+            const uid=(await reg.get()).get('uid');
+            if(!uid)throw Error('Missing owner registry');
+            const user=await admin.auth().getUser(uid);
+            if(user.disabled||user.customClaims?.admin!==true)throw Error('Owner admin claim missing');
+            const grant=db.doc('king_vip_identity_grants/'+uid),wallet=db.doc('wallets/'+uid),ledger=db.doc('wallet_ledger/owner_promotion_267_000001');
+            await db.runTransaction(async tx=>{
+              const [r,g,w,l]=await tx.getAll(reg,grant,wallet,ledger);
+              if(r.get('uid')!==uid||r.get('reservedForOwner')!==true||g.get('uid')!==uid||g.get('vipNumber')!=='000001')throw Error('Owner mismatch');
+              if(l.exists){if(l.get('targetUid')!==uid||l.get('delta')!==200000)throw Error('Ledger conflict');return;}
+              const coins=w.get('coins')??0;
+              if(!Number.isSafeInteger(coins)||coins<0||!Number.isSafeInteger(coins+200000))throw Error('Invalid wallet');
+              const now=admin.firestore.FieldValue.serverTimestamp();
+              tx.set(wallet,{coins:coins+200000,updatedAt:now},{merge:true});
+              tx.update(grant,{vipLevel:30,svipLevel:10,userLevel:60,updatedAt:now});
+              tx.create(ledger,{targetUid:uid,adminUid:uid,type:'owner_promotion',delta:200000,nonRedeemable:true,createdAt:now});
+            });
+            const [l,g]=await db.getAll(ledger,grant);
+            if(l.get('targetUid')!==uid||l.get('delta')!==200000||g.get('vipLevel')!==30)throw Error('Verification failed');
+            console.log('Verified owner ledger and VIP 30');
+          }
+          main().catch(e=>{console.error(e.code||e.message);process.exitCode=1});
+          NODE
