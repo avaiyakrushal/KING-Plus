@@ -5663,9 +5663,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void showCompactGiftTools(){
         new AlertDialog.Builder(this).setTitle("Gift tools")
-            .setItems(new String[]{"Gift Wall","Gift Ranking","Backpack","Weekly Gift Card","Toggle Gift Sound","Preview selected gift sound"},(d,w)->{
-                if(w==4){boolean on=!KingGiftSound993.enabled(this);KingGiftSound993.setEnabled(this,on);toast(on?"Gift sound on":"Gift sound off");return;}
-                if(w==5){KingGiftSound993.play(this,giftNames[giftSelectedIndex]);return;}
+            .setItems(new String[]{"Gift Wall","Gift Ranking","Backpack","Weekly Gift Card"},(d,w)->{
                 if(giftShopDialog!=null)giftShopDialog.dismiss();
                 if(w==0)giftWall620();else if(w==1)roomRankingDialog();else if(w==2)backpackGiftDialog700();else weeklyGiftCardDialog();
             }).setNegativeButton("Close",null).show();
@@ -8599,7 +8597,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         List<String> items=new ArrayList<>();
         items.add("ℹ Room info"); items.add("👤 Host profile"); items.add("💬 Private chat"); items.add("🎯 Templates & Events"); items.add("🎟 Weekly Gift Card");
         items.add("▣ Billboard"); items.add("👥 Channel / Group"); items.add("🛡 Administrator"); items.add("⚙ Room settings");
-        items.add(micOn?"🎤 Mic OFF":"🎤 Mic ON"); if(isModerator())items.add("🎙 Mic requests"); items.add("📹 Multi Video"); items.add(KingGiftSound993.enabled(this)?"🔊 Gift Audio ON":"🔇 Gift Audio OFF"); items.add("🌐 3D World"); items.add("🎵 Song request"); items.add("😊 Reaction");
+        items.add(micOn?"🎤 Mic OFF":"🎤 Mic ON"); if(isModerator())items.add("🎙 Mic requests"); items.add("📹 Multi Video"); items.add("🌐 3D World"); items.add("🎵 Song request"); items.add("😊 Reaction");
         items.add("👥 Members"); items.add("🏆 Room ranking"); items.add("🎁 Gift history"); items.add("🕘 Recent activity");
         items.add("🎮 Games"); items.add("🤝 Team Up"); items.add("🕘 Room history"); if(cloudRoom)items.add(isFavoriteRoom940()?"★ Unfavorite room":"☆ Favorite room"); items.add("⚔ PK battle"); items.add("🧭 Full feature center");
         items.add("🛡 Party Master"); items.add("📊 Party Data"); items.add("🎤 KTV Queue"); items.add("📻 Radio Mic Queue");
@@ -8677,11 +8675,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if(x.contains("Mic ON")||x.contains("Mic OFF"))toggleMic();
         else if(x.contains("Mic requests"))openMicRequests940();
         else if(x.contains("Multi Video"))openVideoRoom();
-        else if(x.contains("Gift Audio")){
-            boolean nextAudio=!KingGiftSound993.enabled(this);
-            KingGiftSound993.setEnabled(this,nextAudio);
-            toast(nextAudio?"Gift sounds enabled":"Gift sounds muted on this device");
-        }
         else if(x.contains("3D World"))openNativeWorld998();
         else if(x.contains("Song request"))karaokeDialog();
         else if(x.contains("Reaction"))showLiveEmojiPanelV530();
