@@ -410,15 +410,21 @@ public class ChatActivity extends Activity {
         if (send && voiceFile != null && voiceFile.exists()) sendMedia(Uri.fromFile(voiceFile), "voice", "audio/mp4");
     }
 
-    private void sendMedia(Uri uri, String type, String mime) {
+    void sendMedia(Uri uri, String type, String mime) {
         if (uri == null) return;
         if (!cloudMode) { saveLocal(type.equals("photo") ? "📷 Photo" : "🎤 Voice note", type, uri.toString(), true); return; }
-        String ext = type.equals("photo") ? ".jpg" : ".m4a";
-        StorageReference ref = FirebaseStorage.getInstance().getReference().child("chat_media/" + me.getUid() + "/" + chatId + "/" + System.currentTimeMillis() + ext);
-        status.setText("Uploading " + type + "…");
-        ref.putFile(uri).continueWithTask(task -> { if (!task.isSuccessful() && task.getException()!=null) throw task.getException(); return ref.getDownloadUrl(); })
-            .addOnSuccessListener(url -> { status.setText("Realtime chat"); sendCloudMessage(type.equals("photo") ? "📷 Photo" : "🎤 Voice note", type, url.toString()); })
-            .addOnFailureListener(e -> { status.setText("Offline • media saved locally"); saveLocal(type.equals("photo") ? "📷 Photo" : "🎤 Voice note", type, uri.toString(), true); });
+        if(!chatSessionCurrent10040()||isBlocked()){status.setText("Cannot send to this chat");return;}
+        String content="voice".equals(type)?"audio/mp4":"file".equals(uri.getScheme())?mime:getContentResolver().getType(uri);
+        if(content==null||("photo".equals(type)&&!content.startsWith("image/"))){status.setText("Select a supported image");return;}
+        String ext=android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(content);
+        StorageReference ref = FirebaseStorage.getInstance().getReference().child("chat_media/"+me.getUid()+"/"+chatId+"/"+java.util.UUID.randomUUID()+"."+("voice".equals(type)?"m4a":ext==null?"img":ext));
+        status.setText("Uploading "+type+"…");
+        ref.putFile(uri,new com.google.firebase.storage.StorageMetadata.Builder().setContentType(content).build())
+            .continueWithTask(task->{if(!task.isSuccessful())throw task.getException();return ref.getDownloadUrl();})
+            .addOnSuccessListener(url->{
+                if(!chatSessionCurrent10040()||isBlocked())return;
+                sendCloudMessage("photo".equals(type)?"📷 Photo":"🎤 Voice note",type,url.toString());
+            }).addOnFailureListener(e->{if(chatSessionCurrent10040())status.setText("Upload failed • select again (under 12 MB)");});
     }
 
     private void shareRoom() {
@@ -506,7 +512,7 @@ public class ChatActivity extends Activity {
     @Override protected void onStop(){
         if(cloudMode&&composer!=null)getSharedPreferences("chat_store",MODE_PRIVATE).edit()
             .putString("draft265_"+me.getUid().length()+"_"+me.getUid()+"_"+peerUid,composer.getText().toString()).apply();
-        chatVisible10068=false;stopCloud10068();stopOwnBlockSync10082();stopVoice(false);super.onStop();
+        stopPlayback266();chatVisible10068=false;stopCloud10068();stopOwnBlockSync10082();stopVoice(false);super.onStop();
     }
     @Override protected void onResume(){
         super.onResume();
@@ -559,21 +565,62 @@ public class ChatActivity extends Activity {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.width = (int)(getResources().getDisplayMetrics().widthPixels * .76f); wrap.addView(bubble,bp); messages.addView(wrap,new LinearLayout.LayoutParams(-1,-2));
     }
 
-    private void openMedia(String value, String type) {
-        try {
-            Uri uri = Uri.parse(value);
-            if (type.equals("voice") && !value.startsWith("http://") && !value.startsWith("https://")) {
-                MediaPlayer player = MediaPlayer.create(this, uri);
-                if (player == null) throw new IllegalStateException("Audio unavailable");
-                player.setOnCompletionListener(MediaPlayer::release);
-                player.start();
-                return;
+    MediaPlayer playing266;
+    android.widget.ImageView preview266;
+    private int mediaEpoch266;
+    private void stopPlayback266(){
+        mediaEpoch266++;
+        if(playing266!=null){playing266.release();playing266=null;}
+    }
+    void openMedia(String value,String type){
+        stopPlayback266();
+        int epoch=mediaEpoch266;
+        try{
+            if(!cloudMode){
+                Intent i=new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(Uri.parse(value),"photo".equals(type)?"image/*":"audio/*");
+                startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));return;
             }
-            Intent i = new Intent(Intent.ACTION_VIEW, uri);
-            i.setDataAndType(uri, type.equals("photo") ? "image/*" : "audio/*");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(i);
-        } catch (Exception e) { Toast.makeText(this,"No app can open this media",Toast.LENGTH_SHORT).show(); }
+            if(!chatSessionCurrent10040()||!chatVisible10068)return;
+            StorageReference ref=FirebaseStorage.getInstance().getReferenceFromUrl(value);
+            String path=ref.getPath();
+            if(!(path.startsWith("/chat_media/"+me.getUid()+"/"+chatId+"/")||
+                 path.startsWith("/chat_media/"+peerUid+"/"+chatId+"/")))throw new IllegalArgumentException();
+            boolean photo="photo".equals(type);
+            File file=File.createTempFile("chat266",photo?".img":".m4a",getCacheDir());
+            status.setText("Loading "+type+"…");
+            ref.getMetadata().continueWithTask(t->{
+                if(!t.isSuccessful()||t.getResult().getSizeBytes()>=12582912)throw new IllegalArgumentException();
+                return ref.getFile(file);
+            }).addOnFailureListener(e->{file.delete();if(epoch==mediaEpoch266)status.setText("Media unavailable • tap to retry");})
+            .addOnSuccessListener(done->{
+                try{
+                    if(epoch!=mediaEpoch266||!chatVisible10068||!chatSessionCurrent10040())return;
+                    status.setText("Realtime chat");
+                    if(photo){
+                        android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+                        o.inJustDecodeBounds=true;
+                        android.graphics.BitmapFactory.decodeFile(file.getPath(),o);
+                        o.inSampleSize=1;
+                        while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>2048)o.inSampleSize*=2;
+                        o.inJustDecodeBounds=false;
+                        android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeFile(file.getPath(),o);
+                        if(image==null)throw new IllegalArgumentException();
+                        preview266=new android.widget.ImageView(this);preview266.setAdjustViewBounds(true);preview266.setImageBitmap(image);
+                        new AlertDialog.Builder(this).setView(preview266).setPositiveButton("Close",null)
+                            .setOnDismissListener(d->preview266=null).show();
+                    }else{
+                        playing266=new MediaPlayer();
+                        playing266.setDataSource(file.getAbsolutePath());
+                        playing266.setOnPreparedListener(mp->{if(mp==playing266){mp.start();status.setText("Playing voice note");}});
+                        playing266.setOnCompletionListener(mp->{stopPlayback266();status.setText("Realtime chat");});
+                        playing266.setOnErrorListener((mp,w,x)->{stopPlayback266();status.setText("Cannot play voice note");return true;});
+                        playing266.prepareAsync();
+                    }
+                }catch(Exception e){stopPlayback266();status.setText("Unable to open media");}
+                finally{file.delete();}
+            });
+        }catch(Exception e){status.setText("Media unavailable");}
     }
 
     private void directEmojiPanel620() {
@@ -601,7 +648,7 @@ public class ChatActivity extends Activity {
 
     private boolean directGiftPending972;
 
-    private boolean sendDirectGift620(String name,String icon,int unit,int qty,int total){
+    boolean sendDirectGift620(String name,String icon,int unit,int qty,int total){
         if(isBlocked()){
             Toast.makeText(this,"Unblock this person first",Toast.LENGTH_SHORT).show();
             return false;
@@ -657,11 +704,11 @@ public class ChatActivity extends Activity {
             gift973.put("giftValue",0);
             gift973.put("createdAt",FieldValue.serverTimestamp());
             gift973.put("clientId",giftId10044);
-            doc973.collection("messages").document(giftId10044).set(gift973)
+            db.batch().set(doc973.collection("messages").document(giftId10044),gift973).set(doc973,thread973Data,SetOptions.merge()).commit()
                 .addOnSuccessListener(saved973->{
                     directGiftPending972=false;
                     if(!chatSessionCurrent10040())return;
-                    doc973.set(thread973Data,SetOptions.merge());
+                    
                     Toast.makeText(this,"FREE Gift delivered • no coins used",Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(err973->{
@@ -672,7 +719,7 @@ public class ChatActivity extends Activity {
                             if(!chatSessionCurrent10040())return;
                             directGiftPending972=false;
                             if(found.exists()){
-                                doc973.set(thread973Data,SetOptions.merge());
+                                
                                 Toast.makeText(this,"FREE Gift confirmed on server",Toast.LENGTH_SHORT).show();
                             }else Toast.makeText(this,"FREE Gift not delivered • retry",Toast.LENGTH_LONG).show();
                         }).addOnFailureListener(checkError->{

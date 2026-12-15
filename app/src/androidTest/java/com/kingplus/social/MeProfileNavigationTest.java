@@ -42,6 +42,7 @@ public class MeProfileNavigationTest {
 
     @BeforeClass public static void connectTestServices(){
         if(localProject()){
+            com.google.firebase.storage.FirebaseStorage.getInstance().useEmulator("127.0.0.1",9199);
             FirebaseAuth.getInstance().useEmulator("127.0.0.1",9099);
             FirebaseFirestore.getInstance().useEmulator("127.0.0.1",8080);
             com.google.firebase.functions.FirebaseFunctions.getInstance().useEmulator("127.0.0.1",5001);
@@ -825,7 +826,8 @@ public class MeProfileNavigationTest {
         try{
             String receiver=Tasks.await(auth.createUserWithEmailAndPassword(address,pass),30,TimeUnit.SECONDS).getUser().getUid();
             auth.signOut();
-            String sender=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            String senderAddress="sender"+address;
+            String sender=Tasks.await(auth.createUserWithEmailAndPassword(senderAddress,pass),30,TimeUnit.SECONDS).getUser().getUid();
             String id=sender.compareTo(receiver)<0?sender+"_"+receiver:receiver+"_"+sender;
             DocumentReference thread=FirebaseFirestore.getInstance().collection("direct_threads").document(id);
             Intent intent=new Intent(ApplicationProvider.getApplicationContext(),ChatActivity.class)
@@ -861,6 +863,44 @@ public class MeProfileNavigationTest {
             try(ActivityScenario<InboxActivity> inbox=ActivityScenario.launch(InboxActivity.class)){
                 until(inbox,"Unread did not clear",a->match(a,"Unread (0)",View.FIND_VIEWS_WITH_TEXT)!=null
                     &&match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null);
+            }
+            String[] urls=new String[2];
+            try(ActivityScenario<ChatActivity> chat=ActivityScenario.launch(intent)){
+                until(chat,"Receiver connection",a->match(a,"Realtime chat",View.FIND_VIEWS_WITH_TEXT)!=null);
+                java.io.File dir=ApplicationProvider.getApplicationContext().getCacheDir();
+                java.io.File photo=new java.io.File(dir,"sample.png"), voice=new java.io.File(dir,"sample.m4a");
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(photo)){
+                    Bitmap sample=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+                    sample.eraseColor(android.graphics.Color.BLUE);sample.compress(Bitmap.CompressFormat.PNG,100,out);
+                }
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(voice)){
+                    out.write(android.util.Base64.decode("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",0));
+                }
+                for(int k=0;k<2;k++){
+                    final boolean pic=k==0;
+                    chat.onActivity(a->a.sendMedia(android.net.Uri.fromFile(pic?photo:voice),pic?"photo":"voice",pic?"image/png":"audio/mp4"));
+                    until(chat,"Media missing",a->match(a,pic?"Tap to view photo":"Tap to play voice",View.FIND_VIEWS_WITH_TEXT)!=null);
+                    Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
+                }
+                chat.onActivity(a->assertTrue(a.sendDirectGift620("Rose","🌹",0,2,0)));
+                until(chat,"Gift missing",a->match(a,"Rose ×2",View.FIND_VIEWS_WITH_TEXT)!=null);
+                Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
+            }
+            auth.signOut();
+            // Receiver sent fixtures to original sender. Verify with that account.
+            Tasks.await(auth.signInWithEmailAndPassword(senderAddress,pass),30,TimeUnit.SECONDS);
+            for(com.google.firebase.firestore.DocumentSnapshot m:Tasks.await(thread.collection("messages").get(Source.SERVER),30,TimeUnit.SECONDS)){
+                if("photo".equals(m.getString("type")))urls[0]=m.getString("mediaUrl");
+                if("voice".equals(m.getString("type")))urls[1]=m.getString("mediaUrl");
+            }
+            assertNotNull(urls[0]);assertNotNull(urls[1]);
+            intent.putExtra("peerUid",receiver);
+            try(ActivityScenario<ChatActivity> chat=ActivityScenario.launch(intent)){
+                until(chat,"Gift not delivered",a->match(a,"Rose ×2",View.FIND_VIEWS_WITH_TEXT)!=null);
+                chat.onActivity(a->a.openMedia(urls[1],"voice"));
+                until(chat,"Audio playback failed",a->a.playing266!=null&&"Playing voice note".contentEquals(((TextView)match(a,"Playing voice note",View.FIND_VIEWS_WITH_TEXT)==null?"":((TextView)match(a,"Playing voice note",View.FIND_VIEWS_WITH_TEXT)).getText())));
+                chat.onActivity(a->a.openMedia(urls[0],"photo"));
+                until(chat,"Missing image",a->a.preview266!=null&&a.preview266.getDrawable()!=null);
             }
         } finally {auth.signOut();}
     }
