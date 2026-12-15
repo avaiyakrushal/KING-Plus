@@ -138,7 +138,7 @@ public class ChatActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(10), dp(10), dp(8), dp(8)); head.setBackgroundColor(Color.WHITE);
         TextView back = label("‹", 38, DARK, false); back.setContentDescription("Back to Messages"); back.setGravity(Gravity.CENTER); back.setOnClickListener(v -> finish()); head.addView(back, new LinearLayout.LayoutParams(dp(46), dp(56)));
-        android.widget.FrameLayout avatarBox940=new android.widget.FrameLayout(this);peerAvatarFallback940=label(peerName==null||peerName.trim().isEmpty()?"K":peerName.trim().substring(0,1).toUpperCase(Locale.US),20,Color.WHITE,true);peerAvatarFallback940.setGravity(Gravity.CENTER);peerAvatarFallback940.setBackground(bg(PURPLE,28));avatarBox940.addView(peerAvatarFallback940,new android.widget.FrameLayout.LayoutParams(-1,-1));peerAvatarImage940=new android.widget.ImageView(this);peerAvatarImage940.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);avatarBox940.addView(peerAvatarImage940,new android.widget.FrameLayout.LayoutParams(-1,-1));avatarBox940.setOnClickListener(v->openPeerProfile940());head.addView(avatarBox940,new LinearLayout.LayoutParams(dp(50),dp(50)));
+        android.widget.FrameLayout avatarBox940=new android.widget.FrameLayout(this);peerAvatarFallback940=label(peerName==null||peerName.trim().isEmpty()?"K":peerName.trim().substring(0,1).toUpperCase(Locale.US),20,Color.WHITE,true);peerAvatarFallback940.setGravity(Gravity.CENTER);peerAvatarFallback940.setBackground(bg(PURPLE,28));avatarBox940.addView(peerAvatarFallback940,new android.widget.FrameLayout.LayoutParams(-1,-1));peerAvatarImage940=new android.widget.ImageView(this);peerAvatarImage940.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);avatarBox940.addView(peerAvatarImage940,new android.widget.FrameLayout.LayoutParams(-1,-1));GradientDrawable circle273=new GradientDrawable();circle273.setShape(GradientDrawable.OVAL);circle273.setColor(PURPLE);avatarBox940.setBackground(circle273);avatarBox940.setClipToOutline(true);avatarBox940.setOnClickListener(v->openPeerProfile940());head.addView(avatarBox940,new LinearLayout.LayoutParams(dp(46),dp(46)));
         LinearLayout info = new LinearLayout(this); info.setOrientation(LinearLayout.VERTICAL); info.setPadding(dp(10), 0, 0, 0);info.setOnClickListener(v->openPeerProfile940());
         peerNameView940 = label(peerName, 17, DARK, true); peerNameView940.setSingleLine(true);peerNameView940.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(peerNameView940); status = label(cloudMode ? "Connecting…" : "Local / test chat", 12, 0xff777186, false);status.setMaxLines(2);info.addView(status);
         head.addView(info, new LinearLayout.LayoutParams(0, dp(54), 1));
@@ -164,15 +164,15 @@ public class ChatActivity extends Activity {
         root.addView(emoji);
 
         LinearLayout tools = new LinearLayout(this); tools.setPadding(dp(8), dp(2), dp(8), dp(5));
-        addTool(tools, "🎁 Gift", this::directGiftPanel620); addTool(tools, "😊 Emoji", this::directEmojiPanel620); addTool(tools, "📷 Photo", this::pickPhoto); addTool(tools, "🎤 Voice", this::toggleVoice); addTool(tools, "🔗 Room", this::shareRoom);
-        root.addView(tools, new LinearLayout.LayoutParams(-1, dp(45)));
+        addTool(tools, "🎁 Send Gift", this::openGiftCenter273); addTool(tools, "😊 Emoji", this::directEmojiPanel620); addTool(tools, "📷 Photo", this::pickPhoto); addTool(tools, "🎤 Voice", this::toggleVoice); addTool(tools, "🔗 Room", this::shareRoom);
+        root.addView(tools, new LinearLayout.LayoutParams(-1, dp(43)));
 
         replyBar = label("", 12, 0xff655e72, true); replyBar.setPadding(dp(14),dp(7),dp(14),dp(7)); replyBar.setBackgroundColor(0xffeeeaf7); replyBar.setVisibility(View.GONE); replyBar.setOnClickListener(v -> clearReply620()); root.addView(replyBar,new LinearLayout.LayoutParams(-1,dp(38)));
 
         LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(10), dp(6), dp(10), dp(10)); compose.setBackgroundColor(Color.WHITE);
-        composer = new EditText(this); composer.setHint("Message…"); composer.setSingleLine(false); composer.setMaxLines(4); composer.setTextColor(DARK); composer.setHintTextColor(0xff9a95a4); composer.setPadding(dp(14), dp(4), dp(14), dp(4)); composer.setBackground(bg(0xfff0eff4, 22));
-        composer.setContentDescription("Write message"); composer.setMinHeight(dp(50)); compose.addView(composer, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView send = label("➤", 26, Color.WHITE, true); send.setGravity(Gravity.CENTER); send.setBackground(bg(PURPLE, 25)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(50), dp(50)); sp.setMargins(dp(8),0,0,0); compose.addView(send, sp); send.setContentDescription("Send message"); send.setOnClickListener(v -> { String text = composer.getText().toString().trim(); if (!text.isEmpty()) sendText(text,true); });
+        composer = new EditText(this); composer.setHint("Message…"); composer.setSingleLine(false); composer.setMaxLines(4); composer.setTextColor(DARK); composer.setHintTextColor(0xff9a95a4); composer.setTextSize(14); composer.setPadding(dp(12), dp(3), dp(12), dp(3)); GradientDrawable input273=bg(0xfff8f5ff,18);input273.setStroke(dp(1),0xffd5c2ff);composer.setBackground(input273);
+        composer.setContentDescription("Write message"); composer.setMinHeight(dp(44)); compose.addView(composer, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView send = label("➤", 26, Color.WHITE, true); send.setGravity(Gravity.CENTER); send.setBackground(bg(PURPLE, 25)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(44), dp(44)); sp.setMargins(dp(8),0,0,0); compose.addView(send, sp); send.setContentDescription("Send message"); send.setOnClickListener(v -> { String text = composer.getText().toString().trim(); if (!text.isEmpty()) sendText(text,true); });
         root.addView(compose);
         setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
@@ -204,7 +204,7 @@ public class ChatActivity extends Activity {
     }
 
     private void addTool(LinearLayout row, String text, Runnable action) {
-        TextView x = label(text, 12, 0xff5c5668, true); x.setGravity(Gravity.CENTER); x.setBackground(bg(0xffeeecf3, 14)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(38), 1); p.setMargins(dp(3),0,dp(3),0); row.addView(x,p); x.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
+        TextView x = label(text, 11, 0xff5926a5, true); x.setGravity(Gravity.CENTER);x.setSingleLine(true);x.setAutoSizeTextTypeUniformWithConfiguration(8,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);GradientDrawable pill273=bg(0xfff3edff,15);pill273.setStroke(dp(1),0xffddd0f8);x.setBackground(pill273); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), 1); p.setMargins(dp(3),0,dp(3),0); row.addView(x,p); x.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
     }
 
     private void listenCloud() {
@@ -292,7 +292,8 @@ public class ChatActivity extends Activity {
     private void renderCloudMessage(DocumentSnapshot doc) {
         String sender = clean(doc.getString("senderUid"), ""); boolean mine = me != null && me.getUid().equals(sender);
         String text = clean(doc.getString("text"), ""); String type = clean(doc.getString("type"), "text"); String media = clean(doc.getString("mediaUrl"), ""); Timestamp ts = doc.getTimestamp("createdAt");
-        if ("gift".equals(type)) {
+        if(Boolean.TRUE.equals(doc.getBoolean("freeGift"))){type="gift";}
+        else if ("gift".equals(type)) {
             String icon=clean(doc.getString("giftIcon"),"🎁"), name=clean(doc.getString("giftName"),"Gift"); Long q=doc.getLong("giftQty"), value=doc.getLong("giftValue");
             text=icon+" "+name+"  ×"+(q==null?1:q)+"  •  💎"+(value==null?0:value);
         }
@@ -567,7 +568,7 @@ public class ChatActivity extends Activity {
     private void addBubble(boolean mine, String text, String type, String media, Date when, boolean seen) {
         LinearLayout wrap = new LinearLayout(this); wrap.setGravity(mine ? Gravity.END : Gravity.START); wrap.setPadding(0, dp(3), 0, dp(3));
         String ownBubble940=KingCosmetics.bubble(this);int ownBubbleColor940=KingCosmetics.bubbleColor(ownBubble940);
-        LinearLayout bubble = new LinearLayout(this); bubble.setOrientation(LinearLayout.VERTICAL); bubble.setPadding(dp(12), dp(8), dp(12), dp(7)); bubble.setBackground(bg("gift".equals(type)?0xfffff2c7:(mine ? ownBubbleColor940 : Color.WHITE), 18));
+        LinearLayout bubble = new LinearLayout(this){@Override protected void onMeasure(int w,int h){int available=View.MeasureSpec.getSize(w);int cap=Math.max(dp(72),(int)(getResources().getDisplayMetrics().widthPixels*.72f));int limit=View.MeasureSpec.getMode(w)==View.MeasureSpec.UNSPECIFIED?cap:Math.min(available,cap);super.onMeasure(View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST),h);}}; bubble.setOrientation(LinearLayout.VERTICAL); bubble.setPadding(dp(10), dp(5), dp(10), dp(4)); bubble.setBackground(bg("gift".equals(type)?0xfffff2c7:(mine ? ownBubbleColor940 : Color.WHITE), 18));
         if("gift".equals(type)){ TextView giftTitle=label("🎁  GIFT",11,0xff8c6515,true); bubble.addView(giftTitle); TextView body=label(text,18,0xff3d2d12,true); body.setPadding(0,dp(5),0,dp(3)); bubble.addView(body); TextView sub=label("KING Plus gift",10,0xff8a7756,false); bubble.addView(sub); }
         else { TextView body = label(text, 15, mine ? Color.WHITE : DARK, false); bubble.addView(body); }
         final String fullRoomId992=cloudMode?KingRoomInvite959.parse(text):"";
@@ -587,7 +588,7 @@ public class ChatActivity extends Activity {
         if (!media.isEmpty()) { TextView open = label(type.equals("photo") ? "Tap to view photo" : "Tap to play voice", 12, mine ? 0xffeee7ff : PURPLE, true); open.setPadding(0,dp(5),0,0); open.setOnClickListener(v -> openMedia(media, type)); bubble.addView(open); }
         String meta = DateFormat.getTimeInstance(DateFormat.SHORT).format(when) + (mine ? (seen ? "  ✓✓" : "  ✓") : ""); TextView time = label(meta, 10, "gift".equals(type)?0xff8a7756:(mine ? KingCosmetics.bubbleMetaColor(ownBubble940) : 0xff96909f), false); time.setGravity(Gravity.END); bubble.addView(time);
         bubble.setOnLongClickListener(v->{messageActions620(text,mine);return true;});
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.width = (int)(getResources().getDisplayMetrics().widthPixels * .76f); wrap.addView(bubble,bp); messages.addView(wrap,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); wrap.addView(bubble,bp); messages.addView(wrap,new LinearLayout.LayoutParams(-1,-2));
     }
 
     MediaPlayer playing266;
@@ -661,6 +662,10 @@ public class ChatActivity extends Activity {
         new AlertDialog.Builder(this).setView(root).setNegativeButton("Close",null).show();
     }
 
+    private void openGiftCenter273(){
+        if(!chatSessionCurrent10040()||isBlocked()){Toast.makeText(this,"Sign in and unblock this member to send gifts",Toast.LENGTH_SHORT).show();return;}
+        Intent gift=new Intent(this,KingGiftCenterActivity.class);gift.putExtra("targetUid",peerUid);gift.putExtra("targetName",peerName);startActivity(gift);
+    }
     private void directGiftPanel620() {
         final int[] selected={0}; final int[] qty={1};
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(10),dp(12),dp(12));root.setBackgroundColor(0xff181824);
@@ -823,7 +828,7 @@ public class ChatActivity extends Activity {
     private void showSafetyMenu(boolean blocked){
         String[] opts={"🎁 Send gift","🎁 Gift history","😊 Emoji & stickers",blocked?"✅ Unblock user":"🚫 Block user","⚑ Report user","🗑 Clear local chat","Pending messages"};
         new AlertDialog.Builder(this).setTitle(peerName).setItems(opts,(d,which)->{
-            if(which==0)directGiftPanel620();
+            if(which==0)openGiftCenter273();
             else if(which==1)directGiftHistory620();
             else if(which==2)directEmojiPanel620();
             else if(which==3){if(cloudMode)setCloudBlock10082(!blocked);else toggleLocalBlock10082();}
