@@ -88,14 +88,27 @@ public class InboxActivity extends Activity {
 
     private boolean unreadOnly265;
     private TextView all265, unread265, query265;
+    private EditText liveSearch267;
     private void renderShell() {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackground(KingRoyalTheme10021.page());
 
         LinearLayout head = new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(18),dp(10),dp(8),dp(4));head.setBackground(KingRoyalTheme10021.header(this));
         TextView title = label("Messages",27,DARK,true); head.addView(title,new LinearLayout.LayoutParams(0,dp(58),1));
-        TextView search = label("⌕",29,DARK,false); search.setContentDescription("Search conversations"); search.setGravity(Gravity.CENTER); search.setOnClickListener(v->showSearch()); head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(54)));
+        TextView search = label("⌕",29,DARK,false); search.setContentDescription("Search conversations"); search.setGravity(Gravity.CENTER); search.setOnClickListener(v->{liveSearch267.requestFocus();android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.showSoftInput(liveSearch267,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}); head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(54)));
         TextView plus = label("＋",29,DARK,false); plus.setContentDescription("Start a conversation"); plus.setGravity(Gravity.CENTER); plus.setOnClickListener(v->newChatDialog()); head.addView(plus,new LinearLayout.LayoutParams(dp(50),dp(54)));
         root.addView(head);
+
+        liveSearch267=new EditText(this);
+        liveSearch267.setSingleLine(true);liveSearch267.setTextSize(14);liveSearch267.setTextColor(DARK);liveSearch267.setHintTextColor(MUTED);
+        liveSearch267.setHint("Search name, message or UID");liveSearch267.setContentDescription("Search conversations");
+        liveSearch267.setPadding(dp(14),0,dp(14),0);liveSearch267.setBackground(bg(Color.WHITE,16));
+        LinearLayout.LayoutParams searchLp267=new LinearLayout.LayoutParams(-1,dp(46));searchLp267.setMargins(dp(12),dp(4),dp(12),dp(8));root.addView(liveSearch267,searchLp267);
+        liveSearch267.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){activeSearch10029=s.toString().trim().toLowerCase(Locale.ROOT);renderCurrentInbox10029();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        root.setFocusableInTouchMode(true);root.requestFocus();
 
         LinearLayout notice940=new LinearLayout(this);notice940.setGravity(Gravity.CENTER_VERTICAL);notice940.setPadding(dp(14),dp(6),dp(10),dp(6));notice940.setBackground(KingRoyalTheme10021.card(this,14));
         LinearLayout noticeText940=new LinearLayout(this);noticeText940.setOrientation(LinearLayout.VERTICAL);TextView nt940=label("Interactive Notifications",13,DARK,true);TextView ns940=label("Follows, gifts, room activity and invitations",10,0xff8a7d58,false);noticeText940.addView(nt940,new LinearLayout.LayoutParams(-1,dp(22)));noticeText940.addView(ns940,new LinearLayout.LayoutParams(-1,dp(19)));notice940.addView(noticeText940,new LinearLayout.LayoutParams(0,dp(42),1));
@@ -117,7 +130,7 @@ public class InboxActivity extends Activity {
         }
         all265.setOnClickListener(v->{unreadOnly265=false;renderCurrentInbox10029();});
         unread265.setOnClickListener(v->{unreadOnly265=true;renderCurrentInbox10029();});
-        query265.setOnClickListener(v->{activeSearch10029="";renderCurrentInbox10029();});
+        query265.setOnClickListener(v->{if(liveSearch267!=null)liveSearch267.setText("");else{activeSearch10029="";renderCurrentInbox10029();}});
         root.addView(filters);
         ScrollView sv = new ScrollView(this); list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(0,0,0,dp(16)); sv.addView(list);
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
@@ -216,7 +229,7 @@ public class InboxActivity extends Activity {
         String uid10023=current10023==null?null:current10023.getUid();
         if(me==null?uid10023!=null:!me.getUid().equals(uid10023)){
             if(threadListener!=null){threadListener.remove();threadListener=null;}
-            me=current10023;models.clear();activeSearch10029="";loadInbox();
+            me=current10023;models.clear();activeSearch10029="";unreadOnly265=false;if(liveSearch267!=null)liveSearch267.setText("");loadInbox();
         }
     }
     private void renderCloudThreads(QuerySnapshot snap) {
@@ -294,12 +307,12 @@ public class InboxActivity extends Activity {
     private void renderModels(List<ThreadModel> source){
         if(list==null)return; refreshRecentFriends10022();list.removeAllViews();addInboxState940();if(!unreadOnly265&&activeSearch10029.isEmpty())addSystemRows940();
         if(source==null||source.isEmpty()){
-            LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(70),dp(24),dp(24));
+            LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(20),dp(24),dp(16));
             TextView icon=label("💬",52,0xffbbb4c1,false);icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(72)));
             TextView t=label(unreadOnly265?"No unread conversations":activeSearch10029.isEmpty()?"No messages yet":"No matching messages",18,DARK,true);
             t.setGravity(Gravity.CENTER);empty.addView(t);
-            TextView s=label(unreadOnly265?"Tap All to view conversations":me==null?"Sign in to sync real conversations":"Start a chat from Discover or Friends",13,MUTED,false);s.setGravity(Gravity.CENTER);empty.addView(s);
-            list.addView(empty,new LinearLayout.LayoutParams(-1,dp(230)));return;
+            TextView s=label(unreadOnly265?"Tap All to view conversations":me==null?"Sign in to sync real conversations":!activeSearch10029.isEmpty()?"Try another name, message or ID":"Start a chat from Discover or Friends",13,MUTED,false);s.setGravity(Gravity.CENTER);empty.addView(s);
+            list.addView(empty,new LinearLayout.LayoutParams(-1,dp(170)));return;
         }
         for(ThreadModel m:source)addThreadRow(m);
     }
@@ -309,7 +322,7 @@ public class InboxActivity extends Activity {
         TextView avatar=label(m.icon,20,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(bg(0xffa86af1,28));row.addView(avatar,new LinearLayout.LayoutParams(dp(52),dp(52)));
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,dp(6),0);
         TextView n=label(m.name,16,DARK,true);n.setSingleLine(true);n.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(n,new LinearLayout.LayoutParams(-1,dp(27)));
-        TextView p=label(m.preview,13,m.unread?0xff3a3540:MUTED,m.unread);p.setSingleLine(true);info.addView(p,new LinearLayout.LayoutParams(-1,dp(25)));
+        TextView p=label(m.preview,13,m.unread?0xff3a3540:MUTED,m.unread);p.setSingleLine(true);p.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(p,new LinearLayout.LayoutParams(-1,dp(25)));
         row.addView(info,new LinearLayout.LayoutParams(0,dp(54),1));
         LinearLayout meta=new LinearLayout(this);meta.setOrientation(LinearLayout.VERTICAL);meta.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         TextView tm=label(m.time,11,0xffa09aa5,false);tm.setGravity(Gravity.RIGHT);meta.addView(tm,new LinearLayout.LayoutParams(dp(72),dp(23)));
