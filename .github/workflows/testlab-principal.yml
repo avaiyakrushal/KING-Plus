@@ -19,6 +19,6 @@ jobs:
           import json,os
           with open(os.environ['GOOGLE_APPLICATION_CREDENTIALS']) as f:
               account=json.load(f)['client_email']
-          print('App Engine account matches:', account=='king-plus-2f365@appspot.gserviceaccount.com')
+          print('Admin SDK account matches:', account=='firebase-adminsdk-fbsvc@king-plus-2f365.iam.gserviceaccount.com')
           PY
       - run: gcloud firebase test android models list --project king-plus-2f365 --filter="form=PHYSICAL" --limit=3 --quiet
