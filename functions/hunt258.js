@@ -46,12 +46,20 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
  const blank=()=>({balance:1000,receipts:[],gifts:[]});
  const safe=(condition,code='invalid-argument')=>{if(!condition)throw new HttpsError(code,'Check Hunt round, amounts or membership');};
  const read=async(tx,refs)=>Promise.all(refs.map(ref=>tx.get(ref)));
- async function close(id){
-  const ref=col('Open').doc(key(id)),day=dayOf(id*PERIOD),daily=col('Days').doc(day);
+ async function close(id,allowEmpty=false){
+  if(!Number.isSafeInteger(id)||id<0)return;
+  const ref=col('Open').doc(key(id)),historyRef=col('History').doc(key(id)),day=dayOf(id*PERIOD),daily=col('Days').doc(day);
   await db.runTransaction(async tx=>{
-   const snap=await tx.get(ref);
-   if(!snap.exists||clock()<id*PERIOD+PERIOD)return;
-   const rows=snap.data().rows;
+   const [snap,finished]=await read(tx,[ref,historyRef]);
+   if(finished.exists||clock()<(id+1)*PERIOD||(!snap.exists&&!allowEmpty))return;
+   const rows=snap.exists?snap.data().rows:[];
+   // Empty rounds produce a real draw, but never create a player, wallet, fee or prize.
+   if(!rows.length){
+    const {awards,...result}=settle([],snap.get("stop")??draw());
+    tx.set(historyRef,{round:id,podium:[],...result});
+    if(snap.exists)tx.delete(ref);
+    return;
+   }
    const stats=rows.map(p=>daily.collection('scores').doc(p.uid));
    const [book,accounts,scores]=await Promise.all([tx.get(daily),read(tx,rows.map(p=>player(p.uid))),read(tx,stats)]);
    const ledger=book.exists?book.data():{day,top:[],pool:0,owner:0,gift:0,paid:false};
@@ -76,7 +84,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    });
    ledger.top=ranks(changed.values());ledger.pool+=result.pool;ledger.owner+=result.owner;ledger.gift+=result.gift;
    tx.set(daily,ledger);
-   tx.set(col('History').doc(key(id)),{round:id,podium,...result});
+   tx.set(historyRef,{round:id,podium,...result});
    tx.delete(ref);
   });
  }
@@ -101,8 +109,27 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   });
  }
  async function sweep(){
-  const ready=await col('Open').where('round','<=',Math.floor((clock()-PERIOD)/PERIOD)).limit(30).get();
+  const last=Math.floor(clock()/PERIOD)-1;
+  const ready=await col('Open').where('round','<=',last).limit(30).get();
   for(const d of ready.docs)await close(d.get('round'));
+  // Persist a shared cursor so scheduler retries and temporary outages cannot skip rounds.
+  const cursor=col('Control').doc('continuous');
+  let next=await db.runTransaction(async tx=>{
+   const state=await tx.get(cursor);
+   if(state.exists)return state.get('nextRound');
+   tx.set(cursor,{nextRound:Math.max(0,last)});
+   return Math.max(0,last);
+  });
+  safe(Number.isSafeInteger(next)&&next>=0,'failed-precondition');
+  // Bounded catch-up; overlapping invocations safely reuse each history document.
+  for(let n=0;n<120&&next<=last;n++,next++){
+   await close(next,true);
+   const done=next;
+   await db.runTransaction(async tx=>{
+    const state=await tx.get(cursor);
+    if(state.get('nextRound')===done)tx.update(cursor,{nextRound:done+1});
+   });
+  }
   const days=await col('Days').where('paid','==',false).limit(30).get();
   for(const d of days.docs)await pay(d.id);
  }
@@ -117,6 +144,8 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   if(data.action==='view'){
    const ready=await col('Open').where('round','<=',Math.floor((now-PERIOD)/PERIOD)).limit(2).get();
    for(const d of ready.docs)await close(d.get('round'));
+   // An active viewer gets the previous round immediately, even before the minute scheduler.
+   await close(id-1,true);
   }
   return db.runTransaction(async tx=>{
    const [r,m,account,board,book,result]=await read(tx,[room,member,player(uid),ref,daily,col('History').doc(key(id))]);
@@ -172,6 +201,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    }
    let stop=-1;
    if(!open&&!result.exists){
+    safe(clock()<(id+1)*PERIOD,'failed-precondition');
     stop=board.get("stop")??draw();
     if(board.get("stop")==null)tx.set(ref,{round:id,rows,stop});
    }
