@@ -5428,16 +5428,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         boolean local232=giftRecipients().isEmpty();
         if(giftRecipientPhoto!=null){
             giftRecipientPhoto.setVisibility(local232?View.GONE:View.VISIBLE);
-            if(giftRecipientLabel!=null)giftRecipientLabel.setEnabled(!local232);
+            if(giftRecipientLabel!=null)giftRecipientLabel.setEnabled(true);
         }
         if(send231!=null){
-            send231.setText(local232?"Play GIF":giftTargetUid.isEmpty()?"Choose":"Send");
-            send231.setContentDescription(local232?"Play GIF on this phone for free":giftTargetUid.isEmpty()?"Choose gift recipient":"Send selected gift");
+            send231.setText("Send Gift");
+            send231.setContentDescription("Send selected gift");
         }
         refreshRecipientPhoto();
-        if(giftSelectionLabel!=null)giftSelectionLabel.setText(local232?giftNames[giftSelectedIndex]+"  ·  Free preview on this phone":giftSelectionText867());
+        if(giftSelectionLabel!=null)giftSelectionLabel.setText(local232?giftNames[giftSelectedIndex]+"  ·  Choose a recipient to send":giftSelectionText867());
         if(giftRecipientLabel!=null)giftRecipientLabel.setText(
-            local232?"Only me":giftTargetUid.isEmpty()?"Choose":"To "+giftTargetName+"  ▾");
+            local232?"Choose recipient":giftTargetUid.isEmpty()?"Choose":"To "+giftTargetName+"  ▾");
         if(giftQuantityPicker!=null){
             giftQuantityPicker.setVisibility(local232?View.GONE:View.VISIBLE);
             giftQuantityPicker.setText("×"+giftQuantity+"  ▾");
@@ -5456,7 +5456,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void pickGiftRecipient(){
         Map<String,String> recipients=giftRecipients();
-        if(recipients.isEmpty()){toast("No other confirmed members are in this room.");return;}
+        if(recipients.isEmpty()){toast("No other members in this room. Choose a member from Gifts & History.");startActivity(new Intent(this,KingGiftCenterActivity.class));return;}
         List<String> uids=new ArrayList<>(recipients.keySet());
         String[] names=recipients.values().toArray(new String[0]);
         final AlertDialog origin=giftShopDialog;
@@ -5532,9 +5532,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftQuantityPicker.setTextSize(KingNav.ACTION_TEXT_SP);
         LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(0,dp(48),1);
         qp.setMargins(dp(3),0,dp(3),0);qty.addView(giftQuantityPicker,qp);
-        TextView send=pill("Send",0xffffda79,()->KingSafe.run(this,"gift-send",this::sendSelectedGift));
+        TextView send=pill("Send Gift",0xffffda79,()->KingSafe.run(this,"gift-send",this::sendSelectedGift));
         send231=send;send.setTextColor(Color.BLACK);send.setTextSize(14);send.setPadding(dp(4),0,dp(4),0);send.setSingleLine(true);
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(86),dp(48));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(110),dp(48));
         sp.setMarginStart(dp(5));qty.addView(send,sp);root.addView(qty);
         refreshGiftSelection867();
 
@@ -5631,24 +5631,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void sendSelectedGift(){
         if(retiredGift234(giftSelectedIndex))return;
-        if(!cpGift236(giftSelectedIndex,giftTargetUid)){toast("Choose your Girlfriend CP partner");return;}
         if(giftShopDialog==null||!giftShopDialog.isShowing()||partyUiDead())return;
         int index=giftSelectedIndex;
         if(index<0||index>=giftNames.length)return;
-        if(index>=64&&giftVipRequired[index]>0){previewGift(index);return;}
-        if(giftRecipients().isEmpty()){
-            if(liveEmojiStageV530==null){previewGift(index);return;}
-            giftShopDialog.dismiss();
-            GiftBurstView film=new GiftBurstView(this,giftNames[index],giftIcons[index],giftNames[index],"Only you · Preview · Free",0xffffd98b,0);
-            FrameLayout layer=liveEmojiStageV530;
-            film.setContentDescription("Solo GIF preview: "+giftNames[index]+". Tap to close");
-            film.setOnClickListener(v->{if(film.getParent()==layer)layer.removeView(film);});
-            layer.addView(film,new FrameLayout.LayoutParams(-1,-1));
-            film.start(()->layer.removeView(film),4000);
-            KingGiftSound993.preview(this,giftNames[index]);return;
-        }
-        if(!cloudRoom){previewGift(index);return;}
+        if(index>=64&&giftVipRequired[index]>0){toast("This gift is locked • Preview available");return;}
+        if(giftRecipients().isEmpty()){pickGiftRecipient();return;}
+        if(!cloudRoom){toast("Connect to send a gift");return;}
         if(!giftRecipients().containsKey(giftTargetUid)){pickGiftRecipient();return;}
+        if(!cpGift236(giftSelectedIndex,giftTargetUid)){toast("Choose your Girlfriend CP partner");return;}
         if(!verifiedMemberSessions.containsKey(giftTargetUid)){
             toast("Recipient membership is being verified. Try again shortly.");return;
         }
