@@ -815,4 +815,53 @@ public class MeProfileNavigationTest {
             }
         }
     }
+
+    @Test public void directMessage265TwoAccounts() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        auth.signOut();
+        String address="chat"+java.util.UUID.randomUUID()+"@example.test";
+        String pass=java.util.UUID.randomUUID().toString();
+        try{
+            String receiver=Tasks.await(auth.createUserWithEmailAndPassword(address,pass),30,TimeUnit.SECONDS).getUser().getUid();
+            auth.signOut();
+            String sender=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            String id=sender.compareTo(receiver)<0?sender+"_"+receiver:receiver+"_"+sender;
+            DocumentReference thread=FirebaseFirestore.getInstance().collection("direct_threads").document(id);
+            Intent intent=new Intent(ApplicationProvider.getApplicationContext(),ChatActivity.class)
+                .putExtra("peerUid",receiver).putExtra("peerName","Test Receiver");
+            String body="Hello KING 265 👋";
+            try(ActivityScenario<ChatActivity> chat=ActivityScenario.launch(intent)){
+                chat.onActivity(a->{
+                    EditText input=(EditText)match(a,"Write message",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                    input.setText(body);
+                    match(a,"Send message",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick();
+                    input.setText("next draft");
+                });
+                until(chat,"Message acknowledgement missing",a->match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null
+                    &&match(a,"Realtime chat",View.FIND_VIEWS_WITH_TEXT)!=null);
+                Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
+                assertEquals(body,Tasks.await(thread.get(Source.SERVER),30,TimeUnit.SECONDS).getString("lastMessage"));
+                chat.onActivity(a->assertEquals("next draft",((EditText)match(a,"Write message",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).getText().toString()));
+            }
+            auth.signOut();
+            Tasks.await(auth.signInWithEmailAndPassword(address,pass),30,TimeUnit.SECONDS);
+            try(ActivityScenario<InboxActivity> inbox=ActivityScenario.launch(InboxActivity.class)){
+                until(inbox,"Missing unread message",a->match(a,"Unread (1)",View.FIND_VIEWS_WITH_TEXT)!=null
+                    &&match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null);
+                inbox.onActivity(a->match(a,"Unread (1)",View.FIND_VIEWS_WITH_TEXT).performClick());
+            }
+            intent.putExtra("peerUid",sender).putExtra("peerName","Test Sender");
+            try(ActivityScenario<ChatActivity> chat=ActivityScenario.launch(intent)){
+                until(chat,"Missing delivered text",a->match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null
+                    &&match(a,"Realtime chat",View.FIND_VIEWS_WITH_TEXT)!=null);
+                Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
+                assertNotNull(Tasks.await(thread.get(Source.SERVER),30,TimeUnit.SECONDS).get("readAt."+receiver));
+            }
+            try(ActivityScenario<InboxActivity> inbox=ActivityScenario.launch(InboxActivity.class)){
+                until(inbox,"Unread did not clear",a->match(a,"Unread (0)",View.FIND_VIEWS_WITH_TEXT)!=null
+                    &&match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null);
+            }
+        } finally {auth.signOut();}
+    }
 }

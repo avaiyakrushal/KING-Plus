@@ -86,13 +86,15 @@ public class InboxActivity extends Activity {
         if (bold) t.setTypeface(null, Typeface.BOLD); return t;
     }
 
+    private boolean unreadOnly265;
+    private TextView all265, unread265, query265;
     private void renderShell() {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackground(KingRoyalTheme10021.page());
 
         LinearLayout head = new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(18),dp(10),dp(8),dp(4));head.setBackground(KingRoyalTheme10021.header(this));
         TextView title = label("Messages",27,DARK,true); head.addView(title,new LinearLayout.LayoutParams(0,dp(58),1));
-        TextView search = label("⌕",29,DARK,false); search.setGravity(Gravity.CENTER); search.setOnClickListener(v->showSearch()); head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(54)));
-        TextView plus = label("＋",29,DARK,false); plus.setGravity(Gravity.CENTER); plus.setOnClickListener(v->newChatDialog()); head.addView(plus,new LinearLayout.LayoutParams(dp(50),dp(54)));
+        TextView search = label("⌕",29,DARK,false); search.setContentDescription("Search conversations"); search.setGravity(Gravity.CENTER); search.setOnClickListener(v->showSearch()); head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(54)));
+        TextView plus = label("＋",29,DARK,false); plus.setContentDescription("Start a conversation"); plus.setGravity(Gravity.CENTER); plus.setOnClickListener(v->newChatDialog()); head.addView(plus,new LinearLayout.LayoutParams(dp(50),dp(54)));
         root.addView(head);
 
         LinearLayout notice940=new LinearLayout(this);notice940.setGravity(Gravity.CENTER_VERTICAL);notice940.setPadding(dp(14),dp(6),dp(10),dp(6));notice940.setBackground(KingRoyalTheme10021.card(this,14));
@@ -100,10 +102,23 @@ public class InboxActivity extends Activity {
         TextView view940=label("View",11,0xff2b2500,true);view940.setGravity(Gravity.CENTER);view940.setBackground(bg(0xffffe500,10));view940.setOnClickListener(v->showCloudNotifications940(""));notice940.addView(view940,new LinearLayout.LayoutParams(dp(68),dp(36)));
         LinearLayout.LayoutParams np940=new LinearLayout.LayoutParams(-1,dp(58));np940.setMargins(dp(12),0,dp(12),dp(6));root.addView(notice940,np940);
 
-        TextView recentTitle=label("Hot someone to chat",13,0xff5f5964,true);recentTitle.setPadding(dp(18),0,0,0);root.addView(recentTitle,new LinearLayout.LayoutParams(-1,dp(34)));
+        TextView recentTitle=label("Recent conversations",13,0xff5f5964,true);recentTitle.setPadding(dp(18),0,0,0);root.addView(recentTitle,new LinearLayout.LayoutParams(-1,dp(34)));
         root.addView(recentFriends940(),new LinearLayout.LayoutParams(-1,dp(78)));
         View dividerTop = new View(this); dividerTop.setBackgroundColor(0xffeeecef); root.addView(dividerTop,new LinearLayout.LayoutParams(-1,dp(1)));
 
+        LinearLayout filters=new LinearLayout(this);
+        filters.setPadding(dp(14),dp(4),dp(14),dp(4));
+        all265=label("All",14,DARK,true);unread265=label("Unread",14,DARK,true);
+        query265=label("",13,PURPLE,true);query265.setSingleLine(true);
+        query265.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        for(TextView option:new TextView[]{all265,unread265,query265}){
+            option.setGravity(Gravity.CENTER);
+            filters.addView(option,new LinearLayout.LayoutParams(0,dp(44),option==query265?1.3f:1f));
+        }
+        all265.setOnClickListener(v->{unreadOnly265=false;renderCurrentInbox10029();});
+        unread265.setOnClickListener(v->{unreadOnly265=true;renderCurrentInbox10029();});
+        query265.setOnClickListener(v->{activeSearch10029="";renderCurrentInbox10029();});
+        root.addView(filters);
         ScrollView sv = new ScrollView(this); list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(0,0,0,dp(16)); sv.addView(list);
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         addBottomNav(root,4);
@@ -151,7 +166,7 @@ public class InboxActivity extends Activity {
             if(actual!=null&&me!=null&&actual.getUid().equals(me.getUid()))loadInbox();});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(42));p.setMargins(dp(12),dp(7),dp(12),dp(7));list.addView(state,p);
     }
-    private void addSystemRows940(){addSystemRow940("🔔","Interactive notifications","Follows, gifts and room activity",()->showCloudNotifications940(""));addSystemRow940("👑","KING Official","Safety, events and app notices",()->showCloudNotifications940(""));addSystemRow940("🎤","Room invitations","Party and game invitations",()->showCloudNotifications940("room_invite"));}
+    private void addSystemRows940(){addSystemRow940("🎤","Room invitations","Party and game invitations",()->showCloudNotifications940("room_invite"));}
     private void addSystemRow940(String icon,String title,String sub,Runnable action){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(8),dp(14),dp(8));row.setBackground(KingRoyalTheme10021.card(this,14));TextView av=label(icon,23,DARK,false);av.setGravity(Gravity.CENTER);av.setBackground(bg(0xfffff1d6,27));row.addView(av,new LinearLayout.LayoutParams(dp(52),dp(52)));LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,0,0);info.addView(label(title,15,DARK,true),new LinearLayout.LayoutParams(-1,dp(28)));TextView sb=label(sub,12,MUTED,false);sb.setSingleLine(true);info.addView(sb,new LinearLayout.LayoutParams(-1,dp(24)));row.addView(info,new LinearLayout.LayoutParams(0,dp(52),1));TextView ar=label("›",24,0xffaaa4ad,false);ar.setGravity(Gravity.CENTER);row.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(52)));row.setOnClickListener(v->KingSafe.run(this,"ui-action",action));LinearLayout.LayoutParams rowLp=new LinearLayout.LayoutParams(-1,dp(76));rowLp.setMargins(dp(10),dp(4),dp(10),dp(4));list.addView(row,rowLp);}
     private void addQuick(LinearLayout host,String icon,String text,Runnable action){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER);
@@ -168,7 +183,7 @@ public class InboxActivity extends Activity {
         // v10.0.23: Names alone are not verified Firebase identities. Never show ghost threads.
         // Real conversations populate from the authenticated user's direct_threads listener.
         if(me==null)inboxState940="Sign in to sync real conversations";
-        else if(db==null)inboxState940="Cloud unavailable • showing local conversations";
+        else if(db==null)inboxState940="Cloud unavailable • tap to retry";
         else inboxState940="Syncing conversations…";
         renderCurrentInbox10029();
 
@@ -218,6 +233,9 @@ public class InboxActivity extends Activity {
                 List<?> members10033=(List<?>)membersValue10033;
                 if(members10033.size()!=2||!(members10033.get(0) instanceof String)
                     ||!(members10033.get(1) instanceof String))continue;
+                if((doc.get("updatedAt")!=null&&!(doc.get("updatedAt") instanceof Timestamp))
+                    ||(doc.get("lastMessage")!=null&&!(doc.get("lastMessage") instanceof String))
+                    ||(doc.get("lastSenderUid")!=null&&!(doc.get("lastSenderUid") instanceof String)))continue;
                 String first10033=(String)members10033.get(0);
                 String second10033=(String)members10033.get(1);
                 if(!KingSixPages10038.exactPrivateThreadMembers(first10033,second10033,me.getUid()))continue;
@@ -248,9 +266,23 @@ public class InboxActivity extends Activity {
         }
         return filtered10029;
     }
-    private void renderCurrentInbox10029(){renderModels(searchResults10029());}
+    private void renderCurrentInbox10029(){
+        List<ThreadModel> results=searchResults10029();
+        ArrayList<ThreadModel> unread=new ArrayList<>();
+        for(ThreadModel m:results)if(m.unread)unread.add(m);
+        if(all265!=null){
+            all265.setText("All ("+results.size()+")");
+            unread265.setText("Unread ("+unread.size()+")");
+            all265.setBackground(bg(unreadOnly265?Color.TRANSPARENT:0xffffdf72,22));
+            unread265.setBackground(bg(unreadOnly265?0xffffdf72:Color.TRANSPARENT,22));
+            query265.setVisibility(activeSearch10029.isEmpty()?View.GONE:View.VISIBLE);
+            query265.setText("✕  "+activeSearch10029);
+            query265.setContentDescription("Clear search "+activeSearch10029);
+        }
+        renderModels(unreadOnly265?unread:results);
+    }
 
-    private long timeOf(DocumentSnapshot d){Timestamp t=d.getTimestamp("updatedAt");return t==null?0:t.toDate().getTime();}
+    private long timeOf(DocumentSnapshot d){Timestamp t=d.get("updatedAt") instanceof Timestamp?d.getTimestamp("updatedAt"):null;return t==null?0:t.toDate().getTime();}
     private String formatTime(Timestamp t){
         if(t==null)return ""; Date d=t.toDate(); long diff=System.currentTimeMillis()-d.getTime();
         if(diff<24L*60*60*1000)return new SimpleDateFormat("HH:mm",Locale.getDefault()).format(d);
@@ -260,13 +292,13 @@ public class InboxActivity extends Activity {
     private String initial(String name){if(name==null||name.trim().isEmpty())return "●";return name.trim().substring(0,1).toUpperCase(Locale.getDefault());}
 
     private void renderModels(List<ThreadModel> source){
-        if(list==null)return; refreshRecentFriends10022();list.removeAllViews();addSystemRows940();addInboxState940();
+        if(list==null)return; refreshRecentFriends10022();list.removeAllViews();addInboxState940();if(!unreadOnly265&&activeSearch10029.isEmpty())addSystemRows940();
         if(source==null||source.isEmpty()){
             LinearLayout empty=new LinearLayout(this);empty.setOrientation(LinearLayout.VERTICAL);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(70),dp(24),dp(24));
             TextView icon=label("💬",52,0xffbbb4c1,false);icon.setGravity(Gravity.CENTER);empty.addView(icon,new LinearLayout.LayoutParams(-1,dp(72)));
-            TextView t=label(activeSearch10029.isEmpty()?"No messages yet":"No matching messages",18,DARK,true);
+            TextView t=label(unreadOnly265?"No unread conversations":activeSearch10029.isEmpty()?"No messages yet":"No matching messages",18,DARK,true);
             t.setGravity(Gravity.CENTER);empty.addView(t);
-            TextView s=label(me==null?"Sign in to sync real conversations":"Start a chat from Discover or Friends",13,MUTED,false);s.setGravity(Gravity.CENTER);empty.addView(s);
+            TextView s=label(unreadOnly265?"Tap All to view conversations":me==null?"Sign in to sync real conversations":"Start a chat from Discover or Friends",13,MUTED,false);s.setGravity(Gravity.CENTER);empty.addView(s);
             list.addView(empty,new LinearLayout.LayoutParams(-1,dp(230)));return;
         }
         for(ThreadModel m:source)addThreadRow(m);
@@ -276,7 +308,7 @@ public class InboxActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(10),dp(14),dp(10));row.setBackground(KingRoyalTheme10021.card(this,14));
         TextView avatar=label(m.icon,20,Color.WHITE,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(bg(0xffa86af1,28));row.addView(avatar,new LinearLayout.LayoutParams(dp(52),dp(52)));
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,dp(6),0);
-        TextView n=label(m.name,16,DARK,true);info.addView(n,new LinearLayout.LayoutParams(-1,dp(27)));
+        TextView n=label(m.name,16,DARK,true);n.setSingleLine(true);n.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(n,new LinearLayout.LayoutParams(-1,dp(27)));
         TextView p=label(m.preview,13,m.unread?0xff3a3540:MUTED,m.unread);p.setSingleLine(true);info.addView(p,new LinearLayout.LayoutParams(-1,dp(25)));
         row.addView(info,new LinearLayout.LayoutParams(0,dp(54),1));
         LinearLayout meta=new LinearLayout(this);meta.setOrientation(LinearLayout.VERTICAL);meta.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
@@ -379,19 +411,22 @@ public class InboxActivity extends Activity {
     }
     private void openSocial(){startActivity(new Intent(this,SocialActivity.class));}
 
+    private void lookupError265(String uid){
+        if(inboxCurrent10023(uid))Toast.makeText(this,"Unable to verify VIP profile. Try again.",Toast.LENGTH_LONG).show();
+    }
     private void newChatDialog() {
-        final EditText name=new EditText(this);name.setHint("Friend name");final EditText uid=new EditText(this);uid.setHint("KING ID, VIP888888 or Firebase UID");
+        final EditText name=new EditText(this);name.setHint("Friend name (optional)");final EditText uid=new EditText(this);uid.setHint("KING ID, VIP888888 or Firebase UID");
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),0,dp(18),0);box.addView(name);box.addView(uid);
         new AlertDialog.Builder(this).setTitle("New message").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{
             String n=name.getText().toString().trim(),id10022=uid.getText().toString().trim();
-            if(!KingIdentity964.sixDigits(id10022)&&!KingIdentity964.firebaseUid(id10022)&&!id10022.matches("(?i)VIP[1-9][0-9]{5}")){Toast.makeText(this,"Enter a six-digit KING ID or real Firebase UID",Toast.LENGTH_LONG).show();return;}
+            if(!KingIdentity964.sixDigits(id10022)&&!KingIdentity964.firebaseUid(id10022)&&!id10022.matches("(?i)VIP[0-9]{6}")){Toast.makeText(this,"Enter a six-digit KING ID or real Firebase UID",Toast.LENGTH_LONG).show();return;}
             if(me!=null&&id10022.equals(me.getUid())){Toast.makeText(this,"You cannot message yourself",Toast.LENGTH_SHORT).show();return;}
             if(n.isEmpty())n="KING Friend";
             final String requestedName10025=n,requestedUid10025=id10022;
             FirebaseUser requestOwner10025=FirebaseAuth.getInstance().getCurrentUser();
             if(requestOwner10025==null||db==null){Toast.makeText(this,"Sign in to start a real chat",Toast.LENGTH_SHORT).show();return;}
             final String requester10025=requestOwner10025.getUid();
-            if(requestedUid10025.matches("(?i)VIP[1-9][0-9]{5}")){
+            if(requestedUid10025.matches("(?i)VIP[0-9]{6}")){
                 final String premium=requestedUid10025.substring(3);
                 db.collection("king_vip_number_registry").document(premium).get(com.google.firebase.firestore.Source.SERVER)
                     .addOnSuccessListener(reserved->{
@@ -405,11 +440,13 @@ public class InboxActivity extends Activity {
                                 if(!peerUid.equals(grant.getString("uid"))||!premium.equals(grant.getString("vipNumber"))){
                                     Toast.makeText(this,"VIP ID not verified",Toast.LENGTH_LONG).show();return;}
                                 db.collection("public_profiles").document(peerUid).get(com.google.firebase.firestore.Source.SERVER)
-                                    .addOnSuccessListener(profile->{if(inboxCurrent10023(requester10025)&&profile.exists()){
+                                    .addOnSuccessListener(profile->{if(!inboxCurrent10023(requester10025))return;
+                                        if(!profile.exists()){Toast.makeText(this,"Profile unavailable",Toast.LENGTH_SHORT).show();return;}
+                                        {
                                         String verified=profile.getString("displayName");
                                         openChat(verified==null||verified.trim().isEmpty()?requestedName10025:verified,peerUid);
-                                    }});
-                            });
+                                    }}).addOnFailureListener(err->lookupError265(requester10025));
+                            }).addOnFailureListener(err->lookupError265(requester10025));
                     }).addOnFailureListener(err->{if(inboxCurrent10023(requester10025))Toast.makeText(this,"VIP lookup unavailable",Toast.LENGTH_LONG).show();});
                 return;
             }

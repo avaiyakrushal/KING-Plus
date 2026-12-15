@@ -104,6 +104,7 @@ public class ChatActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         peerName = clean(getIntent().getStringExtra("peerName"), "KING Friend");
         peerUid = clean(getIntent().getStringExtra("peerUid"), "");
         myName = mainPrefs().getString("name", "KING User");
@@ -115,6 +116,10 @@ public class ChatActivity extends Activity {
         if(cloudMode)rememberRecent(peerName);
         render();
         if (!cloudMode) loadLocal();
+        else {
+            composer.setText(getSharedPreferences("chat_store",MODE_PRIVATE).getString("draft265_"+me.getUid().length()+"_"+me.getUid()+"_"+peerUid,""));
+            composer.setSelection(composer.length());
+        }
         chatLastOnline940=KingNetwork.online(this);
         chatNetworkCallback940=KingNetwork.watch(this,online->runOnUiThread(()->{
             boolean recovered=online&&!chatLastOnline940;chatLastOnline940=online;
@@ -144,7 +149,7 @@ public class ChatActivity extends Activity {
             latestButton10068=history.findViewById(R.id.chat_latest_10068);
             older10068.setOnClickListener(v->olderPage10068());newer10068.setOnClickListener(v->newerPage10068());
             latestButton10068.setOnClickListener(v->showLatest10068());root.addView(history);
-            status.setOnClickListener(v->restartCloud10068());
+            status.setOnClickListener(v->{restartCloud10068();flushPendingText940();});
         }
 
         scroll = new ScrollView(this); scroll.setFillViewport(true); messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(dp(12), dp(12), dp(12), dp(18)); scroll.addView(messages);
@@ -165,8 +170,8 @@ public class ChatActivity extends Activity {
 
         LinearLayout compose = new LinearLayout(this); compose.setGravity(Gravity.CENTER_VERTICAL); compose.setPadding(dp(10), dp(6), dp(10), dp(10)); compose.setBackgroundColor(Color.WHITE);
         composer = new EditText(this); composer.setHint("Message…"); composer.setSingleLine(false); composer.setMaxLines(4); composer.setTextColor(DARK); composer.setHintTextColor(0xff9a95a4); composer.setPadding(dp(14), dp(4), dp(14), dp(4)); composer.setBackground(bg(0xfff0eff4, 22));
-        compose.addView(composer, new LinearLayout.LayoutParams(0, dp(50), 1));
-        TextView send = label("➤", 26, Color.WHITE, true); send.setGravity(Gravity.CENTER); send.setBackground(bg(PURPLE, 25)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(50), dp(50)); sp.setMargins(dp(8),0,0,0); compose.addView(send, sp); send.setOnClickListener(v -> { String text = composer.getText().toString().trim(); if (!text.isEmpty()) sendText(text); });
+        composer.setContentDescription("Write message"); composer.setMinHeight(dp(50)); compose.addView(composer, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView send = label("➤", 26, Color.WHITE, true); send.setGravity(Gravity.CENTER); send.setBackground(bg(PURPLE, 25)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(50), dp(50)); sp.setMargins(dp(8),0,0,0); compose.addView(send, sp); send.setContentDescription("Send message"); send.setOnClickListener(v -> { String text = composer.getText().toString().trim(); if (!text.isEmpty()) sendText(text,true); });
         root.addView(compose);
         setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
@@ -228,7 +233,7 @@ public class ChatActivity extends Activity {
         for(DocumentSnapshot incoming:latest10068){
             Timestamp time=incoming.getTimestamp("createdAt");String sender=incoming.getString("senderUid");
             if(time!=null&&sender!=null&&!me.getUid().equals(sender)&&!incoming.getMetadata().hasPendingWrites()){
-                long millis=time.toDate().getTime();if(millis>lastReadConfirmed10047)markRead(millis);break;
+                long millis=time.getSeconds()*1000000L+time.getNanoseconds()/1000;if(millis>readReceiptTarget10048)receiptTime265=time;if(millis>lastReadConfirmed10047)markRead(millis);break;
             }
         }
     }
@@ -285,7 +290,9 @@ public class ChatActivity extends Activity {
     }
 
     private boolean cloudTextSending10042;
-    private void sendText(String text) {
+    private void sendText(String text){sendText(text,false);}
+    private void sendText(String text,boolean typed) {
+        if(cloudMode&&!chatSessionCurrent10040())return;
         if(cloudTextSending10042){Toast.makeText(this,"Sending previous message…",Toast.LENGTH_SHORT).show();return;}
         if(!cloudMode && peerUid!=null && !peerUid.isEmpty()){
             Toast.makeText(this,"Sign in again to send a real message",Toast.LENGTH_LONG).show();return;
@@ -293,9 +300,10 @@ public class ChatActivity extends Activity {
         if (isBlocked()) { Toast.makeText(this,"Unblock this account before messaging",Toast.LENGTH_SHORT).show(); return; }
         if (text.length() > 1000) { Toast.makeText(this,"Message is too long",Toast.LENGTH_SHORT).show(); return; }
         if (!replyPreview.isEmpty()) text="↪ "+replyName+": "+shortReply620(replyPreview)+"\n"+text;
+        if(text.length()>1000){composer.setError("Message including reply must fit in 1000 characters");return;}
         if (cloudMode){cloudTextSending10042=true;sendCloudMessage(text, "text", "");} else saveLocal(text, "text", "", true);
         clearReply620();
-        composer.setText("");
+        if(typed)composer.setText("");
     }
 
     private void sendCloudMessage(String text, String type, String mediaUrl) {
@@ -319,21 +327,17 @@ public class ChatActivity extends Activity {
         if(!mediaUrl.isEmpty())msg.put("mediaUrl",mediaUrl);
         msg.put("createdAt",FieldValue.serverTimestamp());
         com.google.firebase.firestore.DocumentReference threadRef10040=db.collection("direct_threads").document(chatId);
-        // Firestore rules check an existing parent thread for each message. First
-        // create a non-visible skeleton; publish the inbox summary only AFTER
-        // the message itself was confirmed on the server.
+        // Ensure membership exists before committing the message and summary together.
         Map<String,Object> skeleton10040=new HashMap<>();
         skeleton10040.put("members",members);skeleton10040.put("memberNames",names);
         threadRef10040.set(skeleton10040,SetOptions.merge()).addOnSuccessListener(v->{
             if(!chatSessionCurrent10040())return;
-            if(cloudListenFailed10068)restartCloud10068();
-            threadRef10040.collection("messages").document("m_"+sendId10040).set(msg)
+            if(chatVisible10068&&(cloudListenFailed10068||latest10068.isEmpty()))restartCloud10068();
+            db.batch().set(threadRef10040.collection("messages").document("m_"+sendId10040),msg)
+                .set(threadRef10040,thread,SetOptions.merge()).commit()
                 .addOnSuccessListener(sent->{
-                    cloudTextSending10042=false;
-                    if(!chatSessionCurrent10040())return;
-                    threadRef10040.set(thread,SetOptions.merge())
-                        .addOnSuccessListener(done->{if(chatSessionCurrent10040())status.setText("Realtime chat");})
-                        .addOnFailureListener(err->{if(chatSessionCurrent10040())status.setText("Sent • thread preview will refresh");});
+                    if("text".equals(type))cloudTextSending10042=false;
+                    if(chatSessionCurrent10040())status.setText("Realtime chat");
                 }).addOnFailureListener(err->handleSendFailure10040(sendId10040,text,type,mediaUrl));
         }).addOnFailureListener(err->handleSendFailure10040(sendId10040,text,type,mediaUrl));
     }
@@ -344,17 +348,18 @@ public class ChatActivity extends Activity {
         db.collection("direct_threads").document(chatId).collection("messages")
             .document("m_"+id).get(com.google.firebase.firestore.Source.SERVER)
             .addOnCompleteListener(result->{
-                cloudTextSending10042=false;
+                if("text".equals(type))cloudTextSending10042=false;
                 if(!chatSessionCurrent10040())return;
                 if(result.isSuccessful()&&result.getResult()!=null&&result.getResult().exists()){
                     status.setText("Sent • syncing conversation");return;
                 }
                 status.setText("Not sent • saved locally for retry");
                 if("text".equals(type))queuePendingText940(id,text);
-                saveLocal(text,type,mediaUrl,true);
+                else status.setText("Media not sent • select it again");
             });
     }
 
+    private Timestamp receiptTime265;
     private long lastReadConfirmed10047=-1L;
     private long readReceiptTarget10048=-1L;
     private boolean readReceiptPending10048;
@@ -366,7 +371,7 @@ public class ChatActivity extends Activity {
         final String owner10048=me.getUid();
         readReceiptPending10048=true;
         Map<String,Object> patch=new HashMap<>();
-        patch.put("readAt."+owner10048,FieldValue.serverTimestamp());
+        patch.put("readAt."+owner10048,receiptTime265);
         db.collection("direct_threads").document(chatId).update(patch)
             .addOnSuccessListener(done10048->{
                 readReceiptPending10048=false;
@@ -444,7 +449,7 @@ public class ChatActivity extends Activity {
         }catch(Exception ignored){}
     }
     private void flushPendingText940(){
-        if(!chatSessionCurrent10040()||!KingNetwork.online(this))return;
+        if(!chatSessionCurrent10040()||!KingNetwork.online(this)||isBlocked())return;
         try{
             SharedPreferences p=getSharedPreferences("chat_store",MODE_PRIVATE);JSONArray a=new JSONArray(p.getString(pendingKey940(),"[]"));if(a.length()==0){if(status!=null)status.setText("Realtime chat");return;}
             JSONObject o=a.getJSONObject(0);String id=o.optString("id",""),text=o.optString("text","");if(id.isEmpty()||text.isEmpty()){removePendingHead940(a,p);flushPendingText940();return;}
@@ -456,10 +461,10 @@ public class ChatActivity extends Activity {
             skeleton10040.put("members",members);skeleton10040.put("memberNames",names);
             ref10040.set(skeleton10040,SetOptions.merge()).addOnSuccessListener(v->{
                 if(!chatSessionCurrent10040())return;
-                ref10040.collection("messages").document("m_"+id).set(msg)
+                db.batch().set(ref10040.collection("messages").document("m_"+id),msg).set(ref10040,thread,SetOptions.merge()).commit()
                     .addOnSuccessListener(sent->{
                         if(!chatSessionCurrent10040())return;
-                        ref10040.set(thread,SetOptions.merge());
+
                         removePendingHead940(a,p);flushPendingText940();
                     }).addOnFailureListener(e->{
                         if(!chatSessionCurrent10040())return;
@@ -475,7 +480,12 @@ public class ChatActivity extends Activity {
         }catch(Exception ignored){}
     }
     private void removePendingHead940(JSONArray a,SharedPreferences p){
-        try{JSONArray n=new JSONArray();for(int i=1;i<a.length();i++)n.put(a.get(i));p.edit().putString(pendingKey940(),n.toString()).apply();}catch(Exception ignored){}
+        try{
+            String sent=a.getJSONObject(0).optString("id");
+            JSONArray current=new JSONArray(p.getString(pendingKey940(),"[]"));
+            JSONArray n=new JSONArray();
+            for(int i=0;i<current.length();i++)if(!sent.equals(current.getJSONObject(i).optString("id")))n.put(current.get(i));
+            p.edit().putString(pendingKey940(),n.toString()).apply();}catch(Exception ignored){}
     }
 
     private String localThreadKey10040(){
@@ -494,6 +504,8 @@ public class ChatActivity extends Activity {
         if(cloudMode&&chatSessionCurrent10040())restartCloud10068();
     }
     @Override protected void onStop(){
+        if(cloudMode&&composer!=null)getSharedPreferences("chat_store",MODE_PRIVATE).edit()
+            .putString("draft265_"+me.getUid().length()+"_"+me.getUid()+"_"+peerUid,composer.getText().toString()).apply();
         chatVisible10068=false;stopCloud10068();stopOwnBlockSync10082();stopVoice(false);super.onStop();
     }
     @Override protected void onResume(){
@@ -525,7 +537,7 @@ public class ChatActivity extends Activity {
         LinearLayout wrap = new LinearLayout(this); wrap.setGravity(mine ? Gravity.END : Gravity.START); wrap.setPadding(0, dp(3), 0, dp(3));
         String ownBubble940=KingCosmetics.bubble(this);int ownBubbleColor940=KingCosmetics.bubbleColor(ownBubble940);
         LinearLayout bubble = new LinearLayout(this); bubble.setOrientation(LinearLayout.VERTICAL); bubble.setPadding(dp(12), dp(8), dp(12), dp(7)); bubble.setBackground(bg("gift".equals(type)?0xfffff2c7:(mine ? ownBubbleColor940 : Color.WHITE), 18));
-        if("gift".equals(type)){ TextView giftTitle=label("🎁  GIFT",11,0xff8c6515,true); bubble.addView(giftTitle); TextView body=label(text,18,0xff3d2d12,true); body.setPadding(0,dp(5),0,dp(3)); bubble.addView(body); TextView sub=label("Sent in KING Plus chat • TEST/no billing",10,0xff8a7756,false); bubble.addView(sub); }
+        if("gift".equals(type)){ TextView giftTitle=label("🎁  GIFT",11,0xff8c6515,true); bubble.addView(giftTitle); TextView body=label(text,18,0xff3d2d12,true); body.setPadding(0,dp(5),0,dp(3)); bubble.addView(body); TextView sub=label("KING Plus gift",10,0xff8a7756,false); bubble.addView(sub); }
         else { TextView body = label(text, 15, mine ? Color.WHITE : DARK, false); bubble.addView(body); }
         final String fullRoomId992=cloudMode?KingRoomInvite959.parse(text):"";
         if(!fullRoomId992.isEmpty()){
@@ -543,7 +555,7 @@ public class ChatActivity extends Activity {
         }
         if (!media.isEmpty()) { TextView open = label(type.equals("photo") ? "Tap to view photo" : "Tap to play voice", 12, mine ? 0xffeee7ff : PURPLE, true); open.setPadding(0,dp(5),0,0); open.setOnClickListener(v -> openMedia(media, type)); bubble.addView(open); }
         String meta = DateFormat.getTimeInstance(DateFormat.SHORT).format(when) + (mine ? (seen ? "  ✓✓" : "  ✓") : ""); TextView time = label(meta, 10, "gift".equals(type)?0xff8a7756:(mine ? KingCosmetics.bubbleMetaColor(ownBubble940) : 0xff96909f), false); time.setGravity(Gravity.END); bubble.addView(time);
-        bubble.setOnLongClickListener(v->{messageActions620(text);return true;});
+        bubble.setOnLongClickListener(v->{messageActions620(text,mine);return true;});
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.width = (int)(getResources().getDisplayMetrics().widthPixels * .76f); wrap.addView(bubble,bp); messages.addView(wrap,new LinearLayout.LayoutParams(-1,-2));
     }
 
@@ -634,7 +646,7 @@ public class ChatActivity extends Activity {
         final String giftId10044="fg_"+java.util.UUID.randomUUID().toString().replace("-","");
         doc973.set(threadSkeleton10044,SetOptions.merge()).addOnSuccessListener(v->{
             if(!chatSessionCurrent10040())return;
-            if(cloudListenFailed10068)restartCloud10068();
+            if(chatVisible10068&&(cloudListenFailed10068||latest10068.isEmpty()))restartCloud10068();
             Map<String,Object> gift973=new HashMap<>();
             gift973.put("senderUid",sender973);
             gift973.put("recipientUid",target973);
@@ -710,8 +722,9 @@ public class ChatActivity extends Activity {
         }).addOnFailureListener(error->{if(liveCurrent10068(epoch))Toast.makeText(this,"Gift history unavailable • reconnect",Toast.LENGTH_SHORT).show();});
     }
 
-    private void messageActions620(String text) {
-        String[] a={"↩ Reply","🎁 Send gift","😊 Send emoji","🔗 Share room"};new AlertDialog.Builder(this).setTitle(peerName).setItems(a,(d,w)->{if(w==0){replyName=peerName;replyPreview=text;replyBar.setText("↩ Replying to "+peerName+" • "+shortReply620(text)+"   ✕");replyBar.setVisibility(View.VISIBLE);composer.requestFocus();}else if(w==1)directGiftPanel620();else if(w==2)directEmojiPanel620();else shareRoom();}).show();
+    private void messageActions620(String text,boolean mine) {
+        String author=mine?myName:peerName;
+        String[] a={"↩ Reply","🎁 Send gift","😊 Send emoji","🔗 Share room"};new AlertDialog.Builder(this).setTitle(peerName).setItems(a,(d,w)->{if(w==0){replyName=author;replyPreview=text;replyBar.setText("↩ Replying to "+author+" • "+shortReply620(text)+"   ✕");replyBar.setVisibility(View.VISIBLE);composer.requestFocus();composer.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(composer,0));}else if(w==1)directGiftPanel620();else if(w==2)directEmojiPanel620();else shareRoom();}).show();
     }
     private void clearReply620(){replyName="";replyPreview="";if(replyBar!=null)replyBar.setVisibility(View.GONE);}
     private String shortReply620(String s){if(s==null)return "";String x=s.replace('\n',' ').trim();return x.length()>42?x.substring(0,42)+"…":x;}

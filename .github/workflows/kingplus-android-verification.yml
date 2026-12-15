@@ -61,7 +61,7 @@ jobs:
 
       - name: Run Home and Party Firestore emulator regressions
         run: |
-          for suite in tests/firestore/party-random165.test.mjs \
+          for suite in tests/firestore/privacy-block-dm-firestore.test.mjs tests/firestore/live-profiles-history-v10068.test.mjs tests/firestore/party-random165.test.mjs \
               tests/firestore/carrom-party162.test.mjs \
               tests/firestore/bingo171.test.mjs \
               tests/firestore/social172.test.mjs \
