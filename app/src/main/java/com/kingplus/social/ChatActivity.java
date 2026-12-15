@@ -368,8 +368,9 @@ public class ChatActivity extends Activity {
                     status.setText("Sent • syncing conversation");return;
                 }
                 status.setText("Not sent • saved locally for retry");
-                if("text".equals(type)&&!queuePendingText940(id,text)){status.setText("Not sent • queue unavailable");if(composer.getText().length()==0)composer.setText(text);else new AlertDialog.Builder(this).setTitle("Unsent message").setMessage(text).setPositiveButton("Copy",(d,w)->copyMessage268(text)).setNegativeButton("Close",null).show();}
-                else status.setText("Media not sent • select it again");
+                if("text".equals(type)){
+                    if(!queuePendingText940(id,text)){status.setText("Not sent • queue unavailable");if(composer.getText().length()==0)composer.setText(text);else new AlertDialog.Builder(this).setTitle("Unsent message").setMessage(text).setPositiveButton("Copy",(d,w)->copyMessage268(text)).setNegativeButton("Close",null).show();}
+                }else status.setText("Media not sent • select it again");
             });
     }
 
@@ -473,7 +474,7 @@ public class ChatActivity extends Activity {
     private void flushPendingText940(){
         if(pendingFlush268||!chatVisible10068||!chatSessionCurrent10040()||!KingNetwork.online(this)||isBlocked())return;
         try{
-            SharedPreferences p=getSharedPreferences("chat_store",MODE_PRIVATE);JSONArray a=new JSONArray(p.getString(pendingKey940(),"[]"));if(a.length()==0){if(status!=null)status.setText("Realtime chat");return;}
+            SharedPreferences p=getSharedPreferences("chat_store",MODE_PRIVATE);JSONArray a=new JSONArray(p.getString(pendingKey940(),"[]"));if(a.length()==0)return;
             JSONObject o=a.getJSONObject(0);String id=o.optString("id",""),text=o.optString("text","");if(id.isEmpty()||text.isEmpty()){removePendingHead940(a,p);flushPendingText940();return;}
             Map<String,Object> thread=new HashMap<>();List<String> members=new ArrayList<>();members.add(me.getUid());members.add(peerUid);thread.put("members",members);Map<String,Object> names=new HashMap<>();names.put(me.getUid(),myName);names.put(peerUid,peerName);thread.put("memberNames",names);thread.put("lastMessage",text);thread.put("lastSenderUid",me.getUid());thread.put("updatedAt",FieldValue.serverTimestamp());
             if(!chatSessionCurrent10040())return;
