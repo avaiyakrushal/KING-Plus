@@ -842,6 +842,19 @@ public class MeProfileNavigationTest {
                 });
                 until(chat,"Message acknowledgement missing",a->match(a,body,View.FIND_VIEWS_WITH_TEXT)!=null
                     &&match(a,"Realtime chat",View.FIND_VIEWS_WITH_TEXT)!=null);
+                until(chat,"Compact message layout not measured",a->{
+                    View message=match(a,body,View.FIND_VIEWS_WITH_TEXT);
+                    return message!=null&&message.getWidth()>0;
+                });
+                chat.onActivity(a->{
+                    View message=match(a,body,View.FIND_VIEWS_WITH_TEXT);
+                    View bubble=(View)message.getParent();
+                    assertTrue("Bubble must be narrower than the conversation",bubble.getWidth()<a.getResources().getDisplayMetrics().widthPixels*.73f);
+                    View avatar=match(a,"Chat profile photo",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                    assertNotNull(avatar);assertTrue(avatar.getClipToOutline());assertEquals(avatar.getWidth(),avatar.getHeight());
+                    assertNotNull(match(a,"Send Gift",View.FIND_VIEWS_WITH_TEXT));
+                    assertFalse(KingGiftSound993.enabled(a));
+                });
                 Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
                 assertEquals(body,Tasks.await(thread.get(Source.SERVER),30,TimeUnit.SECONDS).getString("lastMessage"));
                 chat.onActivity(a->assertEquals("next draft",((EditText)match(a,"Write message",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)).getText().toString()));
