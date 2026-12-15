@@ -23,7 +23,9 @@ final class KingHuntPanel250 {
  private final Activity a;private final String room;private final BooleanSupplier active;
  private final Handler h=new Handler(Looper.getMainLooper());
  private final LinearLayout[] cards=new LinearLayout[8];
- private AlertDialog dialog;private TextView timer,score,status;private boolean busy,open,stopped;
+ private AlertDialog dialog;private TextView timer,score,status,walletDisplay271;private boolean busy,open,stopped;
+ private com.google.firebase.firestore.ListenerRegistration walletListener271;
+ private boolean huntBalanceKnown271;
  private long round=-1,deadline,anchorServer,anchorElapsed,lastWinnerRound=-1;private int winner=-1;private boolean legacy;
  KingHuntPanel250(Activity a,String room,BooleanSupplier active){this.a=a;this.room=room;this.active=active;}
  private long stake=10,balance,total,historyRound=-1;
@@ -330,7 +332,7 @@ final class KingHuntPanel250 {
  }
  private void render(){
   total=0;for(long b:bets)total+=b;
-  score.setText(practice?"Practice 💎 "+balance:"💎 "+balance+"  •  Today +"+todayWon);
+  score.setText(huntBalanceKnown271?"Hunt points: "+balance+"  •  Today +"+todayWon:"Hunt points: —");
   status.setText(stake>balance?"Choose a smaller amount":practice?"Practice • tap to add "+stake:"Placed "+total+"  •  Live online pool");
   if(practice){
    java.util.Arrays.fill(ranks,0);
@@ -427,7 +429,6 @@ final class KingHuntPanel250 {
  private GradientDrawable bg(int top,int bottom,int stroke,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});d.setCornerRadius(dp(radius));d.setStroke(dp(1),stroke);return d;}
  private TextView text(String s,int size,int color){TextView v=new TextView(a);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setGravity(Gravity.CENTER);v.setPadding(dp(3),dp(3),dp(3),dp(3));return v;}
  private boolean current(){return !stopped&&!a.isFinishing()&&!a.isDestroyed()&&active.getAsBoolean()&&dialog!=null&&dialog.isShowing();}
- private final TextView[] hotLabels=new TextView[8];
  private final int[] ranks=new int[8];
  private java.util.List<?> recentRows=java.util.Collections.emptyList();
  private LinearLayout banner;
@@ -498,10 +499,11 @@ final class KingHuntPanel250 {
   TextView menu=text("☰",18,Color.WHITE);add(head,menu,34,.55f);
   TextView close=text("✕",17,Color.WHITE);close.setContentDescription("Close Hunt");close.setOnClickListener(v->dialog.dismiss());add(head,close,34,.55f);body.addView(head);
   LinearLayout strip=new LinearLayout(a);strip.setGravity(Gravity.CENTER_VERTICAL);
-  score=text("💎 —",12,Color.WHITE);score.setSingleLine(true);score.setAutoSizeTextTypeUniformWithConfiguration(8,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(strip,score,32,1.3f);
+  score=text("Hunt points: —",12,Color.WHITE);score.setSingleLine(true);score.setAutoSizeTextTypeUniformWithConfiguration(8,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);add(strip,score,32,1.3f);
   HorizontalScrollView recent=new HorizontalScrollView(a);recent.setHorizontalScrollBarEnabled(false);
   history=text("History ›",12,Color.WHITE);history.setSingleLine(true);history.setGravity(Gravity.CENTER_VERTICAL);history.setPadding(0,0,0,0);history.setMinimumHeight(dp(28));history.setOnClickListener(v->historySheet());recent.addView(history);add(strip,recent,32,1.2f);
   TextView more=text("☷",16,Color.WHITE);more.setOnClickListener(v->historySheet());add(strip,more,32,.24f);body.addView(strip);
+  walletDisplay271=text("Wallet diamonds: checking…",12,0xffffe79a);walletDisplay271.setContentDescription("Account wallet diamonds, separate from Hunt points");body.addView(walletDisplay271,-1,dp(29));
   previous=text("Last result",11,0xffffe99f);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->historySheet());body.addView(previous,-1,dp(30));
   banner=new LinearLayout(a);
   banner.setVisibility(View.GONE);body.addView(banner);
@@ -513,12 +515,6 @@ final class KingHuntPanel250 {
      icons[i]=BitmapFactory.decodeStream(stream);
     }catch(java.io.IOException ignored){}
     FrameLayout art=new FrameLayout(a);art.addView(icons[i]==null?text(name(i),11,Color.WHITE):animalImage(i),-1,-1);
-    TextView tag=text("",10,0xff451328);tag.setPadding(0,0,0,0);
-    tag.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-    tag.setBackground(bg(0xfffff399,0xffff9330,0xffffeac7,8));
-    tag.setVisibility(View.GONE);hotLabels[i]=tag;
-    FrameLayout.LayoutParams tagSize=new FrameLayout.LayoutParams(dp(38),dp(16),Gravity.TOP|Gravity.END);
-    tagSize.setMargins(0,dp(1),dp(1),0);art.addView(tag,tagSize);
     card.addView(art,new LinearLayout.LayoutParams(-1,0,1));
     TextView multiplier=text("×"+MULT[i],12,0xffffdf7c);
     multiplier.setPadding(0,0,0,0);
@@ -552,14 +548,31 @@ final class KingHuntPanel250 {
   });
   ScrollView scroll=new ScrollView(a);scroll.addView(body);
   dialog=new AlertDialog.Builder(a).setView(scroll).create();
-  dialog.setOnDismissListener(d->{stopped=true;if(detail!=null)detail.dismiss();if(editor!=null)editor.dismiss();h.removeCallbacksAndMessages(null);});dialog.show();
+  dialog.setOnDismissListener(d->{stopped=true;if(walletListener271!=null){walletListener271.remove();walletListener271=null;}if(detail!=null)detail.dismiss();if(editor!=null)editor.dismiss();h.removeCallbacksAndMessages(null);});dialog.show();
   android.view.Window w=dialog.getWindow();
   if(w!=null){
    android.util.DisplayMetrics dm=a.getResources().getDisplayMetrics();
    w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(Math.min(dp(396),dm.widthPixels-dp(12)),-2);
    w.setGravity(Gravity.CENTER);w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
   }
-  h.post(tick);call("view",-1);
+  watchWallet271();h.post(tick);call("view",-1);
+ }
+ private void watchWallet271(){
+  try{
+   com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+   if(user==null){walletDisplay271.setText("Wallet diamonds: sign in");return;}
+   final String uid=user.getUid();
+   walletListener271=com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("wallets").document(uid)
+    .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
+     if(!current())return;
+     com.google.firebase.auth.FirebaseUser now=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+     if(now==null||!uid.equals(now.getUid())){dialog.dismiss();return;}
+     if(error!=null||doc==null){walletDisplay271.setText("Wallet diamonds: unavailable");return;}
+     Object coins=doc.get("coins");
+     if(!(coins instanceof Number)||((Number)coins).longValue()<0){walletDisplay271.setText("Wallet diamonds: "+(!doc.exists()&&!doc.getMetadata().isFromCache()?"0":"—"));return;}
+     walletDisplay271.setText("💎 Wallet: "+java.text.NumberFormat.getIntegerInstance(new java.util.Locale("en","IN")).format(((Number)coins).longValue())+(doc.getMetadata().isFromCache()?" (cached)":""));
+    });
+  }catch(Exception error){walletDisplay271.setText("Wallet diamonds: unavailable");}
  }
  private long serverNow(){return anchorServer+SystemClock.elapsedRealtime()-anchorElapsed;}
  private final Runnable tick=new Runnable(){
@@ -605,7 +618,7 @@ final class KingHuntPanel250 {
   if(task.getException() instanceof com.google.firebase.functions.FirebaseFunctionsException){
    com.google.firebase.functions.FirebaseFunctionsException failure=(com.google.firebase.functions.FirebaseFunctionsException)task.getException();
    switch(failure.getCode()){
-    case NOT_FOUND: reason="Hunt is not deployed • choose Practice below";break;
+    case NOT_FOUND: reason="Live Hunt server unavailable • tap to retry";break;
     case UNAUTHENTICATED: reason="Sign in again to join Hunt";break;
     case PERMISSION_DENIED: reason="Rejoin this Party to play Hunt";break;
     case FAILED_PRECONDITION: reason="Round or balance changed • refreshing";break;
@@ -631,7 +644,7 @@ final class KingHuntPanel250 {
     receipts.add((Boolean.TRUE.equals(entry.get("refund"))?"Refund • ":"")+receipt(num(entry,"round",0),win,num(entry,"stake",0),num(entry,"award",0),used));
    }
   }
-  balance=num(m,"score",0);
+  balance=num(m,"score",0);huntBalanceKnown271=m.get("score") instanceof Number;
   Object amounts=m.get("amounts");
   legacy=amounts==null;
   if(legacy){
@@ -654,7 +667,7 @@ final class KingHuntPanel250 {
    }
   }
   render();
-  if(legacy)status.setText("Server update pending • one pick online • try Practice for all 8");
+  if(legacy)status.setText("Server update pending • one pick online");
   refresh();});}
  private static long num(Map<?,?> m,String k,long fallback){Object x=m.get(k);return x instanceof Number?((Number)x).longValue():fallback;}
  private String name(int i){return i>=0&&i<8?NAMES[i]:"—";}
@@ -668,11 +681,6 @@ final class KingHuntPanel250 {
   batch.setAlpha(batch.isEnabled()?1f:.55f);
   for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?"💎 "+bets[i]:"—");
   cards[i].setContentDescription(name(i)+" ×"+MULT[i]+", placed "+bets[i]);
-  TextView tag=hotLabels[i];String rank=ranks[i]>0?"Hot "+ranks[i]:"";
-  if(!rank.contentEquals(tag.getText())){
-   tag.setText(rank);tag.setVisibility(rank.isEmpty()?View.GONE:View.VISIBLE);
-   if(!rank.isEmpty()){tag.setAlpha(.25f);tag.animate().alpha(1f).setDuration(160).start();}
-  }
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff9ac40:hot?0xff9750e8:0xff7440bd,spin==i?0xff8a421e:0xff382173,hot?0xffffdf66:0xffbc9bff,12));
   cards[i].setScaleX(spin==i?1.035f:1f);cards[i].setScaleY(spin==i?1.035f:1f);
