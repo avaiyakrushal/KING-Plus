@@ -2357,7 +2357,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
             new LinearLayout.LayoutParams(bottomIcon197,iconTarget));
         micLabel=partyIconAction("🎙","Microphone",this::chooseMic223);
-        micLabel.setOnLongClickListener(v->{chooseMic223();return true;});
+        micLabel.setOnLongClickListener(null);
         LinearLayout.LayoutParams micSize=new LinearLayout.LayoutParams(iconTarget,iconTarget);
         micSize.gravity=Gravity.CENTER_VERTICAL;
         composer.addView(micLabel,new LinearLayout.LayoutParams(dp(48),Math.max(dp(48),iconTarget)));
@@ -3968,7 +3968,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             clearPending219();refreshMicControl();return;
         }
         if(permission219||!confirmedSeat219||mySeat!=pendingSeat219)return;
-        if(alone231()&&!voiceConferenceConnected10065){clearPending219();chooseMic223();return;}
         if(!canConnectPartyVoice())return;
         if(!KingPartySeatRoster190.unique(seatUids,pendingUid219,mySeat))return;
         clearPending219();toggleMic();
@@ -3978,7 +3977,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
         int seat=mySeat>0?mySeat:isOwner()&&hostConsoleEnabled?KingPartyLiveSeats9970.CONSOLE_SEAT:firstFreeMicSeat940();
         if(mySeat<1&&(seat<1||(seat!=KingPartyLiveSeats9970.CONSOLE_SEAT&&(roomLocked||lockedSeats.contains(seat))))){
-            requestMicSeat940();return;
+            toast("Choose an available unlocked mic seat.");return;
         }
         pendingSeat219=seat;pendingVisit219=presenceGeneration967;pendingUid219=user.getUid();pendingRoom219=roomId;
         int ticket=++pendingTicket219;
@@ -4152,44 +4151,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         KingSolo231 active=solo231;
         partyJoinHandler977.postDelayed(()->{if(active==solo231&&!soloLive231){endSolo231();toast("No mic input · retry");}},4000);
     }
-    private void chooseMic223(){
-        if(solo231!=null){endSolo231();return;}
-        if(pendingSeat219<1&&alone231()&&!voiceConferenceConnected10065){
-            soloSeat231=mySeat;soloVisit231=presenceGeneration967;soloRoom231=roomId;soloUid231=user.getUid();
-            startSolo231();return;
-        }
-        if(micOn||micTogglePending968||pendingSeat219>0||duoPeer223!=null||!publicDuo223()||user==null){
-            toggleMic();return;
-        }
-        final String room=roomId, uid=user.getUid();
-        final int visit=presenceGeneration967;
-        List<String> labels=new ArrayList<>(), peers=new ArrayList<>();
-        for(int i=1;i<=KingPartyLiveSeats9970.CONSOLE_SEAT;i++){
-            String other=seatUids.get(i);
-            if(other==null||other.equals(uid)||!KingPartySeatRoster190.unique(seatUids,other,i))continue;
-            labels.add("2-person Mic • Seat "+i+" • "+seatNames.get(i));peers.add(other);
-        }
-        if(peers.isEmpty()){toggleMic();return;}
-        if(canConnectPartyVoice())labels.add("Room Mic • everyone");
-        new AlertDialog.Builder(this).setTitle("Microphone")
-            .setItems(labels.toArray(new String[0]),(dialog,which)->{
-                if(!isActivePresence967(room,uid,visit)||micOn||micTogglePending968)return;
-                if(which==peers.size()){toggleMic();return;}
-                String peer=peers.get(which);
-                new AlertDialog.Builder(this).setTitle(labels.get(which))
-                    .setMessage("Your partner can accept the invitation in this room. Only you two hear this call. A direct connection can reveal your network IP to each other. Tap Mic to mute, or turn sound off to end.")
-                    .setNegativeButton("Cancel",null).setPositiveButton("Connect",(d,w)->{
-                        if(!isActivePresence967(room,uid,visit)||!publicDuo223()||!partyVisualForeground995||
-                            partyMinimized||micOn||micTogglePending968||!seatUids.containsValue(peer))return;
-                        if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
-                        stopInRoomVoice940(true);roomVoiceOptedIn957=false;soundOn=false;
-                        duoPeer223=peer;toggleMic();
-                    }).show();
-            }).setNegativeButton("Cancel",null).show();
-    }
+    private void chooseMic223(){toggleMic();}
     private void toggleMic() {
         if(solo231!=null){endSolo231();return;}
-        if(pendingSeat219<1&&alone231()&&!voiceConferenceConnected10065){chooseMic223();return;}
         if(!partyVisualForeground995||partyMinimized)return;
         if(pendingSeat219>0){clearPending219();if(!inRoomVoiceJoined940)duoPeer223=null;refreshMicControl();toast("Mic OFF");return;}
         if(cloudRoom&&!micOn&&!micTogglePending968&&(mySeat<1||!canConnectPartyVoice()||
@@ -4300,8 +4264,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             setInlineAudioMuted940(!desiredMic968);
             setVoicePresence900(voiceConferenceConnected10065);
             refreshMicControl();
-            if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065(duoPeer223!=null?
-                "Connecting • tap for call controls":"Mic waiting • tap Voice connection");
+            if(desiredMic968&&!voiceConferenceConnected10065)voiceState10065("Connecting room microphone…");
             // Jitsi native view created. Conference connection still needs a
             // real two-phone network test before it is called LIVE.
             if(partyVisualForeground995)toast(desiredMic968?"Mic ON requested • connecting voice":"Mic OFF");
@@ -10996,7 +10959,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             // Report verified live population, not an offline cached headcount.
             if(snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
             applyMemberRoster(snap.getDocuments());
-            showMicInvite224(snap.getDocuments());
+            hideInvite224();
         });
         attachCloudMusicPlaylist(room);
         watchCP236(room.getId(),user.getUid(),presenceGeneration967,roomListenerGeneration982);
@@ -11214,7 +11177,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
                 if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
                 refreshRoomAudio200();refreshMicControl();
-                clearPending219();refreshMicControl();voiceState10065(publicDuo223()?"Room voice offline • Tap for 2-person Mic":"Voice server unavailable • retry");
+                clearPending219();refreshMicControl();voiceState10065("Room voice server unavailable • tap to retry");
             });
     }
     private boolean canConnectPartyVoice(){
@@ -11251,32 +11214,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(solo231!=null){endSolo231();return;}
         if(!roomVoicePolicyVerified){retryPolicy219();voiceState10065("Checking room…");return;}
         if(!cloudRoom||!memberSeen||partyShell940==null)return;
-        if(!canConnectPartyVoice()&&publicDuo223()&&user!=null&&!cloudflareVoiceConfigLoading10066){
-            final String room=roomId,uid=user.getUid();
-            final int visit=presenceGeneration967,binding=roomListenerGeneration982;
-            boolean available=false;
-            for(int i=1;i<=KingPartyLiveSeats9970.CONSOLE_SEAT;i++){
-                String other=seatUids.get(i);
-                if(other!=null&&!uid.equals(other)&&KingPartySeatRoster190.unique(seatUids,other,i)){
-                    available=true;break;
-                }
-            }
-            AlertDialog.Builder options=new AlertDialog.Builder(this).setTitle("Room voice unavailable")
-                .setMessage(available?"Choose a seated member. They must accept before you can talk."
-                    :"Ask the other person to take a mic seat. Then tap Mic to invite them.")
-                .setNegativeButton("Close",null)
-                .setNeutralButton("Retry room voice",(d,w)->{
-                    if(isActivePresence967(room,uid,visit)&&binding==roomListenerGeneration982)
-                        checkCloudflareVoiceConfig10066(room,uid,visit,binding,true);
-                });
-            if(available)options.setPositiveButton("2-person Mic",(d,w)->{
-                if(!isActivePresence967(room,uid,visit)||binding!=roomListenerGeneration982||
-                    !partyVisualForeground995||partyMinimized||!publicDuo223()||duoPeer223!=null||
-                    micOn||micTogglePending968||pendingSeat219>0)return;
-                chooseMic223();
-            });
-            options.show();return;
-        }
         if(!canConnectPartyVoice()){
             if(roomVoicePolicyVerified&&user!=null)
                 checkCloudflareVoiceConfig10066(roomId,user.getUid(),presenceGeneration967,
