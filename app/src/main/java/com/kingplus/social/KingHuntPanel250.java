@@ -627,7 +627,7 @@ final class KingHuntPanel250 {
     boolean rolling=elapsed>=0&&elapsed<7000;
     if(rolling&&open){open=false;deadline=revealAt;updateCards();}
     long left=Math.max(0,(deadline-now+999)/1000);
-    timer.setText(rolling?"SPIN  "+left+" s":left>0?"HUNT  "+left+" s":"Result…");
+    timer.setText((practice?"TEST ":"")+(rolling?"SPIN  "+left+" s":left>0?"HUNT  "+left+" s":"Result…"));
     timer.setTextColor(rolling?0xffffe371:left<=5?0xffff988e:0xffffe075);
     int lit=-1;
     if(rolling||now>=revealAt){
@@ -661,7 +661,13 @@ final class KingHuntPanel250 {
   if(task.getException() instanceof com.google.firebase.functions.FirebaseFunctionsException){
    com.google.firebase.functions.FirebaseFunctionsException failure=(com.google.firebase.functions.FirebaseFunctionsException)task.getException();
    switch(failure.getCode()){
-    case NOT_FOUND: reason="Live Hunt server unavailable • tap to retry";break;
+    case NOT_FOUND:
+     // Test APK only: start the clearly labelled local simulation if the callable is absent.
+     // Never substitute local results for a live pick or touch the actual wallet.
+     if("view".equals(action)&&(a.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0){
+      startPractice276();return;
+     }
+     reason="Live Hunt server unavailable • tap to retry";break;
     case UNAUTHENTICATED: reason="Sign in again to join Hunt";break;
     case PERMISSION_DENIED: reason="Rejoin this Party to play Hunt";break;
     case FAILED_PRECONDITION: reason="Round or balance changed • refreshing";break;
