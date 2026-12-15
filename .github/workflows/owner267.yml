@@ -1,3 +1,4 @@
+# Owner promotion verification requested 2026-12-15; the existing ledger prevents repeat credits.
 name: Verify owner 267
 on:
   push:
