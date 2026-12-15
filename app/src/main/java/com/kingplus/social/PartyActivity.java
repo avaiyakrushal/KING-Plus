@@ -3957,8 +3957,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private int pendingSeat219=-1, pendingVisit219, pendingTicket219;
     private String pendingUid219="", pendingRoom219="";
     private boolean permission219, confirmedSeat219;
+    private int voiceRetry277;
     private void clearPending219(){
-        pendingSeat219=-1;permission219=false;confirmedSeat219=false;++pendingTicket219;
+        pendingSeat219=-1;permission219=false;confirmedSeat219=false;voiceRetry277=0;++pendingTicket219;
     }
     private void continueMic219(){
         if(pendingSeat219<1)return;
@@ -3981,6 +3982,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         pendingSeat219=seat;pendingVisit219=presenceGeneration967;pendingUid219=user.getUid();pendingRoom219=roomId;
         int ticket=++pendingTicket219;
+        voiceRetry277=0;
         confirmedSeat219=mySeat==seat;
         permission219=checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED;
         refreshMicControl();
@@ -11178,7 +11180,25 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 cloudflareVoiceConfigMessage10066="Could not check voice server setup. Tap retry after reconnecting.";
                 if(listenAfterVoiceCheck200){listenAfterVoiceCheck200=false;soundOn=false;roomVoiceOptedIn957=false;showPartyVoiceUnavailable();}
                 refreshRoomAudio200();refreshMicControl();
+                // Keep explicit foreground mic request alive across brief transient failures.
+                // Never treat a failed config call as permission to publish microphone audio.
+                final boolean retryable=!(error instanceof com.google.firebase.functions.FirebaseFunctionsException)
+                    ||((com.google.firebase.functions.FirebaseFunctionsException)error).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.UNAVAILABLE
+                    ||((com.google.firebase.functions.FirebaseFunctionsException)error).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.DEADLINE_EXCEEDED;
+                if(retryable&&pendingSeat219>0&&voiceRetry277<2){
+                    final int ticket=pendingTicket219;
+                    long delay=++voiceRetry277*1000L;
+                    voiceState10065("Retrying room voice…");
+                    partyJoinHandler977.postDelayed(()->{
+                        if(ticket==pendingTicket219&&pendingSeat219>0&&partyVisualForeground995&&!partyMinimized
+                           &&activeRoomCallback982(expectedRoom,expectedUid,expectedVisit,expectedBinding))
+                            checkCloudflareVoiceConfig10066(expectedRoom,expectedUid,expectedVisit,expectedBinding,true);
+                    },delay);
+                    return;
+                }
+                boolean requested=pendingSeat219>0;
                 clearPending219();refreshMicControl();voiceState10065("Room voice server unavailable • tap to retry");
+                if(requested)toast("Mic OFF • voice server unavailable. Tap to retry.");
             });
     }
     private boolean canConnectPartyVoice(){
