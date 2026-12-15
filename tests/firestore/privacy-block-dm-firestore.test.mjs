@@ -46,6 +46,16 @@ try{
  await assertSucceeds(updateDoc(pref(Alice,'alice123'),{
     allowPrivateMessages:true,updatedAt:serverTimestamp()}));
  await assertSucceeds(setDoc(msg(Bob,'allowed-before-block'),message('bob123','alice123')));
+ // Private thread membership cannot be rewritten to expose previous messages.
+ await assertFails(getDoc(msg(Eve,'allowed-before-block')));
+ await assertFails(updateDoc(thread(Alice),{members:['alice123','eve123']}));
+ await assertFails(updateDoc(thread(Bob),{members:['alice123','bob123','eve123']}));
+ await assertFails(updateDoc(thread(Alice),{members:['alice123','alice123']}));
+ await assertSucceeds(updateDoc(thread(Bob),{members:['bob123','alice123']}));
+ await assertSucceeds(getDoc(msg(Alice,'allowed-before-block')));
+ await assertFails(getDoc(msg(Eve,'allowed-before-block')));
+ await assertFails(setDoc(doc(Alice,'direct_threads','duplicate-members'),{members:['alice123','alice123']}));
+
  // Real Firestore Block List, only owner can see/unblock. Deny both directions.
  await assertSucceeds(setDoc(block(Alice,'alice123','bob123'),{
     ownerUid:'alice123',targetUid:'bob123',createdAt:serverTimestamp()}));
