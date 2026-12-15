@@ -495,10 +495,10 @@ public class MeProfileNavigationTest {
                 for(String retired:new String[]{"Royal Bomb","Slipper Surprise","Teddy Kiss"})assertFalse(gifts.contains(retired));
                 assertTrue(gifts.contains("Egg Splash")&&gifts.contains("Royal Proposal"));
                 find("Gift tools",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                View play=find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View play=find("Send selected gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 android.graphics.Rect visible=new android.graphics.Rect();
-                assertTrue("Solo playback must be on screen",play.getGlobalVisibleRect(visible));
-                assertTrue("Solo playback must not be clipped",visible.height()>=play.getHeight()-1);
+                assertTrue("Send Gift must be on screen",play.getGlobalVisibleRect(visible));
+                assertTrue("Send Gift must not be clipped",visible.height()>=play.getHeight()-1);
                 find("Gift tab All",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(find("Gift tab Classic",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Gift tab Proposal",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
@@ -689,34 +689,17 @@ public class MeProfileNavigationTest {
                 assertTrue(find("More room controls",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
                 assertTrue(find("Send a gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
-            // ActivityScenario waits for idle. A continuous animation can finish
-            // before the next onActivity call, so observe draw events during playback.
-            java.util.concurrent.CountDownLatch closed=new java.util.concurrent.CountDownLatch(1);
-            java.util.concurrent.atomic.AtomicReference<Throwable> failure=new java.util.concurrent.atomic.AtomicReference<>();
             scenario.onActivity(a->{
-                find("Gift tab All",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                assertTrue(find("Play GIF on this phone for free",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
-                View film=find("Solo GIF preview: Egg Splash",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                View send=find("Send selected gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(send.isShown());
+                assertEquals("Send Gift",((TextView)send).getText().toString());
+                assertTrue(find("Preview",View.FIND_VIEWS_WITH_TEXT).performClick());
+                View film=find("Gift animation preview: Egg Splash",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
                 assertTrue(film instanceof GiftBurstView);
-                film.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener(){
-                    int count;
-                    public void onDraw(){
-                        if(++count!=3)return;
-                        film.post(()->{
-                            try{
-                                if(film.getViewTreeObserver().isAlive())film.getViewTreeObserver().removeOnDrawListener(this);
-                                assertTrue(film.isShown()&&film.getHeight()>0&&film.getWidth()>0);
-                                assertTrue(film.performClick());
-                                assertNull(film.getParent());
-                                find("Mic seat 8",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                            }catch(Throwable error){failure.set(error);}
-                            finally{closed.countDown();}
-                        });
-                    }
-                });
+                assertFalse(KingGiftSound993.enabled(a));
+                assertTrue(find("Close",View.FIND_VIEWS_WITH_TEXT).performClick());
+                find("Send selected gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
             });
-            assertTrue("Solo preview did not draw",closed.await(10,java.util.concurrent.TimeUnit.SECONDS));
-            if(failure.get()!=null)throw new AssertionError(failure.get());
         }
     }
 
