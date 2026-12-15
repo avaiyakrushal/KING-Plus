@@ -35,20 +35,20 @@ public class KingGiftCenterActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff171420);
         LinearLayout header=(LinearLayout)getLayoutInflater().inflate(R.layout.king_gift_header,root,false);
         TextView back=header.findViewById(R.id.king_gift_back);back.setText("‹");back.setTextSize(32);back.setTextColor(Color.WHITE);back.setOnClickListener(v->finish());
-        TextView title=header.findViewById(R.id.king_gift_heading);title.setText("Gifts & History");title.setTextSize(19);title.setTextColor(Color.WHITE);
+        TextView title=header.findViewById(R.id.king_gift_heading);title.setText("Send Gift");title.setTextSize(19);title.setTextColor(Color.WHITE);
         balance=header.findViewById(R.id.king_gift_balance);balance.setTextColor(0xffffd768);root.addView(header);
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(12),0,dp(12),dp(32));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        body.addView(text(targetUid.isEmpty()?"Your sent and received gifts":"Send to "+targetName));
+        body.addView(text(targetUid.isEmpty()?"Select the gift you want to send":"Send to "+targetName));
         body.addView(text("Diamond gifts spend your verified balance. Received gift credit is a recognition score. VIP comes from verified recharge."));
         TextView catalogLink=text("🎁 All gift prices & availability  ›");
         catalogLink.setOnClickListener(v->showGiftCatalog213());body.addView(catalogLink);
         if(targetUid.isEmpty()){
             TextView choose=text("👤 Choose a recipient • open real profiles  ›");
-            choose.setOnClickListener(v->{android.content.Intent i=new android.content.Intent(this,CommunityHubActivity.class);i.putExtra("tab","Search");startActivity(i);});body.addView(choose);
+            choose.setOnClickListener(v->chooseRecipient277(-1));body.addView(choose);
         }
-        if(!targetUid.isEmpty())for(int i=0;i<KingGiftCatalog10064.NAMES.length;i++){
+        for(int i=0;i<KingGiftCatalog10064.NAMES.length;i++){
             final int k=i;TextView item=text(KingGiftCatalog10064.ICONS[i]+"  "+KingGiftCatalog10064.NAMES[i]+"  • 💎 "+KingGiftCatalog10064.COSTS[i]+"  ›");
-            item.setMinHeight(dp(56));item.setOnClickListener(v->quantity(k));body.addView(item);
+            item.setMinHeight(dp(56));item.setOnClickListener(v->{if(targetUid.isEmpty())chooseRecipient277(k);else quantity(k);});body.addView(item);
         }
         TextView retryPending=text("↻ Check pending gift");
         retryPending.setOnClickListener(v->KingGiftPurchase10064.retryPending(this,(ok,message)->{
@@ -146,6 +146,38 @@ public class KingGiftCenterActivity extends Activity {
             else if(more[side]){TextView next=text(loading[side]?"Loading…":"Load older "+(side==0?"sent":"received")+" gifts ↓");next.setOnClickListener(v->older(direction));history.addView(next);}
         }
     }
+    private void chooseRecipient277(int gift){
+        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
+        if(me==null||me.isAnonymous()){Toast.makeText(this,"Sign in to send gifts",Toast.LENGTH_SHORT).show();return;}
+        String account=me.getUid();
+        android.widget.EditText search=new android.widget.EditText(this);search.setSingleLine(true);search.setHint("KING ID or user name");
+        new android.app.AlertDialog.Builder(this).setTitle("Choose gift recipient").setView(search)
+         .setNegativeButton("Cancel",null).setPositiveButton("Search",(d,w)->{
+            String raw=search.getText().toString().trim(),q=raw.toLowerCase(Locale.US);
+            Query request=raw.matches("[0-9]{6}")?db.collection("public_profiles").whereEqualTo("publicId",raw).limit(20):
+             q.isEmpty()?db.collection("public_profiles").limit(30):db.collection("public_profiles").orderBy("searchName").startAt(q).endAt(q+"\uf8ff").limit(30);
+            request.get(Source.SERVER).addOnSuccessListener(snap->{
+                FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
+                if(now==null||!account.equals(now.getUid())||isFinishing()||isDestroyed())return;
+                List<String> ids=new ArrayList<>(),names=new ArrayList<>(),labels=new ArrayList<>();
+                for(DocumentSnapshot profile:snap.getDocuments()){
+                    String id=profile.getId();if(id.equals(account)||!KingDocumentId10036.valid(id))continue;
+                    String name=profile.getString("displayName");if(name==null||name.trim().isEmpty())name="KING User";
+                    ids.add(id);names.add(name);labels.add(name+" • ID "+String.valueOf(profile.getString("publicId")));
+                }
+                if(ids.isEmpty()){Toast.makeText(this,"No matching recipients",Toast.LENGTH_SHORT).show();return;}
+                new android.app.AlertDialog.Builder(this).setTitle("Send gift to").setItems(labels.toArray(new String[0]),(dlg,index)->{
+                    FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+                    if(current==null||!account.equals(current.getUid())||isFinishing()||isDestroyed())return;
+                    targetUid=ids.get(index);targetName=names.get(index);
+                    if(gift>=0)quantity(gift);else {
+                        android.content.Intent i=new android.content.Intent(this,KingGiftCenterActivity.class);
+                        i.putExtra("targetUid",targetUid);i.putExtra("targetName",targetName);startActivity(i);finish();
+                    }
+                }).setNegativeButton("Cancel",null).show();
+            }).addOnFailureListener(e->Toast.makeText(this,"Recipient search unavailable • retry",Toast.LENGTH_LONG).show());
+         }).show();
+    }
     private void quantity(int index){
         final java.util.List<Integer> quantities=new java.util.ArrayList<>();
         final java.util.List<String> labels=new java.util.ArrayList<>();
@@ -157,11 +189,13 @@ public class KingGiftCenterActivity extends Activity {
         }
         new android.app.AlertDialog.Builder(this).setTitle(KingGiftCatalog10064.NAMES[index]+" • "+String.format(java.util.Locale.US,"%,d",KingGiftCatalog10064.COSTS[index])+" Diamonds each").setItems(labels.toArray(new String[0]),(d,w)->{
             int qty=quantities.get(w);long total=(long)KingGiftCatalog10064.COSTS[index]*qty;
-            new android.app.AlertDialog.Builder(this).setMessage("Send "+qty+" × "+KingGiftCatalog10064.NAMES[index]+" for "+total+" Diamonds?")
+            new android.app.AlertDialog.Builder(this).setMessage("Send "+qty+" × "+KingGiftCatalog10064.NAMES[index]+" to "+targetName+" for "+total+" Diamonds?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Send",(dialog,which)->send(index,qty,(int)total)).show();
         }).setNegativeButton("Cancel",null).show();
     }
     private void send(int index,int qty,int total){
+        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
+        if(me==null||targetUid.isEmpty()||targetUid.equals(me.getUid())){chooseRecipient277(index);return;}
         if(sending)return;sending=true;
         KingGiftPurchase10064.send(this,null,targetUid,KingGiftCatalog10064.NAMES[index],qty,total,(ok,message)->{
             sending=false;Toast.makeText(this,message,Toast.LENGTH_LONG).show();
