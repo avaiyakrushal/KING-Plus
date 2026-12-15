@@ -10,9 +10,9 @@ hub=(java/'KingParityHubActivity.java').read_text()
 home=hub[hub.index('    private void home(){'):hub.index('    private void openPartyLobby()',hub.index('    private void home(){'))]
 for label in ('For You','Voice Rooms','Games','New People','VIP','Live Voice Rooms','Party Stage','Family','VIP & Rank'):
     assert label in home
-for route in ('show("home")','openPartyLobby()','KingNav.openRoot(this,2)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
+for route in ('show("home")','openPartyLobby()','KingNav.openMainTab(this,1)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
     assert route in home
-assert home.count('KingNav.openRoot(this,2)') == 2
+assert home.count('KingNav.openMainTab(this,1)') == 2
 assert '"New People","discover"' in home
 assert '"Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3)' in home
 assert 'Family & VIP' not in home
@@ -32,7 +32,7 @@ assert 'KingNav.openRoot(this,tab);' in party_nav
 nav=(java/'KingNav.java').read_text()
 assert 'if (tab == 0 || tab == 1)' in nav
 assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
-assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
+assert 'ROOT_NAMES = {"Home", "Send Gift", "Discover", "Messages", "Me"}' in nav
 assert 'KingNav.bottomBar(' not in party and 'KingNav.bottomArea(' not in party
 for name in ('MainActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
     source=(java/name).read_text()
@@ -41,7 +41,8 @@ assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
 assert 'whereEqualTo("joinCode",code)' in hub and 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub
 assert 'private void openPartyLobby(){\n        homeRoomSearch=' in hub
 assert 'else if (tab == 2)' in nav
-assert 'i.putExtra("openTab", 1);' in nav
+assert 'i = new Intent(activity,KingGiftCenterActivity.class);' in nav
+assert 'games.putExtra("openTab",1);' in nav
 gradle=(root/'app/build.gradle').read_text()
 policy=party.split("private boolean canConnectPartyVoice()",1)[1].split("private void showPartyVoiceUnavailable()",1)[0]
 assert "roomVoicePolicyVerified" in policy and "cloudflareVoiceReady10066" in policy and "!roomPrivate&&!roomHasPassword" in policy
@@ -214,7 +215,7 @@ assert 'db.collection("king_worn_medals").document(uid)' in public
 assert 'if(activeRoomId997.isEmpty())root.addView(rootNav10068()' in public
 assert 'return KingNav.bottomBar(this,5' in public
 gifting=(java/'KingGiftCenterActivity.java').read_text()
-assert 'return KingNav.bottomBar(this,5' in gifting
+assert 'return KingNav.bottomBar(this,2' in gifting
 assert 'mayWearMedal' in (root/'firestore.rules').read_text()
 assert 'No verified public prestige record' in public
 print('PASS account-backed privilege browsing, guarded equip and truthful public collection')
@@ -589,3 +590,17 @@ assert 'blockPartyAccount(uid,name)' in party
 assert 'Local vote preview (not shared)' in party
 assert 'listing.getParent()!=root' in _privacy
 print('PASS cloud-synced Party blocking, honest local vote and Me callback guards')
+
+# V274: compact chat, real gifting navigation and silent gift effects.
+assert 'avatarBox940.setClipToOutline(true)' in chat
+assert 'circle273.setShape(GradientDrawable.OVAL)' in chat
+assert 'bp.width = (int)(getResources().getDisplayMetrics().widthPixels * .76f)' not in chat
+assert 'View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST)' in chat
+assert 'composer.setMinHeight(dp(44))' in chat
+assert 'this::openGiftCenter273' in chat
+assert 'gift.putExtra("targetUid",peerUid)' in chat
+assert 'KingGiftPurchase10064.send(this,null,targetUid' in gifting
+sound=(java/'KingGiftSound993.java').read_text()
+assert 'return false;' in sound.split('public static boolean enabled(Activity a){',1)[1].split('public static void setEnabled',1)[0]
+assert 'Toggle Gift Sound' not in party and 'Play sound' not in party
+print('PASS compact chat, targeted gift navigation and globally silent gift playback policy')
