@@ -73,7 +73,7 @@ public class ChatActivity extends Activity {
     private Query messageQuery10068(){return db.collection("direct_threads").document(chatId).collection("messages")
         .orderBy("createdAt",Query.Direction.DESCENDING).limit(100);}
     private void stopCloud10068(){
-        ++liveEpoch10068;++historyEpoch10068;historyLoading10068=false;
+        ++liveEpoch10068;++historyEpoch10068;historyLoading10068=false;latestConfirmed10068=false;
         if(messagesListener!=null){messagesListener.remove();messagesListener=null;}
         if(threadListener!=null){threadListener.remove();threadListener=null;}
         if(peerProfileLive10068!=null){peerProfileLive10068.remove();peerProfileLive10068=null;}
@@ -312,10 +312,11 @@ public class ChatActivity extends Activity {
         if (text.length() > 1000) { Toast.makeText(this,"Message is too long",Toast.LENGTH_SHORT).show(); return; }
         if (!replyPreview.isEmpty()) text="↪ "+replyName+": "+shortReply620(replyPreview)+"\n"+text;
         if(text.length()>1000){composer.setError("Message including reply must fit in 1000 characters");return;}
-        if(cloudMode&&!KingNetwork.online(this)){
-            if(!queuePendingText940(java.util.UUID.randomUUID().toString().replace("-",""),text)){composer.setError("Offline queue full or unavailable. Keep this draft and retry.");return;}
-            status.setText("Offline • saved for retry");
-        }else if (cloudMode){cloudTextSending10042=true;sendCloudMessage(text, "text", "");} else saveLocal(text, "text", "", true);
+        if(cloudMode){
+            if(!queuePendingText940(java.util.UUID.randomUUID().toString().replace("-",""),text)){composer.setError("Message queue full or unavailable. Keep this draft and retry.");return;}
+            status.setText(KingNetwork.online(this)?"Message queued • sending…":"Offline • saved for retry");
+            flushPendingText940();
+        }else saveLocal(text, "text", "", true);
         clearReply620();
         if(typed)composer.setText("");
     }
@@ -460,7 +461,9 @@ public class ChatActivity extends Activity {
              "\nKINGROOM:"+room992+"\n"+KingRoomInvite959.link(room992));
     }
 
-    private String pendingKey940(){return "pending_cloud_"+safeKey(chatId==null?peerName:chatId);}
+    // Sender and recipient are ordered, exact, case-sensitive identities, not a shared thread key.
+    static String pendingKey269(String owner,String peer){return "pending_v269_"+owner.length()+"_"+owner+"_"+peer.length()+"_"+peer;}
+    private String pendingKey940(){return pendingKey269(me==null?"":me.getUid(),peerUid==null?"":peerUid);}
     private boolean queuePendingText940(String id,String text){
         if(text==null||text.trim().isEmpty())return false;
         try{
@@ -472,7 +475,7 @@ public class ChatActivity extends Activity {
         }catch(Exception ignored){return false;}
     }
     private void flushPendingText940(){
-        if(pendingFlush268||!chatVisible10068||!chatSessionCurrent10040()||!KingNetwork.online(this)||isBlocked())return;
+        if(pendingFlush268||!chatVisible10068||!chatSessionCurrent10040()||!KingNetwork.online(this)||!cloudBlocksLoaded10082||isBlocked())return;
         try{
             SharedPreferences p=getSharedPreferences("chat_store",MODE_PRIVATE);JSONArray a=new JSONArray(p.getString(pendingKey940(),"[]"));if(a.length()==0)return;
             JSONObject o=a.getJSONObject(0);String id=o.optString("id",""),text=o.optString("text","");if(id.isEmpty()||text.isEmpty()){removePendingHead940(a,p);flushPendingText940();return;}
@@ -489,7 +492,7 @@ public class ChatActivity extends Activity {
                     .addOnSuccessListener(sent->{
                         pendingFlush268=false;
                         if(!chatSessionCurrent10040())return;
-                        removePendingHead940(a,p);flushPendingText940();
+                        removePendingHead940(a,p);if(chatVisible10068)status.setText("Message sent");flushPendingText940();
                     }).addOnFailureListener(e->{
                         if(!chatSessionCurrent10040()){pendingFlush268=false;return;}
                         ref10040.collection("messages").document("m_"+id)
@@ -815,13 +818,13 @@ public class ChatActivity extends Activity {
     }
 
     private void showSafetyMenu(boolean blocked){
-        String[] opts={"🎁 Send gift","🎁 Gift history","😊 Emoji & stickers",blocked?"✅ Unblock user":"🚫 Block user","⚑ Report user","🗑 Clear local chat"};
+        String[] opts={"🎁 Send gift","🎁 Gift history","😊 Emoji & stickers",blocked?"✅ Unblock user":"🚫 Block user","⚑ Report user","🗑 Clear local chat","Pending messages"};
         new AlertDialog.Builder(this).setTitle(peerName).setItems(opts,(d,which)->{
             if(which==0)directGiftPanel620();
             else if(which==1)directGiftHistory620();
             else if(which==2)directEmojiPanel620();
             else if(which==3){if(cloudMode)setCloudBlock10082(!blocked);else toggleLocalBlock10082();}
-            else if(which==4)report();else clearLocal();
+            else if(which==4)report();else if(which==5)clearLocal();else showPending269();
         }).show();
     }
 
@@ -875,6 +878,7 @@ public class ChatActivity extends Activity {
                     if(KingMePrivacyPolicy9984.validUid(target))cloudBlockedUids10082.add(target);
                 }
                 cloudBlocksLoaded10082=true;
+                if(!isBlocked())flushPendingText940();
                 if(peerUid!=null&&cloudBlockedUids10082.contains(peerUid))
                     Toast.makeText(this,"This account is in your synced Block List",Toast.LENGTH_SHORT).show();
             });
@@ -891,6 +895,13 @@ public class ChatActivity extends Activity {
         }).show();
     }
 
+    private void showPending269(){
+        if(!chatSessionCurrent10040()){Toast.makeText(this,"Sign in to view pending messages",Toast.LENGTH_SHORT).show();return;}
+        try{JSONArray a=new JSONArray(getSharedPreferences("chat_store",MODE_PRIVATE).getString(pendingKey940(),"[]"));StringBuilder summary=new StringBuilder();
+            for(int i=0;i<a.length();i++){if(i>0)summary.append("\n\n");summary.append(i+1).append(". ").append(a.getJSONObject(i).optString("text"));}
+            new AlertDialog.Builder(this).setTitle("Pending messages ("+a.length()+")").setMessage(a.length()==0?"No queued messages":summary.toString()).setNegativeButton("Close",null).setPositiveButton("Retry",(d,w)->flushPendingText940()).show();
+        }catch(Exception e){Toast.makeText(this,"Unable to open pending messages",Toast.LENGTH_SHORT).show();}
+    }
     private void clearLocal() { getSharedPreferences("chat_store",MODE_PRIVATE).edit().remove(localThreadKey10040()).apply(); if(!cloudMode) loadLocal(); Toast.makeText(this,"Local chat cleared",Toast.LENGTH_SHORT).show(); }
     private SharedPreferences mainPrefs() { return getSharedPreferences("MainActivity", MODE_PRIVATE); }
     private void rememberRecent(String name) { SharedPreferences p=getSharedPreferences("chat_store",MODE_PRIVATE); Set<String>s=new HashSet<>(p.getStringSet("recent_names",new HashSet<>())); s.add(name); p.edit().putStringSet("recent_names",s).apply(); }
