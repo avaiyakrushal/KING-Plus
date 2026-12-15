@@ -55,7 +55,7 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
  const db=memory();let t=Date.parse('2026-12-14T18:29:00Z');
  const round=Math.floor(t/27000);t=round*27000;
  db.store.set('live_rooms/a',{closed:false});
- const {call,sweep}=create({db,clock:()=>t,draw:(()=>{let n=2;return ()=>n++%8;})(),documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ const {call,sweep}=create({db,clock:()=>t,draw:()=>2,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
  const run=(i,data={},admin=false)=>call({auth:{uid:'p'+i,token:{admin}},data:{roomId:'a',action:'view',...data}});
  await assert.rejects(run(55),/permission-denied/);
  for(let i=0;i<20;i++){
@@ -71,7 +71,7 @@ test('20 players, 15 winners, history, no duplicate settlement or midnight credi
   const spin=await run(0,{history:true});
   assert.equal(spin.stop,2);assert.equal(spin.open,false);assert.equal(spin.winner,-1);
   assert.equal(spin.revealAt-t,7000-elapsed);
-  assert.equal(spin.score,450);assert.equal(spin.history.length,0);
+  assert.equal(spin.score,450);assert.ok(spin.history.every(h=>h.round<round));
   assert.equal(spin.top.length,0);assert.equal(spin.receipts.length,0);
   await assert.rejects(run(0,{action:'pick',round,expected:550,animal:1,stake:1}),/failed-precondition/);
  }
@@ -113,4 +113,20 @@ test('live ranks move with new amounts, ignoring animals without entries',()=>{
  rows.push({amounts:[0,0,0,50,0,4,0,0]});
  assert.deepEqual(hot(rows),[3,5,6,1]);
  assert.deepEqual(hot([]),[]);
+});
+
+test('continuous empty rounds survive no viewers, missed schedules and replay',async()=>{
+ const db=memory();let t=27000*1000;let draws=0;
+ const {sweep}=create({db,clock:()=>t,draw:()=>draws++%8,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ await sweep();
+ t+=27000*7;await sweep();
+ const histories=()=>[...db.store.entries()].filter(([k])=>k.startsWith('hunt258History/')).map(([,v])=>v).sort((a,b)=>a.round-b.round);
+ const first=histories();
+ assert.deepEqual(first.map(r=>r.round),[999,1000,1001,1002,1003,1004,1005,1006]);
+ for(const r of first){assert.equal(r.participants,0);assert.equal(r.pool,0);assert.equal(r.winners,0);assert.equal(r.gift,0);assert.equal(r.owner,0);assert.ok(r.winner>=0&&r.winner<8);}
+ await sweep();assert.deepEqual(histories(),first);assert.equal(draws,8);
+ assert.equal(db.store.get('hunt258Control/continuous').nextRound,1007);
+ assert.ok(![...db.store.keys()].some(k=>/hunt258Players|hunt258Days|wallets\//.test(k)));
+ t+=27000*3;await sweep();
+ assert.deepEqual(histories().map(r=>r.round),Array.from({length:11},(_,i)=>999+i));
 });
