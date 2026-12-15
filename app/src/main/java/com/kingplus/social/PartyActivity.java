@@ -4068,7 +4068,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     .setMessage("Only you two hear the call. A direct connection can reveal your IP to each other. Tap Mic to mute. Tap the voice status to end.")
                     .setNegativeButton("Decline",(d,w)->{dismissedInvite224=key;
                         if(key.equals(visibleInvite224)&&isActivePresence967(room,uid,visit)){
-                            showMicInvite224(snap.getDocuments());
+                            hideInvite224();
                             final String ownVisit=presenceSession967;
                             DocumentReference self=db.collection("live_rooms").document(room).collection("members").document(uid);
                             db.runTransaction(tx->{
@@ -10992,7 +10992,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             // Report verified live population, not an offline cached headcount.
             if(snap.getMetadata().isFromCache()||snap.getMetadata().hasPendingWrites())return;
             applyMemberRoster(snap.getDocuments());
-            hideInvite224();
+            showMicInvite224(snap.getDocuments());
         });
         attachCloudMusicPlaylist(room);
         watchCP236(room.getId(),user.getUid(),presenceGeneration967,roomListenerGeneration982);
