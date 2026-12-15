@@ -25,9 +25,9 @@ public final class KingNav {
             i = new Intent(activity, KingParityHubActivity.class);
             i.putExtra("route", "home");
         } else if (tab == 2) {
-            // The Games tab always opens the same playable-games destination.
-            i = new Intent(activity, partyKept?KingPartyBrowseActivity.class:MainActivity.class);
-            i.putExtra("openTab", 1);
+            // Main navigation is now gifting. Games remain reachable in Party rooms.
+            if(activity instanceof KingGiftCenterActivity)return;
+            i = new Intent(activity,KingGiftCenterActivity.class);
         } else if (tab == 3) {
             if (activity instanceof DiscoverActivity) return;
             i = new Intent(activity, DiscoverActivity.class);
@@ -50,8 +50,8 @@ public final class KingNav {
     public static final int ACTION_HEIGHT_DP = 48;
     public static final int ACTION_TEXT_SP = 14;
     private static final int[] ROOT_IDS = {0, 2, 3, 4, 5};
-    private static final String[] ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"};
-    private static final String[] ROOT_ICONS = {"⌂", "🎮", "◇", "✉", "●"};
+    private static final String[] ROOT_NAMES = {"Home", "Send Gift", "Discover", "Messages", "Me"};
+    private static final String[] ROOT_ICONS = {"⌂", "🎁", "◇", "✉", "●"};
 
     private static int dp(Activity a, int n) {
         return Math.round(n * a.getResources().getDisplayMetrics().density);
@@ -184,6 +184,7 @@ public final class KingNav {
     }
 
     public static void openMainTab(Activity activity, int tab) {
+        if(tab==1){Intent games=new Intent(activity,PartyActivity.activeMinimizedParty(activity)!=null?KingPartyBrowseActivity.class:MainActivity.class);games.putExtra("openTab",1);startBrowseTarget(activity,games);return;}
         if(PartyActivity.activeMinimizedParty(activity)!=null&&tab>=0&&tab<=4){
             openRoot(activity,tab==0?0:tab+1);return;
         }
