@@ -40,6 +40,8 @@ public class KingGiftCenterActivity extends Activity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(12),0,dp(12),dp(32));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body.addView(text(targetUid.isEmpty()?"Select the gift you want to send":"Send to "+targetName));
         body.addView(text("Diamond gifts spend your verified balance. Received gift credit is a recognition score. VIP comes from verified recharge."));
+        TextView testGift=text("🎁 Send Test Gift • Free • Real recipient");
+        testGift.setOnClickListener(v->{if(targetUid.isEmpty())chooseRecipient277(-2);else openTestGift278();});body.addView(testGift);
         TextView catalogLink=text("🎁 All gift prices & availability  ›");
         catalogLink.setOnClickListener(v->showGiftCatalog213());body.addView(catalogLink);
         if(targetUid.isEmpty()){
@@ -170,13 +172,20 @@ public class KingGiftCenterActivity extends Activity {
                     FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
                     if(current==null||!account.equals(current.getUid())||isFinishing()||isDestroyed())return;
                     targetUid=ids.get(index);targetName=names.get(index);
-                    if(gift>=0)quantity(gift);else {
+                    if(gift==-2)openTestGift278();else if(gift>=0)quantity(gift);else {
                         android.content.Intent i=new android.content.Intent(this,KingGiftCenterActivity.class);
                         i.putExtra("targetUid",targetUid);i.putExtra("targetName",targetName);startActivity(i);finish();
                     }
                 }).setNegativeButton("Cancel",null).show();
             }).addOnFailureListener(e->Toast.makeText(this,"Recipient search unavailable • retry",Toast.LENGTH_LONG).show());
          }).show();
+    }
+    private void openTestGift278(){
+        FirebaseUser me=FirebaseAuth.getInstance().getCurrentUser();
+        if(me==null||me.isAnonymous()||targetUid.isEmpty()||targetUid.equals(me.getUid()))return;
+        android.content.Intent i=new android.content.Intent(this,ChatActivity.class);
+        i.putExtra("peerUid",targetUid);i.putExtra("peerName",targetName);
+        i.putExtra("openTestGift278",true);startActivity(i);
     }
     private void quantity(int index){
         final java.util.List<Integer> quantities=new java.util.ArrayList<>();
