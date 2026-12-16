@@ -5100,9 +5100,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         return cloudRoom?verifiedFrames241.getOrDefault(uid,"Minimal Frame"):KingCosmetics.frame(this);
     }
     private void decorate241(FrameLayout box,String frame,boolean host,int size){
-        if(KingCosmetics.rewardTier(frame)<=0)return;
+        if(KingCosmetics.rewardTier(frame)<=0&&!KingWelcomeGif294.FRAME.equals(frame))return;
         android.graphics.drawable.GradientDrawable ring=KingCosmetics.avatarFrame(this,frame,host);
-        if(!(ring instanceof KingRoyalFrame238))return;
+        if(!(ring instanceof KingRoyalFrame238)&&!(ring instanceof KingWelcomeGif294))return;
         box.setBackground(null);
         box.setClipToOutline(false);
         int inset=dp(Math.round(size*.18f));
@@ -5162,7 +5162,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(row.message235!=null){
             String equippedBubble=self&&!cloudRoom?KingCosmetics.bubble(this):bubbles235.get(uid);
             int color=KingCosmetics.bubbleColor(equippedBubble);
-            if(KingCosmetics.design(equippedBubble)>=0)row.message235.setBackground(KingCosmetics.bubble247(equippedBubble,getResources().getDisplayMetrics().density));
+            if(KingWelcomeGif294.BUBBLE.equals(equippedBubble))row.message235.setBackground(new KingWelcomeGif294(this,"bubble"));
+            else if(KingCosmetics.design(equippedBubble)>=0)row.message235.setBackground(KingCosmetics.bubble247(equippedBubble,getResources().getDisplayMetrics().density));
             else
             row.message235.setBackground(royalNeon9924((color&0xffffff)|0x64000000,0x45140d29,
                 rank228==0?(color&0xffffff)|0xb0000000:KingTrim228.jewel(rank228),13));
