@@ -707,13 +707,24 @@ print('PASS compact Messages, private visitors and atomic admin receipts')
 
 # Hunt reverse perimeter, continuous deceleration and permanent podium slots.
 spin285=(java/'KingHuntSpin261.java').read_text()
-assert 'ORDER={0,4,5,6,7,3,2,1}' in spin285
-assert 'FAST_STEPS=24' in spin285 and 'steps*(2*t-t*t)' in spin285
-assert 'if(elapsed>=LAND)return target;' in spin285
-assert 'elapsed<DURATION?' in spin285
+assert 'ORDER={0,1,2,3,4,5,6,7}' in spin285
+assert 'TEST_PICK=25000, TEST_SPIN=5000, TEST_RESULT=5000, TEST_PERIOD=35000' in spin285 and 'steps*(2*t-t*t)' in spin285
+assert 'if(elapsed>=land)return target;' in spin285
+assert 'elapsed<duration?' in spin285
 assert 'slot.addView(text("Top "+(place+1)' in hunt275
 assert 'occupied?shortName(info):"No winner"' in hunt275
 assert 'result.put("podium",java.util.Collections.singletonList(own))' in hunt275
 assert 'banner.removeAllViews();banner.setVisibility(View.VISIBLE);' in hunt275
 assert 'flashed=w;spin=w;' not in hunt275
-print('PASS Hunt reverse path, deceleration, real test winner and persistent Top 1/2/3')
+print('PASS Hunt video row-major path, deceleration, real test winner and Top 1/2/3')
+
+# Reference video: separate 25s selection, 5s spin, 5s result in offline test mode.
+assert 'Math.floorDiv(now,KingHuntSpin261.TEST_PERIOD)' in hunt275
+assert 'open=phase<KingHuntSpin261.TEST_PICK;' in hunt275
+assert 'if(showingResult&&localWin<0)settlePractice(r,destination);' in hunt275
+assert 'board286.setVisibility(result?View.GONE:View.VISIBLE)' in hunt275
+assert 'result286.setVisibility(result?View.VISIBLE:View.GONE)' in hunt275
+assert 'hotBadges286[i].setText(ranks[i]>0?"HOT "+ranks[i]:"")' in hunt275
+assert 'art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));' in hunt275
+assert 'period286' in hunt275 and 'award286' in hunt275
+print('PASS 35-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')
