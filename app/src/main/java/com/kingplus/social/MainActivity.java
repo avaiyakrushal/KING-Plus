@@ -2144,6 +2144,7 @@ public class MainActivity extends Activity {
         liveMeAvatar10067=avatarFrame730;liveMeAvatarUrl10067=remotePhoto931;
         avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,equippedFrame730,false));
         avatarFrame730.setPadding(dp(4),dp(4),dp(4),dp(4));
+        applyMeGifFrame296(avatarFrame730,equippedFrame730);
         avatarFrame730.addView(profileAvatarView931(photo,remotePhoto931),new FrameLayout.LayoutParams(-1,-1));
         avatarFrame730.setOnClickListener(v->chooseProfilePhoto10067());
         avatarFrame730.setContentDescription("Change profile photo");
@@ -2158,6 +2159,7 @@ public class MainActivity extends Activity {
                 String selected=profile.getString("equippedFrame");
                 if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
                 avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,selected,false));
+                applyMeGifFrame296(avatarFrame730,selected);
                 id.setBackground(KingCosmetics.idFrame(this,selected));
             });
             KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
@@ -3513,4 +3515,16 @@ public class MainActivity extends Activity {
         openPartyActivity();
     }
 
+    private void applyMeGifFrame296(FrameLayout holder,String name){
+        if(holder.getForeground() instanceof KingWelcomeGif294)holder.setForeground(null);
+        int pad=dp(4);
+        if(KingWelcomeGif294.isAvatarGif(name)){
+            holder.setBackground(null);
+            holder.setForeground(KingCosmetics.avatarFrame(this,name,false));
+            holder.setForegroundGravity(Gravity.FILL);
+            int width=holder.getWidth()>0?holder.getWidth():holder.getLayoutParams().width;
+            pad=Math.max(dp(4),Math.round((width>0?width:dp(72))*.18f));
+        }
+        holder.setPadding(pad,pad,pad,pad);
+    }
 }
