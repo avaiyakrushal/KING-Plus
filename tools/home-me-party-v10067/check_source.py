@@ -33,7 +33,12 @@ nav=(java/'KingNav.java').read_text()
 assert 'if (tab == 0 || tab == 1)' in nav
 assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
 assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
-assert 'ROOT_ICONS = {"⌂", "🎮", "◇", "✉", "●"}' in nav
+assert 'RoyalNavIcon icon=new RoyalNavIcon(a,i);' in nav
+assert 'class RoyalNavIcon extends View' in nav
+assert 'royalNavBackground(a,true)' in nav
+assert 'crown(c);' in nav
+assert 'item.setOnClickListener(v->onSelect.accept(tab));' in nav
+assert 'icon.setText(ROOT_ICONS[i])' not in nav
 assert 'KingNav.bottomBar(' not in party and 'KingNav.bottomArea(' not in party
 for name in ('MainActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
     source=(java/name).read_text()
