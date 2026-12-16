@@ -7,7 +7,10 @@ service cloud.firestore {
     function activeUser() {
       return signedIn()
         && (!exists(/databases/$(database)/documents/bans/$(request.auth.uid))
-            || get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.active != true);
+            || get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.active != true
+            || (get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('permanent',false) != true
+                && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('suspendedUntil',null) is timestamp
+                && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.suspendedUntil <= request.time));
     }
 
     function roomData(roomId) {
