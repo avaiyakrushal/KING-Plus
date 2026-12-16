@@ -7941,6 +7941,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(!old.exists()||!"cohost".equals(old.getString("role")))return false;
                 tx.delete(role);
             }
+            // The receipt is committed in the same transaction as the role change.
+            Map<String,Object> receipt284=new HashMap<>();
+            receipt284.put("uid",target);
+            receipt284.put("actorUid",actor);
+            String noticeRoom284=current.getString("name");
+            receipt284.put("roomName",noticeRoom284==null?"Party room":noticeRoom284);
+            receipt284.put("granted",grant);
+            receipt284.put("createdAt",FieldValue.serverTimestamp());
+            tx.set(db.collection("room_admin_notices").document(target).collection("rooms").document(room),receipt284);
             return true;
         }).addOnSuccessListener(changed->{
             if(!activeActionVisit187(visit)||!isOwner())return;
