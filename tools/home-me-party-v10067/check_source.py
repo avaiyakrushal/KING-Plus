@@ -766,3 +766,14 @@ assert 'col<5' in party and 'w.setGravity(Gravity.BOTTOM)' in party
 assert 'queueRoom290=expectedRoom982;queueVisit290=visit982;' in party
 assert 'visit!=presenceGeneration967' in party
 print('PASS Party plus five-column bottom sheet, visit-guarded controls and retained games')
+
+# Sixteen-stage seat layout and responsive viewport.
+live291=(java/'KingPartyLiveSeats9970.java').read_text()
+assert 'MAX_SEAT_ID=17' in live291 and 'capacity==16?17:13' in live291
+assert 'int[] capacities={8,10,12,16};' in party
+assert 'KingPartyLiveSeats9970.capacity(ms.intValue())' in party
+assert 'stageLayout.height=Math.min(layout.height' in party
+assert 'maxSeats=capacity;hostConsoleEnabled=consoleEnabled;rebuildSeats()' in party
+assert 'oldConsoleOccupied' in party and 'seat!=oldConsole||!consoleEnabled' in party
+assert "cap in [8,10,12,16]" in (root/'firestore.rules').read_text()
+print('PASS sixteen-seat viewport, server capacity, console transition and occupied-seat safety')
