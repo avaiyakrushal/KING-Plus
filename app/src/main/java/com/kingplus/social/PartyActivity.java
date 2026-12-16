@@ -2646,10 +2646,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int heightDp9920=(int)(getResources().getDisplayMetrics().heightPixels/density9920);
         final int widthDp9920=(int)(getResources().getDisplayMetrics().widthPixels/density9920);
         final boolean compact9920=getResources().getConfiguration().screenHeightDp<690||getResources().getConfiguration().screenWidthDp<370;
-        final int avatarDp9920=displaySeatsV532>=12?(compact9920?42:46):(compact9920?(widthDp9920<340?44:50):60);
-        final int labelDp9920=compact9920?19:22;
-        final int rowDp9920=displaySeatsV532>=12?(compact9920?64:72):(compact9920?69:83);
-        final int rowGapDp9920=compact9920?4:8;
+        final int avatarDp9920=Math.max(42,Math.min(64,Math.round(widthDp9920*0.145f))); // Reference-style four-column circular seats.
+        final int labelDp9920=22;
+        final int rowDp9920=avatarDp9920+labelDp9920+8;
+        final int rowGapDp9920=compact9920?8:14;
         final boolean royalEight=false; // Eight seats use the same balanced grid as other capacities.
         final int royalHeight=compact9920?220:260;
         FrameLayout royalStage=new FrameLayout(this);
@@ -2709,8 +2709,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(hostVisualV532?0xff735524:0xff19394a,0xff101a2a,hostVisualV532?0xffffd981:0xff4daba8,10));
                 TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));if(n!=null)avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
                 if(n==null){
-                    av.setText("");av.setBackground(null);
-                    avatarFrame.setBackgroundResource(seatLocked||duplicate?R.drawable.r251_locked:R.drawable.r251_empty);
+                    av.setText(seatLocked||duplicate?"🔒":"+");av.setTextSize(seatLocked||duplicate?20:32);av.setTextColor(0xff9b9ca2);av.setTypeface(Typeface.DEFAULT_BOLD);av.setBackground(null);
+                    GradientDrawable emptySeat=new GradientDrawable();emptySeat.setShape(GradientDrawable.OVAL);emptySeat.setColor(0xff56575e);avatarFrame.setBackground(emptySeat);
                     avatarFrame.setPadding(0,0,0,0);
                     avatarFrame.setClipToOutline(false);
                 }else if(hostVisualV532){
@@ -2719,12 +2719,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     FrameLayout.LayoutParams crownLp251=new FrameLayout.LayoutParams(dp(26),dp(16),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
                     crownLp251.topMargin=-dp(6);avatarFrame.addView(crown251,crownLp251);
                 }
-                lab.setBackground(royalNeon9924(0xcf351340,0xf00e0419,0xffefbe65,12));
+                lab.setBackground(null); // Plain seat names/numbers; no gold capsule.
                 lab.setText(n==null&&!duplicate?"NO."+no:label);
-                if(n==null)lab.setLayoutParams(new LinearLayout.LayoutParams(dp(54),dp(labelDp9920)));
-                lab.setTextColor(mine?0xffffdb90:seatMicOpen?0xff83ffdd:0xffe4e9fc);
+                if(n==null)lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));
+                lab.setTextColor(Color.WHITE);
                 lab.setPadding(0,0,0,0);lab.setGravity(Gravity.CENTER);
-                lab.setTextSize(n==null?11:10);
+                lab.setTextSize(n==null?11:11);
                 if(n==null)lab.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 else{
                     micBadge.setText("");
