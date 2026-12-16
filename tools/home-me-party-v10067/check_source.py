@@ -692,3 +692,15 @@ assert 'now<((Timestamp)e.get("endsAt")).toDate().getTime()' in hub
 assert 'homeRefreshHandler.removeCallbacksAndMessages(null)' in hub
 assert 'match /home_content/events' in (root/'firestore.rules').read_text()
 print('PASS live-only Home and room search, KING ID routing and scheduled admin event carousel')
+
+# Messages: compact circular avatars, private profile visitors, and room-role receipts.
+inbox284=(java/'InboxActivity.java').read_text()
+profile284=(java/'KingPublicProfileActivity.java').read_text()
+assert 'People who viewed me' in inbox284 and 'showProfileVisitors284' in inbox284
+assert 'Room admin messages' in inbox284 and 'showRoomAdminNotices284' in inbox284
+assert 'collection("visitors")' in inbox284 and 'collection("room_admin_notices")' in inbox284
+assert 'if(!doc.getMetadata().isFromCache())logProfileVisit940();' in profile284
+assert 'profileVisitRecorded284=true;' in profile284
+assert 'tx.set(db.collection("room_admin_notices").document(target).collection("rooms").document(room),receipt284);' in party
+assert 'match /room_admin_notices/{uid}/rooms/{roomId}' in (root/'firestore.rules').read_text()
+print('PASS compact Messages, private visitors and atomic admin receipts')
