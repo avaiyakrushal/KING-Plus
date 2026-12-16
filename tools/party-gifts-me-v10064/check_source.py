@@ -9,7 +9,16 @@ assert 'if(isFinishing()){\n' in p and 'clearVoiceRejoin9957();' in p
 assert 'R.layout.king_me_identity_10064' in me and 'meIdentityListener10064.remove()' in me
 assert 'R.layout.king_party_gift_header_10064' in p
 assert 'R.layout.king_party_mic_seat_10064' in p
-assert 'tools251(stageControls,coverFrame)' in p and 'this::musicPanel,this::pickMePanel940,this::roomRankingDialog,this::eventsPanel' in p
+# V290 replaced the old method-reference array with a bottom-sheet router.
+assert 'tools251(stageControls,coverFrame)' in p
+entry=p.split('private void tools251(',1)[1].split('private void moderatorEmptySeatMenu(',1)[0]
+assert 'toolsPanel();' in entry
+sheet=p.split('private void toolsPanel()',1)[1].split('private void runPlayCenter(',1)[0]
+assert 'label->runRoomTool(label)' in sheet
+assert 'if("Events".equals(label))activityCenterPanel();' in sheet
+assert 'else if("Music".equals(label))musicPanel();' in sheet
+assert 'case "Pick Me":pickMePanel940();break;' in sheet
+assert 'case "Ranking":roomRankingDialog();break;' in sheet
 assert p.index('roomRoot.addView(badges') < p.index('stage251.addView(seatsBox') < p.index('roomRoot.addView(stage251')
 assert 'stageControls.addView(voiceStatus10065' in p and 'stageControls.addView(hostConsoleContainer' in p
 assert 'popup.showAsDropDown(anchor' in p and 'seatMenuCurrent182(room,actor,visit,no,null)' in p
