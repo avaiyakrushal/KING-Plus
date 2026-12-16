@@ -822,3 +822,25 @@ assert 'entry.getName().equals(rank+".gif")' in vip_decoder
 assert 'KingWelcomeGif294.isAvatarGif(frame)' in profile284
 assert 'applyMeGifFrame296' in (java/'MainActivity.java').read_text()
 print('PASS 30 unique GIF assets with existing VIP ownership IDs and fixed DP overlay routing')
+
+
+# V297: approved simple, fixed-geometry User Level 1–60 GIFs.
+user_assets=root/'app/src/main/assets/user297'
+user_seen=set()
+user_payloads=set()
+for pack in range(1,7):
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode((user_assets/f'pack{pack}.zip.b64').read_text()))) as z:
+        assert set(z.namelist())=={f'{n}.gif' for n in range(pack*10-9,pack*10+1)}
+        assert z.testzip() is None
+        for item in z.namelist():
+            n=int(item.split('.')[0])
+            data=z.read(item)
+            assert data[:6] in (b'GIF87a',b'GIF89a') and struct.unpack('<HH',data[6:10])==(160,160)
+            assert n not in user_seen and data not in user_payloads
+            user_seen.add(n)
+            user_payloads.add(data)
+assert user_seen==set(range(1,61))
+assert 'if(userGif>0)return new KingWelcomeGif294(c,-userGif);' in vip_cosmetics
+assert 'userRank(name)>0' in vip_decoder
+assert 'user297/pack' in vip_decoder
+print('PASS all 60 unique User Level GIF assets and preserved VIP routing')
