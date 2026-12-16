@@ -2,7 +2,7 @@ name: Verify and repair live Party seats and free-point Hunt
 on:
   push:
     branches: [work/king-bolohi-parity-start]
-    paths: ['.github/workflows/live-party-hunt-v291.yml']
+    paths: ['.github/workflows/live-party-hunt-v291.yml', 'tools/seat16-live-sync.cjs', 'tests/firestore/party-seat16-v291.test.mjs']
   workflow_dispatch:
 permissions:
   contents: read
