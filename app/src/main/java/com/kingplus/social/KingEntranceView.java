@@ -16,11 +16,18 @@ public class KingEntranceView extends View {
     private final String name,effect,frame,ride;
     private float progress;
     private ValueAnimator running;
+    private KingWelcomeGif294 welcomeGif;
     public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
-    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
     public void start(Runnable done){if(running!=null)running.cancel();ValueAnimator a=ValueAnimator.ofFloat(0f,1f);running=a;a.setDuration("Royal Arrival".equals(effect)?3400:2800);a.addUpdateListener(v->{progress=(float)v.getAnimatedValue();invalidate();});a.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator animation){if(done!=null)done.run();}});a.start();}
     @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
+        if(welcomeGif!=null){
+            int left=(int)(w*.06f),right=w-left,mid=(int)(h*.45f),height=(int)((right-left)*.50f);
+            c.saveLayerAlpha(0,0,w,h,(int)(255*alpha));
+            welcomeGif.setBounds(left,mid-height/2,right,mid+height/2);welcomeGif.draw(c);
+            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(14,w/24f));c.drawText(name,w*.5f,mid+height*.17f,p);c.restore();return;
+        }
         p.setColor(((int)(90*alpha)<<24)|0x12091f);c.drawRect(0,0,w,h,p);
         int key=KingCosmetics.design(effect);
         String particle=KingCosmetics.effectEmoji(effect);if(particle.isEmpty())particle="✨";p.setTextSize(Math.max(24,w/18f));p.setTextAlign(Paint.Align.CENTER);
