@@ -30,7 +30,7 @@ try{
  assert.equal((await getDoc(seat(host,1))).exists(),false);
  assert.equal((await getDoc(seat(guest,16))).get('uid'),'host');
  await assertSucceeds(move(guest,'guest',13));
- await assertFails(move(guest,'guest',16));
+ await assert.rejects(move(guest,'guest',16),/occupied/);
  await assertFails(setDoc(seat(guest,17),record('guest')));
  await assertFails(setDoc(seat(outsider,14),record('outsider')));
  await assertFails(setDoc(seat(guest,14),{...record('guest'),micOn:true}));
