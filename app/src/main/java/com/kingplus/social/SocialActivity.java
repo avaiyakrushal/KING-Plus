@@ -70,7 +70,9 @@ public class SocialActivity extends Activity {
         if (cloudReady()) {
             verifyOwnProfile996();
             String initial10018=getIntent()==null?"discover":getIntent().getStringExtra("initialSocialTab10018");
-            if("followers".equals(initial10018))loadFollowers();
+            String fromHome283=getIntent()==null?null:getIntent().getStringExtra("initialSearch283");
+            if(fromHome283!=null&&!fromHome283.trim().isEmpty()){search.setText(fromHome283.trim());runSearch();}
+            else if("followers".equals(initial10018))loadFollowers();
             else if("following".equals(initial10018))loadFollowing();
             else if("friends".equals(initial10018))loadFriends();
             else loadDiscover();
