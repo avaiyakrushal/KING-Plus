@@ -795,3 +795,30 @@ for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)"
     assert token in seat_ui291, token
 assert 'R.drawable.r251_empty' not in seat_ui291
 print('PASS V291 four-column gray mic seats, plain labels and existing seat actions')
+
+
+# V296: all 30 VIP designs are real bundled GIFs, not procedural recolors.
+import base64, io, zipfile, struct
+vip_assets=root/'app/src/main/assets/vip296'
+vip_seen=set()
+vip_payloads=set()
+for pack in range(1,7):
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode((vip_assets/f'pack{pack}.zip.b64').read_text()))) as z:
+        assert set(z.namelist())=={f'{n}.gif' for n in range(pack*5-4,pack*5+1)}
+        assert z.testzip() is None
+        for item in z.namelist():
+            n=int(item.split('.')[0])
+            data=z.read(item)
+            assert data[:6] in (b'GIF87a',b'GIF89a') and struct.unpack('<HH',data[6:10])==(256,256)
+            assert n not in vip_seen and data not in vip_payloads
+            vip_seen.add(n)
+            vip_payloads.add(data)
+assert vip_seen==set(range(1,31))
+assert not (root/'app/src/main/assets/vip295').exists()
+vip_decoder=(java/'KingWelcomeGif294.java').read_text()
+vip_cosmetics=(java/'KingCosmetics.java').read_text()
+assert 'vipRank(name)' in vip_cosmetics and 'if(vipGif>0)return new KingWelcomeGif294(c,vipGif);' in vip_cosmetics
+assert 'entry.getName().equals(rank+".gif")' in vip_decoder
+assert 'KingWelcomeGif294.isAvatarGif(frame)' in profile284
+assert 'applyMeGifFrame296' in (java/'MainActivity.java').read_text()
+print('PASS 30 unique GIF assets with existing VIP ownership IDs and fixed DP overlay routing')
