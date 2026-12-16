@@ -655,3 +655,9 @@ assert 'elapsed>=7000&&(destination<0||destination>=8)?-1:' in hunt275
 assert 'if(localRound>=0)for(long missing=' in hunt275
 assert 'System.arraycopy(verified,0,bets,0,8);' in hunt275
 print('PASS fixed Hunt card geometry, unresolved result guard and verified amount parsing')
+
+# No-billing practice remains local and never settles a round twice.
+assert 'if(id!=localRound||localWin>=0||win<0||win>=8)return;' in hunt275
+assert 'localWin=win;' in hunt275
+assert 'Offline test mode • no billing required' in hunt275
+print('PASS offline Hunt single settlement and explicit no-billing label')
