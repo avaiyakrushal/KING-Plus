@@ -65,6 +65,9 @@ public class KingParityHubActivity extends Activity {
     private String homeRoomCategory="Hot";
     private String homeRoomSearch="";
     private int homeRoomRequest;
+    private int homeSnapshotGeneration;
+    private final android.os.Handler homeRefreshHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable homeRefresh=()->{if(homeForeground&&"home".equals(route)&&activeHomeRoomRows!=null)loadHomeLiveRooms(activeHomeRoomRows);};
     private int routeGeneration;
     private ListenerRegistration homeRoomsListener;
     private ListenerRegistration homeFavoritesListener;
@@ -406,10 +409,11 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void showHomeRoomSearch(){
-        EditText query=new EditText(this);query.setSingleLine(true);query.setText(homeRoomSearch);query.setHint("Room name, host, room ID or invite link");
-        new AlertDialog.Builder(this).setTitle("Search live rooms").setView(query)
+        EditText query=new EditText(this);query.setSingleLine(true);query.setText(homeRoomSearch);query.setHint("KING ID, room name, room ID or code");
+        new AlertDialog.Builder(this).setTitle("Search KING Plus").setView(query)
             .setNegativeButton("Cancel",null)
-            .setPositiveButton("Search",(d,w)->{
+            .setNeutralButton("People / ID",(d,w)->startActivity(new Intent(this,SocialActivity.class).putExtra("initialSearch283",query.getText().toString().trim())))
+            .setPositiveButton("Rooms",(d,w)->{
                 String q=query.getText().toString().trim();
                 String invite=KingRoomInvite959.parse(q);
                 if(!invite.isEmpty())q=invite;
@@ -480,7 +484,7 @@ public class KingParityHubActivity extends Activity {
     }
 
     private boolean matchesHomeRoom(DocumentSnapshot doc){
-        if(Boolean.TRUE.equals(doc.get("closed"))
+        if(!Boolean.FALSE.equals(doc.get("closed"))
             ||getSharedPreferences("king_party",MODE_PRIVATE)
                 .getStringSet("blocked_rooms",java.util.Collections.emptySet()).contains(doc.getId()))return false;
         String q=homeRoomSearch.toLowerCase(Locale.US);
@@ -499,6 +503,8 @@ public class KingParityHubActivity extends Activity {
         if(!homeForeground||roomRows!=activeHomeRoomRows||!"home".equals(route))return;
         stopHomeRoomListener();
         int request=++homeRoomRequest;
+        // Recheck expiring presence even if no room document changes. Limit background reads.
+        homeRefreshHandler.postDelayed(homeRefresh,45000L);
         homeFavoriteButtons.clear();
         roomRows.removeAllViews();
         FirebaseUser signedIn=db==null?null:FirebaseAuth.getInstance().getCurrentUser();
@@ -527,8 +533,7 @@ public class KingParityHubActivity extends Activity {
                     if(!canShowHomeRooms(roomRows,request,uid))return;
                     DocumentSnapshot room=task.isSuccessful()?task.getResult():null;
                     if(room!=null&&room.exists()&&matchesHomeRoom(room)){
-                        roomRows.removeAllViews();
-                        addHomeRoomCard(roomRows,room);
+                        verifyHomeRooms(roomRows,java.util.Collections.singletonList(room),request,uid,()->addHomeRoyalBanner(roomRows));
                     }else searchHomeRooms(roomRows,request,uid,null,new ArrayList<>(),3);
                 });
             }else searchHomeRooms(roomRows,request,uid,homeRoomCursor,new ArrayList<>(),3);
@@ -542,6 +547,7 @@ public class KingParityHubActivity extends Activity {
         homeRoomsListener=query.limit(HOME_ROOM_PAGE_SIZE).addSnapshotListener(MetadataChanges.INCLUDE,(snapshot,error)->{
             if(!canShowHomeRooms(roomRows,request,uid))return;
             if(error!=null){
+                ++homeSnapshotGeneration;
                 // Retry with a stable document-order query if a composite index is unavailable.
                 // Reset the cursor because it belongs to the previous query order.
                 if(error.getCode()==FirebaseFirestoreException.Code.FAILED_PRECONDITION&&!homeUnorderedRooms&&homeRoomSearch.isEmpty()){
@@ -556,6 +562,7 @@ public class KingParityHubActivity extends Activity {
             if(snapshot==null)return;
             boolean cached=snapshot.getMetadata().isFromCache();
             if(cached){
+                ++homeSnapshotGeneration;
                 // Cache can contain rooms whose host has already gone offline. Never
                 // present cached documents as live, even briefly before the server reply.
                 homeFavoriteButtons.clear();roomRows.removeAllViews();
@@ -568,39 +575,31 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void renderActiveHomeRoomSnapshot(LinearLayout roomRows,QuerySnapshot snapshot,int request,String uid){
-        List<DocumentSnapshot> rooms=new ArrayList<>();
-        for(DocumentSnapshot doc:snapshot.getDocuments())if(matchesHomeRoom(doc))rooms.add(doc);
-        if(rooms.isEmpty()){
-            homeFavoriteButtons.clear();roomRows.removeAllViews();
-            roomRows.addView(tv(homeRoomSearch.isEmpty()?"No live rooms right now.":"No matches on this page. More rooms may contain matches.",13,MUTED,false));
-            addHomeRoomPaging(roomRows,snapshot);
-            return;
-        }
-        Timestamp cutoff=new Timestamp(new Date(System.currentTimeMillis()-90_000L));
+        verifyHomeRooms(roomRows,snapshot.getDocuments(),request,uid,()->addHomeRoomPaging(roomRows,snapshot));
+    }
+
+    // All Home and search results must have a recent SERVER-confirmed member.
+    private void verifyHomeRooms(LinearLayout rows,List<DocumentSnapshot> documents,int request,String uid,Runnable after){
+        final int generation=++homeSnapshotGeneration;
         Map<DocumentSnapshot,Task<AggregateQuerySnapshot>> activeChecks=new LinkedHashMap<>();
-        for(DocumentSnapshot room:rooms){
-            Task<AggregateQuerySnapshot> active=room.getReference().collection("members")
-                .whereGreaterThan("lastSeenAt",cutoff).count().get(AggregateSource.SERVER);
-            activeChecks.put(room,active);
+        Timestamp cutoff=new Timestamp(new Date(System.currentTimeMillis()-90_000L));
+        for(DocumentSnapshot room:documents)if(matchesHomeRoom(room)){
+            activeChecks.put(room,room.getReference().collection("members")
+                .whereGreaterThan("lastSeenAt",cutoff).count().get(AggregateSource.SERVER));
         }
         Tasks.whenAllComplete(activeChecks.values()).addOnCompleteListener(done->{
-            if(!canShowHomeRooms(roomRows,request,uid))return;
-            homeFavoriteButtons.clear();roomRows.removeAllViews();
-            int shown=0,checked=0,failed=0;
+            if(generation!=homeSnapshotGeneration||!canShowHomeRooms(rows,request,uid))return;
+            homeFavoriteButtons.clear();rows.removeAllViews();
+            int shown=0,failed=0;
             for(Map.Entry<DocumentSnapshot,Task<AggregateQuerySnapshot>> entry:activeChecks.entrySet()){
                 Task<AggregateQuerySnapshot> result=entry.getValue();
                 if(!result.isSuccessful()){failed++;continue;}
-                checked++;long active=result.getResult().getCount();
-                if(active>0){addHomeRoomCard(roomRows,entry.getKey(),active+" active");shown++;}
+                long active=result.getResult().getCount();
+                if(active>0){addHomeRoomCard(rows,entry.getKey(),active+" active");shown++;}
             }
-            if(checked==0&&failed>0){
-                roomRows.addView(tv("Could not verify which rooms are live. Check connection and retry.",13,MUTED,false));
-                roomRows.addView(homeAction("Retry live rooms",()->loadHomeLiveRooms(roomRows)),new LinearLayout.LayoutParams(-1,dp(44)));
-                return;
-            }
-            if(shown==0)roomRows.addView(tv("No recently active rooms in these results.",13,MUTED,false));
-            if(failed>0)roomRows.addView(tv("Some room activity could not be checked.",12,MUTED,false));
-            addHomeRoomPaging(roomRows,snapshot);
+            if(shown==0)rows.addView(tv(failed>0?"Live activity unavailable. Retry to check.":"No live rooms match these results.",13,MUTED,false));
+            if(failed>0)rows.addView(homeAction("Retry live rooms",()->loadHomeLiveRooms(rows)));
+            after.run();
         });
     }
 
@@ -628,9 +627,7 @@ public class KingParityHubActivity extends Activity {
             .addOnSuccessListener(rooms->{
                 if(!canShowHomeRooms(rows,request,uid))return;
                 rows.removeAllViews();
-                for(DocumentSnapshot room:rooms.getDocuments())addHomeRoomCard(rows,room);
-                if(rows.getChildCount()==0)
-                    rows.addView(tv("No live rooms match this code.",14,MUTED,false));
+                verifyHomeRooms(rows,rooms.getDocuments(),request,uid,()->addHomeRoyalBanner(rows));
             }).addOnFailureListener(error->{
                 if(!canShowHomeRooms(rows,request,uid))return;
                 rows.removeAllViews();
@@ -659,9 +656,8 @@ public class KingParityHubActivity extends Activity {
                 searchHomeRooms(rows,request,uid,last,found,pagesRemaining-1);
                 return;
             }
-            rows.removeAllViews();
-            for(DocumentSnapshot match:found)addHomeRoomCard(rows,match);
-            if(found.isEmpty())rows.addView(tv(more?"No matches in these rooms. Continue searching below.":"No more matching rooms.",14,MUTED,false));
+            final DocumentSnapshot nextCursor=last;
+            verifyHomeRooms(rows,found,request,uid,()->{
             LinearLayout buttons=new LinearLayout(this);
             if(!homeRoomPrevious.isEmpty()){
                 buttons.addView(homeAction("‹ Previous",()->{
@@ -669,13 +665,15 @@ public class KingParityHubActivity extends Activity {
                     loadHomeLiveRooms(rows);
                 }),new LinearLayout.LayoutParams(0,dp(48),1));
             }
-            if(more&&last!=null){
-                DocumentSnapshot next=last;
+            if(more&&nextCursor!=null){
+                DocumentSnapshot next=nextCursor;
                 buttons.addView(homeAction("Continue search ›",()->{
                     homeRoomPrevious.add(homeRoomCursor);homeRoomCursor=next;loadHomeLiveRooms(rows);
                 }),new LinearLayout.LayoutParams(0,dp(48),1));
             }
             if(buttons.getChildCount()>0)rows.addView(buttons,new LinearLayout.LayoutParams(-1,dp(52)));
+            addHomeRoyalBanner(rows);
+            });
         }).addOnFailureListener(error->{
             if(!canShowHomeRooms(rows,request,uid))return;
             rows.removeAllViews();
@@ -684,6 +682,8 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void stopHomeRoomListener(){
+        homeRefreshHandler.removeCallbacks(homeRefresh);
+        ++homeSnapshotGeneration;
         if(homeRoomsListener!=null){
             homeRoomsListener.remove();
             homeRoomsListener=null;
@@ -711,7 +711,7 @@ public class KingParityHubActivity extends Activity {
                 Timestamp cutoff=new Timestamp(new Date(System.currentTimeMillis()-60_000L));
                 for(DocumentSnapshot room:snapshot.getDocuments()){
                     String mode=roomText(room,"entranceMode","legacy");
-                    if(Boolean.TRUE.equals(room.get("isPrivate"))||Boolean.TRUE.equals(room.get("hasPassword"))
+                    if(!matchesHomeRoom(room)||Boolean.TRUE.equals(room.get("isPrivate"))||Boolean.TRUE.equals(room.get("hasPassword"))
                         ||(!"legacy".equals(mode)&&!"free".equals(mode)))continue;
                     counts.put(room,room.getReference().collection("members")
                         .whereGreaterThan("lastSeenAt",cutoff).count().get(AggregateSource.SERVER));
@@ -759,6 +759,7 @@ public class KingParityHubActivity extends Activity {
                     }
                     if(pageControls.getChildCount()>0)rows.addView(pageControls,
                         new LinearLayout.LayoutParams(-1,dp(48)));
+                    addHomeRoyalBanner(rows);
                     rows.addView(action("All live rooms",this::openPartyLobby),
                         new LinearLayout.LayoutParams(-1,dp(48)));
                 });
