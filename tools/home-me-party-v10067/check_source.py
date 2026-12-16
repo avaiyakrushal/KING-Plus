@@ -32,7 +32,8 @@ assert 'KingNav.openRoot(this,tab);' in party_nav
 nav=(java/'KingNav.java').read_text()
 assert 'if (tab == 0 || tab == 1)' in nav
 assert 'ROOT_IDS = {0, 2, 3, 4, 5}' in nav
-assert 'ROOT_NAMES = {"Home", "Send Gift", "Discover", "Messages", "Me"}' in nav
+assert 'ROOT_NAMES = {"Home", "Games", "Discover", "Messages", "Me"}' in nav
+assert 'ROOT_ICONS = {"⌂", "🎮", "◇", "✉", "●"}' in nav
 assert 'KingNav.bottomBar(' not in party and 'KingNav.bottomArea(' not in party
 for name in ('MainActivity.java','KingParityHubActivity.java','DiscoverActivity.java','InboxActivity.java'):
     source=(java/name).read_text()
@@ -41,7 +42,10 @@ assert 'homeRoomSearch=q;' in hub and 'matchesHomeRoom(doc)' in hub
 assert 'whereEqualTo("joinCode",code)' in hub and 'whereEqualTo("closed",false).limit(10).get(Source.SERVER)' in hub
 assert 'private void openPartyLobby(){\n        homeRoomSearch=' in hub
 assert 'else if (tab == 2)' in nav
-assert 'i = new Intent(activity,KingGiftCenterActivity.class);' in nav
+games_root=nav.split('else if (tab == 2) {',1)[1].split('else if (tab == 3)',1)[0]
+assert 'i.putExtra("openTab", 1);' in games_root
+assert 'KingPartyBrowseActivity.class:MainActivity.class' in games_root
+assert 'KingGiftCenterActivity' not in games_root
 assert 'games.putExtra("openTab",1);' in nav
 gradle=(root/'app/build.gradle').read_text()
 policy=party.split("private boolean canConnectPartyVoice()",1)[1].split("private void showPartyVoiceUnavailable()",1)[0]
@@ -215,7 +219,7 @@ assert 'db.collection("king_worn_medals").document(uid)' in public
 assert 'if(activeRoomId997.isEmpty())root.addView(rootNav10068()' in public
 assert 'return KingNav.bottomBar(this,5' in public
 gifting=(java/'KingGiftCenterActivity.java').read_text()
-assert 'return KingNav.bottomBar(this,2' in gifting
+assert 'return KingNav.bottomBar(this,-1' in gifting
 assert 'mayWearMedal' in (root/'firestore.rules').read_text()
 assert 'No verified public prestige record' in public
 print('PASS account-backed privilege browsing, guarded equip and truthful public collection')
