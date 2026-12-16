@@ -199,7 +199,14 @@ print("PASS compact Party emoji and gifting sheets, existing server send and loc
 assert 'if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab)' in party
 assert 'String[] names={"Ludo","Carrom","Chess","Diamond Hunt"};' in party
 assert 'String[] games={"ludo","carrom","chess"};' in main
-assert 'String[] pLabels={"Ludo","Carrom","Chess","Diamond Hunt","Vote"};' in party
+# V290 split Vote into Play Center and the four games into Room Games.
+plus_sheet=party.split('private void toolsPanel()',1)[1].split('private void addToolHeading290(',1)[0]
+assert 'addToolHeading290(root,"Room Games");' in plus_sheet
+assert 'new String[]{"Ludo","Carrom","Chess","Diamond Hunt"}' in plus_sheet
+assert '"Room Battle","Vote"}' in plus_sheet
+assert plus_sheet.count('label->runPlayCenter(label)') >= 2
+assert 'if("Vote".equals(label)){votePanel();return;}' in party
+assert 'if("Chess".equals(label)||"Ludo".equals(label)||"Carrom".equals(label)||"Diamond Hunt".equals(label)){openRoomGames740(label);return;}' in party
 assert 'new Intent(this,RoomGameActivity.class)' not in party
 assert 'new Intent(this,KingOnlineCarrom162Activity.class)' in party
 assert 'new Intent(this,OnlineLudoActivity.class)' in party
