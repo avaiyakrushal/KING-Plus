@@ -321,7 +321,7 @@ assert 'homeRoomSearch=q;' in home_search and 'focusHomeRoomResults()' in home_s
 assert 'openHomeRoom(' not in home_search and 'joinHomeCode(' not in home_search
 exact_code = hub.split('private void searchHomeRoomCode(',1)[1].split('private void searchHomeRooms(',1)[0]
 assert 'whereEqualTo("joinCode",code)' in exact_code and '.get(Source.SERVER)' in exact_code
-assert 'canShowHomeRooms(rows,request,uid)' in exact_code and 'addHomeRoomCard(rows,room)' in exact_code
+assert 'canShowHomeRooms(rows,request,uid)' in exact_code and 'verifyHomeRooms(rows,rooms.getDocuments()' in exact_code
 assert 'joinRequest!=homeJoinRequest' in hub
 print('PASS Home search shows exact code or link matches before entry and rejects stale Join lookups')
 
@@ -676,3 +676,19 @@ assert 'if(id!=localRound||localWin>=0||win<0||win>=8)return;' in hunt275
 assert 'localWin=win;' in hunt275
 assert 'Offline test mode • no billing required' in hunt275
 print('PASS offline Hunt single settlement and explicit no-billing label')
+
+# Home live-room and event regression guards.
+assert 'if(!Boolean.FALSE.equals(doc.get("closed"))' in hub
+assert 'whereGreaterThan("lastSeenAt",cutoff).count().get(AggregateSource.SERVER)' in hub
+assert 'generation!=homeSnapshotGeneration' in hub
+assert 'homeRefreshHandler.postDelayed(homeRefresh,45000L)' in hub
+assert 'verifyHomeRooms(rows,found,request,uid' in hub
+assert 'verifyHomeRooms(roomRows,java.util.Collections.singletonList(room)' in hub
+assert 'putExtra("initialSearch283"' in hub
+assert 'getStringExtra("initialSearch283")' in (java/'SocialActivity.java').read_text()
+assert 'db.collection("home_content").document("events").get(Source.SERVER)' in hub
+assert 'Boolean.TRUE.equals(e.get("enabled"))' in hub
+assert 'now<((Timestamp)e.get("endsAt")).toDate().getTime()' in hub
+assert 'homeRefreshHandler.removeCallbacksAndMessages(null)' in hub
+assert 'match /home_content/events' in (root/'firestore.rules').read_text()
+print('PASS live-only Home and room search, KING ID routing and scheduled admin event carousel')
