@@ -681,7 +681,11 @@ print('PASS fixed Hunt card geometry, unresolved result guard and verified amoun
 # No-billing practice remains local and never settles a round twice.
 assert 'if(id!=localRound||localWin>=0||win<0||win>=8)return;' in hunt275
 assert 'localWin=win;' in hunt275
-assert 'Offline test mode • no billing required' in hunt275
+assert 'DEMO HUNT • free test points only' in hunt275
+assert 'DUMMY_HUNT_ONLY292=true' in hunt275
+assert 'if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}' in hunt275
+assert 'watchWallet271();h.post(tick);call("view",-1);' in hunt275
+assert hunt275.index('if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}') < hunt275.index('watchWallet271();h.post(tick);call("view",-1);')
 print('PASS offline Hunt single settlement and explicit no-billing label')
 
 # Home live-room and event regression guards.
@@ -715,7 +719,7 @@ print('PASS compact Messages, private visitors and atomic admin receipts')
 # Hunt reverse perimeter, continuous deceleration and permanent podium slots.
 spin285=(java/'KingHuntSpin261.java').read_text()
 assert 'ORDER={0,1,2,3,4,5,6,7}' in spin285
-assert 'TEST_PICK=25000, TEST_SPIN=5000, TEST_RESULT=5000, TEST_PERIOD=35000' in spin285 and 'steps*(2*t-t*t)' in spin285
+assert 'TEST_PICK=25000, TEST_SPIN=7000, TEST_RESULT=5000, TEST_PERIOD=TEST_PICK+TEST_SPIN+TEST_RESULT' in spin285 and 'steps*(2*t-t*t)' in spin285
 assert 'if(elapsed>=land)return target;' in spin285
 assert 'elapsed<duration?' in spin285
 assert 'slot.addView(text("Top "+(place+1)' in hunt275
@@ -725,7 +729,7 @@ assert 'banner.removeAllViews();banner.setVisibility(View.VISIBLE);' in hunt275
 assert 'flashed=w;spin=w;' not in hunt275
 print('PASS Hunt video row-major path, deceleration, real test winner and Top 1/2/3')
 
-# Reference video: separate 25s selection, 5s spin, 5s result in offline test mode.
+# Reference video: separate 25s selection, 7s spin, 5s result in offline test mode.
 assert 'Math.floorDiv(now,KingHuntSpin261.TEST_PERIOD)' in hunt275
 assert 'open=phase<KingHuntSpin261.TEST_PICK;' in hunt275
 assert 'if(showingResult&&localWin<0)settlePractice(r,destination);' in hunt275
@@ -734,7 +738,7 @@ assert 'result286.setVisibility(result?View.VISIBLE:View.GONE)' in hunt275
 assert 'hotBadges286[i].setText(ranks[i]>0?"HOT "+ranks[i]:"")' in hunt275
 assert 'art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));' in hunt275
 assert 'period286' in hunt275 and 'award286' in hunt275
-print('PASS 35-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')
+print('PASS 37-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')
 
 # Owner first render only after acknowledged claim (or bounded timeout).
 entry287=party.split('private void finishMemberJoin921(){',1)[1].split('private void finishPartyEntry287(){',1)[0]
