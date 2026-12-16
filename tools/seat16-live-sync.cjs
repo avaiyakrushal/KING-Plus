@@ -1,6 +1,7 @@
 const fs=require('node:fs');
-const {initializeApp}=require('firebase-admin/app');
-const {getSecurityRules}=require('firebase-admin/security-rules');
+const fromFunctions=require('node:module').createRequire(require('node:path').resolve('package.json'));
+const {initializeApp}=fromFunctions('firebase-admin/app');
+const {getSecurityRules}=fromFunctions('firebase-admin/security-rules');
 initializeApp({projectId:'king-plus-2f365'});
 const api=getSecurityRules();
 const oldHelpers="    function validStageSeat9970(roomId, seatId) {\n      let cap = roomData(roomId).get('maxSeats',8);\n      return cap in [8,10,12] && (\n        seatId in ['1','2','3','4','5','6','7','8']\n        || (cap >= 10 && seatId in ['9','10'])\n        || (cap >= 12 && seatId in ['11','12'])\n      );\n    }\n    function hostConsoleSeat(roomId, seatId) {\n      return seatId == '13'\n        && roomData(roomId).get('hostConsoleEnabled',false) == true\n        && roomOwner(roomId) && roomMember(roomId);\n    }\n";
