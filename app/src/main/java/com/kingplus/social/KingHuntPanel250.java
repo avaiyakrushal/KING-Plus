@@ -147,16 +147,18 @@ final class KingHuntPanel250 {
   LinearLayout stage=new LinearLayout(a);stage.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
   stage.setBackground(bg(0xff211353,0xff623ba9,0xff9763dd,15));
   for(int place:new int[]{1,0,2}){
-   if(place>=latestPodium.size())continue;
-   Object raw=latestPodium.get(place);if(!(raw instanceof Map))continue;
-   Map<?,?> info=(Map<?,?>)raw;
+   Object raw=place<latestPodium.size()?latestPodium.get(place):null;
+   boolean occupied=raw instanceof Map;
+   Map<?,?> info=occupied?(Map<?,?>)raw:java.util.Collections.emptyMap();
    int rim=place==0?0xffffd354:place==1?0xffd9eaff:0xffffae83;
    int size=large?(place==0?86:66):(place==0?43:35);
    LinearLayout slot=new LinearLayout(a);slot.setOrientation(LinearLayout.VERTICAL);slot.setGravity(Gravity.CENTER);
-   slot.addView(text((place==0?"👑":place==1?"🥈":"🥉")+" No."+(place+1),large?16:10,rim));
-   slot.addView(portrait(info,size,rim),dp(size),dp(size));
-   if(large)slot.addView(text(shortName(info),13,Color.WHITE));
-   TextView amount=text("💎 "+num(info,"award",0),large?15:11,0xffffed94);
+   slot.addView(text("Top "+(place+1),large?16:11,rim));
+   if(occupied)slot.addView(portrait(info,size,rim),dp(size),dp(size));
+   else {TextView vacant=text("—",size/2,rim);vacant.setBackground(bg(0xff392365,0xff21144b,rim,size));slot.addView(vacant,dp(size),dp(size));}
+   TextView who=text(occupied?shortName(info):"No winner",large?13:10,Color.WHITE);
+   who.setSingleLine(true);who.setEllipsize(android.text.TextUtils.TruncateAt.END);slot.addView(who,-1,dp(large?23:17));
+   TextView amount=text(occupied?(practice?"Points ":"💎 ")+num(info,"award",0):"—",large?15:11,0xffffed94);
    amount.setSingleLine(true);amount.setAutoSizeTextTypeUniformWithConfiguration(8,large?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
    slot.addView(amount,-1,dp(large?30:21));
    stage.addView(slot,new LinearLayout.LayoutParams(0,-2,1));
@@ -164,7 +166,6 @@ final class KingHuntPanel250 {
   return stage;
  }
  private void winnersSheet(){
-  if(latestPodium.isEmpty())return;
   ScrollView sc=new ScrollView(a);LinearLayout content=new LinearLayout(a);content.setOrientation(LinearLayout.VERTICAL);
   content.addView(text(previous.getText().toString(),14,0xffffe390));
   content.addView(podiumView(true));sc.addView(content);panel("Round winners",sc);
@@ -372,7 +373,14 @@ final class KingHuntPanel250 {
   }
   remember(id,win);
   Map<String,Object> result=new HashMap<>();result.put("round",id);result.put("winner",win);
-  result.put("winners",credit>0?1:0);result.put("myAward",credit);poster(result);
+  result.put("winners",credit>0?1:0);result.put("myAward",credit);
+  if(credit>0){Map<String,Object> own=new HashMap<>();
+   com.google.firebase.auth.FirebaseUser account=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+   own.put("name",account!=null&&account.getDisplayName()!=null?account.getDisplayName():"You (test)");
+   if(account!=null&&account.getPhotoUrl()!=null)own.put("photo",account.getPhotoUrl().toString());
+   own.put("award",credit);result.put("podium",java.util.Collections.singletonList(own));
+  }
+  poster(result);
  }
  private android.content.SharedPreferences practiceStore(){
   com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
@@ -493,20 +501,21 @@ final class KingHuntPanel250 {
   lastPoster=id;int w=(int)num(row,"winner",-1);
   if(w<0||w>=8)return;
   if(id==round-1||practice&&id==localRound){
-   flashed=w;spin=w;flashEnd=SystemClock.elapsedRealtime()+1600;
+   // Hold the completed result; the spin path itself has already reached it.
+   flashed=w;flashEnd=SystemClock.elapsedRealtime()+1600;
   }
   if(icons[w]!=null){android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[w]);
    icon.setBounds(0,0,dp(19),dp(19));previous.setCompoundDrawables(icon,null,null,null);}else previous.setCompoundDrawables(null,null,null,null);
-  String mine=row.containsKey("myAward")?(Boolean.TRUE.equals(row.get("refund"))?"  •  Returned ":"  •  You won ")+num(row,"myAward",0)+" 💎":"";
+  String mine=row.containsKey("myAward")?(Boolean.TRUE.equals(row.get("refund"))?"  •  Returned ":"  •  You won ")+num(row,"myAward",0)+(practice?" test points":" points"):"";
   previous.setText((row.containsKey("winners")?num(row,"winners",0)+" winners":"Earlier draw")+mine);
   latestPodium=row.get("podium") instanceof java.util.List?(java.util.List<?>)row.get("podium"):java.util.Collections.emptyList();
-  banner.removeAllViews();
-  if(latestPodium.isEmpty()||!(latestPodium.get(0) instanceof Map)){
-   banner.setVisibility(View.GONE);return;
-  }
-  banner.setVisibility(View.VISIBLE);banner.addView(podiumView(false),-1,-2);
+  refreshPodium285();
+ }
+ private void refreshPodium285(){
+  if(banner==null)return;
+  banner.removeAllViews();banner.setVisibility(View.VISIBLE);
+  banner.addView(podiumView(false),-1,-2);
   banner.setOnClickListener(v->winnersSheet());
-  banner.setAlpha(.2f);banner.animate().alpha(1f).setDuration(300).start();
  }
  void show(){
   LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(5),dp(4),dp(5),dp(5));
@@ -525,7 +534,7 @@ final class KingHuntPanel250 {
   walletDisplay271=text("Wallet diamonds: checking…",12,0xffffe79a);walletDisplay271.setContentDescription("Account wallet diamonds, separate from Hunt points");body.addView(walletDisplay271,-1,dp(29));
   previous=text("Last result",11,0xffffe99f);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->historySheet());body.addView(previous,-1,dp(30));
   banner=new LinearLayout(a);
-  banner.setVisibility(View.GONE);body.addView(banner);
+  body.addView(banner);refreshPodium285();
   for(int r=0;r<2;r++){
    LinearLayout row=new LinearLayout(a);
    for(int c=0;c<4;c++){
@@ -605,7 +614,7 @@ final class KingHuntPanel250 {
   results.clear();receipts.clear();recentRows=java.util.Collections.emptyList();
   leaders=java.util.Collections.emptyList();latestPodium=java.util.Collections.emptyList();
   java.util.Arrays.fill(bets,0);allocation=new long[8];
-  banner.setVisibility(View.GONE);history.setText("Test history");
+  refreshPodium285();history.setText("Test history");
   leaderboard="Offline test only • no live rankings or prizes";
   league.setText("TEST ONLY");
   previous.setCompoundDrawables(null,null,null,null);previous.setText("Test result");
