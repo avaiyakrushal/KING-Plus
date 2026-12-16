@@ -2816,26 +2816,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void tools251(LinearLayout voice,FrameLayout cover){
-        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xff1c092a);panel.setPadding(dp(8),dp(8),dp(8),dp(8));
-        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
-        AlertDialog menu=new AlertDialog.Builder(this).setView(scroll).create();
-        for(View item:new View[]{cover,voice,roomAudio198,onlineStateLabel900,roomThemeIndicator}){
-            if(item==null)continue;
-            if(item.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)item.getParent()).removeView(item);
-            panel.addView(item,new LinearLayout.LayoutParams(item==cover?dp(48):-1,dp(48)));
-        }
-        String[] names={"Music","Pick Me","Ranking","Events","Seats","Manage","Invite","Style Center","Private messages","Recharge","Minimize","Room ID "+shortId()};
-        Runnable[] actions={this::musicPanel,this::pickMePanel940,this::roomRankingDialog,this::eventsPanel,this::roomSeatPanel,this::moderationPanel,this::shareRealRoom996,()->startActivity(new Intent(this,KingWardrobeActivity.class)),this::privateChatDialog,()->startActivity(new Intent(this,KingRecharge974Activity.class)),this::minimizeParty,this::roomInfoDialog};
-        LinearLayout row=null;
-        for(int i=0;i<names.length;i++){
-            if(i%2==0){row=new LinearLayout(this);panel.addView(row);}
-            Runnable action=actions[i];
-            TextView button=pill(names[i],0xff401853,()->{menu.dismiss();action.run();});
-            button.setGravity(Gravity.CENTER);
-            row.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
-        }
-        menu.show();
+        // Leave live room views attached; the sheet owns its own controls.
+        toolsPanel();
     }
 
     private void moderatorEmptySeatMenu(int no){
@@ -6551,41 +6533,100 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(100).get().addOnSuccessListener(q->{long hostScore=0,guestScore=0;for(DocumentSnapshot e:q.getDocuments()){Long v=e.getLong("giftValue");long score=v==null?1:Math.max(1,v);String actor=e.getString("actorUid");if(ownerUid!=null&&ownerUid.equals(actor))hostScore+=score;else guestScore+=score;}String result="Team Host  "+compactNumber(hostScore)+"  vs  Room  "+compactNumber(guestScore)+"\n\n"+(hostScore>=guestScore?"🏆 Host Team leads":"🏆 Room Team leads");publishGameState("battle","Room Battle",result);new AlertDialog.Builder(this).setTitle("⚔ Room Battle").setMessage(result).setPositiveButton("Refresh",(d,w)->pkBattle()).setNegativeButton("Close",null).show();}).addOnFailureListener(e->toast("Battle score unavailable: "+msg(e)));
     }
 
+    private boolean queueEnabled290;
+    private int queueVisit290=-1;
+    private String queueRoom290="";
     private void toolsPanel(){
+        if(partyUiDead())return;
+        final String openedRoom290=roomId;
+        final int openedVisit290=presenceGeneration967;
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(14),dp(16),dp(22));root.setBackgroundColor(0xff242333);sv.addView(root);
-        TextView playTitle=tv("Play Center",22,Color.WHITE,true);root.addView(playTitle,new LinearLayout.LayoutParams(-1,dp(48)));
-        String[] pIcons={"🎲","◉","♟","💎","💌"};
-        String[] pLabels={"Ludo","Carrom","Chess","Diamond Hunt","Vote"};
-        addToolGrid(root,pIcons,pLabels,true);
-        TextView toolsTitle=tv("Tools",22,Color.WHITE,true);LinearLayout.LayoutParams ttp=new LinearLayout.LayoutParams(-1,dp(52));ttp.topMargin=dp(12);root.addView(toolsTitle,ttp);
-        boolean queueOn=cloudRoom?false:prefs.getBoolean("queue_"+roomId,false);
-        String[] icons={"🎟","🪑","✋","💬","🎵","🎨","📋","👑","🏰","🛡","📊","🎤","📻","🎁","💫","🔎","📢","🎙","📹","🎁","🏆","🗨","🎒","🌐","💞","⚔️","🔁","🎮","📦","✨","🎤","⚔️","🎲","🏰","💎","🚀","🧪"};
-        String[] labels={"Events","Room seat",queueOn?"Queue ON":"Enable queue","Private chat","Music","Atmosphere","Income","Share Family","Theme Room","Party Master","Party Data","KTV Queue","Radio Mic","Lucky Gift","Gift Wish","Find User","Notice",micOn?"Mic OFF":"Mic ON","Multi Video","Gift Wall","Gift Rank","Chat History","Backpack","Community","Relationship","Audio PK","Loop Mic","Room Games","Asset Pack","Parity Center","KTV Stage","PK Arena","Match","Party Stage","VIP Rank","Ecosystem Pro","Production Test"};
-        addToolGrid(root,icons,labels,false);
-        AlertDialog dialog=new AlertDialog.Builder(this).setView(sv).create();
-        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.52f));w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xff242333,22));}});
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(10),dp(8),dp(10),dp(16));root.setBackgroundColor(0xff242530);sv.addView(root);
+        final AlertDialog dialog=new AlertDialog.Builder(this).setView(sv).create();
+        TextView handle=tv("━━━━",16,0xff777885,false);handle.setGravity(Gravity.CENTER);root.addView(handle,new LinearLayout.LayoutParams(-1,dp(20)));
+        handle.setOnClickListener(v->dialog.dismiss());
+        addToolHeading290(root,"Play Center");
+        addToolGrid290(root,new String[]{"⭐","🎯","💣","📦","🎡","🎡","⚔️","📊"},
+            new String[]{"Counter","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Party Wheel","Room Battle","Vote"},
+            label->runPlayCenter(label),dialog,openedRoom290,openedVisit290,false);
+        addToolHeading290(root,"Tools");
+        boolean queueKnown=!cloudRoom||(queueVisit290==presenceGeneration967&&java.util.Objects.equals(queueRoom290,roomId));
+        String queueBadge=queueKnown?((cloudRoom?queueEnabled290:prefs.getBoolean("queue_"+roomId,false))?"ON":"OFF"):"";
+        addToolGrid290(root,new String[]{"▣","▱","✋","▰","♫","◉","▤","♛","⌂"},
+            new String[]{"Events","Room seat","Enable queue","Private chat","Music","Atmosphere","Income","Share Family","Theme Room"},
+            label->runRoomTool(label),dialog,openedRoom290,openedVisit290,true,queueBadge);
+        addToolHeading290(root,"Room Games");
+        addToolGrid290(root,new String[]{"🎲","◉","♟","💎"},
+            new String[]{"Ludo","Carrom","Chess","Diamond Hunt"},
+            label->runPlayCenter(label),dialog,openedRoom290,openedVisit290,false);
+        addToolHeading290(root,"More");
+        addToolGrid290(root,new String[]{"💞","🏆","🛡","🎒","🎙","🔊","👥","💎","▾","ⓘ"},
+            new String[]{"Pick Me","Ranking","Manage","My Backpack","Voice","Room audio","Invite","Recharge","Minimize","Room info"},
+            label->{
+                switch(label){
+                    case "Pick Me":pickMePanel940();break;
+                    case "Ranking":roomRankingDialog();break;
+                    case "Manage":moderationPanel();break;
+                    case "My Backpack":startActivity(new Intent(this,KingWardrobeActivity.class));break;
+                    case "Voice":showVoiceConnection10065();break;
+                    case "Room audio":toggleSound();break;
+                    case "Invite":shareRealRoom996();break;
+                    case "Recharge":startActivity(new Intent(this,KingRecharge974Activity.class));break;
+                    case "Minimize":minimizeParty();break;
+                    case "Room info":roomInfoDialog();break;
+                }
+            },dialog,openedRoom290,openedVisit290,true);
+        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){
+            w.setBackgroundDrawable(bg(0xff242530,20));
+            w.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.54f));
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setGravity(Gravity.BOTTOM);
+        }});
         dialog.show();
     }
-
-    private void addToolGrid(LinearLayout host,String[] icons,String[] labels,boolean playCenter){
+    private void addToolHeading290(LinearLayout host,String title){
+        TextView heading=tv(title,19,Color.WHITE,true);
+        heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(dp(6),0,0,0);
+        host.addView(heading,new LinearLayout.LayoutParams(-1,dp(40)));
+    }
+    private void addToolGrid290(LinearLayout host,String[] icons,String[] labels,java.util.function.Consumer<String> action,
+        AlertDialog dialog,String room,int visit,boolean mono,String... queueBadge){
         int index=0;
         while(index<labels.length){
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
-            for(int c=0;c<5;c++){
-                if(index>=labels.length){View spacer=new View(this);row.addView(spacer,new LinearLayout.LayoutParams(0,dp(94),1));continue;}
-                final String label=labels[index];final String icon=icons[index];
-                TextView tile=toolTile(icon,label,()->{if(playCenter)runPlayCenter(label);else runRoomTool(label);});
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(94),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,lp);index++;
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.TOP);
+            for(int col=0;col<5;col++){
+                if(index>=labels.length){row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(90),1));continue;}
+                final String label=labels[index],glyph=icons[index++];
+                LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                tile.setPadding(0,dp(3),0,0);
+                FrameLayout circle=new FrameLayout(this);
+                circle.setBackground(bg(0xff343540,40));
+                TextView symbol=tv(glyph,26,mono?Color.WHITE:0xffffdb86,true);symbol.setGravity(Gravity.CENTER);symbol.setPadding(0,0,0,0);
+                circle.addView(symbol,new FrameLayout.LayoutParams(-1,-1));
+                if("Enable queue".equals(label)&&queueBadge.length>0&&!queueBadge[0].isEmpty()){
+                    TextView flag=tv(queueBadge[0],9,0xff242530,true);flag.setPadding(dp(4),0,dp(4),0);flag.setGravity(Gravity.CENTER);
+                    flag.setBackground(bg("ON".equals(queueBadge[0])?0xff9be2bd:0xffdddde3,10));
+                    FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(-2,dp(16),Gravity.TOP|Gravity.RIGHT);circle.addView(flag,fp);
+                }
+                tile.addView(circle,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                TextView caption=tv(label,10,0xffd0d0d8,false);caption.setGravity(Gravity.CENTER);caption.setPadding(dp(1),0,dp(1),0);caption.setMaxLines(2);
+                tile.addView(caption,new LinearLayout.LayoutParams(-1,dp(32)));
+                tile.setContentDescription(label);tile.setOnClickListener(v->{
+                    dialog.dismiss();
+                    if(partyUiDead()||!java.util.Objects.equals(room,roomId)||visit!=presenceGeneration967)return;
+                    KingSafe.run(this,"party-plus-290",()->action.accept(label));
+                });
+                row.addView(tile,new LinearLayout.LayoutParams(0,dp(90),1));
             }
-            host.addView(row,new LinearLayout.LayoutParams(-1,dp(100)));
+            host.addView(row,new LinearLayout.LayoutParams(-1,dp(94)));
         }
     }
 
     private void runRoomTool(String label){
         if("Events".equals(label))activityCenterPanel();
         else if("Room seat".equals(label))roomSeatPanel();
-        else if(label.contains("queue")||label.contains("Queue"))toggleSeatQueue();
+        else if("Enable queue".equals(label)||"Queue ON".equals(label)||"Queue OFF".equals(label))toggleSeatQueue();
         else if("Private chat".equals(label))privateChatDialog();
         else if("Music".equals(label))musicPanel();
         else if("Atmosphere".equals(label))atmospherePanel();
@@ -10913,6 +10954,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 roomName=latestRoomName;
                 if(partyMinimized)KingNav.refreshMinimizedRoom();
             }
+            queueEnabled290=Boolean.TRUE.equals(doc.getBoolean("queueEnabled"));
+            queueRoom290=expectedRoom982;queueVisit290=visit982;
             hostConsoleEnabled=Boolean.TRUE.equals(doc.getBoolean("hostConsoleEnabled"));
             roomFrame=KingRoomFrame.from(doc.get("roomFrame"));
             if(roomStageArt!=null)roomStageArt.setFrame(user!=null&&user.getUid().equals(verifiedOwner235)?roomFrame:KingRoomFrame.NONE);
