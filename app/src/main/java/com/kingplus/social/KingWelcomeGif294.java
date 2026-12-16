@@ -17,13 +17,15 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private final Movie movie;
     private static final android.util.LruCache<Integer,byte[]> VIP_BYTES=new android.util.LruCache<Integer,byte[]>(8*1024*1024){@Override protected int sizeOf(Integer k,byte[] b){return b.length;}};
     static int vipRank(String name){if(name==null||!name.startsWith("VIP Royal "))return 0;try{int n=Integer.parseInt(name.substring(10));return n>=1&&n<=30&&name.equals("VIP Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
-    static boolean isAvatarGif(String name){return FRAME.equals(name)||vipRank(name)>0;}
+    static int userRank(String name){if(name==null||!name.startsWith("User Royal "))return 0;try{int n=Integer.parseInt(name.substring(11));return n>=1&&n<=60&&name.equals("User Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
+    static boolean isAvatarGif(String name){return FRAME.equals(name)||vipRank(name)>0||userRank(name)>0;}
     private static Movie decodeVip(Context c,int rank)throws java.io.IOException{
-        byte[] data=VIP_BYTES.get(rank);
+        int key=rank; boolean user=rank<0; rank=Math.abs(rank);
+        byte[] data=VIP_BYTES.get(key);
         if(data==null){
-            int pack=(rank-1)/5+1;
-            try(java.io.InputStream in=c.getAssets().open("vip296/pack"+pack+".zip.b64");Base64InputStream raw=new Base64InputStream(in,Base64.DEFAULT);java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(raw)){
-                java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null){if(!entry.isDirectory()&&entry.getName().equals(rank+".gif")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=zip.read(buf))!=-1){if(out.size()+n>2*1024*1024)throw new java.io.IOException("VIP GIF too large");out.write(buf,0,n);}data=out.toByteArray();VIP_BYTES.put(rank,data);break;}}
+            int pack=(rank-1)/(user?10:5)+1;
+            try(java.io.InputStream in=c.getAssets().open((user?"user297/pack":"vip296/pack")+pack+".zip.b64");Base64InputStream raw=new Base64InputStream(in,Base64.DEFAULT);java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(raw)){
+                java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null){if(!entry.isDirectory()&&entry.getName().equals(rank+".gif")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=zip.read(buf))!=-1){if(out.size()+n>2*1024*1024)throw new java.io.IOException("VIP GIF too large");out.write(buf,0,n);}data=out.toByteArray();VIP_BYTES.put(key,data);break;}}
             }
         }
         return data==null?null:Movie.decodeByteArray(data,0,data.length);
@@ -38,7 +40,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private KingWelcomeGif294(Context c,String kind,int vipRank){
         this.kind=kind;
         Movie decoded=null;
-        if(vipRank>0){try{decoded=decodeVip(c,vipRank);}catch(java.io.IOException|RuntimeException ignored){}}
+        if(vipRank!=0){try{decoded=decodeVip(c,vipRank);}catch(java.io.IOException|RuntimeException ignored){}}
         else try(java.io.InputStream in=c.getAssets().open("welcome294/"+kind+".gif.b64");
             Base64InputStream bytes=new Base64InputStream(in,Base64.DEFAULT)){
             decoded=Movie.decodeStream(bytes);
