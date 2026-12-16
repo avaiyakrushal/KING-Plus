@@ -29,7 +29,7 @@ function cleanText(value, max = 160) {
 async function isBanned(uid) {
   if (!uid) return true;
   const snap = await db.collection('bans').doc(uid).get();
-  return snap.exists && snap.get('active') === true;
+  return snap.exists && require('./account-moderation289').restricted(snap.data());
 }
 
 async function assertActiveUser(uid) {
@@ -424,6 +424,7 @@ module.exports = {
   huntDaily258: require("firebase-functions/v2/scheduler").onSchedule({schedule:"* * * * *",timeoutSeconds:540},hunt258.sweep),
   diamondHunt253: onCall(require('./hunt253').create({db,HttpsError,requireAuth})),
   ...base,
+  confirmModerationIncident289: onCall(require('./account-moderation289').createModeration({db,HttpsError,FieldValue,Timestamp})),
   cp236: onCall(require("./cp236").createCP({db,HttpsError,requireAuth})),
   partySocial172: onCall(require('./party-social172').createSocial({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
   partyBingo171: onCall(require('./bingo171').createBingo({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
