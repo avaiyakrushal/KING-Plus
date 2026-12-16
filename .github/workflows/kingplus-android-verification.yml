@@ -81,6 +81,7 @@ jobs:
               tests/firestore/party-mic-queue186.test.mjs \
               tests/firestore/room_exit_firestore.test.mjs \
               tests/firestore/party-seat-capacity-firestore.test.mjs \
+              tests/firestore/party-seat16-v291.test.mjs \
               tests/firestore/party-channel-chat.test.mjs \
               tests/firestore/party-live-rules-audit.mjs \
               tests/firestore/me-gallery-live-firestore.test.mjs \
@@ -177,7 +178,7 @@ jobs:
       - name: Execute Party Mic queue tests
         run: |
           mkdir -p "$RUNNER_TEMP/kingplus-mic-queue"
-          javac -d "$RUNNER_TEMP/kingplus-mic-queue" app/src/main/java/com/kingplus/social/KingPartyMic968.java app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyMicQueue186Test.java
+          javac -d "$RUNNER_TEMP/kingplus-mic-queue" app/src/main/java/com/kingplus/social/KingPartyMic968.java app/src/main/java/com/kingplus/social/KingPartyLiveSeats9970.java app/src/main/java/com/kingplus/social/KingRoomPresence967.java tests/PartyMicQueue186Test.java
           java -cp "$RUNNER_TEMP/kingplus-mic-queue" com.kingplus.social.PartyMicQueue186Test
 
       - name: Execute Party chat safety tests
