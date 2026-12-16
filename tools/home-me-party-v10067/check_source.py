@@ -647,3 +647,11 @@ assert 'if(openTestGift278&&chatVisible10068)' in chat
 assert 'Test gift saved on server • check recipient chat' in chat
 assert 'round<0&&!sending)startPractice276();' in hunt275
 print('PASS actual test gift path, separate direct voice fallback and bounded Hunt test startup')
+
+# Hunt board art and positions remain static during reveal; unknown live outcomes must not imply a winner.
+assert 'cards[i].setScaleX(1f);cards[i].setScaleY(1f);' in hunt275
+assert 'setScaleX(spin==i' not in hunt275
+assert 'elapsed>=7000&&(destination<0||destination>=8)?-1:' in hunt275
+assert 'if(localRound>=0)for(long missing=' in hunt275
+assert 'System.arraycopy(verified,0,bets,0,8);' in hunt275
+print('PASS fixed Hunt card geometry, unresolved result guard and verified amount parsing')
