@@ -15,7 +15,7 @@ function description(value, type) {
 }
 function maySpeak(state, uid, seat) {
   const regular = Number.isInteger(seat) && seat >= 1 && seat <= state.maxSeats;
-  const consoleSeat = seat === 13 && state.hostConsoleEnabled === true && state.ownerUid === uid;
+  const consoleSeat = seat === (state.maxSeats === 16 ? 17 : 13) && state.hostConsoleEnabled === true && state.ownerUid === uid;
   return (regular || consoleSeat) &&
     state.seats.some(s => s.id === String(seat) && s.uid === uid && s.micOn === true) &&
     (!state.muteAll || state.ownerUid === uid || state.coHost === true);
