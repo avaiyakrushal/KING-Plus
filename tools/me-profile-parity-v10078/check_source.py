@@ -26,7 +26,7 @@ for item in (
     "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
-    "Style Center", "Rankings", "Tasks / Check-in",
+    "Royal Store", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
 ):
     assert item in menu, f"missing All Me Options item: {item}"
