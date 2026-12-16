@@ -1,26 +1,31 @@
 package com.kingplus.social;
 
-/** Continuous reverse-perimeter highlight; artwork never moves. */
+/** Row-major highlight as observed in the reference video. Board art stays still. */
 final class KingHuntSpin261 {
     static final int PERIOD=27000, DURATION=7000;
-    private static final int[] ORDER={0,4,5,6,7,3,2,1};
-    private static final long FAST=3000L, LAND=6800L;
-    private static final int FAST_STEPS=24;
+    static final int TEST_PICK=25000, TEST_SPIN=5000, TEST_RESULT=5000, TEST_PERIOD=35000;
+    private static final int[] ORDER={0,1,2,3,4,5,6,7};
+
     static int at(long round,long elapsed,int target){
+        return atDuration(round,elapsed,target,DURATION);
+    }
+
+    static int atDuration(long round,long elapsed,int target,int duration){
         if(elapsed<0)return -1;
         int origin=(int)Math.floorMod(round,8L);
-        if(elapsed<FAST)return ORDER[(origin+(int)(elapsed/125L))%8];
-        if(target<0||target>=8){
-            // No authoritative result: don't fabricate a stopping position.
-            return elapsed<DURATION?ORDER[(origin+FAST_STEPS+(int)((elapsed-FAST)/180L))%8]:-1;
-        }
-        if(elapsed>=LAND)return target;
+        long fast=duration==TEST_SPIN?1600L:3000L;
+        long land=duration==TEST_SPIN?3500L:6800L;
+        int fastSteps=(int)(fast/100L);
+        if(elapsed<fast)return ORDER[(origin+(int)(elapsed/100L))%8];
+        if(target<0||target>=8)
+            return elapsed<duration?ORDER[(origin+fastSteps+(int)((elapsed-fast)/180L))%8]:-1;
+        if(elapsed>=land)return target;
+        int start=(origin+fastSteps)%8;
         int distance=0;
-        while(ORDER[(origin+distance)%8]!=target)distance++;
+        while(ORDER[(start+distance)%8]!=target)distance++;
         int steps=8+distance;
-        double t=(elapsed-FAST)/(double)(LAND-FAST);
+        double t=(elapsed-fast)/(double)(land-fast);
         int step=(int)Math.floor(steps*(2*t-t*t));
-        // The last visible transition is one neighboring tile, not a jump.
-        return ORDER[(origin+FAST_STEPS+Math.min(steps-1,step))%8];
+        return ORDER[(start+Math.min(steps-1,step))%8];
     }
 }
