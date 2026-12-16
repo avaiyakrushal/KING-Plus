@@ -583,7 +583,7 @@ assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in _wardrobe
 assert 'db.runTransaction(tx->' not in _wardrobe
-assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel))' in reward
+assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(action===\'equip\'&&set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel))' in reward
 assert "if(!allowed(field,name))" in reward
 print('PASS live privacy, block and wardrobe transaction source guards')
 
