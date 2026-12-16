@@ -83,7 +83,7 @@ public class KingGiftCenterActivity extends Activity {
     }
 
     private LinearLayout rootNav10064(){
-        return KingNav.bottomBar(this,2,destination->KingNav.openRoot(this,destination));
+        return KingNav.bottomBar(this,-1,destination->KingNav.openRoot(this,destination));
     }
 
     @Override protected void onStart(){
