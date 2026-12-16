@@ -46,7 +46,7 @@ function createFirebaseVoice({db, config}) {
     const admittedByFollow = r.get('entranceMode') !== 'member_follow'
       || hasMemberFollowGrant(r,m,await room.collection('follow_admissions').doc(uid).get(),role,uid);
     return {closed: !r.exists || r.get('closed') === true,
-      banned: ban.get('active') === true || roomBan.get('active') === true || !admittedByFollow,
+      banned: require('./account-moderation289').restricted(ban.data()) || roomBan.get('active') === true || !admittedByFollow,
       memberUid: m.get('uid'), visit: m.get('sessionId'),
       ownerUid: r.get('ownerUid'), coHost: role.get('role') === 'cohost',
       maxSeats: [8,10,12].includes(r.get('maxSeats')) ? r.get('maxSeats') : 8,
