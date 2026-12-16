@@ -123,7 +123,7 @@ public class KingDeepFlowActivity extends Activity {
             });break;
             case "profile_menu": profileMenu();break; case "data_center": dataCenter();break;
             case "coin_mall": case "web_diamond": startActivity(new Intent(this,KingRecharge974Activity.class));back();break;
-            case "privilege_pack": privilegePack();break; case "privilege_shop": startActivity(new Intent(this,KingWardrobeActivity.class));back();break;
+            case "privilege_pack": privilegePack();break; case "privilege_shop": startActivity(new Intent(this,KingVipIdentityShopActivity.class));back();break;
             case "vip": startActivity(new Intent(this,KingVipVisualActivity.class));back();break; case "vip_rules": vipRules();break;
             case "noble": startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class));back();break;
             case "wallet": wallet();break; case "wallet_history": walletHistory();break; case "settings": settings();break; case "settings_account":settingsAccount();break;case "settings_privacy":openMeCloud9984("privacy");break;case "settings_notifications":openMeCloud9984("notifications");break;case "settings_network":settingsNetwork();break;
@@ -253,7 +253,7 @@ public class KingDeepFlowActivity extends Activity {
             case "report_history":return "Report History";
         }
         if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "SVIP Level";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
-    private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}if(!route.equals(r)){
+    private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingVipIdentityShopActivity.class));return;}if(!route.equals(r)){
             rememberPage();
             if(!route.equals("detail_reports"))stack.push(route);
             menuQueries.remove(r);menuOffsets.remove(r);
@@ -349,7 +349,7 @@ public class KingDeepFlowActivity extends Activity {
         row("👤","Profile Center","Edit profile, Gallery, Level, Visitors, Gift Wall and Safety","profile_center");
         row("🖼","My Gallery","Your published photos and Moments","detail_profile_gallery");
         row("👥","Followers & Friends","Open live people lists",()->startActivity(new Intent(this,SocialActivity.class)));
-        row("👜","Backpack / Collection","Open saved gifts and profile collection",()->openCommunity("Collection"));
+        row("👜","My Backpack","Equip earned and gifted frames, bubbles and entrances",()->openWardrobe("All",true));
         row("🔔","Notifications","Open account notifications",this::openNotifications9981);
         row("👀","Visitors","Recent profile visitors",()->openMeAction9981("profile_visitors"));
         row("🏠","Family","Family square, members, tasks and party",()->openCommunity("Family"));
@@ -360,7 +360,7 @@ public class KingDeepFlowActivity extends Activity {
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
         row("🧱","My Gift Wall","Received gift collection","gift_wall");
-        row("🎭","Style Center","VIP number, paid frames, names and effects","privilege_shop");
+        row("🛍","Royal Store","Buy VIP numbers, paid frames and fancy names","privilege_shop");
         row("🏆","Rankings","Contribution, charisma, games and events","discover_center");
         row("✅","Tasks / Check-in","Daily level and activity tasks","task_center");
         row("🎪","Events","Party, PK, gift and relationship events","event_center");
@@ -389,14 +389,15 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void privilegePack(){
         hero("👑 My Privilege Pack","Account collection • preview, obtained items and equip");
-        row("🎭","Style Center","VIP number, name styles and effects","privilege_shop");
+        row("🎒","My Backpack","Choose earned and gifted cosmetics",()->openWardrobe("All",true));
+        row("🛍","Royal Store","VIP numbers, paid frames and fancy names","privilege_shop");
         row("🏅","Medal Wall","Server-confirmed check-in achievements","medal_center");
         section("Room tools");
         row("🎨","Room Background","Change a joined room's theme with permission","detail_room_theme");
         row("🪑","Seat Layout","Manage seats in a joined room","detail_vip_seat");
         row("💎","VIP Progress","Review VIP tiers and privileges","vip");
     }
-    private void privilegeShop(){openWardrobe("Entrances",true);}
+    private void privilegeShop(){startActivity(new Intent(this,KingVipIdentityShopActivity.class));}
     private void vipCenter(){startActivity(new Intent(this,KingVipVisualActivity.class));back();}
     private void showVipRange(int a,int b,int current){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(12),dp(8),dp(12),dp(8));for(int v=a;v<=b;v++){long need=LevelSystem.vipThreshold(v);TextView x=tv((current>=v?"✓ ":"🔒 ")+"VIP "+v+" • "+LevelSystem.vipName(v)+"\nRequired points: "+need,14,INK,true);x.setBackground(bg(0xfff5f1fb,12));r.setMinimumHeight(dp(62));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));r.addView(x,lp);}new AlertDialog.Builder(this).setTitle("VIP "+a+"–"+b).setView(r).setPositiveButton("OK",null).show();}
