@@ -1737,11 +1737,33 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         memberSeen=true;
         roomVoiceOptedIn957=soundOn;
         KingSoundFx.prepare(this);
-        renderParty();
+        // Start presence immediately, and claim the owner seat before the first room render.
         startHeartbeat900();
-        // Take seat one only once per verified visit. Never toggle an existing seat off.
-        if(isOwner()) changeCloudSeat190(1,false,true);
-        addEvent("join",safeName()+" joined the room");
+        final String entryRoom287=roomId,entryUid287=user.getUid();
+        final int entryVisit287=presenceGeneration967;
+        final boolean[] opened287={false};
+        final Runnable show287=()->{
+            if(opened287[0]||!isActivePresence967(entryRoom287,entryUid287,entryVisit287))return;
+            opened287[0]=true;
+            finishPartyEntry287();
+        };
+        if(isOwner()){
+            // Bound the loading time if Firebase is slow or unavailable.
+            partyJoinHandler977.postDelayed(show287,3500L);
+            changeCloudSeat190(1,false,true,confirmed287->{
+                if(!isActivePresence967(entryRoom287,entryUid287,entryVisit287))return;
+                if(confirmed287&&!opened287[0]){
+                    seatUids.put(1,entryUid287);seatNames.put(1,safeName());seatMics.put(1,false);
+                    mySeat=1;micOn=false;
+                }
+                partyJoinHandler977.removeCallbacks(show287);show287.run();
+            });
+        }else show287.run();
+    }
+    private String royalArrival287(String name){return "✦ "+safe(name,"Guest")+" entered the Royal Party ✦";}
+    private void finishPartyEntry287(){
+        renderParty();
+        addEvent("join",royalArrival287(safeName()));
         if(page!=null&&user!=null){
             final String room=roomId,uid=user.getUid();
             final int visit=presenceGeneration967;
@@ -3052,9 +3074,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         changeCloudSeat190(no,leave,false);
     }
     private void changeCloudSeat190(int no,boolean leave,boolean ownerEntry252) {
-        if(!cloudRoom||!memberSeen||user==null||db==null||roomId==null)return;
+        changeCloudSeat190(no,leave,ownerEntry252,null);
+    }
+    private void changeCloudSeat190(int no,boolean leave,boolean ownerEntry252,java.util.function.Consumer<Boolean> entryDone287) {
+        if(!cloudRoom||!memberSeen||user==null||db==null||roomId==null){if(entryDone287!=null)entryDone287.accept(false);return;}
         if(!KingPartyLiveSeats9970.canOccupy(maxSeats,no,hostConsoleEnabled,isOwner())){
-            toast("Mic seat unavailable.");return;
+            toast("Mic seat unavailable.");if(entryDone287!=null)entryDone287.accept(false);return;
         }
         // A move/leave invalidates an outstanding ON request before the transaction.
         if(mySeat>0){++micRequestGeneration;micOn=false;revokeMicConsent9956();refreshMicControl();}
@@ -3114,6 +3139,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return leave?"leave":"take";
         }).addOnSuccessListener(action9912->{
             if(!isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))return;
+            if(entryDone287!=null)entryDone287.accept(true);
             String seat=no==KingPartyLiveSeats9970.CONSOLE_SEAT?" the Host Console":" mic seat "+no;
             addEvent("seat",safeName()+("leave".equals(action9912)?" left":" took")+seat);
             if(!leave&&pendingSeat219==no&&seatTicket219==pendingTicket219){
@@ -3123,7 +3149,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             toast("leave".equals(action9912)?"Mic seat released":"Seat taken • tap Mic to speak");
         }).addOnFailureListener(e->{
             if(isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912)){
-                if(ownerEntry252){toast("Seat 1 unavailable • "+msg(e));return;}
+                if(ownerEntry252){if(entryDone287!=null)entryDone287.accept(false);toast("Seat 1 unavailable • "+msg(e));return;}
                 if(mySeat>0)muteOwnedSeat9920("seat-change-failed");
                 if(pendingSeat219==no&&seatTicket219==pendingTicket219){clearPending219();refreshMicControl();}
                 toast("Seat was not changed: "+msg(e));
@@ -5295,7 +5321,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String rowId252=message.getReference().getPath();
             View row=liveChatRows.get(rowId252);
             if(row==null && "events".equals(message.getReference().getParent().getId())){
-                TextView arrival=tv(str(message,"actorName","Guest")+" રૂમમાં આવ્યા",13,0xffffdc88,true);
+                TextView arrival=tv(royalArrival287(str(message,"actorName","Guest")),13,0xffffdc88,true);
                 arrival.setPadding(dp(8),dp(5),dp(8),dp(5));
                 row=arrival;liveChatRows.put(rowId252,row);
             }
@@ -7260,7 +7286,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         String badge=(vip>0?"  ·  VIP "+vip:"")+(level>0?"  ·  Lv."+level:"");
         String guest=name==null||name.trim().isEmpty()?"Guest":name.trim();
         if(guest.codePointCount(0,guest.length())>20)guest=guest.substring(0,guest.offsetByCodePoints(0,19))+"…";
-        reactionBanner.setText(guest+" રૂમમાં આવ્યા");
+        reactionBanner.setText(royalArrival287(guest));
         reactionBanner.setTextSize(14);
         reactionBanner.setTextColor(0xffffefc9);
         reactionBanner.setAlpha(1f);
@@ -11236,8 +11262,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     return;
                 }
                 boolean requested=pendingSeat219>0;
-                clearPending219();refreshMicControl();voiceState10065("Room voice server unavailable • tap to retry");
-                if(requested)toast("Mic OFF • voice server unavailable. Tap to retry.");
+                clearPending219();refreshMicControl();
+                com.google.firebase.functions.FirebaseFunctionsException.Code failure287=error instanceof com.google.firebase.functions.FirebaseFunctionsException
+                    ?((com.google.firebase.functions.FirebaseFunctionsException)error).getCode():null;
+                String explanation287=failure287==com.google.firebase.functions.FirebaseFunctionsException.Code.NOT_FOUND
+                    ?"Room voice service is not deployed on this Firebase project."
+                    :failure287==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED
+                    ?"Room voice service denied access.": "Room voice service could not be reached. Retry when connected.";
+                cloudflareVoiceConfigMessage10066=explanation287;
+                voiceState10065("Voice unavailable • tap for options");
+                if(requested&&partyVisualForeground995&&!partyMinimized){
+                    AlertDialog.Builder options287=new AlertDialog.Builder(this).setTitle("Room voice unavailable")
+                        .setMessage(explanation287+" Your microphone remains off.")
+                        .setNegativeButton("Close",null)
+                        .setNeutralButton("Retry",(d,w)->{if(activeRoomCallback982(expectedRoom,expectedUid,expectedVisit,expectedBinding))toggleMic();});
+                    if(publicDuo223())options287.setPositiveButton("2-person Mic",(d,w)->{if(activeRoomCallback982(expectedRoom,expectedUid,expectedVisit,expectedBinding))chooseDirectVoice278();});
+                    options287.show();
+                }
             });
     }
     private boolean canConnectPartyVoice(){
