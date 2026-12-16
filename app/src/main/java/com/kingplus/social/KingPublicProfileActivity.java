@@ -52,7 +52,7 @@ public class KingPublicProfileActivity extends Activity {
     private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(12),dp(5),dp(12),dp(5));t.setGravity(Gravity.CENTER_VERTICAL);return t;}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
-    @Override public void onCreate(Bundle b){super.onCreate(b);uid=getIntent().getStringExtra("uid");name=getIntent().getStringExtra("name");if(uid==null)uid="";if(name==null||name.trim().isEmpty())name="KING User";try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}activeRoomId997=getIntent().getStringExtra("roomId");if(activeRoomId997==null)activeRoomId997="";render();logProfileVisit940();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);uid=getIntent().getStringExtra("uid");name=getIntent().getStringExtra("name");if(uid==null)uid="";if(name==null||name.trim().isEmpty())name="KING User";try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}activeRoomId997=getIntent().getStringExtra("roomId");if(activeRoomId997==null)activeRoomId997="";render();}
     private void render(){LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",38,INK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(50),dp(56)));TextView title=tv("Profile",20,INK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));root.addView(head);profileState10068=tv("Loading online profile…",12,MUTED,false);root.addView(profileState10068);ScrollView sv=new ScrollView(this);profileScroll10068=sv;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(8),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));if(activeRoomId997.isEmpty())root.addView(rootNav10068(),new LinearLayout.LayoutParams(-1,dp(KingNav.NAV_HEIGHT_DP)));setContentView(root);
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
@@ -66,10 +66,13 @@ public class KingPublicProfileActivity extends Activity {
         return KingNav.bottomBar(this,5,destination->KingNav.openRoot(this,destination));
     }
 
+    private boolean profileVisitRecorded284;
     private void logProfileVisit940(){
-        if(db==null||me==null||!KingDocumentId10036.valid(uid)||uid.equals(me.getUid()))return;
+        if(profileVisitRecorded284||db==null||me==null||!KingDocumentId10036.valid(uid)||uid.equals(me.getUid()))return;
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();if(current==null||!me.getUid().equals(current.getUid()))return;
+        profileVisitRecorded284=true;
         Map<String,Object> visit=new HashMap<>();visit.put("uid",me.getUid());visit.put("name",displayName());visit.put("visitedAt",FieldValue.serverTimestamp());
-        db.collection("public_profiles").document(uid).collection("visitors").document(me.getUid()).set(visit,com.google.firebase.firestore.SetOptions.merge()).addOnFailureListener(e->{});
+        db.collection("public_profiles").document(uid).collection("visitors").document(me.getUid()).set(visit).addOnFailureListener(e->profileVisitRecorded284=false);
     }
     private void load(){
         if(profileLive10068!=null)profileLive10068.remove();
@@ -82,7 +85,7 @@ public class KingPublicProfileActivity extends Activity {
                 if(!profileCurrent10068(epoch))return;
                 if(error!=null||doc==null){profileState10068.setText("Profile unavailable online • tap to retry");
                     profileState10068.setOnClickListener(v->load());return;}
-                profileState10068.setText(doc.getMetadata().isFromCache()?"Cached profile • waiting for server":"Live profile");
+                profileState10068.setText(doc.getMetadata().isFromCache()?"Cached profile • waiting for server":"Live profile • profile owner can see your visit");
                 if(!doc.exists()){
                     if(doc.getMetadata().isFromCache())return;
                     removePublicFollowListeners965();detachWornMedal();publicMedalLabel=null;
@@ -90,6 +93,7 @@ public class KingPublicProfileActivity extends Activity {
                     body.addView(tv("This profile is no longer available",16,MUTED,true));return;
                 }
                 if(doc.getMetadata().hasPendingWrites())return;
+                if(!doc.getMetadata().isFromCache())logProfileVisit940();
                 if(profileData10068!=null&&profileData10068.equals(doc.getData()))return;
                 int position=profileScroll10068.getScrollY();profileData10068=new java.util.HashMap<>(doc.getData());
                 removePublicFollowListeners965();showProfile(doc);
