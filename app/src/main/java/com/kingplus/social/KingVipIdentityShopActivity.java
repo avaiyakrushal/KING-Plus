@@ -49,7 +49,7 @@ public final class KingVipIdentityShopActivity extends Activity {
     @Override public void onCreate(Bundle state){super.onCreate(state);
         ScrollView scroll=new ScrollView(this);column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(dp(14),dp(10),dp(14),dp(28));column.setBackgroundColor(dark);scroll.addView(column);setContentView(scroll);
-        TextView title=label("‹   👑 Style Shop",23,Color.WHITE,true);title.setOnClickListener(v->finish());row(title);
+        TextView title=label("‹   👑 Royal Store",23,Color.WHITE,true);title.setOnClickListener(v->finish());row(title);
         row(label("Unique VIP numbers and colored names. Ownership is permanent and tied to your KING account. Each purchase spends verified server Diamonds only.",13,0xffded5ec,false));
         FirebaseUser signed=FirebaseAuth.getInstance().getCurrentUser();
 
