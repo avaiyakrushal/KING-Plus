@@ -257,27 +257,63 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void addHomeRoyalBanner(LinearLayout rows){
-        // An actual link to the existing discovery destination, not a simulated event.
         for(int i=0;i<rows.getChildCount();i++)if("king-home-royal-banner".equals(rows.getChildAt(i).getTag()))return;
         FrameLayout banner=new FrameLayout(this);banner.setTag("king-home-royal-banner");
         GradientDrawable goldPurple=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff56277c,0xffa16dd6,0xff6940ad});
         goldPurple.setCornerRadius(dp(14));goldPurple.setStroke(dp(1),0xffe8c779);
-        banner.setBackground(goldPurple);banner.setClipToOutline(true);
-        LinearLayout content=new LinearLayout(this);content.setGravity(Gravity.CENTER_VERTICAL);
-        content.setPadding(dp(12),dp(6),dp(12),dp(6));
-        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
-        TextView headline=tv("Royal Connections",22,0xffffe7a4,true);
-        headline.setTypeface(Typeface.create("serif",Typeface.BOLD_ITALIC));
-        headline.setPadding(0,0,0,0);headline.setMaxLines(1);headline.setEllipsize(TextUtils.TruncateAt.END);
-        TextView sub=tv("Meet new people  ›",12,Color.WHITE,true);sub.setPadding(0,dp(4),0,0);
-        copy.addView(headline);copy.addView(sub);
-        content.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.king_logo_royal10021);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        content.addView(logo,new LinearLayout.LayoutParams(dp(69),dp(69)));
-        banner.addView(content,new FrameLayout.LayoutParams(-1,-1));
-        banner.setContentDescription("Royal Connections, discover people");
-        banner.setOnClickListener(v->KingNav.openRoot(this,3));
+        banner.setBackground(goldPurple);banner.setClipToOutline(true);banner.setVisibility(View.GONE);
+        ImageView art=new ImageView(this);art.setScaleType(ImageView.ScaleType.CENTER_CROP);banner.addView(art,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setGravity(Gravity.CENTER_VERTICAL);
+        copy.setPadding(dp(12),dp(6),dp(12),dp(6));copy.setBackgroundColor(0x55351658);
+        TextView headline=tv("",22,0xffffe7a4,true);
+        headline.setTypeface(Typeface.create("serif",Typeface.BOLD_ITALIC));headline.setPadding(0,0,0,0);headline.setSingleLine(true);headline.setEllipsize(TextUtils.TruncateAt.END);
+        TextView sub=tv("",12,Color.WHITE,true);sub.setPadding(0,dp(4),0,0);
+        copy.addView(headline);copy.addView(sub);banner.addView(copy,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(90));bp.setMargins(dp(3),dp(6),dp(3),dp(6));rows.addView(banner,bp);
+        FirebaseUser account=FirebaseAuth.getInstance().getCurrentUser();
+        if(db==null||account==null)return;
+        final int request=homeRoomRequest;final String uid=account.getUid();
+        // Admin-published metadata only; never create example events or show expired events.
+        db.collection("home_content").document("events").get(Source.SERVER).addOnSuccessListener(doc->{
+            if(!canShowHomeRooms(rows,request,uid)||banner.getParent()!=rows)return;
+            Object raw=doc.get("items");
+            if(!(raw instanceof List))return;
+            List<Map<?,?>> events=new ArrayList<>();
+            for(Object item:(List<?>)raw){
+                if(!(item instanceof Map)||events.size()>=12)continue;
+                Map<?,?> event=(Map<?,?>)item;
+                if(event.get("title") instanceof String&&event.get("startsAt") instanceof Timestamp&&event.get("endsAt") instanceof Timestamp)events.add(event);
+            }
+            Runnable rotate=new Runnable(){
+                int index=0;
+                public void run(){
+                    if(!canShowHomeRooms(rows,request,uid)||banner.getParent()!=rows)return;
+                    long now=System.currentTimeMillis();List<Map<?,?>> active=new ArrayList<>();
+                    for(Map<?,?> e:events)if(Boolean.TRUE.equals(e.get("enabled"))&&
+                        ((Timestamp)e.get("startsAt")).toDate().getTime()<=now&&now<((Timestamp)e.get("endsAt")).toDate().getTime())active.add(e);
+                    active.sort((x,y)->((Timestamp)y.get("startsAt")).compareTo((Timestamp)x.get("startsAt")));
+                    if(active.isEmpty()){banner.setVisibility(View.GONE);homeRefreshHandler.postDelayed(this,5000);return;}
+                    Map<?,?> e=active.get(index++%active.size());
+                    String name=(String)e.get("title");String description=e.get("description") instanceof String?(String)e.get("description"):"";
+                    headline.setText(name);sub.setText("Live event  •  "+active.size()+" available  ›");
+                    art.setImageDrawable(null);
+                    String image=e.get("imageUrl") instanceof String?(String)e.get("imageUrl"):"";
+                    if(!image.isEmpty())KingProfileImages10068.load(KingParityHubActivity.this,art,null,image);
+                    banner.setVisibility(View.VISIBLE);banner.setContentDescription("Live event: "+name);
+                    banner.setOnClickListener(v->{
+                        String[] titles=new String[active.size()];for(int i=0;i<titles.length;i++)titles[i]=(String)active.get(i).get("title");
+                        new AlertDialog.Builder(KingParityHubActivity.this).setTitle("Current events").setItems(titles,(d,i)->{
+                            Map<?,?> selected=active.get(i);long current=System.currentTimeMillis();
+                            if(current>=((Timestamp)selected.get("endsAt")).toDate().getTime()){toast("Event ended");return;}
+                            String detail=selected.get("description") instanceof String?(String)selected.get("description"):"";
+                            new AlertDialog.Builder(KingParityHubActivity.this).setTitle(titles[i]).setMessage(detail.isEmpty()?"Event is currently active.":detail).setPositiveButton("Close",null).show();
+                        }).setNegativeButton("Close",null).show();
+                    });
+                    homeRefreshHandler.postDelayed(this,5000);
+                }
+            };
+            rotate.run();
+        }).addOnFailureListener(error->{if(banner.getParent()==rows)banner.setVisibility(View.GONE);});
     }
 
     private GradientDrawable homeGoldCard(int radius){
