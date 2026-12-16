@@ -1484,6 +1484,17 @@ service cloud.firestore {
       allow delete: if owner(uid);
     }
 
+    // Home event carousel is published by trusted admins only; no user-created promotions.
+    match /home_content/events {
+      allow get: if activeUser();
+      allow list: if false;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 12;
+      allow delete: if admin();
+    }
+
     match /public_profiles/{uid} {
       allow read: if signedIn();
       allow create: if owner(uid)
