@@ -8,13 +8,19 @@ discover=(java/'DiscoverActivity.java').read_text();chat=(java/'ChatActivity.jav
 assert int(re.search(r'versionCode\s+(\d+)',(root/'app/build.gradle').read_text()).group(1))>=346
 hub=(java/'KingParityHubActivity.java').read_text()
 home=hub[hub.index('    private void home(){'):hub.index('    private void openPartyLobby()',hub.index('    private void home(){'))]
-for label in ('For You','Voice Rooms','Games','New People','VIP','Live Voice Rooms','Party Stage','Family','VIP & Rank'):
+assert 'String[] categories={"Hot","Event","Date","Music","Game"};' in home
+for label in ('Join room','Favorites','Refresh','Games & Activities','Meet New People','VIP & Rank','Party Stage','Family'):
     assert label in home
-for route in ('show("home")','openPartyLobby()','KingNav.openMainTab(this,1)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
+for route in ('show("home")','openPartyLobby','KingNav.openMainTab(this,1)','KingNav.openRoot(this,3)','show("vip")','chooseRoomForFeature("stage")','show("family")'):
     assert route in home
-assert home.count('KingNav.openMainTab(this,1)') == 2
-assert '"New People","discover"' in home
-assert '"Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3)' in home
+assert 'styleHomeFilter(chip,category.equals(homeRoomCategory))' in home
+assert 'homeRoomCategory=category' in home
+assert 'activeHomeRoomRows=roomRows' in home
+assert 'king-home-royal-banner' in home
+assert 'if(completed==2)addHomeRoyalBanner(rows);' in hub
+assert 'create.setOnClickListener(v->openPartyCreate())' in hub
+assert 'Gravity.BOTTOM|Gravity.START' in hub
+assert 'if(!activity.isEmpty())' in hub
 assert 'Family & VIP' not in home
 assert 'addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));' in discover
 assert 'KingNav.bottomArea(this,3' in discover
@@ -139,7 +145,7 @@ print("PASS Home lifecycle subscription ownership and explicit Party invite rout
 # Unified golden Home room discovery layout: real Firebase covers, two equal columns and one room entry route.
 assert 'HOME_GRID_ROW' in hub and 'row.addView(item,cell)' in hub
 assert 'new LinearLayout.LayoutParams(0,-2,1)' in hub and 'empty.setTag("empty")' in hub
-assert 'addHomeWelcomeBanner();' in home and 'openSavedHomeRooms()' in hub
+assert 'addHomeRoyalBanner' in home and 'openSavedHomeRooms()' in hub
 assert 'homeAction("Join room",this::showHomeJoin)' in home
 assert 'sectionTabs.setVisibility("home".equals(r)?View.GONE:View.VISIBLE)' in hub
 assert 'addSnapshotListener(MetadataChanges.INCLUDE' in hub
