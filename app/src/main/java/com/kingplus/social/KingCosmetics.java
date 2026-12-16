@@ -166,6 +166,8 @@ public final class KingCosmetics {
         if(KingWelcomeGif294.FRAME.equals(name))return new KingWelcomeGif294(c,"frame");
         int vipGif=KingWelcomeGif294.vipRank(name);
         if(vipGif>0)return new KingWelcomeGif294(c,vipGif);
+        int userGif=KingWelcomeGif294.userRank(name);
+        if(userGif>0)return new KingWelcomeGif294(c,-userGif);
         if(royalTier(name)>0)return new KingRoyalFrame238(name,host);
         int[] colors=colors(name);GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);d.setShape(GradientDrawable.OVAL);d.setStroke(dp(c,host?4:3),host?0xffffe27a:stroke(name));return d;
     }
