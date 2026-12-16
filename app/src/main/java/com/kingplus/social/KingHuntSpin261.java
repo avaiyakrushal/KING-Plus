@@ -3,7 +3,7 @@ package com.kingplus.social;
 /** Row-major highlight as observed in the reference video. Board art stays still. */
 final class KingHuntSpin261 {
     static final int PERIOD=27000, DURATION=7000;
-    static final int TEST_PICK=25000, TEST_SPIN=5000, TEST_RESULT=5000, TEST_PERIOD=35000;
+    static final int TEST_PICK=25000, TEST_SPIN=7000, TEST_RESULT=5000, TEST_PERIOD=TEST_PICK+TEST_SPIN+TEST_RESULT;
     private static final int[] ORDER={0,1,2,3,4,5,6,7};
 
     static int at(long round,long elapsed,int target){
@@ -13,8 +13,8 @@ final class KingHuntSpin261 {
     static int atDuration(long round,long elapsed,int target,int duration){
         if(elapsed<0)return -1;
         int origin=(int)Math.floorMod(round,8L);
-        long fast=duration==TEST_SPIN?1600L:3000L;
-        long land=duration==TEST_SPIN?3500L:6800L;
+        long fast=3000L;
+        long land=duration-200L;
         int fastSteps=(int)(fast/100L);
         if(elapsed<fast)return ORDER[(origin+(int)(elapsed/100L))%8];
         if(target<0||target>=8)
