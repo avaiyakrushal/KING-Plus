@@ -25,7 +25,7 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
  return async request=>{
   const uid=permanentUser(request);await assertActiveUser(uid);
   const {action='status',field,name,roomId}=request.data||{};
-  if(action!=='status'&&action!=='equip'&&action!=='roomFrame'&&action!=='font')throw new HttpsError('invalid-argument','Unknown reward action');
+  if(action!=='status'&&action!=='equip'&&action!=='equipSingle'&&action!=='roomFrame'&&action!=='font')throw new HttpsError('invalid-argument','Unknown reward action');
   const wallet=db.collection('wallets').doc(uid),activity=db.collection('king_daily_checkins').doc(uid),grant=db.collection('king_vip_identity_grants').doc(uid),profile=db.collection('public_profiles').doc(uid);
   return db.runTransaction(async tx=>{
    const [w,a,g]=await Promise.all([tx.get(wallet),tx.get(activity),tx.get(grant)]);
@@ -54,18 +54,22 @@ function createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp}){
     if(!doc.exists||doc.get('ownerUid')!==uid||doc.get('closed')===true)throw new HttpsError('permission-denied','Only the current room owner can apply a frame');
     tx.update(room,{roomFrame:'svip'+Number(name.split(' ').pop()),updatedAt:stamp()});
    }
-   if(action==='equip'){
+   if(action==='equip'||action==='equipSingle'){
     if(!allowed(field,name))throw new HttpsError('permission-denied','Reward is not earned');
     const updates={uid,[field]:name,updatedAt:stamp()};
     const set=/^(User|VIP|SVIP) (Royal|Arrival|Bubble) ([1-9][0-9]?)$/.exec(name);
-    if(set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel)){
+    if(action==='equip'&&set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel)){
      updates.chatBubble=set[1]+' Bubble '+set[3];
      updates.entranceEffect=set[1]+' Arrival '+set[3];
      updates.equippedFrame=set[1]+' Royal '+set[3];
     }
+    // Explicitly choosing a free/reward avatar frame removes the paid frame overlay only.
+    // Ownership of purchased frames and all other selected styles is retained.
+    if(action==='equipSingle'&&field==='equippedFrame'&&g.exists&&g.get('uid')===uid&&g.get('paidFrame'))
+     tx.update(grant,{paidFrame:'',updatedAt:stamp()});
     tx.set(profile,updates,{merge:true});
    }
-   return {ok:true,matchingSets:true,ownedCosmetics,activityXp:xp,activityLevel:ownerCatalog?60:activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
+   return {ok:true,matchingSets:action!=='equipSingle',ownedCosmetics,activityXp:xp,activityLevel:ownerCatalog?60:activityLevel,vipLevel,svipLevel:svipFor(vipLevel),rechargeDiamondsTotal:raw,ownerCatalog};
   });
  };
 }
