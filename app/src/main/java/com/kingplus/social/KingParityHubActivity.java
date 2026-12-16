@@ -95,15 +95,16 @@ public class KingParityHubActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackground(KingRoyalTheme10021.page());
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(8),dp(6),dp(8),dp(4));head.setBackground(KingRoyalTheme10021.header(this));
         TextView back=tv("‹",30,INK,true);backButton=back;back.setGravity(Gravity.CENTER);back.setOnClickListener(v->{if(!"home".equals(route))show("home");else finish();});head.addView(back,new LinearLayout.LayoutParams(dp(52),dp(56)));
-        title=tv("👑 KING Plus",22,INK,true);title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
+        title=tv("👑 KING Plus",25,0xff48216e,true);title.setTypeface(Typeface.create("serif",Typeface.BOLD_ITALIC));title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));
-        TextView saved=tv("★",22,0xff8c5700,true);saved.setGravity(Gravity.CENTER);saved.setContentDescription("Favorite and recent rooms");saved.setOnClickListener(v->openSavedHomeRooms());head.addView(saved,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        
         TextView find=tv("⌕",26,INK,true);find.setGravity(Gravity.CENTER);find.setContentDescription("Search live rooms");find.setOnClickListener(v->{if(!"home".equals(route))show("home");showHomeRoomSearch();});head.addView(find,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView create=tv("⌂+",22,0xff46206e,true);create.setGravity(Gravity.CENTER);create.setPadding(0,0,0,0);create.setContentDescription("Create room");create.setOnClickListener(v->openPartyCreate());head.addView(create,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(head,new LinearLayout.LayoutParams(-1,dp(60)));
         HorizontalScrollView hsv=new HorizontalScrollView(this);sectionTabs=hsv;hsv.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(8),0,dp(8),dp(8));
         String[][] all={{"✨","Home","home"},{"🎤","KTV","ktv"},{"⚔️","PK","pk"},{"🎲","Match","match"},{"🏰","Stage","stage"},{"👑","Family","family"},{"💎","VIP/Rank","vip"}};
         for(String[] x:all){TextView t=tv(x[0]+" "+x[1],12,INK,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(CARD2,16));String r=x[2];t.setOnClickListener(v->KingSafe.run(this,"parity-tab:"+r,()->show(r)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(84),dp(38));lp.setMargins(dp(4),0,dp(4),0);tabs.addView(t,lp);}hsv.addView(tabs);root.addView(hsv,new LinearLayout.LayoutParams(-1,dp(46)));
-        ScrollView sv=new ScrollView(this);homeScroll=sv;sv.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(10),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView sv=new ScrollView(this);homeScroll=sv;sv.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(7),dp(6),dp(7),dp(16));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(rootNav(),new LinearLayout.LayoutParams(-1,-2));setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             Insets safeArea=insets.getInsets(WindowInsetsCompat.Type.systemBars()
@@ -187,119 +188,93 @@ public class KingParityHubActivity extends Activity {
     private boolean room(){if(!cloud())return false;if(roomId.isEmpty()){toast("Open this from a live Party room");return false;}return true;}
 
     private void home(){
-        // BoloHi-inspired social discovery layout, implemented with original KING Plus UI.
-        // Keep live discovery above the fold instead of a decorative hero.
-
-        // Compact discovery categories, similar to the quick browsing pattern in social-room apps.
-        HorizontalScrollView categoriesScroll=new HorizontalScrollView(this);
-        categoriesScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout categories=new LinearLayout(this);
-        categories.setGravity(Gravity.CENTER_VERTICAL);
-        categories.setPadding(0,dp(2),0,dp(10));
-        String[][] categoryItems={{"✨","For You","home"},{"🎤","Voice Rooms","party"},{"🎮","Games","games"},{"🆕","New People","discover"},{"👑","VIP","vip"}};
-        for(String[] item:categoryItems){
-            TextView chip=tv(item[0]+"  "+item[1],KingNav.ACTION_TEXT_SP,INK,true);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(14),0,dp(14),0);
-            chip.setBackground(homeGoldCard(16));
-            LinearLayout.LayoutParams chipLp=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
-            chipLp.setMargins(0,0,dp(8),0);
-            categories.addView(chip,chipLp);
-            chip.setOnClickListener(v->KingSafe.run(this,"home-category:"+item[2],()->{
-                if("home".equals(item[2]))show("home");
-                else if("party".equals(item[2]))openPartyLobby();
-                else if("games".equals(item[2]))KingNav.openMainTab(this,1);
-                else if("discover".equals(item[2]))KingNav.openRoot(this,3);
-                else if("match".equals(item[2]))show("match");
-                else show("vip");
-            }));
-        }
-        categoriesScroll.addView(categories);
-        body.addView(categoriesScroll,new LinearLayout.LayoutParams(-1,dp(60)));
-        addHomeWelcomeBanner();
-
-        LinearLayout quick=new LinearLayout(this);
-        quick.setOrientation(LinearLayout.HORIZONTAL);
-        quick.setGravity(Gravity.CENTER);
-        TextView search=homeAction("Search",this::showHomeRoomSearch);
-        quick.addView(search,new LinearLayout.LayoutParams(0,-1,1));
-        TextView create=homeAction("Create room",this::openPartyCreate);
-        LinearLayout.LayoutParams createLp=new LinearLayout.LayoutParams(0,-1,1);
-        createLp.setMargins(dp(8),0,0,0);
-        quick.addView(create,createLp);
-        LinearLayout.LayoutParams quickLp=new LinearLayout.LayoutParams(-1,-2);
-        quickLp.setMargins(0,0,0,dp(12));
-        TextView join=homeAction("Join room",this::showHomeJoin);
-        LinearLayout.LayoutParams joinLp=new LinearLayout.LayoutParams(0,-1,1);joinLp.setMargins(dp(8),0,0,0);
-        quick.addView(join,joinLp);
-        body.addView(quick,quickLp);
-
-        LinearLayout liveHeader=new LinearLayout(this);
-        liveHeader.setGravity(Gravity.CENTER_VERTICAL);
-        liveHeader.addView(tv("Live Voice Rooms",18,INK,true),
-            new LinearLayout.LayoutParams(0,-2,1));
-        body.addView(liveHeader);
-        if(!homePartyFeature.isEmpty()){
-            LinearLayout choice=new LinearLayout(this);
-            choice.setGravity(Gravity.CENTER_VERTICAL);
-            choice.setBackground(KingRoyalTheme10021.card(this,12));
-            TextView purpose=tv("Select a room for "+titleFor(homePartyFeature),14,INK,true);
-            choice.addView(purpose,new LinearLayout.LayoutParams(0,-2,1));
-            TextView cancel=homeAction("Cancel",()->{homePartyFeature="";show("home");focusHomeRoomResults();});
-            choice.addView(cancel,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
-            body.addView(choice,new LinearLayout.LayoutParams(-1,-2));
-        }
+        // Approved KING Plus room-first feed: five filters, two columns, in-feed royal banner.
         LinearLayout roomRows=new LinearLayout(this);
         roomRows.setOrientation(LinearLayout.VERTICAL);
-        liveHeader.addView(homeAction("Refresh",()->{homeRoomCursor=null;homeRoomPrevious.clear();homeUnorderedRooms=false;loadHomeLiveRooms(roomRows);}),
-            new LinearLayout.LayoutParams(-2,dp(48)));
-        HorizontalScrollView roomFilters=new HorizontalScrollView(this);
-        roomFilters.setHorizontalScrollBarEnabled(false);
         LinearLayout filterRow=new LinearLayout(this);
-        for(String category:new String[]{"Hot","Popular","Chat","Date","Music","KTV","Radio","Game","PK","Pick Me","Event","Family","Video","Team Up"}){
-            TextView filter=action(category,()->{
-                if(!homeRoomCategory.equals(category)||!homeRoomSearch.isEmpty()){
-                    homeRoomSearch="";
-                    homeUnorderedRooms=false;
-                    homeRoomCursor=null;
-                    homeRoomPrevious.clear();
-                }
-                homeRoomCategory=category;
+        filterRow.setGravity(Gravity.CENTER_VERTICAL);
+        String[] categories={"Hot","Event","Date","Music","Game"};
+        for(String category:categories){
+            TextView chip=tv(category,13,INK,true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(2),0,dp(2),0);
+            chip.setSingleLine(true);
+            chip.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            styleHomeFilter(chip,category.equals(homeRoomCategory));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(36),1);
+            lp.setMargins(dp(3),0,dp(3),0);filterRow.addView(chip,lp);
+            chip.setOnClickListener(v->{
+                homeRoomSearch="";homeRoomCategory=category;homeUnorderedRooms=false;
+                homeRoomCursor=null;homeRoomPrevious.clear();
                 for(int i=0;i<filterRow.getChildCount();i++){
                     TextView option=(TextView)filterRow.getChildAt(i);
-                    option.setSelected(category.contentEquals(option.getText()));
-                    option.setBackground(bg(option.isSelected()?0xffffcf62:0xfffff0ce,14));
-                    option.setTextColor(INK);
+                    styleHomeFilter(option,category.contentEquals(option.getText()));
                 }
                 loadHomeLiveRooms(roomRows);
             });
-            filter.setSelected(category.equals(homeRoomCategory));
-            filter.setBackground(bg(filter.isSelected()?0xffffcf62:0xfffff0ce,14));
-            filter.setTextColor(INK);
-            LinearLayout.LayoutParams filterParams=new LinearLayout.LayoutParams(-2,dp(48));
-            filterParams.setMargins(0,0,dp(6),0);
-            filterRow.addView(filter,filterParams);
         }
-        roomFilters.addView(filterRow);
-        body.addView(roomFilters,new LinearLayout.LayoutParams(-1,dp(52)));
-        if(!homeRoomSearch.isEmpty())body.addView(homeAction("Clear search: "+homeRoomSearch,()->{homeRoomSearch="";homeRoomCursor=null;homeRoomPrevious.clear();show("home");}),new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams filters=new LinearLayout.LayoutParams(-1,dp(44));
+        filters.setMargins(0,0,0,dp(5));body.addView(filterRow,filters);
+        if(!homePartyFeature.isEmpty()){
+            LinearLayout choice=new LinearLayout(this);choice.setGravity(Gravity.CENTER_VERTICAL);
+            choice.setBackground(KingRoyalTheme10021.card(this,12));
+            choice.addView(tv("Select a room for "+titleFor(homePartyFeature),14,INK,true),new LinearLayout.LayoutParams(0,-2,1));
+            choice.addView(homeAction("Cancel",()->{homePartyFeature="";show("home");focusHomeRoomResults();}),new LinearLayout.LayoutParams(-2,dp(44)));
+            body.addView(choice);
+        }
+        if(!homeRoomSearch.isEmpty())body.addView(homeAction("Clear search: "+homeRoomSearch,()->{homeRoomSearch="";homeRoomCursor=null;homeRoomPrevious.clear();show("home");}));
         body.addView(roomRows,new LinearLayout.LayoutParams(-1,-2));
         activeHomeRoomRows=roomRows;
         if(homeForeground)loadHomeLiveRooms(roomRows);
 
-        TextView discoverTitle=tv("Discover more on KING Plus",17,INK,true);
-        discoverTitle.setPadding(dp(2),dp(12),dp(2),dp(4));
-        body.addView(discoverTitle);
-        card("🎤","Voice Party","Join friends and talk together in live rooms",this::openPartyLobby);
-        card("🎮","Games & Activities","Explore games and interactive activities",()->KingNav.openMainTab(this,1));
-        card("💬","Meet New People","Discover KING Plus members and profiles",()->KingNav.openRoot(this,3));
-        card("🎵","KTV Stage","Shared song requests and singer stage",()->chooseRoomForFeature("ktv"));
-        card("⚔️","PK Arena","Red vs Blue room battle and score",()->chooseRoomForFeature("pk"));
-        // Keep the original destinations individually reachable; do not merge
-        // Family and VIP into one card that would silently hide the VIP route.
-        card("🏰","Party Stage","Switch room scene and theme: Royal, KTV, PK, Galaxy",()->chooseRoomForFeature("stage"));
-        card("👑","Family","Family community and member center",()->show("family"));
-        card("💎","VIP & Rank","VIP privileges, cosmetics and public rankings",()->show("vip"));
+        // Existing destinations remain accessible without crowding the live-room feed.
+        LinearLayout quick=new LinearLayout(this);quick.setGravity(Gravity.CENTER_VERTICAL);
+        quick.addView(homeAction("Join room",this::showHomeJoin),new LinearLayout.LayoutParams(0,dp(44),1));
+        quick.addView(homeAction("Favorites",this::openSavedHomeRooms),new LinearLayout.LayoutParams(0,dp(44),1));
+        quick.addView(homeAction("Refresh",()->{homeRoomCursor=null;homeRoomPrevious.clear();homeUnorderedRooms=false;loadHomeLiveRooms(roomRows);}),new LinearLayout.LayoutParams(0,dp(44),1));
+        body.addView(quick,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView more=action("More KING Plus services ›",this::showHomeServices);
+        LinearLayout.LayoutParams moreLp=new LinearLayout.LayoutParams(-1,dp(44));moreLp.topMargin=dp(7);body.addView(more,moreLp);
+    }
+
+    private void styleHomeFilter(TextView chip,boolean selected){
+        chip.setSelected(selected);
+        chip.setTextColor(selected?Color.WHITE:0xff3b225d);
+        if(selected){
+            GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffab4ed5,0xff7026a8});
+            d.setCornerRadius(dp(19));chip.setBackground(d);
+        }else chip.setBackground(bg(0xffefe8fa,19));
+    }
+
+    private void showHomeServices(){
+        String[] choices={"All live rooms","Search live rooms","Create room","Join room","Favorites","Games & Activities","Meet New People","KTV Stage","PK Arena","Party Stage","Family","VIP & Rank"};
+        Runnable[] actions={this::openPartyLobby,this::showHomeRoomSearch,this::openPartyCreate,this::showHomeJoin,this::openSavedHomeRooms,
+            ()->KingNav.openMainTab(this,1),()->KingNav.openRoot(this,3),()->chooseRoomForFeature("ktv"),()->chooseRoomForFeature("pk"),()->chooseRoomForFeature("stage"),()->show("family"),()->show("vip")};
+        new AlertDialog.Builder(this).setTitle("KING Plus").setItems(choices,(d,which)->KingSafe.run(this,"home-service:"+choices[which],actions[which])).setNegativeButton("Close",null).show();
+    }
+
+    private void addHomeRoyalBanner(LinearLayout rows){
+        // An actual link to the existing discovery destination, not a simulated event.
+        for(int i=0;i<rows.getChildCount();i++)if("king-home-royal-banner".equals(rows.getChildAt(i).getTag()))return;
+        FrameLayout banner=new FrameLayout(this);banner.setTag("king-home-royal-banner");
+        GradientDrawable goldPurple=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff56277c,0xffa16dd6,0xff6940ad});
+        goldPurple.setCornerRadius(dp(14));goldPurple.setStroke(dp(1),0xffe8c779);
+        banner.setBackground(goldPurple);banner.setClipToOutline(true);
+        LinearLayout content=new LinearLayout(this);content.setGravity(Gravity.CENTER_VERTICAL);
+        content.setPadding(dp(12),dp(6),dp(12),dp(6));
+        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
+        TextView headline=tv("Royal Connections",22,0xffffe7a4,true);
+        headline.setTypeface(Typeface.create("serif",Typeface.BOLD_ITALIC));
+        headline.setPadding(0,0,0,0);headline.setMaxLines(1);headline.setEllipsize(TextUtils.TruncateAt.END);
+        TextView sub=tv("Meet new people  ›",12,Color.WHITE,true);sub.setPadding(0,dp(4),0,0);
+        copy.addView(headline);copy.addView(sub);
+        content.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.king_logo_royal10021);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        content.addView(logo,new LinearLayout.LayoutParams(dp(69),dp(69)));
+        banner.addView(content,new FrameLayout.LayoutParams(-1,-1));
+        banner.setContentDescription("Royal Connections, discover people");
+        banner.setOnClickListener(v->KingNav.openRoot(this,3));
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(90));bp.setMargins(dp(3),dp(6),dp(3),dp(6));rows.addView(banner,bp);
     }
 
     private GradientDrawable homeGoldCard(int radius){
@@ -630,6 +605,7 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void addHomeRoomPaging(LinearLayout roomRows,QuerySnapshot snapshot){
+        addHomeRoyalBanner(roomRows);
         LinearLayout pageControls=new LinearLayout(this);pageControls.setGravity(Gravity.CENTER);
         if(!homeRoomPrevious.isEmpty())pageControls.addView(action("‹ Previous",()->{
             homeRoomCursor=homeRoomPrevious.remove(homeRoomPrevious.size()-1);loadHomeLiveRooms(roomRows);
@@ -816,12 +792,12 @@ public class KingParityHubActivity extends Activity {
         boolean locked=Boolean.TRUE.equals(doc.get("isPrivate"))||Boolean.TRUE.equals(doc.get("hasPassword"))
             ||(!"legacy".equals(entrance)&&!"free".equals(entrance));
         LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);
-        item.setPadding(dp(8),dp(8),dp(8),dp(8));
+        item.setPadding(dp(2),dp(2),dp(2),dp(4));
         int[][] palettes={{0xffffead7,0xffffd17c},{0xffe7e0ff,0xffc5b2ff},{0xffd7f4e9,0xff9ce1cf},{0xffffdce9,0xffffb6cd}};
         int[] palette=palettes[KingPagePolicy10067.palette(doc.getId(),palettes.length)];
-        GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette);
+        GradientDrawable tile=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffffffff,0xfffdfaff});
         KingRoomFrame border=KingRoomFrame.from(doc.get("roomFrame"));
-        tile.setCornerRadius(dp(16));tile.setStroke(dp(border==KingRoomFrame.NONE?1:2),border.edge);item.setBackground(tile);
+        tile.setCornerRadius(dp(12));tile.setStroke(dp(border==KingRoomFrame.NONE?1:2),border.edge);item.setBackground(tile);item.setElevation(dp(2));
 
         FrameLayout thumbnail=new FrameLayout(this);
         thumbnail.setBackground(bg(palette[1],12));thumbnail.setClipToOutline(true);
@@ -829,29 +805,31 @@ public class KingParityHubActivity extends Activity {
         thumbnail.addView(image,new FrameLayout.LayoutParams(-1,-1));
         TextView fallback=tv("🎤",34,INK,true);fallback.setGravity(Gravity.CENTER);
         thumbnail.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
-        TextView type=tv(category,12,INK,true);type.setPadding(dp(8),dp(4),dp(8),dp(4));
-        type.setSingleLine(true);type.setEllipsize(TextUtils.TruncateAt.END);type.setBackground(bg(0xfffff4ce,10));
-        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);badge.setMargins(dp(5),dp(5),dp(5),0);thumbnail.addView(type,badge);
+        TextView type=tv(category,12,Color.WHITE,true);type.setPadding(dp(8),dp(4),dp(8),dp(4));
+        type.setSingleLine(true);type.setEllipsize(TextUtils.TruncateAt.END);type.setBackground(bg("Music".equalsIgnoreCase(category)?0xffd93692:"Game".equalsIgnoreCase(category)?0xffae7915:0xff7734b5,10));
+        FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START);badge.setMargins(dp(5),0,dp(5),dp(6));thumbnail.addView(type,badge);
         TextView favorite=tv("☆",23,0xff795015,true);
         favorite.setGravity(Gravity.CENTER);
         favorite.setBackground(bg(0xfffdf0c5,14));
-        FrameLayout.LayoutParams starParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END);
-        starParams.topMargin=dp(4);starParams.setMarginEnd(dp(4));thumbnail.addView(favorite,starParams);
-        type.setMaxWidth(Math.max(dp(40),getResources().getDisplayMetrics().widthPixels/2-dp(100)));
+        if(!activity.isEmpty()){
+            TextView count=tv(activity,11,Color.WHITE,true);count.setPadding(dp(6),dp(3),dp(6),dp(3));count.setBackground(bg(0xbb251c38,12));
+            FrameLayout.LayoutParams countLp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);countLp.setMargins(0,dp(5),dp(5),0);thumbnail.addView(count,countLp);
+        }
+        type.setMaxWidth(Math.max(dp(60),getResources().getDisplayMetrics().widthPixels/2-dp(28)));
         String roomKey=doc.getId();
         homeFavoriteButtons.put(roomKey,favorite);
         renderHomeFavoriteButton(roomKey,favorite);
         favorite.setOnClickListener(v->setHomeFavorite(roomKey,name));
-        item.addView(thumbnail,new LinearLayout.LayoutParams(-1,dp(116)));
+        item.addView(thumbnail,new LinearLayout.LayoutParams(-1,dp(Math.max(110,Math.min(166,(getResources().getConfiguration().screenWidthDp-22)/3)))));
 
         TextView label=tv(name,15,INK,true);label.setPadding(dp(2),dp(6),dp(2),0);label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);
-        item.addView(label,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout titleRow=new LinearLayout(this);titleRow.setGravity(Gravity.CENTER_VERTICAL);titleRow.addView(label,new LinearLayout.LayoutParams(0,-2,1));favorite.setPadding(0,0,0,0);favorite.setTextSize(19);titleRow.addView(favorite,new LinearLayout.LayoutParams(dp(42),dp(44)));item.addView(titleRow);
         TextView meta=tv(host,13,INK,false);meta.setPadding(dp(2),dp(2),dp(2),dp(4));meta.setSingleLine(true);meta.setEllipsize(TextUtils.TruncateAt.END);
         item.addView(meta,new LinearLayout.LayoutParams(-1,-2));
         TextView entry=tv(locked?"🔒 Restricted":activity.isEmpty()?"Join room":activity+" · Join",13,INK,true);
-        entry.setSingleLine(true);entry.setEllipsize(TextUtils.TruncateAt.END);entry.setGravity(Gravity.CENTER);entry.setPadding(dp(4),dp(5),dp(4),dp(5));entry.setBackground(bg(0xfffff5d7,10));
+        entry.setSingleLine(true);entry.setEllipsize(TextUtils.TruncateAt.END);entry.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);entry.setTextSize(11);entry.setTextColor(MUTED);entry.setPadding(dp(4),dp(2),dp(4),dp(3));
         item.addView(entry,new LinearLayout.LayoutParams(-1,-2));
-        item.setMinimumHeight(dp(210));
+        
         item.setContentDescription("Join "+name+", "+category+", hosted by "+host+(locked?", restricted room":""));
         item.setOnClickListener(v->openHomeRoom(doc.getId()));
 
@@ -864,6 +842,8 @@ public class KingParityHubActivity extends Activity {
         }
         boolean first=row==null;
         if(first){
+            int completed=0;for(int j=0;j<rows.getChildCount();j++)if(HOME_GRID_ROW.equals(rows.getChildAt(j).getTag()))completed++;
+            if(completed==2)addHomeRoyalBanner(rows);
             row=new LinearLayout(this);row.setTag(HOME_GRID_ROW);row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.setMargins(0,dp(4),0,dp(4));rows.addView(row,rp);
         }
