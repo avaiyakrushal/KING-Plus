@@ -218,7 +218,7 @@ print('PASS Party direct controls, bounded current-day room stats and entitlemen
 
 assert 'Tasks.whenAllComplete(wallet,activity,grant,token)' in wardrobe
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in wardrobe
-assert 'm.put("action","equip")' in wardrobe and 'm.put("field",field)' in wardrobe
+assert 'm.put("action","equipSingle")' in wardrobe and 'm.put("field",field)' in wardrobe
 assert '(!unlocked&&(!ownerCatalog||obtainedOnly))' in wardrobe
 assert 'LevelSystem.levelFor(xp)' in wardrobe and 'LevelSystem.vipFor(points)' in wardrobe
 reward=(root/'functions/cosmetic-rewards237.js').read_text()
@@ -552,10 +552,10 @@ assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowAc
 # Account-verified cosmetics and server-acknowledged Gift Wish actions.
 _deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
 _shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
-assert 'openWardrobe("Entrances",true)' in _shop
+assert 'KingVipIdentityShopActivity.class' in _shop
 assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' not in wardrobe
 assert 'if(("All".equals(category)||"Frames".equals(category)))' in wardrobe
-assert 'KingVipIdentityShopActivity.class' in wardrobe
+assert 'KingVipIdentityShopActivity.class' not in wardrobe
 assert 'earned||gifted(field,name)' in wardrobe and 'getClaims().get("admin")' in wardrobe
 assert "eligible(key,value,60,30)" in reward and "request.auth.token?.admin===true" in reward
 assert 'tierStyles(body,target)' in _vip215 and 'KingEntranceView' in _vip215
@@ -741,3 +741,17 @@ assert 'રૂમમાં આવ્યા' not in party
 assert 'Room voice service is not deployed on this Firebase project.' in party
 assert 'if(publicDuo223())options287.setPositiveButton("2-person Mic"' in party
 print('PASS acknowledged owner entry seat, English arrival and consent-based voice recovery')
+
+# Separate the purchase catalog from earned/gifted rewards; independent selection.
+assert 'My Backpack' in wardrobe and 'Use this item' in wardrobe
+assert 'Apply matching set' not in wardrobe
+assert 'KingVipIdentityShopActivity.class' not in wardrobe
+assert 'm.put("action","equipSingle")' in wardrobe
+assert "action==='equip'||action==='equipSingle'" in reward
+assert "if(action==='equip'&&set&&eligible" in reward
+assert "matchingSets:action!=='equipSingle'" in reward
+assert "action==='equipSingle'&&field==='equippedFrame'" in reward
+assert "tx.update(grant,{paidFrame:'',updatedAt:stamp()})" in reward
+assert 'Royal Store' in (java/'MainActivity.java').read_text()
+assert 'My Backpack' in _deep_confirmed and 'KingVipIdentityShopActivity.class' in _shop
+print('PASS distinct Royal Store and reward backpack with single-item server-authorized equipment')
