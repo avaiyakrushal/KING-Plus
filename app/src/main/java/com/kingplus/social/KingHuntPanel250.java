@@ -341,9 +341,10 @@ final class KingHuntPanel250 {
   if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+(practice?"  •  TEST ONLY":"  •  Live free-point pool"));
   if(practice){
    java.util.Arrays.fill(ranks,0);
+   int[] frequency=new int[8];for(int outcome:results.values())if(outcome>=0&&outcome<8)frequency[outcome]++;
    for(int n=1;n<=4;n++){
     int best=-1;
-    for(int k=0;k<8;k++)if(ranks[k]==0&&bets[k]>0&&(best<0||bets[k]>bets[best]))best=k;
+    for(int k=0;k<8;k++)if(ranks[k]==0&&(bets[k]>0||frequency[k]>0)&&(best<0||bets[k]>bets[best]||(bets[k]==bets[best]&&frequency[k]>frequency[best])))best=k;
     if(best<0)break;
     ranks[best]=n;
    }
@@ -425,7 +426,7 @@ final class KingHuntPanel250 {
   for(Map.Entry<Long,Integer> entry:results.entrySet()){
    out.putLong("id"+index,entry.getKey()).putInt("result"+index,entry.getValue());index++;
   }
-  out.apply();
+  out.commit();
  }
  private void practice253(String action,int animal){
   long previousRound=localRound;int previousWinner=localWin;
@@ -550,7 +551,7 @@ final class KingHuntPanel250 {
   history=text("History ›",12,Color.WHITE);history.setSingleLine(true);history.setGravity(Gravity.CENTER_VERTICAL);history.setPadding(0,0,0,0);history.setMinimumHeight(dp(28));history.setOnClickListener(v->historySheet());recent.addView(history);add(strip,recent,32,1.2f);
   TextView more=text("☷",16,Color.WHITE);more.setOnClickListener(v->historySheet());add(strip,more,32,.24f);body.addView(strip);
   walletDisplay271=text("Wallet diamonds: checking…",12,0xffffe79a);walletDisplay271.setContentDescription("Account wallet diamonds, separate from Hunt points");body.addView(walletDisplay271,-1,dp(29));
-  previous=text("Last result",11,0xffffe99f);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->historySheet());body.addView(previous,-1,dp(30));
+  previous=text("Last result",11,0xffffe99f);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->winnersSheet());body.addView(previous,-1,dp(30));
   banner=new LinearLayout(a);
   board286=new LinearLayout(a);board286.setOrientation(LinearLayout.VERTICAL);body.addView(board286);
   result286=new LinearLayout(a);result286.setOrientation(LinearLayout.VERTICAL);result286.setGravity(Gravity.CENTER);result286.setBackground(bg(0xff21134f,0xff4a2687,0xffa47ae8,12));result286.setVisibility(View.GONE);body.addView(result286);
