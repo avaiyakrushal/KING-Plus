@@ -1154,7 +1154,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         renderCreateSeatPreview953(seatPreview953,pendingCreateSeats);body.addView(seatPreview953,new LinearLayout.LayoutParams(-1,-2));
 
         pub.setOnClickListener(v->{pendingCreatePrivate=!pendingCreatePrivate;pub.setText(pendingCreatePrivate?"🔒  Private":"🌐  Public");coverType953.setText(pendingCreateCategory+"  •  "+(pendingCreatePrivate?"Private":"Public"));});
-        seat.setOnClickListener(v->{String[] values={"8 seats","10 seats","12 seats"};new AlertDialog.Builder(this).setTitle("Stage / mic seats").setItems(values,(d,w)->{pendingCreateSeats=w==0?8:w==1?10:12;seat.setText("🎙  "+pendingCreateSeats+" Seats");renderCreateSeatPreview953(seatPreview953,pendingCreateSeats);}).setNegativeButton("Cancel",null).show();});
+        seat.setOnClickListener(v->{String[] values={"8 seats","10 seats","12 seats","16 seats"};new AlertDialog.Builder(this).setTitle("Stage / mic seats").setItems(values,(d,w)->{pendingCreateSeats=new int[]{8,10,12,16}[w];seat.setText("🎙  "+pendingCreateSeats+" Seats");renderCreateSeatPreview953(seatPreview953,pendingCreateSeats);}).setNegativeButton("Cancel",null).show();});
 
         LinearLayout nameBox953=new LinearLayout(this);nameBox953.setOrientation(LinearLayout.VERTICAL);nameBox953.setPadding(dp(12),dp(5),dp(12),dp(4));nameBox953.setBackground(bg(0x22000000,12));
         TextView nameLabel953=tv("Room name",11,0xff93b8ac,true);nameBox953.addView(nameLabel953,new LinearLayout.LayoutParams(-1,dp(24)));
@@ -1871,7 +1871,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             ||!isActivePresence967(expectedRoom,expectedUid,expectedGeneration)||!isOwner())return;
         DocumentReference memberRef=roomRef.collection("members").document(candidateUid);
         java.util.ArrayList<DocumentReference> seatRefs=new java.util.ArrayList<>();
-        for(int seatNo=1;seatNo<=KingPartyLiveSeats9970.CONSOLE_SEAT;seatNo++)
+        for(int seatNo=1;seatNo<=KingPartyLiveSeats9970.MAX_SEAT_ID;seatNo++)
             seatRefs.add(roomRef.collection("seats").document(String.valueOf(seatNo)));
         db.runTransaction(tx->{
             DocumentSnapshot current=tx.get(memberRef);
@@ -2528,7 +2528,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void refreshHostConsole(){
         if(hostConsoleView==null||hostConsoleContainer==null)return;
         hostConsoleContainer.setVisibility(View.VISIBLE);
-        int consoleSeat=KingPartyLiveSeats9970.CONSOLE_SEAT;
+        int consoleSeat=KingPartyLiveSeats9970.consoleSeat(maxSeats);
         String consoleUid=seatUids.get(consoleSeat);
         boolean occupied=hostConsoleEnabled&&consoleUid!=null;
         if(hostConsoleAvatar!=null)hostConsoleContainer.removeView(hostConsoleAvatar);
@@ -2570,13 +2570,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         hostConsoleView.setBackground(royalNeon9924(0xff70236a,0xff240c36,0xffffc950,16));
         hostConsoleView.setTextSize(11);
         String label=hostConsoleEnabled?(occupied
-            ?(soloLive231&&mySeat==KingPartyLiveSeats9970.CONSOLE_SEAT?"Solo mic":Boolean.TRUE.equals(seatMics.get(KingPartyLiveSeats9970.CONSOLE_SEAT))?"Mic on":"Mic off")
+            ?(soloLive231&&mySeat==KingPartyLiveSeats9970.consoleSeat(maxSeats)?"Solo mic":Boolean.TRUE.equals(seatMics.get(KingPartyLiveSeats9970.consoleSeat(maxSeats)))?"Mic on":"Mic off")
             :"Available to Host"):"Set up";
         hostConsoleView.setText("♛ HOST • "+shortSeatName(ownerName)+"\n"+label);
         if(hostConsoleAvatar!=null)hostConsoleAvatar.bringToFront();
         hostConsoleContainer.setOnClickListener(v->openHostConsole());
         hostConsoleView.setContentDescription("Host Console, "+label);
-        if(hostConsoleEnabled)seatViews560.put(KingPartyLiveSeats9970.CONSOLE_SEAT,hostConsoleView);
+        if(hostConsoleEnabled)seatViews560.put(KingPartyLiveSeats9970.consoleSeat(maxSeats),hostConsoleView);
     }
     private void openHostConsole(){
         if(!cloudRoom||!memberSeen||user==null||db==null||roomId==null)return;
@@ -2595,13 +2595,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         final String room=roomId,uid=user.getUid();
         final int visit=presenceGeneration967;
-        boolean seated=mySeat==KingPartyLiveSeats9970.CONSOLE_SEAT;
+        boolean seated=mySeat==KingPartyLiveSeats9970.consoleSeat(maxSeats);
         String[] actions=seated?new String[]{"Toggle microphone","Leave Console seat","Host controls"}:
             new String[]{"Take Console seat","Host controls"};
         new AlertDialog.Builder(this).setTitle("Host Console").setItems(actions,(d,w)->{
             if(!isActivePresence967(room,uid,visit)||!isOwner())return;
-            if(seated&&w==0){if(mySeat==KingPartyLiveSeats9970.CONSOLE_SEAT)chooseMic223();}
-            else if((seated&&w==1)||(!seated&&w==0))cloudSeatAction(KingPartyLiveSeats9970.CONSOLE_SEAT);
+            if(seated&&w==0){if(mySeat==KingPartyLiveSeats9970.consoleSeat(maxSeats))chooseMic223();}
+            else if((seated&&w==1)||(!seated&&w==0))cloudSeatAction(KingPartyLiveSeats9970.consoleSeat(maxSeats));
             else roomControlCenter();
         }).setNegativeButton("Close",null).show();
     }
@@ -2639,16 +2639,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if (seatsBox == null) return;
         seatsBox.removeAllViews();seatViews560.clear();seatVoiceMeters.clear();
         refreshHostConsole();
-        final int displaySeatsV532 = maxSeats==10?10:(maxSeats==12?12:8);
+        final int displaySeatsV532 = KingPartyLiveSeats9970.capacity(maxSeats);
         final int columns=4;
         final int rows=(displaySeatsV532+columns-1)/columns;
         final float density9920=Math.max(1f,getResources().getDisplayMetrics().density);
         final int heightDp9920=(int)(getResources().getDisplayMetrics().heightPixels/density9920);
         final int widthDp9920=(int)(getResources().getDisplayMetrics().widthPixels/density9920);
         final boolean compact9920=getResources().getConfiguration().screenHeightDp<690||getResources().getConfiguration().screenWidthDp<370;
-        final int avatarDp9920=columns==5?(compact9920?42:50):(compact9920?(widthDp9920<340?44:50):60);
+        final int avatarDp9920=displaySeatsV532>=12?(compact9920?42:46):(compact9920?(widthDp9920<340?44:50):60);
         final int labelDp9920=compact9920?19:22;
-        final int rowDp9920=compact9920?69:83;
+        final int rowDp9920=displaySeatsV532>=12?(compact9920?64:72):(compact9920?69:83);
         final int rowGapDp9920=compact9920?4:8;
         final boolean royalEight=false; // Eight seats use the same balanced grid as other capacities.
         final int royalHeight=compact9920?220:260;
@@ -2661,6 +2661,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(layout!=null){
             layout.height=dp(rows*rowDp9920+(rows-1)*rowGapDp9920+10);
             seatsBox.setLayoutParams(layout);
+            // The stage viewport must expand with the confirmed capacity, not remain at two rows.
+            if(seatsBox.getParent() instanceof ScrollView){
+                ScrollView stage=(ScrollView)seatsBox.getParent();
+                android.view.ViewGroup.LayoutParams stageLayout=stage.getLayoutParams();
+                if(stageLayout!=null){
+                    stageLayout.height=Math.min(layout.height,dp(Math.max(148,heightDp9920-245)));
+                    stage.setLayoutParams(stageLayout);
+                    stage.setVerticalScrollBarEnabled(stageLayout.height<layout.height);
+                }
+            }
         }
         for (int r=0;r<rows;r++) {
             LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER); row.setWeightSum(columns);
@@ -3005,7 +3015,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 throw new IllegalStateException("Mic seat no longer exists in room");
             java.util.ArrayList<DocumentReference> refs9970=new java.util.ArrayList<>();
             java.util.ArrayList<DocumentSnapshot> seats9970=new java.util.ArrayList<>();
-            for(int number9970=1;number9970<=KingPartyLiveSeats9970.CONSOLE_SEAT;number9970++){
+            for(int number9970=1;number9970<=KingPartyLiveSeats9970.MAX_SEAT_ID;number9970++){
                 DocumentReference ref9970=room9913.collection("seats")
                     .document(String.valueOf(number9970));
                 refs9970.add(ref9970);seats9970.add(tx9913.get(ref9970));
@@ -3089,7 +3099,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 throw new IllegalStateException("Mic seat not available in current layout");
             java.util.ArrayList<DocumentReference> refs9970=new java.util.ArrayList<>();
             java.util.ArrayList<DocumentSnapshot> seats9970=new java.util.ArrayList<>();
-            for(int number9970=1;number9970<=KingPartyLiveSeats9970.CONSOLE_SEAT;number9970++){
+            for(int number9970=1;number9970<=KingPartyLiveSeats9970.MAX_SEAT_ID;number9970++){
                 DocumentReference ref9970=room9912.collection("seats")
                     .document(String.valueOf(number9970));
                 refs9970.add(ref9970);seats9970.add(tx9912.get(ref9970));
@@ -3122,7 +3132,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }).addOnSuccessListener(action9912->{
             if(!isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))return;
             if(entryDone287!=null)entryDone287.accept(true);
-            String seat=no==KingPartyLiveSeats9970.CONSOLE_SEAT?" the Host Console":" mic seat "+no;
+            String seat=no==KingPartyLiveSeats9970.consoleSeat(maxSeats)?" the Host Console":" mic seat "+no;
             addEvent("seat",safeName()+("leave".equals(action9912)?" left":" took")+seat);
             if(!leave&&pendingSeat219==no&&seatTicket219==pendingTicket219){
                 confirmedSeat219=true;continueMic219();return;
@@ -3896,7 +3906,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void acceptSeatInviteV530(DocumentSnapshot inviteV530, int seatNoV530) {
         if(!cloudRoom||!memberSeen||db==null||user==null||roomId==null)return;
-        if(seatNoV530<1||seatNoV530>12){toast("Invalid invite seat");return;}
+        if(seatNoV530<1||seatNoV530>16){toast("Invalid invite seat");return;}
         final String expectedRoom9912=roomId, expectedUid9912=user.getUid(),expectedSession=presenceSession967;
         final String invitationKey=seatInviteKey(inviteV530);
         final int generation9912=presenceGeneration967;
@@ -3927,7 +3937,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 throw new IllegalStateException("Invited mic seat is locked");
             java.util.ArrayList<DocumentReference> refs9970=new java.util.ArrayList<>();
             java.util.ArrayList<DocumentSnapshot> seats9970=new java.util.ArrayList<>();
-            for(int number9970=1;number9970<=KingPartyLiveSeats9970.CONSOLE_SEAT;number9970++){
+            for(int number9970=1;number9970<=KingPartyLiveSeats9970.MAX_SEAT_ID;number9970++){
                 DocumentReference ref9970=room9912.collection("seats")
                     .document(String.valueOf(number9970));
                 refs9970.add(ref9970);seats9970.add(tx9912.get(ref9970));
@@ -3984,8 +3994,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void startMic219(){
         if(!memberSeen||user==null||db==null){toast("Joining the room…");return;}
         if(muteAll&&!isModerator()){toast("Host muted all seats");return;}
-        int seat=mySeat>0?mySeat:isOwner()&&hostConsoleEnabled?KingPartyLiveSeats9970.CONSOLE_SEAT:firstFreeMicSeat940();
-        if(mySeat<1&&(seat<1||(seat!=KingPartyLiveSeats9970.CONSOLE_SEAT&&(roomLocked||lockedSeats.contains(seat))))){
+        int seat=mySeat>0?mySeat:isOwner()&&hostConsoleEnabled?KingPartyLiveSeats9970.consoleSeat(maxSeats):firstFreeMicSeat940();
+        if(mySeat<1&&(seat<1||(seat!=KingPartyLiveSeats9970.consoleSeat(maxSeats)&&(roomLocked||lockedSeats.contains(seat))))){
             toast("Choose an available unlocked mic seat.");return;
         }
         pendingSeat219=seat;pendingVisit219=presenceGeneration967;pendingUid219=user.getUid();pendingRoom219=roomId;
@@ -4169,7 +4179,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String room=roomId, uid=user.getUid();
         final int visit=presenceGeneration967;
         List<String> labels=new ArrayList<>(), peers=new ArrayList<>();
-        for(int i=1;i<=KingPartyLiveSeats9970.CONSOLE_SEAT;i++){
+        for(int i=1;i<=KingPartyLiveSeats9970.MAX_SEAT_ID;i++){
             String other=seatUids.get(i);
             if(other==null||other.equals(uid)||!KingPartySeatRoster190.unique(seatUids,other,i))continue;
             labels.add("2-person Mic • Seat "+i+" • "+seatNames.get(i));peers.add(other);
@@ -4261,7 +4271,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 throw new IllegalStateException("Mic seat is no longer assigned to this account");
             if(desiredMic968){
                 int owned=0;
-                for(int n=1;n<=KingPartyLiveSeats9970.CONSOLE_SEAT;n++){
+                for(int n=1;n<=KingPartyLiveSeats9970.MAX_SEAT_ID;n++){
                     DocumentSnapshot other=n==expectedSeat968?occupied968:transaction968.get(liveRoom.collection("seats").document(String.valueOf(n)));
                     if(expectedUid968.equals(other.getString("uid")))owned++;
                 }
@@ -5998,7 +6008,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(uid==null||uid.isEmpty())return null;
         for(Map.Entry<Integer,String> seat:seatUids.entrySet()){
             if(!uid.equals(seat.getValue()))continue;
-            if(seat.getKey()==KingPartyLiveSeats9970.CONSOLE_SEAT)return hostConsoleAvatar;
+            if(seat.getKey()==KingPartyLiveSeats9970.consoleSeat(maxSeats))return hostConsoleAvatar;
             View cell=seatViews560.get(seat.getKey());
             if(cell!=null)return cell.findViewById(R.id.party_seat_avatar_10064);
         }
@@ -7656,8 +7666,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String expectedUid=user==null?null:user.getUid();
         final int visit=presenceGeneration967;
         final boolean live=cloudRoom;
-        int[] capacities={8,10,12};
-        int[] selected={maxSeats==12?2:maxSeats==10?1:0};
+        int[] capacities={8,10,12,16};
+        int[] selected={maxSeats==16?3:maxSeats==12?2:maxSeats==10?1:0};
         android.widget.Switch console=new android.widget.Switch(this);
         console.setText("Host Console");console.setTextColor(Color.WHITE);
         console.setChecked(hostConsoleEnabled);console.setVisibility(live?View.VISIBLE:View.GONE);
@@ -7671,9 +7681,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             final int index=i;
             TextView choice=tv("",14,Color.WHITE,true);
             String dots=i==1?"● ● ● ● ●":"● ● ● ●";
-            choice.setText(dots+"\n"+dots+(i==2?"\n"+dots:"")+"\n"+capacities[i]+" people");
+            choice.setText(dots+"\n"+dots+(i>=2?"\n"+dots:"")+(i==3?"\n"+dots:"")+"\n"+capacities[i]+" seats");
             choice.setGravity(Gravity.CENTER);choice.setContentDescription(capacities[i]+" mic seats");
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,dp(98),1);
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,dp(118),1);
             size.setMargins(dp(3),0,dp(3),0);choices.addView(choice,size);
             choice.setOnClickListener(view->{
                 selected[0]=index;
@@ -7720,18 +7730,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!latest.exists()||Boolean.TRUE.equals(latest.getBoolean("closed"))
                 ||!uid.equals(latest.getString("ownerUid")))
                 throw new IllegalStateException("Room or Host access changed.");
-            // The reserved Console is independent of the guest mic seat count.
-            for(int seat=capacity+1;seat<KingPartyLiveSeats9970.CONSOLE_SEAT;seat++){
+            int oldCapacity=KingPartyLiveSeats9970.capacity(latest.getLong("maxSeats")==null?8:latest.getLong("maxSeats").intValue());
+            int oldConsole=KingPartyLiveSeats9970.consoleSeat(oldCapacity);
+            int nextConsole=KingPartyLiveSeats9970.consoleSeat(capacity);
+            for(int seat=1;seat<=KingPartyLiveSeats9970.MAX_SEAT_ID;seat++){
+                boolean oldConsoleOccupied=seat==oldConsole&&(!consoleEnabled||oldConsole!=nextConsole);
+                boolean removed=seat>capacity&&seat!=nextConsole;
+                if(!oldConsoleOccupied&&!removed)continue;
                 DocumentSnapshot occupant=transaction.get(ref.collection("seats").document(String.valueOf(seat)));
                 if(occupant.exists())throw new IllegalStateException("Move the member out of mic seat "+seat+" first.");
             }
-            if(!consoleEnabled && transaction.get(ref.collection("seats")
-                .document(String.valueOf(KingPartyLiveSeats9970.CONSOLE_SEAT))).exists())
-                throw new IllegalStateException("Leave the Host Console before turning it off.");
             transaction.update(ref,"maxSeats",capacity,"hostConsoleEnabled",consoleEnabled,"updatedAt",FieldValue.serverTimestamp());
             return null;
         }).addOnSuccessListener(saved->{
-            if(isActivePresence967(room,uid,visit))toast("Room seat layout saved.");
+            if(isActivePresence967(room,uid,visit)){
+                maxSeats=capacity;hostConsoleEnabled=consoleEnabled;rebuildSeats();refreshRoomState();
+                toast(capacity+" mic seats enabled.");
+            }
         }).addOnFailureListener(error->{
             if(isActivePresence967(room,uid,visit))toast("Could not change seat layout. "+msg(error));
         });
@@ -8842,7 +8857,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 loading.dismiss();
                 LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
                 root.setPadding(dp(14),dp(8),dp(14),dp(14));
-                int occupied=seatNames.size()-(seatNames.containsKey(KingPartyLiveSeats9970.CONSOLE_SEAT)?1:0);
+                int occupied=seatNames.size()-(seatNames.containsKey(KingPartyLiveSeats9970.consoleSeat(maxSeats))?1:0);
                 addPartyStat954(root,"👥","Online members",String.valueOf(liveMemberCount));
                 addPartyStat954(root,"🎙","Occupied guest seats",occupied+" / "+maxSeats);
                 addPartyGiftPeriod(root,"Today • "+java.text.DateFormat.getDateInstance().format(midnight.getTime()),
@@ -10105,7 +10120,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             // Read all twelve possible stage seats before applying any writes.
             // Firestore retries when a seat changed during this transaction.
             java.util.List<DocumentReference> occupied10011=new java.util.ArrayList<>();
-            for(int seat10011=1;seat10011<=KingPartyLiveSeats9970.CONSOLE_SEAT;seat10011++){
+            for(int seat10011=1;seat10011<=KingPartyLiveSeats9970.MAX_SEAT_ID;seat10011++){
                 DocumentReference seatRef10011=ref10011.collection("seats").document(String.valueOf(seat10011));
                 DocumentSnapshot seatDoc10011=tx.get(seatRef10011);
                 if(seatDoc10011.exists()&&target10011.equals(seatDoc10011.getString("uid")))
@@ -10962,7 +10977,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             roomCoverUrl=str(doc,"coverUrl",str(doc,"roomPhotoUrl",""));
             refreshRoomHeader();
             applyRoomPoster(doc);
-            announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=(int)Math.max(8,Math.min(12,ms));}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");
+            announcement=str(doc,"announcement",announcement);roomCategory=str(doc,"category",roomCategory);applyRoomTheme(str(doc,"theme",roomTheme));Long ms=doc.getLong("maxSeats");if(ms!=null){maxSeats=KingPartyLiveSeats9970.capacity(ms.intValue());}Long mm=doc.getLong("maxMembers");if(mm!=null)maxMembers930=(int)Math.max(10,Math.min(200,mm));loadRoomPersonalSettings();rebuildSeats();roomLocked=Boolean.TRUE.equals(doc.getBoolean("locked"));muteAll=Boolean.TRUE.equals(doc.getBoolean("muteAll"));if(muteAll&&!isModerator()&&micOn){micOn=false;revokeMicConsent9956();if(mySeat>0)muteOwnedSeat9920("moderator-mute-all");refreshMicControl();}roomPrivate=Boolean.TRUE.equals(doc.getBoolean("isPrivate"));roomHasPassword=Boolean.TRUE.equals(doc.getBoolean("hasPassword"));roomEntranceMode9931=str(doc,"entranceMode","legacy");roomEntryEpoch9936=str(doc,"entryEpoch","");
             if(mySeat>0&&!KingPartyLiveSeats9970.canOccupy(maxSeats,mySeat,hostConsoleEnabled,isOwner())){
                 micOn=false;revokeMicConsent9956();muteOwnedSeat9920("seat-layout-changed");refreshMicControl();
             }
@@ -11050,7 +11065,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             for(DocumentSnapshot d:snap.getDocuments()){
                 int no;try{no=Integer.parseInt(d.getId());}catch(Exception ex){continue;}
                 String uid=d.getString("uid");
-                if(uid==null||uid.trim().isEmpty()||no<1||no>KingPartyLiveSeats9970.CONSOLE_SEAT)continue;
+                if(uid==null||uid.trim().isEmpty()||no<1||no>KingPartyLiveSeats9970.MAX_SEAT_ID)continue;
                 seatNames.put(no,str(d,"name","Guest"));seatUids.put(no,uid);seatMics.put(no,Boolean.TRUE.equals(d.getBoolean("micOn")));
             }
             mySeat=KingPartySeatRoster190.canonical(seatUids,expectedUid982);
@@ -11181,7 +11196,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final DocumentReference room9919=db.collection("live_rooms").document(leavingRoom9919);
         final DocumentReference member9919=room9919.collection("members").document(leavingUid9919);
         final java.util.ArrayList<DocumentReference> refs=new java.util.ArrayList<>();
-        for(int seatNo=1;seatNo<=KingPartyLiveSeats9970.CONSOLE_SEAT;seatNo++)
+        for(int seatNo=1;seatNo<=KingPartyLiveSeats9970.MAX_SEAT_ID;seatNo++)
             refs.add(room9919.collection("seats").document(String.valueOf(seatNo)));
         // Read the whole bounded seat roster inside the transaction. A seat move
         // after an earlier query cannot escape cleanup or delete a newer visit.
