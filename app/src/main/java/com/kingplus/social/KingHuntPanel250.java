@@ -41,7 +41,7 @@ final class KingHuntPanel250 {
  private final android.graphics.Bitmap[] icons=new android.graphics.Bitmap[8];
  private final java.util.LinkedHashMap<Long,Integer> results=new java.util.LinkedHashMap<>();
  private void remember(long r,int win){
-  if(win<0||win>=8)return;
+  if(r<0||win<0||win>=8)return;
   results.put(r,win);
   while(results.size()>12)results.remove(results.keySet().iterator().next());
   android.text.SpannableStringBuilder line=new android.text.SpannableStringBuilder();
@@ -57,7 +57,7 @@ final class KingHuntPanel250 {
    }
    line.append(factor(w)+"   ");
   }
-  history.setText(line);
+  history.setText(line.length()==0?"History ›":line);
  }
  private boolean multi;
 
@@ -406,7 +406,7 @@ final class KingHuntPanel250 {
     int win=destination>=0?destination:random.nextInt(8);settlePractice(localRound,win);
    }
    // Catch up only this device's empty TEST rounds; do not claim global server history.
-   for(long missing=Math.max(localRound+1,r-12);missing<r;missing++)remember(missing,random.nextInt(8));
+   if(localRound>=0)for(long missing=Math.max(localRound+1,r-12);missing<r;missing++)remember(missing,random.nextInt(8));
    java.util.Arrays.fill(bets,0);localWin=-1;localRound=r;destination=random.nextInt(8);
   }
   if(destination<0){destination=random.nextInt(8);savePractice();}
@@ -635,7 +635,8 @@ final class KingHuntPanel250 {
     timer.setTextColor(rolling?0xffffe371:left<=5?0xffff988e:0xffffe075);
     int lit=-1;
     if(rolling||now>=revealAt){
-     lit=KingHuntSpin261.at(round,elapsed,destination);
+     // At the end of the reveal never keep circling without an authoritative result.
+     lit=elapsed>=7000&&(destination<0||destination>=8)?-1:KingHuntSpin261.at(round,elapsed,destination);
      status.setText(rolling?"Picks closed • drawing…":"Getting result…");
     }else if(SystemClock.elapsedRealtime()<flashEnd)lit=flashed;
     if(lit!=spin){spin=lit;updateCards();}
@@ -708,7 +709,16 @@ final class KingHuntPanel250 {
    if(stake!=1&&stake!=5&&stake!=10&&stake!=50&&stake!=100){stake=10;styleChips();}
   }else if(!(amounts instanceof java.util.List)||((java.util.List<?>)amounts).size()!=8){
    open=false;status.setText("Invalid server response");updateCards();refresh();return;
-  }else for(int i=0;i<8;i++)bets[i]=((Number)((java.util.List<?>)amounts).get(i)).longValue();
+  }else {
+   java.util.List<?> values=(java.util.List<?>)amounts;
+   long[] verified=new long[8];
+   for(int i=0;i<8;i++){
+    Object amount=values.get(i);
+    if(!(amount instanceof Number)||((Number)amount).longValue()<0){open=false;status.setText("Invalid server response");updateCards();refresh();return;}
+    verified[i]=((Number)amount).longValue();
+   }
+   System.arraycopy(verified,0,bets,0,8);
+  }
   if(!legacy)custom.setVisibility(View.VISIBLE);
   if(m.get("history") instanceof java.util.List){
    historyRound=round;results.clear();history.setText("No results yet");
@@ -716,6 +726,7 @@ final class KingHuntPanel250 {
    recentRows=rows;
    if(!rows.isEmpty()&&rows.get(0) instanceof Map)poster((Map<?,?>)rows.get(0));
    for(int k=Math.min(11,rows.size()-1);k>=0;k--){
+    if(!(rows.get(k) instanceof Map))continue;
     Map<?,?> row=(Map<?,?>)rows.get(k);remember(num(row,"round",-1),(int)num(row,"winner",-1));
    }
   }
@@ -736,6 +747,7 @@ final class KingHuntPanel250 {
   cards[i].setContentDescription(name(i)+" ×"+MULT[i]+", placed "+bets[i]);
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff9ac40:hot?0xff9750e8:0xff7440bd,spin==i?0xff8a421e:0xff382173,hot?0xffffdf66:0xffbc9bff,12));
-  cards[i].setScaleX(spin==i?1.035f:1f);cards[i].setScaleY(spin==i?1.035f:1f);
+  // Preserve the exact board geometry: only the highlight drawable changes.
+  cards[i].setScaleX(1f);cards[i].setScaleY(1f);
   cards[i].setEnabled(open&&(!legacy||total==0)&&stake<=balance&&!busy&&serverNow()<deadline);}}
 }
