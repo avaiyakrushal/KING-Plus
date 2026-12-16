@@ -9,7 +9,7 @@ public final class KingCosmetics {
     private static final String PREFS="kingplus_cosmetics";
     public static final String[] FRAMES=buildFrames();
     private static String[] buildFrames(){
-        java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList("Minimal Frame","Music Frame","Heart Frame","Royal Frame","Galaxy Frame","Crown Frame"));
+        java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList("Minimal Frame",KingWelcomeGif294.FRAME,"Music Frame","Heart Frame","Royal Frame","Galaxy Frame","Crown Frame"));
         for(int i=1;i<=60;i++)items.add("User Royal "+i);
         for(int i=1;i<=30;i++)items.add("VIP Royal "+i);
         for(int i=1;i<=10;i++)items.add("SVIP Royal "+i);
@@ -20,7 +20,7 @@ public final class KingCosmetics {
         try{int n=Integer.parseInt(name.substring(prefix.length()));return n>0&&n<=(prefix.equals("User Royal ")?60:prefix.equals("VIP Royal ")?30:10)?n:0;}catch(NumberFormatException e){return 0;}
     }
     private static int royalTier(String name){return Math.max(tier(name,"User Royal "),Math.max(tier(name,"VIP Royal "),tier(name,"SVIP Royal ")));}
-    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None","Welcome Sparkle","Crown Drop","Rose Shower","Galaxy Portal","Royal Arrival"});
+    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None","Welcome Sparkle",KingWelcomeGif294.ENTRY,"Crown Drop","Rose Shower","Galaxy Portal","Royal Arrival"});
     private static String[] rewardItems(String kind,String[] existing){
         java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList(existing));
         for(int i=1;i<=60;i++)items.add("User "+kind+" "+i);
@@ -58,7 +58,7 @@ public final class KingCosmetics {
         d.setCornerRadii(new float[]{a,a,b,b,c,c,e,e});
         d.setStroke(Math.max(1,Math.round(density*1.5f)),gem);return d;
     }
-    public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple","Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"});
+    public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple",KingWelcomeGif294.BUBBLE,"Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"});
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
     static GradientDrawable profileCard(Context context,String name){
         if(svipItem(name,"Card")==0)return null;
@@ -91,8 +91,8 @@ public final class KingCosmetics {
     public static void setEffect(Context c,String v){p(c).edit().putString("effect",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_effect",v).apply();}
     public static String bubble(Context c){String v=p(c).getString("bubble","Classic Purple");return v==null||v.isEmpty()?"Classic Purple":v;}
     public static void setBubble(Context c,String v){p(c).edit().putString("bubble",v).apply();}
-    public static boolean unlockedBubble(String name,LevelSystem.Snapshot s){if(rewardTier(name)>0)return rewardUnlocked(name,s);if("Classic Purple".equals(name))return true;if("Rose Bubble".equals(name))return s.level>=5;if("Ocean Bubble".equals(name))return s.level>=10;if("Royal Gold".equals(name))return s.vipLevel>=4;if("Galaxy Bubble".equals(name))return s.vipLevel>=7;return false;}
-    public static String requirementBubble(String name){if(rewardTier(name)>0)return royalKey(name).replace("Royal ","");if("Classic Purple".equals(name))return "Free";if("Rose Bubble".equals(name))return "Lv.5";if("Ocean Bubble".equals(name))return "Lv.10";if("Royal Gold".equals(name))return "VIP 4";if("Galaxy Bubble".equals(name))return "VIP 7";return "Locked";}
+    public static boolean unlockedBubble(String name,LevelSystem.Snapshot s){if(KingWelcomeGif294.BUBBLE.equals(name))return true;if(rewardTier(name)>0)return rewardUnlocked(name,s);if("Classic Purple".equals(name))return true;if("Rose Bubble".equals(name))return s.level>=5;if("Ocean Bubble".equals(name))return s.level>=10;if("Royal Gold".equals(name))return s.vipLevel>=4;if("Galaxy Bubble".equals(name))return s.vipLevel>=7;return false;}
+    public static String requirementBubble(String name){if(KingWelcomeGif294.BUBBLE.equals(name))return "Free Forever";if(rewardTier(name)>0)return royalKey(name).replace("Royal ","");if("Classic Purple".equals(name))return "Free";if("Rose Bubble".equals(name))return "Lv.5";if("Ocean Bubble".equals(name))return "Lv.10";if("Royal Gold".equals(name))return "VIP 4";if("Galaxy Bubble".equals(name))return "VIP 7";return "Locked";}
     public static int bubbleColor(String name){if(rewardTier(name)>0)return rewardColor(name);if("Rose Bubble".equals(name))return 0xffe75891;if("Ocean Bubble".equals(name))return 0xff2788b8;if("Royal Gold".equals(name))return 0xffc28a19;if("Galaxy Bubble".equals(name))return 0xff593996;return 0xff7146ec;}
     public static int bubbleMetaColor(String name){if("Royal Gold".equals(name))return 0xfffff0c2;return 0xffeee7ff;}
     public static String bubbleEmoji(String name){if(rewardTier(name)>0)return "◆";if("Rose Bubble".equals(name))return "🌹";if("Ocean Bubble".equals(name))return "🌊";if("Royal Gold".equals(name))return "👑";if("Galaxy Bubble".equals(name))return "🌌";return "💬";}
@@ -102,7 +102,7 @@ public final class KingCosmetics {
     public static String requirementBadge(String name){if("None".equals(name))return "Free";if("Music Star".equals(name))return "Lv.10";if("Social Heart".equals(name))return "Lv.20";if("Royal Crown".equals(name))return "VIP 6";if("Galaxy Elite".equals(name))return "VIP 9";return "Locked";}
     public static String badgeEmoji(String name){if("Music Star".equals(name))return "🎵";if("Social Heart".equals(name))return "💗";if("Royal Crown".equals(name))return "👑";if("Galaxy Elite".equals(name))return "🌌";return "";}
 
-    public static boolean unlockedFrame(String name,LevelSystem.Snapshot s){
+    public static boolean unlockedFrame(String name,LevelSystem.Snapshot s){if(KingWelcomeGif294.FRAME.equals(name))return true;
         if(tier(name,"User Royal ")>0)return s.level>=tier(name,"User Royal ");
         if(tier(name,"VIP Royal ")>0)return s.vipLevel>=tier(name,"VIP Royal ");
         if(tier(name,"SVIP Royal ")>0)return LevelSystem.svipFor(s.vipLevel)>=tier(name,"SVIP Royal ");
@@ -114,7 +114,7 @@ public final class KingCosmetics {
         if("Crown Frame".equals(name))return s.vipLevel>=10;
         return false;
     }
-    public static boolean unlockedEffect(String name,LevelSystem.Snapshot s){
+    public static boolean unlockedEffect(String name,LevelSystem.Snapshot s){if(KingWelcomeGif294.ENTRY.equals(name))return true;
         if(rewardTier(name)>0)return rewardUnlocked(name,s);
         if("None".equals(name))return true;
         if("Welcome Sparkle".equals(name))return true;
@@ -124,7 +124,7 @@ public final class KingCosmetics {
         if("Royal Arrival".equals(name))return s.vipLevel>=10;
         return false;
     }
-    public static String requirementFrame(String name){
+    public static String requirementFrame(String name){if(KingWelcomeGif294.FRAME.equals(name))return "Free Forever";
         if(royalTier(name)>0)return name.replace("Royal ","");
         if("Minimal Frame".equals(name))return "Free";
         if("Music Frame".equals(name))return "Lv.5";
@@ -134,7 +134,7 @@ public final class KingCosmetics {
         if("Crown Frame".equals(name))return "VIP 10";
         return "Locked";
     }
-    public static String requirementEffect(String name){
+    public static String requirementEffect(String name){if(KingWelcomeGif294.ENTRY.equals(name))return "Free Forever";
         if(rewardTier(name)>0)return royalKey(name).replace("Royal ","");
         if("None".equals(name))return "Free";
         if("Welcome Sparkle".equals(name))return "Free";
@@ -163,10 +163,12 @@ public final class KingCosmetics {
         return "";
     }
     public static GradientDrawable avatarFrame(Context c,String name,boolean host){
+        if(KingWelcomeGif294.FRAME.equals(name))return new KingWelcomeGif294(c,"frame");
         if(royalTier(name)>0)return new KingRoyalFrame238(name,host);
         int[] colors=colors(name);GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);d.setShape(GradientDrawable.OVAL);d.setStroke(dp(c,host?4:3),host?0xffffe27a:stroke(name));return d;
     }
     public static GradientDrawable idFrame(Context c,String name){
+        if(KingWelcomeGif294.FRAME.equals(name))return new KingWelcomeGif294(c,"frame");
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,colors(name));d.setCornerRadius(dp(c,14));d.setStroke(dp(c,1),stroke(name));return d;
     }
     private static int[] colors(String name){
