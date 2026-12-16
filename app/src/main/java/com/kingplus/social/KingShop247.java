@@ -72,10 +72,11 @@ final class KingShop247 {
         public void onViewDetachedFromWindow(View v){anim.cancel();}
     }
     static void bind(View v,DocumentSnapshot g){
-        if(v==null||g==null||!g.getId().equals(g.get("uid")))return;
+        if(v==null)return;
+        if(g==null||!g.getId().equals(g.get("uid"))){if(v.getForeground() instanceof Ring)v.setForeground(null);return;}
         Object key=g.get("paidFrame"),owned=g.get("ownedFrames");
         int i=Arrays.asList(frames).indexOf(key);
-        if(i<0||!(owned instanceof List)||!((List<?>)owned).contains(key))return;
+        if(i<0||!(owned instanceof List)||!((List<?>)owned).contains(key)){if(v.getForeground() instanceof Ring)v.setForeground(null);return;}
         if(v.getForeground() instanceof Ring&&((Ring)v.getForeground()).i==i)return;
         v.setForeground(new Ring(i));
     }
