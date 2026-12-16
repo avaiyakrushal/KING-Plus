@@ -133,14 +133,15 @@ service cloud.firestore {
     // Party cannot bypass the Android UI via direct Firestore writes.
     function validStageSeat9970(roomId, seatId) {
       let cap = roomData(roomId).get('maxSeats',8);
-      return cap in [8,10,12] && (
+      return cap in [8,10,12,16] && (
         seatId in ['1','2','3','4','5','6','7','8']
         || (cap >= 10 && seatId in ['9','10'])
         || (cap >= 12 && seatId in ['11','12'])
+        || (cap == 16 && seatId in ['13','14','15','16'])
       );
     }
     function hostConsoleSeat(roomId, seatId) {
-      return seatId == '13'
+      return seatId == (roomData(roomId).get('maxSeats',8) == 16 ? '17' : '13')
         && roomData(roomId).get('hostConsoleEnabled',false) == true
         && roomOwner(roomId) && roomMember(roomId);
     }
@@ -492,7 +493,7 @@ service cloud.firestore {
             && requestId == request.auth.uid && next.uid == request.auth.uid
             && next.name is string && next.name.size() <= 120
             && next.seatNo is int && next.seatNo >= 1
-            && next.seatNo <= roomData(roomId).get('maxSeats',8) && next.seatNo <= 12
+            && next.seatNo <= roomData(roomId).get('maxSeats',8) && next.seatNo <= 16
             && next.get('sessionId','') == memberVisit()
             && (memberVisit() == '' || next.createdAt == request.time);
         }
