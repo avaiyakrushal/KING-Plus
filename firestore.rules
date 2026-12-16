@@ -1532,8 +1532,13 @@ service cloud.firestore {
       match /visitors/{visitorUid} {
         allow read: if signedIn() && request.auth.uid == uid;
         allow create, update: if activeUser()
-          && visitorUid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && visitorUid == request.auth.uid && uid != visitorUid
+          && exists(/databases/$(database)/documents/public_profiles/$(uid))
+          && request.resource.data.keys().hasOnly(['uid','name','visitedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 200
+          && request.resource.data.visitedAt == request.time;
         allow delete: if signedIn()
           && (request.auth.uid == uid || request.auth.uid == visitorUid);
       }
@@ -2295,6 +2300,30 @@ service cloud.firestore {
         allow read: if owner(uid) && activeUser();
         allow create, update, delete: if false;
       }
+    }
+
+    // Private latest role-change receipt, written atomically with the room owner's role change.
+    match /room_admin_notices/{uid}/rooms/{roomId} {
+      function rolePath284() {
+        return /databases/$(database)/documents/live_rooms/$(roomId)/roles/$(uid);
+      }
+      allow read: if owner(uid);
+      allow create, update: if roomOwner(roomId)
+        && roomData(roomId).get('closed',false) == false
+        && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','roomName','actorUid','granted','createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.roomName == roomData(roomId).get('name','Party room')
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.granted == true
+          && (!exists(rolePath284()) || get(rolePath284()).data.get('role','') != 'cohost')
+          && existsAfter(rolePath284()) && getAfter(rolePath284()).data.role == 'cohost'
+          && getAfter(rolePath284()).data.uid == uid)
+          || (request.resource.data.granted == false
+          && exists(rolePath284()) && get(rolePath284()).data.role == 'cohost'
+          && !existsAfter(rolePath284())));
+      allow delete: if owner(uid);
     }
 
     match /notifications/{uid}/items/{itemId} {
