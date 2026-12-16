@@ -360,6 +360,9 @@ final class KingHuntPanel250 {
   for(int j=0;j<5;j++)chips[j].setBackground(bg(stake==values[j]?0xffc47722:0xff582094,0xff270f51,stake==values[j]?0xffffdc71:0xff9668d8,16));
  }
  private void settlePractice(long id,int win){
+  // A local test round is settled once; this never credits the recharge wallet.
+  if(id!=localRound||localWin>=0||win<0||win>=8)return;
+  localWin=win;
   long paid=0;for(long n:bets)paid+=n;
   long credit=bets[win]*MULT[win];
   localBalance+=credit;
@@ -385,6 +388,12 @@ final class KingHuntPanel250 {
    if(row!=null)receipts.add(row);
    int win=saved.getInt("result"+i,-1);
    if(win>=0)remember(saved.getLong("id"+i,-1),win);
+  }
+  // Restore the most recent test result when the panel is reopened.
+  // Do not fabricate a personal award or a multiplayer winner count.
+  if(!results.isEmpty()){
+   long last=-1;for(long id:results.keySet())last=Math.max(last,id);
+   if(last>=0){Map<String,Object> row=new HashMap<>();row.put("round",last);row.put("winner",results.get(last));poster(row);}
   }
  }
  private void savePractice(){
@@ -601,7 +610,7 @@ final class KingHuntPanel250 {
   league.setText("TEST ONLY");
   previous.setCompoundDrawables(null,null,null,null);previous.setText("Test result");
   walletDisplay271.setText("TEST ONLY • real wallet untouched");walletDisplay271.setContentDescription("Local test points cannot be exchanged or gifted");
-  practiceButton276.setText("Offline test mode • close to return to live");practiceButton276.setEnabled(false);
+  practiceButton276.setText("Offline test mode • no billing required");practiceButton276.setEnabled(false);
   restorePractice();styleChips();practice253("view",-1);
  }
  private void watchWallet271(){
