@@ -248,7 +248,7 @@ assert 'pickLiveRoomCover' in party and 'KingProfilePhoto10067.prepare(this,phot
 # Joins and messages may share a document ID. Require full paths for both.
 assert 'String rowId252=message.getReference().getPath();' in party
 assert 'ids.add(message.getReference().getPath())' in party and 'liveChatRows.put(rowId252,row)' in party
-assert 'if(isOwner()) changeCloudSeat190(1,false,true);' in party
+assert 'changeCloudSeat190(1,false,true,confirmed287->' in party
 assert 'ownerEntry252 && (!host || no!=1 || leave)' in party
 assert 'reaction.setOnClickListener(v->showLiveEmojiPanelV530())' in party
 assert 'emoji252.setOnClickListener(v->showLiveEmojiPanelV530())' in party
@@ -728,3 +728,16 @@ assert 'hotBadges286[i].setText(ranks[i]>0?"HOT "+ranks[i]:"")' in hunt275
 assert 'art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));' in hunt275
 assert 'period286' in hunt275 and 'award286' in hunt275
 print('PASS 35-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')
+
+# Owner first render only after acknowledged claim (or bounded timeout).
+entry287=party.split('private void finishMemberJoin921(){',1)[1].split('private void finishPartyEntry287(){',1)[0]
+assert 'changeCloudSeat190(1,false,true,confirmed287->' in entry287
+assert 'if(confirmed287&&!opened287[0])' in entry287
+assert 'partyJoinHandler977.postDelayed(show287,3500L)' in entry287
+assert 'mySeat=1;micOn=false;' in entry287
+assert 'if(opened287[0]||!isActivePresence967' in entry287
+assert 'entered the Royal Party' in party
+assert 'રૂમમાં આવ્યા' not in party
+assert 'Room voice service is not deployed on this Firebase project.' in party
+assert 'if(publicDuo223())options287.setPositiveButton("2-person Mic"' in party
+print('PASS acknowledged owner entry seat, English arrival and consent-based voice recovery')
