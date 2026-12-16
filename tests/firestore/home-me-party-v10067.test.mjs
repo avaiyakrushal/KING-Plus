@@ -18,6 +18,36 @@ try{
   await setDoc(doc(db,'users','alice'),{uid:'alice'});
   await setDoc(doc(db,'wallets','alice'),{coins:73,giftScore:91,rechargeDiamondsTotal:0});
  });
+
+ // Private profile visitors and atomic room administrator notifications.
+ await env.withSecurityRulesDisabled(async context=>{
+  const db=context.firestore();
+  await setDoc(doc(db,'public_profiles','bob'),{uid:'bob',displayName:'Bob'});
+  await setDoc(doc(db,'live_rooms','role_notice_284'),{ownerUid:'alice',name:'Royal room',closed:false});
+  await setDoc(doc(db,'live_rooms','role_notice_284','members','bob'),{uid:'bob'});
+ });
+ const visitor=(db)=>doc(db,'public_profiles','alice','visitors','bob');
+ await assertSucceeds(setDoc(visitor(B),{uid:'bob',name:'Bob',visitedAt:serverTimestamp()}));
+ await assertSucceeds(getDoc(visitor(A)));
+ await assertFails(getDoc(visitor(B)));
+ await assertFails(setDoc(visitor(B),{uid:'bob',name:'Bob',visitedAt:Timestamp.fromMillis(100)}));
+ const role=(db)=>doc(db,'live_rooms','role_notice_284','roles','bob');
+ const notice=(db)=>doc(db,'room_admin_notices','bob','rooms','role_notice_284');
+ const receipt=(granted)=>({uid:'bob',actorUid:'alice',roomName:'Royal room',granted,createdAt:serverTimestamp()});
+ await assertFails(setDoc(notice(A),receipt(true)));
+ await assertFails(setDoc(notice(B),receipt(true)));
+ const grant=writeBatch(A);
+ grant.set(role(A),{uid:'bob',role:'cohost',grantedBy:'alice',updatedAt:serverTimestamp()});
+ grant.set(notice(A),receipt(true));
+ await assertSucceeds(grant.commit());
+ assert.equal((await assertSucceeds(getDoc(notice(B)))).get('granted'),true);
+ await assertFails(getDoc(notice(A)));
+ const remove=writeBatch(A);
+ remove.delete(role(A));remove.set(notice(A),receipt(false));
+ await assertSucceeds(remove.commit());
+ assert.equal((await assertSucceeds(getDoc(notice(B)))).get('granted'),false);
+ await env.withSecurityRulesDisabled(async context=>deleteDoc(doc(context.firestore(),'live_rooms','role_notice_284')));
+ console.log('PASS private verified profile visitors and atomic room admin notices');
  // A category must find rooms beyond the first 300 records without loading them all first.
  let cursor=null, pages=0;const seen=new Set();
  do{
