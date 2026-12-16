@@ -784,3 +784,10 @@ assert 'maxSeats=capacity;hostConsoleEnabled=consoleEnabled;rebuildSeats()' in p
 assert 'oldConsoleOccupied' in party and 'seat!=oldConsole||!consoleEnabled' in party
 assert "cap in [8,10,12,16]" in (root/'firestore.rules').read_text()
 print('PASS sixteen-seat viewport, server capacity, console transition and occupied-seat safety')
+
+# V291 reference-style seat appearance regression.
+seat_ui291=party.split('private void rebuildSeats() {',1)[1].split('private int seatColor(',1)[0]
+for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)","emptySeat.setColor(0xff56575e)","av.setText(seatLocked||duplicate?\"🔒\":\"+\")","lab.setBackground(null)","lab.setTextColor(Color.WHITE)","seat.setOnClickListener(v->seatAction(seatNo))"]:
+    assert token in seat_ui291, token
+assert 'R.drawable.r251_empty' not in seat_ui291
+print('PASS V291 four-column gray mic seats, plain labels and existing seat actions')
