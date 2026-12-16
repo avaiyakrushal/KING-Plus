@@ -7735,7 +7735,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             int nextConsole=KingPartyLiveSeats9970.consoleSeat(capacity);
             for(int seat=1;seat<=KingPartyLiveSeats9970.MAX_SEAT_ID;seat++){
                 boolean oldConsoleOccupied=seat==oldConsole&&(!consoleEnabled||oldConsole!=nextConsole);
-                boolean removed=seat>capacity&&seat!=nextConsole;
+                boolean removed=seat>capacity&&(seat!=nextConsole||seat!=oldConsole||!consoleEnabled);
                 if(!oldConsoleOccupied&&!removed)continue;
                 DocumentSnapshot occupant=transaction.get(ref.collection("seats").document(String.valueOf(seat)));
                 if(occupant.exists())throw new IllegalStateException("Move the member out of mic seat "+seat+" first.");
