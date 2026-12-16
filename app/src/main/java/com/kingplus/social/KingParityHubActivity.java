@@ -247,8 +247,8 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void showHomeServices(){
-        String[] choices={"All live rooms","Search live rooms","Create room","Join room","Favorites","Games & Activities","Meet New People","KTV Stage","PK Arena","Party Stage","Family","VIP & Rank"};
-        Runnable[] actions={this::openPartyLobby,this::showHomeRoomSearch,this::openPartyCreate,this::showHomeJoin,this::openSavedHomeRooms,
+        String[] choices={"All live rooms","Popular rooms","Search live rooms","Create room","Join room","Favorites","Games & Activities","Meet New People","KTV Stage","PK Arena","Party Stage","Family","VIP & Rank"};
+        Runnable[] actions={this::openPartyLobby,()->{homeRoomCategory="Popular";homeRoomSearch="";homeRoomCursor=null;homeRoomPrevious.clear();homeUnorderedRooms=false;show("home");},this::showHomeRoomSearch,this::openPartyCreate,this::showHomeJoin,this::openSavedHomeRooms,
             ()->KingNav.openMainTab(this,1),()->KingNav.openRoot(this,3),()->chooseRoomForFeature("ktv"),()->chooseRoomForFeature("pk"),()->chooseRoomForFeature("stage"),()->show("family"),()->show("vip")};
         new AlertDialog.Builder(this).setTitle("KING Plus").setItems(choices,(d,which)->KingSafe.run(this,"home-service:"+choices[which],actions[which])).setNegativeButton("Close",null).show();
     }
@@ -823,7 +823,17 @@ public class KingParityHubActivity extends Activity {
         item.addView(thumbnail,new LinearLayout.LayoutParams(-1,dp(Math.max(110,Math.min(166,(getResources().getConfiguration().screenWidthDp-22)/3)))));
 
         TextView label=tv(name,15,INK,true);label.setPadding(dp(2),dp(6),dp(2),0);label.setSingleLine(true);label.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout titleRow=new LinearLayout(this);titleRow.setGravity(Gravity.CENTER_VERTICAL);titleRow.addView(label,new LinearLayout.LayoutParams(0,-2,1));favorite.setPadding(0,0,0,0);favorite.setTextSize(19);titleRow.addView(favorite,new LinearLayout.LayoutParams(dp(42),dp(44)));item.addView(titleRow);
+        LinearLayout titleRow=new LinearLayout(this);titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        String ownerPortrait=roomText(doc,"ownerPhoto","");
+        if(!ownerPortrait.isEmpty()){
+            FrameLayout avatar=new FrameLayout(this);avatar.setBackground(bg(0xffe6d6fa,20));avatar.setClipToOutline(true);
+            ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            TextView initial=tv("♛",14,INK,true);initial.setGravity(Gravity.CENTER);initial.setPadding(0,0,0,0);
+            avatar.addView(initial,new FrameLayout.LayoutParams(-1,-1));avatar.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+            LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(27),dp(27));ap.setMargins(dp(3),0,dp(3),0);titleRow.addView(avatar,ap);
+            KingProfileImages10068.load(this,photo,initial,ownerPortrait);
+        }
+        titleRow.addView(label,new LinearLayout.LayoutParams(0,-2,1));favorite.setPadding(0,0,0,0);favorite.setTextSize(19);titleRow.addView(favorite,new LinearLayout.LayoutParams(dp(42),dp(44)));item.addView(titleRow);
         TextView meta=tv(host,13,INK,false);meta.setPadding(dp(2),dp(2),dp(2),dp(4));meta.setSingleLine(true);meta.setEllipsize(TextUtils.TruncateAt.END);
         item.addView(meta,new LinearLayout.LayoutParams(-1,-2));
         TextView entry=tv(locked?"🔒 Restricted":activity.isEmpty()?"Join room":activity+" · Join",13,INK,true);
