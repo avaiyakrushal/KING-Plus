@@ -2,9 +2,9 @@
 const {levelFromVerifiedSpend,svipFor}=require('./king-vip-level');
 const {levelFor}=require('./daily-checkin-service');
 const requirements=Object.freeze({
- equippedFrame:{'Minimal Frame':[0,0],'Music Frame':[5,0],'Heart Frame':[10,0],'Royal Frame':[0,4],'Galaxy Frame':[0,7],'Crown Frame':[0,10]},
- entranceEffect:{'None':[0,0],'Welcome Sparkle':[0,0],'Crown Drop':[0,3],'Rose Shower':[0,5],'Galaxy Portal':[0,7],'Royal Arrival':[0,10]},
- chatBubble:{'Classic Purple':[0,0],'Rose Bubble':[5,0],'Ocean Bubble':[10,0],'Royal Gold':[0,4],'Galaxy Bubble':[0,7]},
+ equippedFrame:{'Minimal Frame':[0,0],'Royal Welcome Wings GIF':[0,0],'Music Frame':[5,0],'Heart Frame':[10,0],'Royal Frame':[0,4],'Galaxy Frame':[0,7],'Crown Frame':[0,10]},
+ entranceEffect:{'None':[0,0],'Welcome Sparkle':[0,0],'Royal Welcome Entry GIF':[0,0],'Crown Drop':[0,3],'Rose Shower':[0,5],'Galaxy Portal':[0,7],'Royal Arrival':[0,10]},
+ chatBubble:{'Classic Purple':[0,0],'Royal Welcome Chat GIF':[0,0],'Rose Bubble':[5,0],'Ocean Bubble':[10,0],'Royal Gold':[0,4],'Galaxy Bubble':[0,7]},
  nameBadge:{'None':[0,0],'Music Star':[10,0],'Social Heart':[20,0],'Royal Crown':[0,6],'Galaxy Elite':[0,9]},
  ride:{'None':[0,0]},micWave:{'None':[0,0]},giftBanner:{'None':[0,0]},profileCard:{'None':[0,0]},roomFrameReward:{'None':[0,0]}
 });
