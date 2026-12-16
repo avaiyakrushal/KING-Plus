@@ -67,7 +67,8 @@ public class KingParityHubActivity extends Activity {
     private int homeRoomRequest;
     private int homeSnapshotGeneration;
     private final android.os.Handler homeRefreshHandler=new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable homeRefresh=()->{if(homeForeground&&"home".equals(route)&&activeHomeRoomRows!=null)loadHomeLiveRooms(activeHomeRoomRows);};
+    private final Runnable homeRefresh=this::refreshHomeIfVisible;
+    private void refreshHomeIfVisible(){if(homeForeground&&"home".equals(route)&&activeHomeRoomRows!=null)loadHomeLiveRooms(activeHomeRoomRows);}
     private int routeGeneration;
     private ListenerRegistration homeRoomsListener;
     private ListenerRegistration homeFavoritesListener;
@@ -294,11 +295,10 @@ public class KingParityHubActivity extends Activity {
                     active.sort((x,y)->((Timestamp)y.get("startsAt")).compareTo((Timestamp)x.get("startsAt")));
                     if(active.isEmpty()){banner.setVisibility(View.GONE);homeRefreshHandler.postDelayed(this,5000);return;}
                     Map<?,?> e=active.get(index++%active.size());
-                    String name=(String)e.get("title");String description=e.get("description") instanceof String?(String)e.get("description"):"";
+                    String name=(String)e.get("title");
                     headline.setText(name);sub.setText("Live event  •  "+active.size()+" available  ›");
-                    art.setImageDrawable(null);
                     String image=e.get("imageUrl") instanceof String?(String)e.get("imageUrl"):"";
-                    if(!image.isEmpty())KingProfileImages10068.load(KingParityHubActivity.this,art,null,image);
+                    KingProfileImages10068.load(KingParityHubActivity.this,art,null,image);
                     banner.setVisibility(View.VISIBLE);banner.setContentDescription("Live event: "+name);
                     banner.setOnClickListener(v->{
                         String[] titles=new String[active.size()];for(int i=0;i<titles.length;i++)titles[i]=(String)active.get(i).get("title");
@@ -718,7 +718,7 @@ public class KingParityHubActivity extends Activity {
     }
 
     private void stopHomeRoomListener(){
-        homeRefreshHandler.removeCallbacks(homeRefresh);
+        homeRefreshHandler.removeCallbacksAndMessages(null);
         ++homeSnapshotGeneration;
         if(homeRoomsListener!=null){
             homeRoomsListener.remove();
