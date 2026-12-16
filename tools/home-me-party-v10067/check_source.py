@@ -755,3 +755,14 @@ assert "tx.update(grant,{paidFrame:'',updatedAt:stamp()})" in reward
 assert 'Royal Store' in (java/'MainActivity.java').read_text()
 assert 'My Backpack' in _deep_confirmed and 'KingVipIdentityShopActivity.class' in _shop
 print('PASS distinct Royal Store and reward backpack with single-item server-authorized equipment')
+
+# Reference-style Party composer plus sheet; no reparenting existing room views.
+plus290=party.split('private void tools251(',1)[1].split('private void moderatorEmptySeatMenu(',1)[0]
+assert 'toolsPanel();' in plus290 and 'removeView(item)' not in plus290
+assert 'new String[]{"Counter","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Party Wheel","Room Battle","Vote"}' in party
+assert 'new String[]{"Events","Room seat","Enable queue","Private chat","Music","Atmosphere","Income","Share Family","Theme Room"}' in party
+assert 'new String[]{"Ludo","Carrom","Chess","Diamond Hunt"}' in party
+assert 'col<5' in party and 'w.setGravity(Gravity.BOTTOM)' in party
+assert 'queueRoom290=expectedRoom982;queueVisit290=visit982;' in party
+assert 'visit!=presenceGeneration967' in party
+print('PASS Party plus five-column bottom sheet, visit-guarded controls and retained games')
