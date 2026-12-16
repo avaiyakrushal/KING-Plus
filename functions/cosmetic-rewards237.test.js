@@ -94,3 +94,13 @@ test('All 40 tier previews use unique names and valid reward sets at the exact t
  }
  assert.equal(names.size,40);
 });
+
+
+test('welcome GIFs are permanently free and cannot cross cosmetic fields',()=>{
+ const items={equippedFrame:'Royal Welcome Wings GIF',chatBubble:'Royal Welcome Chat GIF',entranceEffect:'Royal Welcome Entry GIF'};
+ for(const [field,name] of Object.entries(items)){
+  assert.equal(eligible(field,name,0,0),true);
+  assert.equal(eligible(field,name,60,30),true);
+  for(const other of Object.keys(items))if(other!==field)assert.equal(eligible(other,name,60,30),false);
+ }
+});
