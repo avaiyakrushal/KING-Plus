@@ -350,6 +350,7 @@ public class KingDeepFlowActivity extends Activity {
         row("🖼","My Gallery","Your published photos and Moments","detail_profile_gallery");
         row("👥","Followers & Friends","Open live people lists",()->startActivity(new Intent(this,SocialActivity.class)));
         row("👜","My Backpack","Equip earned and gifted frames, bubbles and entrances",()->openWardrobe("All",true));
+        row("🛍","Style Center","Browse cosmetic styles, VIP numbers and fancy names","privilege_shop");
         row("🔔","Notifications","Open account notifications",this::openNotifications9981);
         row("👀","Visitors","Recent profile visitors",()->openMeAction9981("profile_visitors"));
         row("🏠","Family","Family square, members, tasks and party",()->openCommunity("Family"));
