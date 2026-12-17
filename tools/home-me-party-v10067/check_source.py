@@ -657,13 +657,13 @@ assert 'if(practice){practice253(action,animal);return;}' in hunt275
 assert 'TEST ONLY • real wallet untouched' in sandbox
 print('PASS explicit isolated Hunt simulation, no wallet writes, no callable requests in test mode')
 
-# V277: actionable gift catalog, isolated automatic debug fallback and guarded mic retry.
+# V277/V310: actionable gift catalog, server-only Hunt and guarded mic retry.
 assert 'if(targetUid.isEmpty())chooseRecipient277(k);else quantity(k);' in gifting
 assert 'request.get(Source.SERVER)' in gifting and 'id.equals(account)' in gifting
-assert 'if("view".equals(action)&&(a.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0)' in hunt275
-assert 'startPractice276();return;' in hunt275
+assert 'if("view".equals(action)&&(a.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0)' not in hunt275
+assert 'Never show an independently generated result when the cloud is unavailable.' in hunt275
 assert 'voiceRetry277<2' in party and 'ticket==pendingTicket219' in party
-print('PASS direct gift selection, explicit debug-only Hunt fallback, bounded foreground mic retry')
+print('PASS direct gift selection, no automatic local Hunt fallback, bounded foreground mic retry')
 
 # V278: direct call is a separate consent-based fallback, never automatic capture.
 assert 'private void chooseDirectVoice278()' in party and 'chooseDirectVoice278();return true;' in party
@@ -671,8 +671,8 @@ assert 'setPositiveButton("2-person Mic",(d,w)->chooseDirectVoice278())' in part
 assert 'Send Test Gift • Free • Real recipient' in gifting and 'i.putExtra("openTestGift278",true)' in gifting
 assert 'if(openTestGift278&&chatVisible10068)' in chat
 assert 'Test gift saved on server • check recipient chat' in chat
-assert 'round<0&&!sending)startPractice276();' in hunt275
-print('PASS actual test gift path, separate direct voice fallback and bounded Hunt test startup')
+assert 'round<0&&!sending)startPractice276();' not in hunt275
+print('PASS actual test gift path, separate direct voice fallback and server-only Hunt startup')
 
 # Hunt board art and positions remain static during reveal; unknown live outcomes must not imply a winner.
 assert 'cards[i].setScaleX(1f);cards[i].setScaleY(1f);' in hunt275
@@ -682,15 +682,18 @@ assert 'if(localRound>=0)for(long missing=' in hunt275
 assert 'System.arraycopy(verified,0,bets,0,8);' in hunt275
 print('PASS fixed Hunt card geometry, unresolved result guard and verified amount parsing')
 
-# No-billing practice remains local and never settles a round twice.
+# V310: dormant practice is isolated; standard gameplay is server-authoritative free points.
 assert 'if(id!=localRound||localWin>=0||win<0||win>=8)return;' in hunt275
 assert 'localWin=win;' in hunt275
 assert 'DEMO HUNT • free test points only' in hunt275
-assert 'DUMMY_HUNT_ONLY292=true' in hunt275
+assert 'DUMMY_HUNT_ONLY292=false' in hunt275
 assert 'if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}' in hunt275
-assert 'watchWallet271();h.post(tick);call("view",-1);' in hunt275
-assert hunt275.index('if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}') < hunt275.index('watchWallet271();h.post(tick);call("view",-1);')
-print('PASS offline Hunt single settlement and explicit no-billing label')
+assert 'watchWallet271();h.post(tick);call("view",-1);' not in hunt275
+assert 'practiceButton276.setVisibility(View.GONE); auto293.setVisibility(View.GONE);' in hunt275
+assert 'updateCards();h.post(tick);call("view",-1);' in hunt275
+assert 'LIVE • free game points only' in hunt275
+assert 'getHttpsCallable("diamondHunt258").call(data)' in hunt275
+print('PASS shared authoritative Hunt without local fallback or recharge wallet')
 
 # Home live-room and event regression guards.
 assert 'if(!Boolean.FALSE.equals(doc.get("closed"))' in hub
@@ -870,3 +873,11 @@ assert svip_seen==set(range(1,11))
 assert 'if(svipGif>0)return new KingWelcomeGif294(c,100+svipGif);' in vip_cosmetics
 assert 'svipRank(name)>0' in vip_decoder and 'svip298/pack' in vip_decoder
 print('PASS ten SVIP GIF assets with existing ownership IDs and distinct cache keys')
+
+# V310: keep free starter previews available on cloud failure without granting premium selections.
+assert 'verifiedCollection&&gifted(field,name)' in wardrobe
+assert 'Reward service unavailable. Free items are visible' in wardrobe
+assert 'PAGE_SIZE=12' in wardrobe
+assert 'row.avatar.setCosmeticFrame(roomFrame241(uid))' in party
+assert 'KingWelcomeGif294.decodeBytes(raw)' in (java/'KingEntranceView.java').read_text()
+print('PASS bounded cosmetic previews, fail-closed premium ownership and Party DP rendering')
