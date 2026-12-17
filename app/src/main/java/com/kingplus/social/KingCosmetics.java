@@ -28,10 +28,11 @@ public final class KingCosmetics {
         for(int i=1;i<=10;i++)items.add("SVIP "+kind+" "+i);
         return items.toArray(new String[0]);
     }
-    // Keep historical IDs renderable; only 15 VIP frame/entry items are offered for new selections.
+    // Each of the 30 VIP levels has its own frame and entry effect.
+    // Availability remains separately governed by verified reward entitlements.
     static boolean inCurrentCatalog(String name){
         if(name==null)return false;
-        if(name.startsWith("VIP Royal ")||name.startsWith("VIP Arrival "))return rewardTier(name)%2==0;
+        if(name.startsWith("VIP Royal ")||name.startsWith("VIP Arrival "))return rewardTier(name)>0;
         return true;
     }
     private static final String[] VIP_FRAME_TITLES={"Silver Dynasty","Rose Heart","Ocean Sapphire","Amethyst Palace","Golden Majesty","Cherry Blossom","Crystal Racer","Dragon Emperor","Frozen Diamond","Moonlit Yacht","Royal Romance","Lotus Palace","Starlight Diamond","Phoenix Majesty","Imperial Galaxy"};
