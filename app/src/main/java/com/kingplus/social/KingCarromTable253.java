@@ -5,8 +5,13 @@ final class KingCarromTable253 {
   p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,0,s,s,new int[]{0xff361612,0xff915338,0xff361612},null,Shader.TileMode.CLAMP));
   c.drawRoundRect(0,0,s,s,.055f*s,.055f*s,p);
+  p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.012f*s);p.setColor(0xffc48a4c);c.drawRoundRect(.014f*s,.014f*s,.986f*s,.986f*s,.048f*s,.048f*s,p);
+  p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,0,0,s,0xffffedc6,0xffe5ac6c,Shader.TileMode.CLAMP));
   c.drawRoundRect(.045f*s,.045f*s,.955f*s,.955f*s,.03f*s,.03f*s,p);p.setShader(null);
+  // Subtle deterministic wood grain: artwork is shared by offline and online boards.
+  p.setColor(0x15905229);p.setStrokeWidth(Math.max(1f,s*.001f));for(int i=0;i<27;i++){float y=s*(.075f+.032f*i);c.drawLine(.074f*s,y,.926f*s,y+(i%3-1)*s*.006f,p);}
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(s*.006f);p.setColor(0xff885337);c.drawRoundRect(.064f*s,.064f*s,.936f*s,.936f*s,.025f*s,.025f*s,p);p.setStyle(Paint.Style.FILL);
   for(int i=0;i<4;i++){
    c.save();c.rotate(90*i,s/2,s/2);
    p.setColor(0xff673623);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.004f*s);
@@ -23,7 +28,8 @@ final class KingCarromTable253 {
   p.setStyle(Paint.Style.FILL);
   for(double x:KingCarrom159.P)for(double y:KingCarrom159.P){
    p.setColor(0xff9f6933);c.drawCircle((float)x*s,(float)y*s,(float)KingCarrom159.POCKET*s+s*.006f,p);
-   p.setColor(0xff221619);c.drawCircle((float)x*s,(float)y*s,(float)KingCarrom159.POCKET*s,p);
+   float px=(float)x*s,py=(float)y*s,pr=(float)KingCarrom159.POCKET*s;
+   p.setShader(new RadialGradient(px-pr*.15f,py-pr*.2f,pr,new int[]{0xff090b16,0xff1c1422,0xff6f3d25},new float[]{0,.72f,1},Shader.TileMode.CLAMP));c.drawCircle(px,py,pr,p);p.setShader(null);
   }
  }
  static void coin(Canvas c,Paint p,float x,float y,float r,int type){
@@ -33,6 +39,13 @@ final class KingCarromTable253 {
   c.drawCircle(x,y,r,p);p.setShader(null);
   p.setStyle(Paint.Style.STROKE);p.setColor(type==1?0xffac7644:0xffffd989);p.setStrokeWidth(r*.07f);
   c.drawCircle(x,y,r*.74f,p);c.drawCircle(x,y,r*.48f,p);p.setStyle(Paint.Style.FILL);
+  p.setColor(type==3?0xffe4f7ff:0x88ffffff);c.drawCircle(x-r*.28f,y-r*.32f,r*.11f,p);
+ }
+ static void motion(Canvas c,Paint p,float s,double x,double y,double vx,double vy,int type){
+  double speed=Math.hypot(vx,vy);if(speed<.001||speed>.15)return;
+  p.setStyle(Paint.Style.FILL);p.setShader(null);float radius=(float)(type==3?KingCarrom159.S:KingCarrom159.R)*s;
+  int tint=type==3?0x6642b9ed:type==2?0x55db3457:0x55ffdb94;
+  for(int i=3;i>=1;i--){float scale=i*.48f;p.setColor((tint&0xffffff)|((0x26-i*5)<<24));c.drawCircle((float)(x-vx*scale)*s,(float)(y-vy*scale)*s,radius*(1-i*.13f),p);}
  }
  static void guide(Canvas c,Paint p,float s,double x,double y,double ax,double ay,int power){
   double length=Math.hypot(ax-x,ay-y);if(length<.001)return;
@@ -40,7 +53,8 @@ final class KingCarromTable253 {
   for(double d=.055;d<.14+.006*power;d+=.025){
    double a=x+(ax-x)*d/length,b=y+(ay-y)*d/length;
    if(Math.min(Math.min(a,b),Math.min(1-a,1-b))<.05)break;
-   c.drawCircle((float)a*s,(float)b*s,.005f*s,p);
+   p.setColor(0xff146b64);c.drawCircle((float)a*s,(float)b*s,.0055f*s,p);
+   p.setColor(0xaaffffff);c.drawCircle((float)a*s,(float)b*s,.0027f*s,p);
   }
  }
 }
