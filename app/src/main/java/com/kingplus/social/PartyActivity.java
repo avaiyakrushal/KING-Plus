@@ -7997,7 +7997,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final KingPartyActionVisit187 visit188=captureActionVisit187();
         final String room188=roomId;
         List<String> names=new ArrayList<>();List<String> ids=new ArrayList<>();
-        for(String n:memberNames){String uid=memberUids.get(n);if(uid!=null&&!uid.isEmpty()&&!uid.equals(ownerUid)&&!ids.contains(uid)&&!existing.contains(uid)){names.add(n);ids.add(uid);}}
+        for(String n:memberNames){String uid=memberUids.get(n);if(uid!=null&&!uid.isEmpty()&&!uid.equals(ownerUid)&&!ids.contains(uid)&&!existing.contains(uid)&&verifiedMemberSessions.containsKey(uid)){names.add(n);ids.add(uid);}}
         if(names.isEmpty()){toast("No eligible online members");return;}
         LinearLayout picker=new LinearLayout(this);picker.setOrientation(LinearLayout.VERTICAL);
         EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search online member");picker.addView(query);
@@ -8017,7 +8017,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void changeRoomRole188(KingPartyActionVisit187 visit,String room,String target,String name,boolean grant){
         if(!activeActionVisit187(visit)||!cloudRoom||!isOwner()||db==null||user==null||!KingDocumentId10036.valid(target))return;
         final String actor=user.getUid(),session188=presenceSession967;
+        final String targetSession188=verifiedMemberSessions.get(target);
         if(actor.equals(target)||session188.isEmpty())return;
+        if(grant&&(targetSession188==null||targetSession188.isEmpty())){toast("Member is not currently verified online");return;}
         final DocumentReference live=db.collection("live_rooms").document(room);
         final DocumentReference role=live.collection("roles").document(target);
         db.runTransaction(tx->{
@@ -8031,7 +8033,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(grant){
                 DocumentSnapshot member=tx.get(live.collection("members").document(target));
                 DocumentSnapshot ban=tx.get(live.collection("room_bans").document(target));
-                if(!KingPartyRole188.canGrant(actor,target,member.exists(),member.getString("uid"),ban.exists()))
+                if(!KingPartyRole188.canGrant(actor,target,member.exists(),member.getString("uid"),ban.exists())
+                    ||!targetSession188.equals(member.getString("sessionId")))
                     throw new IllegalStateException("Member is no longer eligible");
                 if(old.exists()&&"cohost".equals(old.getString("role")))return false;
                 Map<String,Object> data=new HashMap<>();data.put("uid",target);data.put("role","cohost");data.put("grantedBy",actor);data.put("updatedAt",FieldValue.serverTimestamp());
