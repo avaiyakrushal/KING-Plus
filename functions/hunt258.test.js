@@ -130,3 +130,24 @@ test('continuous empty rounds survive no viewers, missed schedules and replay',a
  t+=27000*3;await sweep();
  assert.deepEqual(histories().map(r=>r.round),Array.from({length:11},(_,i)=>999+i));
 });
+
+test('different Party rooms share the exact same round, locked destination and history',async()=>{
+ const db=memory(),round=2000;let t=round*27000;let draws=0;
+ const {call,sweep}=create({db,clock:()=>t,draw:()=>{draws++;return 4;},documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ for(const uid of ['a','b']){db.store.set('live_rooms/'+uid,{closed:false});db.store.set('live_rooms/'+uid+'/members/'+uid,{uid,name:uid});}
+ const run=(uid,more={})=>call({auth:{uid,token:{}},data:{roomId:uid,action:'view',history:true,...more}});
+ const one=await run('a'),two=await run('b');
+ assert.equal(one.round,two.round);assert.equal(one.deadline,two.deadline);
+ await run('a',{action:'pick',round,animal:4,stake:5,expected:0});
+ await run('b',{action:'pick',round,animal:4,stake:5,expected:0});
+ t+=20000;
+ const x=await run('a'),y=await run('b');
+ assert.equal(x.stop,y.stop);assert.equal(x.stop,4);assert.equal(x.revealAt,y.revealAt);
+ t+=7000;await sweep();
+ const endA=await run('a'),endB=await run('b');
+ assert.equal(endA.history[0].winner,endB.history[0].winner);
+ assert.deepEqual(endA.history[0].podium,endB.history[0].podium);
+ assert.deepEqual(endA.receipts[0].amounts,endB.receipts[0].amounts);
+ assert.equal(endA.history[0].winner,4);assert.equal(draws,2);
+ assert.ok(![...db.store.keys()].some(k=>k.startsWith('wallets/')));
+});
