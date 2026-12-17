@@ -2,7 +2,7 @@ name: Deploy continuous free-point Hunt
 on:
   push:
     branches: [work/king-bolohi-parity-start]
-    paths: ['.github/workflows/hunt-continuous-272.yml']
+    paths: ['.github/workflows/hunt-continuous-272.yml', 'app/build.gradle', 'functions/hunt258.js', 'functions/hunt258.test.js']
 permissions:
   contents: read
 concurrency:
