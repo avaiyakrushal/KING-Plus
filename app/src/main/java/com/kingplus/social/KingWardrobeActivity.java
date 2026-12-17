@@ -117,8 +117,8 @@ public class KingWardrobeActivity extends Activity {
         TextView identity=tv("My Rewards & Gifts\nChoose each style independently • no purchase required",14,Color.WHITE,true);
         identity.setGravity(Gravity.CENTER);identity.setBackground(bg(0xff32244b,14));
         body.addView(identity,new LinearLayout.LayoutParams(-1,dp(62)));
-        if(activeAccount()&&!loading){
-        if(ownerCatalog&&profileLoaded&&getIntent().getBooleanExtra("manageRoom",false)){
+        if(ownerCatalog&&profileLoaded&&!loading){
+        if(getIntent().getBooleanExtra("manageRoom",false)){
             TextView room=tv("Apply room frame   ›",15,INK,true);
             room.setOnClickListener(v->{if(activeAccount()&&ownerCatalog){setResult(RESULT_OK);finish();}});
             body.addView(room,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -126,7 +126,7 @@ public class KingWardrobeActivity extends Activity {
         LinearLayout modes=new LinearLayout(this);
         for(String mode:new String[]{"All items","Obtained"}){boolean obtained=mode.equals("Obtained");TextView tab=tv(mode,14,obtained==obtainedOnly?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(obtained==obtainedOnly?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(3),0,dp(3),0);modes.addView(tab,lp);tab.setOnClickListener(v->{obtainedOnly=obtained;pageIndex=0;render();});}
         body.addView(modes);
-        }
+        } else {obtainedOnly=true;}
         TextView note=tv(status,12,MUTED,false);note.setOnClickListener(v->{if(!loading&&!saving)loadCollection();});body.addView(note);
         if(profileLoaded&&!loading&&activeAccount())addPreview();
         HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);
@@ -192,7 +192,7 @@ public class KingWardrobeActivity extends Activity {
     }
     private void addItem(String field,String name,String icon,String requirement,boolean earned,boolean equipped){
         final boolean unlocked=earned||(verifiedCollection&&gifted(field,name));
-        if(!activeAccount()||loading||(!unlocked&&obtainedOnly))return;
+        if(!activeAccount()||loading||(!unlocked&&(!ownerCatalog||obtainedOnly)))return;
         int index=catalogSeen++;if(index/PAGE_SIZE!=pageIndex)return;
         if(pendingSection!=null){TextView heading=tv(pendingSection,18,INK,true);body.addView(heading,new LinearLayout.LayoutParams(-1,dp(48)));pendingSection=null;}
         if(itemRow==null||itemCount%2==0){
