@@ -881,3 +881,14 @@ assert 'PAGE_SIZE=12' in wardrobe
 assert 'row.avatar.setCosmeticFrame(roomFrame241(uid))' in party
 assert 'KingWelcomeGif294.decodeBytes(raw)' in (java/'KingEntranceView.java').read_text()
 print('PASS bounded cosmetic previews, fail-closed premium ownership and Party DP rendering')
+
+# V311: server-confirmed Hunt-only progression and structured visual round history.
+assert 'HUNT_MAX_LEVEL311=50' in hunt275
+assert 'for(int start=1;start<=50;start+=10)' in hunt275
+assert 'm.get("huntXp")' in hunt275 and 'levelVerified311' in hunt275
+assert 'historyRows311' in hunt275 and 'num(y,"endedAt",0)' in hunt275
+assert 'stamp311' in hunt275 and 'roundDetail311(item)' in hunt275
+assert 'Top 5' in hunt275 and 'Ranks 6–50' in hunt275
+assert 'My Rounds • Latest 50' in hunt275 and 'My Bonuses' in hunt275
+assert 'level293.setVisibility(View.GONE)' not in hunt275
+print('PASS 50 internal Hunt levels and shared history/ranking/detail pages')
