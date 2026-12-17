@@ -45,6 +45,13 @@ public class InboxActivity extends Activity {
     private LinearLayout list;
     private ListenerRegistration threadListener;
     private int inboxListenerGeneration10030;
+    private int inboxRetry299;
+    private final android.os.Handler inboxHandler299=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final FirebaseAuth.AuthStateListener inboxAuth299=auth->{
+        if(!inboxVisible268||isFinishing()||isDestroyed())return;
+        FirebaseUser current=auth.getCurrentUser();
+        if(me==null?current!=null:current==null||!me.getUid().equals(current.getUid()))loadInbox();
+    };
     private FirebaseUser me;
     private FirebaseFirestore db;
     private final ArrayList<ThreadModel> models = new ArrayList<>();
@@ -69,7 +76,7 @@ public class InboxActivity extends Activity {
         try { me = FirebaseAuth.getInstance().getCurrentUser(); } catch (Exception ignored) { me = null; }
         try { db = FirebaseFirestore.getInstance(); } catch (Exception ignored) { db = null; }
         renderShell();
-        loadInbox();
+        // Attach after onStart, when the active account and lifecycle are established.
         if(getIntent()!=null&&getIntent().getBooleanExtra("openNotifications10010",false))
             showCloudNotifications940("");
         inboxLastOnline940=KingNetwork.online(this);
@@ -209,6 +216,10 @@ public class InboxActivity extends Activity {
     }
 
     private void loadInbox() {
+        inboxRetry299=0;
+        attachInbox299();
+    }
+    private void attachInbox299() {
         final int callbackGeneration10030=++inboxListenerGeneration10030;
         if(threadListener!=null){threadListener.remove();threadListener=null;}
         me=FirebaseAuth.getInstance().getCurrentUser();
@@ -231,11 +242,21 @@ public class InboxActivity extends Activity {
                 if(error!=null){
                     inboxState940="Cloud sync unavailable • tap to retry";
                     renderCurrentInbox10029();
+                    // A newly switched Firebase account may temporarily have a stale token.
+                    // Retry only for the same visible session, with a bounded backoff.
+                    if(inboxRetry299<3){
+                        long delay=500L<<inboxRetry299++;
+                        inboxHandler299.postDelayed(()->{
+                            if(inboxVisible268&&callbackGeneration10030==inboxListenerGeneration10030
+                                &&inboxCurrent10023(sessionUid10023))attachInbox299();
+                        },delay);
+                    }
                     return;
                 }
                 // Cached snapshots can be useful offline, but must not be labelled live.
                 inboxState940=!KingNetwork.online(this)||(snap!=null&&snap.getMetadata().isFromCache())
                     ?"Offline • cached thread summaries only":"";
+                if(snap!=null&&!snap.getMetadata().isFromCache())inboxRetry299=0;
                 renderCloudThreads(snap);
             });
     }
@@ -592,7 +613,9 @@ public class InboxActivity extends Activity {
         // Release hidden page listeners; resume will subscribe with a fresh generation.
         ++inboxListenerGeneration10030;
         if(threadListener!=null){threadListener.remove();threadListener=null;}
-        inboxVisible268=false;profileLoads268.clear();super.onStop();
+        inboxVisible268=false;inboxHandler299.removeCallbacksAndMessages(null);
+        FirebaseAuth.getInstance().removeAuthStateListener(inboxAuth299);
+        profileLoads268.clear();super.onStop();
     }
     @Override protected void onStart(){
         super.onStart();inboxVisible268=true;
@@ -600,12 +623,13 @@ public class InboxActivity extends Activity {
         if(me==null?(current10031!=null)
             :current10031==null||!me.getUid().equals(current10031.getUid()))
             {activeSearch10029="";unreadOnly265=false;models.clear();if(liveSearch267!=null)liveSearch267.setText("");}
-        if(inboxStartedOnce10031)loadInbox();
-        inboxStartedOnce10031=true;
+        loadInbox();
+        FirebaseAuth.getInstance().addAuthStateListener(inboxAuth299);
     }
-    private boolean inboxStartedOnce10031;
     @Override protected void onDestroy(){
         ++inboxListenerGeneration10030;
+        inboxHandler299.removeCallbacksAndMessages(null);
+        FirebaseAuth.getInstance().removeAuthStateListener(inboxAuth299);
         KingNetwork.unwatch(this,inboxNetworkCallback940);inboxNetworkCallback940=null;
         if(threadListener!=null){threadListener.remove();threadListener=null;}
         super.onDestroy();
