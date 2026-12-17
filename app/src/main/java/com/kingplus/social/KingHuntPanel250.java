@@ -67,29 +67,58 @@ final class KingHuntPanel250 {
  private TextView league,level293,auto293,today293;
  private ProgressBar progress293;
  private long xp293;
+ private boolean levelVerified311;
+ private static final int HUNT_XP_STEP311=1000,HUNT_MAX_LEVEL311=50;
  private boolean autoEnabled293,expanded293;
  private int gravity293=Gravity.CENTER;
  private final long[] repeat293=new long[8];
- private int levelNumber293(){return 4+(int)Math.min(26,xp293/1000);}
- private void updateLevel293(){if(level293!=null){level293.setText("Lv"+levelNumber293());progress293.setProgress(levelNumber293()==30?1000:(int)(xp293%1000));}}
- private void showLevel293(){
-  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-  box.addView(text("DEMO • 1,000 played points per level",12,0xffe8dcff));
-  box.addView(text("Lv"+levelNumber293()+"  →  Lv"+Math.min(30,levelNumber293()+1),20,0xffffe99a));
-  ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(1000);bar.setProgress(levelNumber293()==30?1000:(int)(xp293%1000));box.addView(bar,-1,dp(16));
-  box.addView(text("Reward previews • no real items granted",12,Color.WHITE));
-  HorizontalScrollView sc=new HorizontalScrollView(a);LinearLayout row=new LinearLayout(a);sc.addView(row);
-  String[] art={"💬","🌌","🎲","👑","✨","🎁"};String[] names={"Treasure Chat Bubble","Treasure Background","Lucky Dice","Royal Frame","Entry Effect","Treasure Chest"};
-  for(int i=0;i<6;i++){int lv=5+i;LinearLayout card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);card.setBackground(bg(0xff8760dc,0xff38216e,lv<=levelNumber293()?0xffffdc74:0xffc9b2ff,12));card.addView(text("Lv"+lv,16,0xffffe89c));card.addView(text(art[i],38,Color.WHITE),-1,dp(70));card.addView(text(i==2?"×5":"×1 Day",14,Color.WHITE));card.addView(text(names[i],13,Color.WHITE),-1,dp(52));card.addView(text(lv<=levelNumber293()?"Reached":"Locked",10,0xffffe4a0));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),-2);lp.setMargins(dp(3),dp(5),dp(3),dp(5));row.addView(card,lp);card.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Demo reward preview").setMessage("Preview only. No real inventory item is granted.").setPositiveButton("OK",null).show());}
-  box.addView(sc);panel("Level Rewards",box);
+ private int levelNumber293(){return 1+(int)Math.min(HUNT_MAX_LEVEL311-1,Math.max(0,xp293)/HUNT_XP_STEP311);}
+ private int levelProgress311(){return levelNumber293()==HUNT_MAX_LEVEL311?HUNT_XP_STEP311:(int)(Math.max(0,xp293)%HUNT_XP_STEP311);}
+ private boolean knownLevel311(){return practice||levelVerified311;}
+ private void updateLevel293(){
+  if(level293!=null){level293.setText(knownLevel311()?"Lv "+levelNumber293()+"/50":"Lv —/50");progress293.setProgress(knownLevel311()?levelProgress311():0);}
  }
- private void showRules293(){new AlertDialog.Builder(a).setTitle("Live Hunt • Free points").setMessage("Choose test points and one or more animals. 20 seconds selection, 7 seconds spin. The server draws one result for all rooms, even when nobody is watching. Free game points only; awards are proportional to the shared pool, not fixed odds. No recharge, purchases, transfers or cash.").setPositiveButton("OK",null).show();}
+ private String levelTier311(int lv){return lv<=10?"Bronze":lv<=20?"Silver":lv<=30?"Gold":lv<=40?"Platinum":"Crown";}
+ private int levelColor311(int lv){return lv<=10?0xffd49b71:lv<=20?0xffc9e3f9:lv<=30?0xffffd45b:lv<=40?0xff8be9f0:0xffdca5ff;}
+ private void showLevel293(){
+  LinearLayout box=column311();ScrollView sc=new ScrollView(a);sc.setFillViewport(true);sc.addView(box);
+  LinearLayout hero=card311();hero.setGravity(Gravity.CENTER);
+  TextView current=text(knownLevel311()?"LEVEL "+levelNumber293()+" / 50":"LEVEL — / 50",26,0xffffdf82);current.setTypeface(null,android.graphics.Typeface.BOLD);hero.addView(current);
+  hero.addView(text(knownLevel311()?levelTier311(levelNumber293()):"Waiting for verified server progression",14,Color.WHITE));
+  ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(HUNT_XP_STEP311);bar.setProgress(knownLevel311()?levelProgress311():0);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffd45b));hero.addView(bar,-1,dp(18));
+  hero.addView(text(!knownLevel311()?"Progress appears after the Hunt server confirms it":levelNumber293()==50?"Maximum Hunt level reached":points311(levelProgress311())+" / 1,000 XP  •  Next level "+(levelNumber293()+1),12,0xffebdfff));
+  hero.addView(text("Internal Hunt levels only • 1 XP per settled non-refunded free point played",11,0xffd9c7f9));box.addView(hero);
+  for(int start=1;start<=50;start+=10){
+   box.addView(section311(levelTier311(start)+"  •  Levels "+start+"–"+(start+9),levelColor311(start)));
+   for(int group=0;group<2;group++){
+    LinearLayout row=new LinearLayout(a);
+    for(int col=0;col<5;col++){
+     final int lv=start+group*5+col;boolean reached=knownLevel311()&&levelNumber293()>=lv;boolean now=reached&&levelNumber293()==lv;
+     LinearLayout badge=column311();badge.setGravity(Gravity.CENTER);badge.setPadding(dp(2),dp(5),dp(2),dp(5));badge.setBackground(bg(now?0xff6a497f:reached?0xff4e346c:0xff30224e,0xff1c1434,reached?levelColor311(lv):0xff675483,12));
+     TextView n=text(String.valueOf(lv),19,reached?levelColor311(lv):0xffb8aacb);n.setTypeface(null,android.graphics.Typeface.BOLD);badge.addView(n,-1,dp(30));
+     badge.addView(text(now?"Current":reached?"Reached":"Locked",10,reached?Color.WHITE:0xffb8aacb),-1,dp(24));badge.setContentDescription("Hunt level "+lv+", "+(now?"current":reached?"reached":"locked"));
+     add(row,badge,70,1);badge.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Hunt Level "+lv).setMessage(levelTier311(lv)+" • "+points311((long)(lv-1)*HUNT_XP_STEP311)+" cumulative Hunt XP required. Internal progression; no external reward or cash value.").setPositiveButton("OK",null).show());
+    }box.addView(row);
+   }
+  }
+  panel("Hunt Levels",sc);
+ }
+ private void showRules293(){
+  ScrollView scroll=new ScrollView(a);LinearLayout box=column311();scroll.addView(box);
+  String[] title={"Select animals","Shared draw","Round result","Hunt levels"};
+  String[] desc={"Use free Hunt points to select one or more animals during the 20-second selection period.","All Party rooms share the same seven-second draw and result. Entries close when the draw begins.","The shared pool determines awards. If the round is refunded, points are returned. Review past outcomes in Round History.","Levels 1–50 advance by cumulative completed, non-refunded free points. The server confirms progression."};
+  for(int i=0;i<title.length;i++){LinearLayout card=card311();card.addView(section311(title[i],0xffffd680));TextView body=text(desc[i],13,0xffeaddff);body.setGravity(Gravity.START);card.addView(body);box.addView(card);}
+  box.addView(text("Free game points only • no recharge, purchases, transfers or cash value",12,0xffffe2a3));panel("How to Play",scroll);
+ }
  private void resize293(){if(dialog==null||dialog.getWindow()==null)return;android.util.DisplayMetrics dm=a.getResources().getDisplayMetrics();dialog.getWindow().setLayout(expanded293?dm.widthPixels:Math.min(dp(396),dm.widthPixels),-2);dialog.getWindow().setGravity(gravity293);}
  private void autoToggle293(){if(!practice)return;if(autoEnabled293){autoEnabled293=false;auto293.setText("Auto");return;}if(total==0){Toast.makeText(a,"Place a test pick first",Toast.LENGTH_SHORT).show();return;}new AlertDialog.Builder(a).setTitle("Repeat demo picks?").setMessage("Repeat the selected free test amounts next round while Hunt is open. Tap Auto again to stop. No real wallet is used.").setNegativeButton("Cancel",null).setPositiveButton("Start",(d,w)->{if(current()&&open&&total>0){System.arraycopy(bets,0,repeat293,0,8);autoEnabled293=true;auto293.setText("Auto ON");}}).show();}
 
 
  private java.util.List<?> leaders=java.util.Collections.emptyList();
  private java.util.List<?> latestPodium=java.util.Collections.emptyList();
+ private Map<?,?> latestRound311=java.util.Collections.emptyMap(),previousDay311=java.util.Collections.emptyMap();
+ private java.util.List<?> bonuses311=java.util.Collections.emptyList(),myRounds311=java.util.Collections.emptyList();
+ private boolean liveData311;
  private long playerCount,todayWon,todayPlayed;
  private AlertDialog detail;
  private String shortName(Map<?,?> info){
@@ -122,73 +151,81 @@ final class KingHuntPanel250 {
  private AlertDialog panel(String title,View contents){
   if(detail!=null)detail.dismiss();
   LinearLayout shell=new LinearLayout(a);shell.setOrientation(LinearLayout.VERTICAL);
-  shell.setBackground(bg(0xff4d3096,0xff181042,0xff9660fd,16));shell.setPadding(dp(8),dp(8),dp(8),dp(8));
+  shell.setBackground(bg(0xff35234e,0xff18132e,0xffa47cca,18));shell.setPadding(dp(12),dp(10),dp(12),dp(12));
   LinearLayout heading=new LinearLayout(a);
   TextView back=text("‹ Back",14,0xff482049);
   back.setBackground(bg(0xffffea87,0xffffab2e,0xffffdf95,17));
   add(heading,back,36,1);add(heading,text(title,16,Color.WHITE),36,2.6f);
-  shell.addView(heading);shell.addView(contents,new LinearLayout.LayoutParams(-1,-2,1));
+  shell.addView(heading);shell.addView(contents,new LinearLayout.LayoutParams(-1,0,1));
   AlertDialog screen=new AlertDialog.Builder(a).setView(shell).create();
   detail=screen;back.setOnClickListener(v->screen.dismiss());screen.show();
   android.view.Window win=screen.getWindow();
   if(win!=null){
    android.util.DisplayMetrics dm=a.getResources().getDisplayMetrics();
    win.setBackgroundDrawableResource(android.R.color.transparent);
-   win.setLayout(Math.min(dp(396),dm.widthPixels-dp(12)),Math.min(dp(408),(int)(dm.heightPixels*.68f)));
+   win.setLayout(Math.min(dp(396),dm.widthPixels-dp(12)),Math.min(dp(650),(int)(dm.heightPixels*.83f)));
    win.setGravity(Gravity.CENTER);
   }
   return screen;
  }
- private void showLeague(){
-  if(practice){
-   LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-   box.addView(text("Ranking based on daily demo points played",14,Color.WHITE));
-   box.addView(text("DEMO • Example rewards, no real payout",11,0xffffe49b));
-   LinearLayout gifts=new LinearLayout(a);int[] prizes={20000,10000,5000,3000,1500};
-   for(int i=0;i<5;i++){TextView card=text("No."+(i+1)+"\n💎\n"+prizes[i],12,0xffffe79f);card.setBackground(bg(0xff4d328d,0xff211344,0xffa581e9,12));add(gifts,card,78,1);}
-   box.addView(gifts);
-   java.util.ArrayList<Map<String,Object>> demo=new java.util.ArrayList<>();
-   String[] names={"Demo Ruby","Demo Pearl","Demo Jade","Demo Amber","Demo Onyx"};
-   for(int i=0;i<49;i++){Map<String,Object> m=new HashMap<>();m.put("name",i<5?names[i]:"Demo player "+(i+1));m.put("played",(long)(49-i)*200);demo.add(m);}
-   Map<String,Object> own=new HashMap<>();own.put("name","You (test)");own.put("played",todayPlayed);demo.add(own);
-   demo.sort((x,y)->Long.compare(num(y,"played",0),num(x,"played",0)));
-   ScrollView scroll=new ScrollView(a);LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
-   for(int i=0;i<demo.size();i++){Map<String,Object> item=demo.get(i);LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);row.setBackground(bg(0xff674aaa,0xff48317f,0xff7658ae,8));row.addView(text(i==0?"🥇":i==1?"🥈":i==2?"🥉":String.valueOf(i+1),18,0xffffe6a0),dp(40),dp(50));row.addView(portrait(item,42,0xffcfb9ff),dp(42),dp(42));add(row,text(shortName(item),13,Color.WHITE),50,1.5f);add(row,text(String.valueOf(num(item,"played",0)),15,0xffffdf73),50,1);list.addView(row);}
-   box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));box.addView(text("Your net today: "+(todayWon-todayPlayed)+" test points",12,Color.WHITE));panel("Daily Top 50 • DEMO",box);return;
-  }
-  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
-  box.addView(text("Today • "+playerCount+" players • ranked by game diamonds played",12,Color.WHITE));
-  LinearLayout gifts=new LinearLayout(a);
-  for(int i=0;i<5;i++){
-   String amount="—";
-   if(i<leaders.size()&&leaders.get(i) instanceof Map)amount=String.valueOf(num((Map<?,?>)leaders.get(i),"bonus",0));
-   TextView card=text("No."+(i+1)+"\n"+(i==0?"👑":i<3?"🎁":"💎")+"\n"+amount,12,0xffffe79f);
-   card.setBackground(bg(0xff552586,0xff22134c,i==0?0xffffcf56:0xff965dce,12));
-   add(gifts,card,68,1);
-  }
-  box.addView(gifts);box.addView(text("Estimated gifts • credited after midnight IST",11,0xffffde94));
-  ScrollView scroll=new ScrollView(a);LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
-  int rank=0;
-  for(Object obj:leaders){
-   if(!(obj instanceof Map))continue;
-   Map<?,?> item=(Map<?,?>)obj;rank++;
-   LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);
-   row.setBackgroundColor(rank%2==0?0xff38256a:0xff513792);
-   row.addView(text(rank==1?"🥇":rank==2?"🥈":rank==3?"🥉":String.valueOf(rank),14,Color.WHITE),dp(36),dp(52));
-   row.addView(portrait(item,40,rank<=3?0xffffce61:0xffc1a5fa),dp(40),dp(40));
-   TextView who=text(shortName(item),14,Color.WHITE);who.setSingleLine(true);who.setEllipsize(android.text.TextUtils.TruncateAt.END);
-   add(row,who,50,1.7f);add(row,text(num(item,"wins",0)+" wins",12,0xffffdc77),50,1);
-   list.addView(row);
-  }
-  if(rank==0)list.addView(text("Waiting for completed rounds",14,Color.WHITE));
-  list.addView(text(leaderboard,12,0xffe0d8ff));
-  box.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));panel("Daily Top 50 • "+rank,box);
+ private LinearLayout column311(){LinearLayout l=new LinearLayout(a);l.setOrientation(LinearLayout.VERTICAL);return l;}
+ private LinearLayout card311(){LinearLayout l=column311();l.setPadding(dp(10),dp(9),dp(10),dp(9));l.setBackground(bg(0xff493260,0xff251b41,0xff785492,13));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(4),0,dp(4));l.setLayoutParams(lp);return l;}
+ private TextView section311(String value,int color){TextView t=text(value,15,color);t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);t.setTypeface(null,android.graphics.Typeface.BOLD);t.setPadding(dp(4),dp(9),dp(4),dp(4));return t;}
+ private String points311(long value){return java.text.NumberFormat.getIntegerInstance(new java.util.Locale("en","IN")).format(value);}
+ private String stamp311(long time){
+  if(time<=0)return "Time unavailable";
+  java.text.SimpleDateFormat sdf=new java.text.SimpleDateFormat("dd MMM • hh:mm:ss a",java.util.Locale.US);sdf.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Kolkata"));return sdf.format(new java.util.Date(time));
  }
- private LinearLayout podiumView(boolean large){
+ private TextView smallAction311(String label,Runnable action){TextView v=text(label,13,0xffffe5a1);v.setBackground(bg(0xff58367f,0xff2d204f,0xff9d78ba,10));v.setOnClickListener(x->action.run());return v;}
+ private String signedPoints311(long value){return (value>0?"+":"")+points311(value);}
+ private void stat311(LinearLayout row,String title,String value,int color){
+  LinearLayout tile=card311();tile.setGravity(Gravity.CENTER);tile.addView(text(title,11,0xffd7c7ec));TextView n=text(value,16,color);n.setTypeface(null,android.graphics.Typeface.BOLD);n.setSingleLine(true);n.setAutoSizeTextTypeUniformWithConfiguration(10,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);tile.addView(n);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);row.addView(tile,lp);
+ }
+ private LinearLayout rankingRow311(Map<?,?> item,int rank,boolean paid,boolean yesterday){
+  int accent=rank==1?0xffffd56b:rank==2?0xffcce5ff:rank==3?0xffe3ab80:0xffc6acf2;
+  LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(7),dp(8),dp(7),dp(8));row.setBackground(bg(rank<=5?0xff503465:0xff36254c,0xff211831,rank==1?accent:0xff72548b,12));
+  TextView number=text(String.valueOf(rank),18,accent);number.setTypeface(null,android.graphics.Typeface.BOLD);row.addView(number,dp(34),dp(48));
+  row.addView(portrait(item,42,accent),dp(42),dp(42));
+  LinearLayout who=column311();TextView name=text(shortName(item),14,Color.WHITE);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setGravity(Gravity.START);name.setTypeface(null,android.graphics.Typeface.BOLD);who.addView(name);
+  TextView wins=text(points311(num(item,"wins",0))+" wins",11,0xffd5c7e6);wins.setGravity(Gravity.START);who.addView(wins);
+  LinearLayout.LayoutParams info=new LinearLayout.LayoutParams(0,-2,1);info.setMargins(dp(7),0,0,0);row.addView(who,info);
+  if(rank<=5){LinearLayout bonus=column311();TextView amount=text(yesterday&&!paid?"Pending":points311(num(item,"bonus",0)),15,accent);amount.setTypeface(null,android.graphics.Typeface.BOLD);bonus.addView(amount);bonus.addView(text(paid?"Credited":yesterday?"Not settled":"Est. bonus",10,0xffd8c5ec));row.addView(bonus,dp(88),-2);}
+  LinearLayout.LayoutParams margins=new LinearLayout.LayoutParams(-1,-2);margins.setMargins(0,dp(3),0,dp(3));row.setLayoutParams(margins);return row;
+ }
+ private void showLeague(){showLeague311(false);}
+ private void showLeague311(boolean yesterday){
+  LinearLayout box=column311();ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.addView(box);
+  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("Today",()->showLeague311(false)),39,1);add(nav,smallAction311("Yesterday",()->showLeague311(true)),39,1);add(nav,smallAction311("My bonuses",()->showBonuses311()),39,1);box.addView(nav);
+  java.util.List<?> ranking=yesterday&&previousDay311.get("top") instanceof java.util.List?(java.util.List<?>)previousDay311.get("top"):yesterday?java.util.Collections.emptyList():leaders;
+  boolean paid=yesterday&&Boolean.TRUE.equals(previousDay311.get("paid"));
+  if(!yesterday){
+   LinearLayout stats=new LinearLayout(a);stat311(stats,"Played",points311(todayPlayed),Color.WHITE);stat311(stats,"Won",points311(todayWon),0xffffda80);stat311(stats,"Net",signedPoints311(todayWon-todayPlayed),todayWon>=todayPlayed?0xff9be9ba:0xffffa7b0);box.addView(stats);
+   box.addView(text(!liveData311?"Waiting for server ranking":points311(playerCount)+" players • Ranked by settled points played",12,0xffdfd0f2));
+  }else box.addView(text(previousDay311.isEmpty()?"No previous-day ranking available":String.valueOf(previousDay311.get("day"))+" • "+(paid?"Bonuses credited":"Settlement pending"),12,0xffdfd0f2));
+  box.addView(section311("Top 5",0xffffd577));
+  java.util.ArrayList<Map<?,?>> verified=new java.util.ArrayList<>();for(Object obj:ranking)if(obj instanceof Map)verified.add((Map<?,?>)obj);
+  for(int rank=1;rank<=5;rank++){if(rank<=verified.size())box.addView(rankingRow311(verified.get(rank-1),rank,paid,yesterday));else{
+   LinearLayout empty=card311();empty.setOrientation(LinearLayout.HORIZONTAL);empty.setGravity(Gravity.CENTER_VERTICAL);empty.addView(text(String.valueOf(rank),18,rank==1?0xffffd56b:0xffbca5db),dp(35),dp(46));TextView vacant=text(liveData311?"Unoccupied":"Awaiting server",13,0xffcbbadd);vacant.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);empty.addView(vacant,new LinearLayout.LayoutParams(0,dp(46),1));empty.addView(text("—",14,0xffcbbadd),dp(60),dp(46));box.addView(empty);
+  }}
+  if(verified.size()>5){box.addView(section311("Ranks 6–50",0xffd7c3ff));for(int rank=6;rank<=Math.min(50,verified.size());rank++)box.addView(rankingRow311(verified.get(rank-1),rank,paid,yesterday));}
+  if(verified.isEmpty())box.addView(text(liveData311?"No completed ranked rounds yet":"Waiting for verified server data",14,0xffe6d8fa));
+  box.addView(text(yesterday?"Free Hunt points only":"Top 5 bonuses are estimated until daily settlement (IST). Free Hunt points only.",11,0xffcfc0e2));
+  panel(yesterday?"Yesterday’s ranking":"Daily Hunt Ranking",scroll);
+ }
+ private void showBonuses311(){
+  ScrollView scroll=new ScrollView(a);LinearLayout list=column311();scroll.addView(list);
+  list.addView(section311("Daily bonuses",0xffffdc7a));
+  for(Object o:bonuses311)if(o instanceof Map){Map<?,?> b=(Map<?,?>)o;LinearLayout card=card311();card.addView(section311(String.valueOf(b.get("day"))+" • Rank "+num(b,"rank",0),0xffffd77c));card.addView(text("+"+points311(num(b,"amount",0))+" Hunt points • Credited",16,Color.WHITE));list.addView(card);}
+  if(bonuses311.isEmpty())list.addView(text("No credited daily bonuses yet",14,0xffe7d9fa));
+  list.addView(smallAction311("Back to daily ranking",()->showLeague()));panel("My Bonuses",scroll);
+ }
+ private LinearLayout podiumView(boolean large){return podiumView311(large,latestPodium);}
+ private LinearLayout podiumView311(boolean large,java.util.List<?> podium){
   LinearLayout stage=new LinearLayout(a);stage.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
   stage.setBackground(bg(0xff211353,0xff623ba9,0xff9763dd,15));
   for(int place:new int[]{1,0,2}){
-   Object raw=place<latestPodium.size()?latestPodium.get(place):null;
+   Object raw=place<podium.size()?podium.get(place):null;
    boolean occupied=raw instanceof Map;
    Map<?,?> info=occupied?(Map<?,?>)raw:java.util.Collections.emptyMap();
    int rim=place==0?0xffffd354:place==1?0xffd9eaff:0xffffae83;
@@ -200,7 +237,7 @@ final class KingHuntPanel250 {
    else {TextView vacant=text("—",size/2,rim);vacant.setBackground(bg(0xff392365,0xff21144b,rim,size));slot.addView(vacant,dp(size),dp(size));}
    TextView who=text(occupied?shortName(info):"No winner",large?13:10,Color.WHITE);
    who.setSingleLine(true);who.setEllipsize(android.text.TextUtils.TruncateAt.END);slot.addView(who,-1,dp(large?23:17));
-   TextView amount=text(occupied?(practice?"Points ":"💎 ")+num(info,"award",0):"—",large?15:11,0xffffed94);
+   TextView amount=text(occupied?points311(num(info,"award",0))+" pts":"—",large?15:11,0xffffed94);
    amount.setSingleLine(true);amount.setAutoSizeTextTypeUniformWithConfiguration(8,large?15:11,1,android.util.TypedValue.COMPLEX_UNIT_SP);
    slot.addView(amount,-1,dp(large?30:21));
    stage.addView(slot,new LinearLayout.LayoutParams(0,-2,1));
@@ -208,9 +245,8 @@ final class KingHuntPanel250 {
   return stage;
  }
  private void winnersSheet(){
-  ScrollView sc=new ScrollView(a);LinearLayout content=new LinearLayout(a);content.setOrientation(LinearLayout.VERTICAL);
-  content.addView(text(previous.getText().toString(),14,0xffffe390));
-  content.addView(podiumView(true));sc.addView(content);panel("Round winners",sc);
+  if(!latestRound311.isEmpty()){roundDetail311(latestRound311);return;}
+  ScrollView scroll=new ScrollView(a);LinearLayout empty=column311();scroll.addView(empty);empty.addView(text("Waiting for a verified completed round",16,0xffe4d7f7));empty.addView(smallAction311("Round history",()->historySheet()));panel("Round Winners",scroll);
  }
  private String leaderboard="Loading…";
  private String factor(int i){return practice?" ×"+MULT[i]:"";}
@@ -236,6 +272,8 @@ final class KingHuntPanel250 {
   }
   leaders=m.get("top") instanceof java.util.List?(java.util.List<?>)m.get("top"):java.util.Collections.emptyList();
   todayWon=num(m,"todayWon",0);todayPlayed=num(m,"todayPlayed",0);playerCount=num(m,"playerCount",0);
+  liveData311=true;previousDay311=m.get("previous") instanceof Map?(Map<?,?>)m.get("previous"):java.util.Collections.emptyMap();bonuses311=m.get("gifts") instanceof java.util.List?(java.util.List<?>)m.get("gifts"):java.util.Collections.emptyList();
+  Object xp=m.get("huntXp");levelVerified311=xp instanceof Number&&((Number)xp).longValue()>=0;if(levelVerified311)xp293=Math.min(49000,((Number)xp).longValue());updateLevel293();
   leaderboard="Today • Won "+todayWon+" • Played "+todayPlayed+" • Net "+(todayWon-todayPlayed)+"\n";
   if(m.containsKey("ownerToday"))leaderboard+="Owner share today: "+num(m,"ownerToday",0)+"  •  Volume: "+num(m,"volumeToday",0)+"\n\n";
 
@@ -261,34 +299,25 @@ final class KingHuntPanel250 {
   return row+"\nPlaced "+paid+"   •   Won "+credit+"   •   Net "+(net>0?"+":"")+net;
  }
  private void showRounds(){
-
-  ScrollView scroll=new ScrollView(a);
-  LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
-  scroll.addView(list);
-  if(receipts.isEmpty())list.addView(text("No completed picks yet",15,0xff493268));
-  for(String row:receipts){
-   android.text.SpannableStringBuilder visual=new android.text.SpannableStringBuilder(row);
-   // Render both stored legacy receipts and new picks with the actual board artwork.
-   for(int k=0;k<8;k++){
-    if(icons[k]==null)continue;
-    int from=0,at;
-    while((at=visual.toString().indexOf(NAMES[k],from))>=0){
-     int end=at+NAMES[k].length();
-     visual.replace(at,end," ");
-     android.graphics.drawable.BitmapDrawable image=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[k]);
-     int size=dp(at<row.indexOf('\n')?34:25);
-     image.setBounds(0,0,size,size);
-     visual.setSpan(new android.text.style.ImageSpan(image),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-     from=at+1;
-    }
-   }
-   TextView v=text("",14,0xffffffff);v.setText(visual);v.setLineSpacing(dp(5),1f);v.setGravity(Gravity.START);
-   v.setPadding(dp(14),dp(12),dp(14),dp(12));
-   v.setBackground(bg(0xff522382,0xff25134c,0xffb596f5,12));
-   list.addView(v);
+  ScrollView scroll=new ScrollView(a);LinearLayout list=column311();scroll.addView(list);
+  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("Round history",()->historySheet()),38,1);add(nav,smallAction311("Refresh",()->showRounds()),38,1);list.addView(nav);
+  if(practice){for(String row:receipts){LinearLayout item=card311();item.addView(text(row,14,Color.WHITE));list.addView(item);}}
+  else for(Object o:myRounds311)if(o instanceof Map){
+   Map<?,?> entry=(Map<?,?>)o;int win=(int)num(entry,"winner",-1);if(win<0||win>=8)continue;
+   long stake=num(entry,"stake",0),award=num(entry,"award",0);boolean refund=Boolean.TRUE.equals(entry.get("refund"));
+   LinearLayout card=card311(),head=new LinearLayout(a);head.setGravity(Gravity.CENTER_VERTICAL);
+   head.addView(animalImage(win),dp(43),dp(43));LinearLayout title=column311();title.addView(section311(name(win)+(refund?" • Returned":award>0?" • Won":" • No win"),refund?0xffb4dbff:award>0?0xffffdf83:0xffe2d1f2));title.addView(text(stamp311((num(entry,"round",0)+1)*27000L),11,0xffcdbde4));head.addView(title,new LinearLayout.LayoutParams(0,-2,1));card.addView(head);
+   LinearLayout stats=new LinearLayout(a);stat311(stats,"Placed",points311(stake),Color.WHITE);stat311(stats,refund?"Returned":"Won",points311(award),0xffffdb82);stat311(stats,"Net",signedPoints311(award-stake),award>=stake?0xffa5edc5:0xffffa7b0);card.addView(stats);
+   Object amounts=entry.get("amounts");
+   if(amounts instanceof java.util.List){java.util.List<?> ap=(java.util.List<?>)amounts;LinearLayout picks=null;int shown=0;for(int i=0;i<8&&i<ap.size();i++){
+    Object v=ap.get(i);if(!(v instanceof Number)||((Number)v).longValue()<=0)continue;
+    if(shown++%4==0){picks=new LinearLayout(a);card.addView(picks);}
+    LinearLayout choice=column311();choice.setGravity(Gravity.CENTER);choice.addView(animalImage(i),dp(33),dp(33));choice.addView(text(points311(((Number)v).longValue()),12,0xfff5e1ba));add(picks,choice,56,1);
+   }}
+   list.addView(card);
   }
-  new AlertDialog.Builder(a).setTitle(practice?"Practice • My rounds":"My last 50 rounds")
-   .setView(scroll).setPositiveButton("Close",null).show();
+  if((practice?receipts.isEmpty():myRounds311.isEmpty()))list.addView(text(liveData311?"No completed picks yet":"Waiting for your server records",15,0xffe2d5f8));
+  panel("My Rounds • Latest 50",scroll);
  }
  private boolean split,sending;
  private TextView splitButton;
@@ -377,7 +406,7 @@ final class KingHuntPanel250 {
  }
  private void render(){
   total=0;for(long b:bets)total+=b;
-  score.setText(practice?"💎 "+balance:huntBalanceKnown271?"Hunt points: "+balance+"  •  Today +"+todayWon:"Hunt points: —");
+  score.setText(practice?"Test pts "+points311(balance):huntBalanceKnown271?"Points: "+points311(balance):"Points: —");
   if(today293!=null)today293.setText("Today\n+"+todayWon);updateLevel293();
   if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+(practice?"  •  TEST ONLY":"  •  Live free-point pool"));
   if(practice){
@@ -414,7 +443,7 @@ final class KingHuntPanel250 {
   long paid=0;for(long n:bets)paid+=n;
   long credit=bets[win]*MULT[win];
   localBalance+=credit;localAward286=credit;
-  refreshPracticeDay292();todayPlayed+=paid;todayWon+=credit;xp293=Math.min(26000,xp293+Math.min(26000,paid));updateLevel293();
+  refreshPracticeDay292();todayPlayed+=paid;todayWon+=credit;xp293=Math.min(49000,xp293+Math.min(49000,paid));updateLevel293();
   if(paid>0){
    receipts.add(0,receipt(id,win,paid,credit,bets));
    if(receipts.size()>12)receipts.remove(12);
@@ -552,34 +581,60 @@ final class KingHuntPanel250 {
   if(index>=0&&index<8){icon.setImageBitmap(icons[index]);icon.setContentDescription(name(index));}
   return icon;
  }
- private void historySheet(){
-  ScrollView sc=new ScrollView(a);LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);
-  if(practice){
-   for(Map.Entry<Long,Integer> e:results.entrySet()){
-    LinearLayout line=new LinearLayout(a);line.addView(animalImage(e.getValue()),dp(38),dp(38));
-    add(line,text("#"+e.getKey()+"  •  Practice",13,0xff442166),40,1);list.addView(line,0);
-   }
-  }else for(Object obj:recentRows){
-   if(!(obj instanceof Map))continue;
-   Map<?,?> item=(Map<?,?>)obj;
-   LinearLayout line=new LinearLayout(a);line.setGravity(Gravity.CENTER_VERTICAL);
-   line.setBackgroundColor(list.getChildCount()%2==0?0xff332362:0xff48327e);
-   line.addView(animalImage((int)num(item,"winner",-1)),dp(42),dp(42));
-   String count=item.containsKey("winners")?num(item,"winners",0)+" winners":"Earlier draw";
-   long end=num(item,"endedAt",0);
-   java.text.SimpleDateFormat when=new java.text.SimpleDateFormat("MM-dd HH:mm",java.util.Locale.US);
-   when.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
-   String stamp=end>0?when.format(new java.util.Date(end)):"";
-   String mine=item.containsKey("myAward")?(Boolean.TRUE.equals(item.get("refund"))?"Returned ":"You won ")+num(item,"myAward",0)+" 💎":"—";
-   add(line,text(mine,13,0xffffe297),52,1);
-   TextView details=text(count+"\n"+stamp,12,Color.WHITE);details.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-   add(line,details,52,1);list.addView(line);
+ private java.util.List<Map<?,?>> historyRows311(java.util.List<?> data){
+  java.util.ArrayList<Map<?,?>> list=new java.util.ArrayList<>();java.util.HashSet<String> seen=new java.util.HashSet<>();
+  for(Object o:data)if(o instanceof Map){Map<?,?> r=(Map<?,?>)o;long id=num(r,"round",-1);int w=(int)num(r,"winner",-1);if(id<0||w<0||w>=8||num(r,"endedAt",0)<=0)continue;
+   String key=(Boolean.TRUE.equals(r.get("legacy"))?"old:":"live:")+id;if(seen.add(key))list.add(r);
   }
-  if(list.getChildCount()==0)list.addView(text("No completed rounds yet",15,0xff342255));
-  panel(practice?"Demo round history":"Global winnings",sc);
+  list.sort((x,y)->Long.compare(num(y,"endedAt",0),num(x,"endedAt",0)));if(list.size()>50)return new java.util.ArrayList<>(list.subList(0,50));return list;
+ }
+ private String outcome311(Map<?,?> r){
+  if(Boolean.TRUE.equals(r.get("legacy")))return "Earlier draw";
+  if(r.containsKey("participants")&&num(r,"participants",0)==0)return "No participants";
+  if(Boolean.TRUE.equals(r.get("refund")))return "Points returned";
+  if(r.containsKey("winners"))return points311(num(r,"winners",0))+" winners";
+  return "Completed";
+ }
+ private void historySheet(){
+  ScrollView sc=new ScrollView(a);LinearLayout list=column311();sc.setFillViewport(true);sc.addView(list);
+  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("My rounds",()->showRounds()),38,1);add(nav,smallAction311("Top 50",()->showLeague()),38,1);add(nav,smallAction311("Refresh",()->historySheet()),38,1);list.addView(nav);
+  java.util.List<Map<?,?>> all=historyRows311(recentRows);
+  if(practice){for(Map.Entry<Long,Integer> e:results.entrySet()){Map<String,Object> row=new HashMap<>();row.put("round",e.getKey());row.put("winner",e.getValue());row.put("endedAt",(e.getKey()+1)*KingHuntSpin261.TEST_PERIOD);all.add(0,row);}}
+  list.addView(section311("Recent results • "+all.size()+" rounds",0xffffd57a));
+  if(!all.isEmpty()){
+   int[] counts=new int[8];for(Map<?,?> r:all)counts[(int)num(r,"winner",0)]++;
+   for(int group=0;group<2;group++){LinearLayout stats=new LinearLayout(a);for(int col=0;col<4;col++){
+    int i=group*4+col;LinearLayout badge=column311();badge.setGravity(Gravity.CENTER);badge.setBackground(bg(0xff4b316d,0xff251941,0xff8565a7,10));badge.addView(animalImage(i),dp(34),dp(34));TextView n=text(points311(counts[i]),15,0xffffdd81);n.setTypeface(null,android.graphics.Typeface.BOLD);badge.addView(n,-1,dp(23));badge.setContentDescription(name(i)+" appeared "+counts[i]+" times");add(stats,badge,64,1);
+   }list.addView(stats);}
+   list.addView(text("Animal icon + number of appearances in the displayed rounds",11,0xffd7c7ea));
+  }
+  list.addView(section311("Winner history • newest first (IST)",0xffe7d2ff));
+  for(Map<?,?> item:all){
+   int w=(int)num(item,"winner",-1);LinearLayout line=new LinearLayout(a);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(7),dp(6),dp(7),dp(6));line.setBackground(bg(0xff412b5d,0xff211632,0xff785a94,11));
+   line.addView(animalImage(w),dp(45),dp(45));
+   LinearLayout content=column311();TextView name=text(name(w),15,0xffffe39b);name.setTypeface(null,android.graphics.Typeface.BOLD);name.setGravity(Gravity.START);content.addView(name);
+   TextView date=text(stamp311(num(item,"endedAt",0)),11,0xffd8c7ee);date.setGravity(Gravity.START);content.addView(date);
+   LinearLayout.LayoutParams info=new LinearLayout.LayoutParams(0,-2,1);info.setMargins(dp(6),0,0,0);line.addView(content,info);
+   LinearLayout result=column311();result.addView(text(outcome311(item),12,0xfff2e9ff));
+   if(item.containsKey("myAward"))result.addView(text((Boolean.TRUE.equals(item.get("refund"))?"Returned ":"Won ")+points311(num(item,"myAward",0))+" pts",11,0xffffdd8a));
+   line.addView(result,dp(104),-2);line.addView(text("›",20,0xffd6b6ed),dp(18),-2);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));list.addView(line,lp);line.setOnClickListener(v->roundDetail311(item));
+  }
+  if(all.isEmpty())list.addView(text(liveData311?"No completed rounds yet":"Waiting for shared history",15,0xffe6d7fa));
+  panel("Round History",sc);
+ }
+ private void roundDetail311(Map<?,?> item){
+  ScrollView scroll=new ScrollView(a);LinearLayout box=column311();scroll.addView(box);
+  int w=(int)num(item,"winner",-1);
+  LinearLayout hero=card311();hero.setGravity(Gravity.CENTER);hero.addView(text("Winning animal",12,0xffe6d4fc));hero.addView(animalImage(w),dp(96),dp(96));TextView name=text(name(w),22,0xffffdb78);name.setTypeface(null,android.graphics.Typeface.BOLD);hero.addView(name);hero.addView(text(stamp311(num(item,"endedAt",0))+" IST",12,Color.WHITE));hero.addView(text(outcome311(item),14,0xffd5c7ed));box.addView(hero);
+  LinearLayout stats=new LinearLayout(a);stat311(stats,"Participants",item.containsKey("participants")?points311(num(item,"participants",0)):"—",Color.WHITE);stat311(stats,"Winners",item.containsKey("winners")?points311(num(item,"winners",0)):"—",0xffffda84);box.addView(stats);
+  if(item.containsKey("myAward")){LinearLayout mine=new LinearLayout(a);if(item.containsKey("myStake"))stat311(mine,"Your picks",points311(num(item,"myStake",0)),Color.WHITE);stat311(mine,Boolean.TRUE.equals(item.get("refund"))?"Returned":"Your award",points311(num(item,"myAward",0))+" pts",0xffffd885);box.addView(mine);}
+  java.util.List<?> podium=item.get("podium") instanceof java.util.List?(java.util.List<?>)item.get("podium"):java.util.Collections.emptyList();
+  box.addView(section311("Top 3 winners",0xffffd57a));if(podium.isEmpty())box.addView(text(Boolean.TRUE.equals(item.get("legacy"))?"Winner details unavailable for this earlier draw":"No winning players in this round",13,0xffe1d4f3));else box.addView(podiumView311(true,podium));
+  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("Round history",()->historySheet()),42,1);add(nav,smallAction311("My rounds",()->showRounds()),42,1);box.addView(nav);panel("Round Result",scroll);
  }
  private void poster(Map<?,?> row){
-  long id=num(row,"round",-1);if(id==lastPoster)return;
+  long id=num(row,"round",-1);latestRound311=row;if(id==lastPoster)return;
   lastPoster=id;int w=(int)num(row,"winner",-1);
   if(w<0||w>=8)return;
   if(id==round-1||practice&&id==localRound){
@@ -589,7 +644,7 @@ final class KingHuntPanel250 {
   if(icons[w]!=null){android.graphics.drawable.BitmapDrawable icon=new android.graphics.drawable.BitmapDrawable(a.getResources(),icons[w]);
    icon.setBounds(0,0,dp(19),dp(19));previous.setCompoundDrawables(icon,null,null,null);}else previous.setCompoundDrawables(null,null,null,null);
   String mine=row.containsKey("myAward")?(Boolean.TRUE.equals(row.get("refund"))?"  •  Returned ":"  •  You won ")+num(row,"myAward",0)+(practice?" test points":" points"):"";
-  previous.setText(name(w)+" • "+(row.containsKey("winners")?num(row,"winners",0)+" winners":"Earlier draw")+mine);
+  previous.setText(name(w)+" • "+outcome311(row));previous.setContentDescription("Last result "+name(w)+". "+outcome311(row)+mine+". Tap for details.");
   latestPodium=row.get("podium") instanceof java.util.List?(java.util.List<?>)row.get("podium"):java.util.Collections.emptyList();
   refreshPodium285();
  }
@@ -617,8 +672,8 @@ final class KingHuntPanel250 {
   history=text("History ›",12,Color.WHITE);history.setSingleLine(true);history.setGravity(Gravity.CENTER_VERTICAL);history.setPadding(0,0,0,0);history.setMinimumHeight(dp(28));history.setOnClickListener(v->historySheet());recent.addView(history);add(strip,recent,32,1.2f);
   TextView more=text("☷",16,Color.WHITE);more.setOnClickListener(v->historySheet());add(strip,more,32,.24f);body.addView(strip);
   walletDisplay271=text("LIVE • free game points only",12,0xffffe79a);walletDisplay271.setContentDescription("Hunt points are separate from diamonds and cannot be bought or exchanged");body.addView(walletDisplay271,-1,dp(18));
-  LinearLayout levels=new LinearLayout(a);levels.setGravity(Gravity.CENTER_VERTICAL);level293=text("Lv4",13,Color.WHITE);level293.setBackground(bg(0xffa67bf4,0xff6141ba,0xffc1a3ff,8));level293.setOnClickListener(v->showLevel293());add(levels,level293,28,.55f);progress293=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);progress293.setMax(1000);progress293.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc955));progress293.setOnClickListener(v->showLevel293());add(levels,progress293,24,1.3f);
-  previous=text("Last result",11,0xffffe99f);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->winnersSheet());previous.setBackground(bg(0xff765025,0xff33214d,0xffd7ad5a,9));add(levels,previous,30,2.2f);TextView chest=text("🎁",19,0xffffdd73);chest.setOnClickListener(v->showLevel293());add(levels,chest,30,.5f);body.addView(levels);
+  LinearLayout levels=new LinearLayout(a);levels.setGravity(Gravity.CENTER_VERTICAL);level293=text("Lv —/50",12,Color.WHITE);level293.setBackground(bg(0xffa67bf4,0xff6141ba,0xffc1a3ff,8));level293.setOnClickListener(v->showLevel293());add(levels,level293,30,1.05f);progress293=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);progress293.setMax(1000);progress293.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc955));progress293.setOnClickListener(v->showLevel293());add(levels,progress293,24,1.3f);
+  previous=text("Last result",11,0xffffe99f);previous.setSingleLine(true);previous.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->winnersSheet());previous.setBackground(bg(0xff765025,0xff33214d,0xffd7ad5a,9));add(levels,previous,30,2.2f);TextView chest=text("↗",19,0xffffdd73);chest.setOnClickListener(v->showLevel293());add(levels,chest,30,.45f);body.addView(levels);
   body.addView(text("1. Select amount       2. Select animal",12,0xffcbb9ff),-1,dp(22));
   banner=new LinearLayout(a);
   board286=new LinearLayout(a);board286.setOrientation(LinearLayout.VERTICAL);body.addView(board286);
@@ -672,7 +727,7 @@ final class KingHuntPanel250 {
    if(a instanceof PartyActivity)PartyActivity.addBoardMic255(a,options,room);
    options.addView(text(practice?"Offline test Hunt • no real wallet, gifts, prizes or multiplayer.":"Live multiplayer Hunt • free game points only. No recharge diamonds, cash, transfers or gift wallet. Solo or no match: refund.",13,0xff412563));
    AlertDialog settings=new AlertDialog.Builder(a).setTitle("Diamond Hunt").setView(options).setPositiveButton("Close",null).create();
-   Button mine=new Button(a);mine.setText("My rounds");mine.setOnClickListener(x->{settings.dismiss();showRounds();});options.addView(mine);
+   options.addView(smallAction311("My rounds",()->{settings.dismiss();showRounds();}));options.addView(smallAction311("Round history",()->{settings.dismiss();historySheet();}));options.addView(smallAction311("Daily Top 50",()->{settings.dismiss();showLeague();}));options.addView(smallAction311("Hunt Levels 1–50",()->{settings.dismiss();showLevel293();}));options.addView(smallAction311("How to play",()->{settings.dismiss();showRules293();}));
    settings.show();
   });
   ScrollView scroll=new ScrollView(a);scroll.addView(body);
@@ -685,7 +740,7 @@ final class KingHuntPanel250 {
    w.setGravity(Gravity.CENTER);w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
   }
   if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}
-  practiceButton276.setVisibility(View.GONE); auto293.setVisibility(View.GONE); levels.getChildAt(0).setVisibility(View.GONE); progress293.setVisibility(View.GONE); chest.setVisibility(View.GONE);
+  practiceButton276.setVisibility(View.GONE); auto293.setVisibility(View.GONE); updateLevel293();
   updateCards();h.post(tick);call("view",-1);
  }
  private void confirmPractice276(){
@@ -815,7 +870,7 @@ final class KingHuntPanel250 {
   split=Boolean.TRUE.equals(m.get("split"));
   multi=Boolean.TRUE.equals(m.get("multi"));
   if(m.get("receipts") instanceof java.util.List){
-   receipts.clear();
+   receipts.clear();myRounds311=(java.util.List<?>)m.get("receipts");
    for(Object item:(java.util.List<?>)m.get("receipts")){
     if(!(item instanceof Map))continue;
     Map<?,?> entry=(Map<?,?>)item;
@@ -851,7 +906,7 @@ final class KingHuntPanel250 {
   if(!legacy)custom.setVisibility(View.VISIBLE);
   if(m.get("history") instanceof java.util.List){
    historyRound=round;results.clear();history.setText("No results yet");
-   java.util.List<?> rows=(java.util.List<?>)m.get("history");
+   java.util.List<?> rows=historyRows311((java.util.List<?>)m.get("history"));
    recentRows=rows;
    if(!rows.isEmpty()&&rows.get(0) instanceof Map)poster((Map<?,?>)rows.get(0));
    for(int k=Math.min(11,rows.size()-1);k>=0;k--){
@@ -869,10 +924,10 @@ final class KingHuntPanel250 {
   splitButton.setEnabled(balance>0&&open&&!busy&&serverNow()<deadline);
   batch.setVisibility(multi||practice?View.VISIBLE:View.GONE);
   boolean enough=stake<=balance/8;
-  batch.setText(enough?"All 8  •  💎 "+(stake*8):"All 8 • lower amount");
+  batch.setText(enough?"All 8 • "+points311(stake*8)+" pts":"All 8 • lower amount");
   batch.setEnabled(enough&&open&&!busy&&serverNow()<deadline);
   batch.setAlpha(batch.isEnabled()?1f:.55f);
-  for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?"💎 "+bets[i]:"");labels[i].setVisibility(bets[i]>0?View.VISIBLE:View.GONE);
+  for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?points311(bets[i])+" pts":"");labels[i].setVisibility(bets[i]>0?View.VISIBLE:View.GONE);
   hotBadges286[i].setText(ranks[i]>0?"HOT "+ranks[i]:"");hotBadges286[i].setVisibility(ranks[i]>0?View.VISIBLE:View.INVISIBLE);
   cards[i].setContentDescription(name(i)+", placed "+bets[i]+" free points");
   boolean hot=spin>=0?spin==i:bets[i]>0;
