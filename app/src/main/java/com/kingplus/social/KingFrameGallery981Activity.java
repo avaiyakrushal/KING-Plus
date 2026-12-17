@@ -72,8 +72,18 @@ public final class KingFrameGallery981Activity extends Activity {
                 ownerCatalog=Boolean.TRUE.equals(data.get("ownerCatalog"));
                 normalLevel=ownerCatalog?60:Math.max(1,Math.min(60,((Number)data.get("activityLevel")).intValue()));
                 int vip=ownerCatalog?30:Math.max(0,Math.min(30,((Number)data.get("vipLevel")).intValue()));
-                verified=new LevelSystem.Snapshot(normalLevel,0,vip,0L);
-                render();
+                final LevelSystem.Snapshot snapshot=new LevelSystem.Snapshot(normalLevel,0,vip,0L);
+                // Read the current server selection before enabling changes.
+                com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("public_profiles")
+                    .document(galleryUid).get(com.google.firebase.firestore.Source.SERVER)
+                    .addOnSuccessListener(this,profile->{
+                        FirebaseUser live=FirebaseAuth.getInstance().getCurrentUser();
+                        if(isFinishing()||isDestroyed()||live==null||!galleryUid.equals(live.getUid()))return;
+                        String frame=profile.getString("equippedFrame"),effect=profile.getString("entranceEffect");
+                        KingCosmetics.setFrame(this,java.util.Arrays.asList(KingCosmetics.FRAMES).contains(frame)?frame:"Minimal Frame");
+                        KingCosmetics.setEffect(this,java.util.Arrays.asList(KingCosmetics.EFFECTS).contains(effect)?effect:"Welcome Sparkle");
+                        verified=snapshot;render();
+                    }).addOnFailureListener(this,error->{status.setText("Profile unavailable • reopen to retry");});
             }).addOnFailureListener(this,e->status.setText("Rewards unavailable • reopen to retry"));
 
     }
