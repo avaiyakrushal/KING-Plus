@@ -1,9 +1,22 @@
 'use strict';
 // Closed-loop play points only. No access to payment, gift or cash wallets.
 const PERIOD=27000, PICKS=20000;
+const HUNT_XP_STEP=1000,HUNT_MAX_LEVEL=50,HUNT_XP_CAP=(HUNT_MAX_LEVEL-1)*HUNT_XP_STEP;
 const {randomInt,createHash}=require('node:crypto');
 const sum=xs=>xs.reduce((s,n)=>s+n,0);
 const dayOf=t=>new Date(t+19800000).toISOString().slice(0,10);
+function validXp(value){return Number.isSafeInteger(value)&&value>=0?Math.min(HUNT_XP_CAP,value):0;}
+function huntXp(account){
+ if(Number.isSafeInteger(account.huntXp)&&account.huntXp>=0)return validXp(account.huntXp);
+ // Legacy account: only settled, non-refunded retained receipts can be verified.
+ let xp=0;const rounds=new Set();
+ for(const receipt of Array.isArray(account.receipts)?account.receipts:[]){
+  if(!receipt||receipt.refund!==false||!Number.isSafeInteger(receipt.round)||rounds.has(receipt.round))continue;
+  rounds.add(receipt.round);xp=Math.min(HUNT_XP_CAP,xp+validXp(receipt.stake));
+ }
+ return xp;
+}
+function huntLevel(xp){return 1+Math.floor(validXp(xp)/HUNT_XP_STEP);}
 function share(pool,weights){
  const denominator=BigInt(sum(weights));
  if(!denominator)return weights.map(()=>0);
@@ -43,7 +56,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
  const col=n=>db.collection('hunt258'+n);
  const player=id=>col('Players').doc(id);
  const key=id=>String(id).padStart(12,'0');
- const blank=()=>({balance:1000,receipts:[],gifts:[]});
+ const blank=()=>({balance:1000,receipts:[],gifts:[],huntXp:0});
  const safe=(condition,code='invalid-argument')=>{if(!condition)throw new HttpsError(code,'Check Hunt round, amounts or membership');};
  const read=async(tx,refs)=>Promise.all(refs.map(ref=>tx.get(ref)));
  async function close(id,allowEmpty=false){
@@ -72,6 +85,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    rows.forEach((p,i)=>{
     const a=accounts[i].data(),award=awards[i],stake=sum(p.amounts);
     a.balance+=award;
+    a.huntXp=Math.min(HUNT_XP_CAP,huntXp(a)+(result.refund?0:validXp(stake)));
     a.receipts=[{round:id,amounts:p.amounts,award,stake,...result},...a.receipts].slice(0,50);
     tx.set(player(p.uid),a);
     if(!result.refund){
@@ -151,6 +165,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const [r,m,account,board,book,result]=await read(tx,[room,member,player(uid),ref,daily,col('History').doc(key(id))]);
    safe(r.exists&&r.get('closed')!==true&&m.exists&&m.get('uid')===uid,'permission-denied');
    const a=account.exists?account.data():blank(),rows=board.exists?board.data().rows:[];
+   const xp=huntXp(a);
    const mine=rows.find(p=>p.uid===uid);
    const amounts=mine?mine.amounts:Array(8).fill(0);
    const ledger=book.exists?book.data():{top:[],gift:0,owner:0,pool:0};
@@ -165,15 +180,18 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    if(data.history===true){
     const recent=await tx.get(col('History').orderBy('round','desc').limit(50));
     history=recent.docs.map(d=>{
-     const {round,winner,winners,refund,podium=[]}=d.data();
+     const {round,winner,winners,refund,participants,podium=[]}=d.data();
      const mine=a.receipts.find(x=>x.round===round);
-     return {round,endedAt:(round+1)*PERIOD,winner,winners,refund,podium,...(mine?{myAward:mine.award}:{})};
+     return {round,endedAt:(round+1)*PERIOD,winner,winners,refund,podium,...(Number.isSafeInteger(participants)?{participants}:{}),...(mine?{myAward:mine.award,myStake:mine.stake}:{})};
     });
     if(history.length<50){
      const old=await tx.get(db.collection('huntDraws253').orderBy(documentId(),'desc').limit(50));
-     const earliest=history.at(-1)?.round??id;
-     for(const d of old.docs)if(Number(d.id)<earliest&&history.length<50)
-      history.push({round:Number(d.id),endedAt:(Number(d.id)+1)*30000,winner:d.get('winner'),legacy:true});
+     // Old rounds used a different interval; IDs cannot be compared across engines.
+     const earliest=history.at(-1)?.endedAt??id*PERIOD;
+     const legacy=old.docs.map(d=>({round:Number(d.id),endedAt:(Number(d.id)+1)*30000,winner:d.get('winner'),legacy:true}))
+      .filter(r=>Number.isSafeInteger(r.round)&&r.round>=0&&Number.isSafeInteger(r.endedAt)&&r.endedAt<earliest&&Number.isInteger(r.winner)&&r.winner>=0&&r.winner<8)
+      .sort((a,b)=>b.endedAt-a.endedAt);
+     history.push(...legacy.slice(0,50-history.length));
     }
    }
    if(data.action==='pick'){
@@ -192,7 +210,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
      safe(Number.isSafeInteger(extra[i])&&extra[i]>=0&&extra[i]<=a.balance-debit);
      debit+=extra[i];amounts[i]+=extra[i];
     }
-    safe(debit>0);a.balance-=debit;
+    safe(debit>0);a.balance-=debit;a.huntXp=xp;
     const name=String(m.get('name')||'Player').replace(/[\r\n]/g,' ').slice(0,24)+' · '+createHash('sha256').update(uid).digest('hex').slice(0,6);
     if(!mine)rows.push({uid,name,amounts,photo:photo(m.get('photoUrl'))});
     // Keep the draw private until all entries are locked. Concurrent writers
@@ -208,7 +226,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const last=a.receipts.find(x=>x.round===id);
 
    return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*PERIOD+(open?PICKS:PERIOD),revealAt:(id+1)*PERIOD,open,
-    score:a.balance,amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
+    score:a.balance,huntXp:xp,huntLevel:huntLevel(xp),amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
     hot:hot(rows),stop,
     participants:result.exists?result.get('participants'):rows.length,
@@ -220,4 +238,4 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
  }
  return {call,sweep};
 }
-module.exports={hot,create,settle,ranks,gifts,share,dayOf};
+module.exports={hot,create,settle,ranks,gifts,share,dayOf,huntXp,huntLevel};
