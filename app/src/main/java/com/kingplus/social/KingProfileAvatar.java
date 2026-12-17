@@ -16,6 +16,7 @@ import java.util.Locale;
 final class KingProfileAvatar extends FrameLayout {
     final TextView initial;
     final ImageView photo;
+    private String frameKey;
 
     KingProfileAvatar(Context context,String name,float textSize){
         super(context);
@@ -36,6 +37,26 @@ final class KingProfileAvatar extends FrameLayout {
         photo=new ImageView(context);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         addView(photo,new LayoutParams(-1,-1));
+    }
+
+    /** Keep the avatar clipped, not its decorative GIF ring. */
+    void setCosmeticFrame(String name){
+        if(name==null)name="Minimal Frame";
+        if(name.equals(frameKey)&&(!KingWelcomeGif294.isAvatarGif(name)||getForeground()!=null))return;
+        frameKey=name;
+        setForeground(null);
+        setClipToOutline(false);
+        setBackground(null);
+        setLayerType(KingWelcomeGif294.isAvatarGif(name)?View.LAYER_TYPE_SOFTWARE:View.LAYER_TYPE_NONE,null);
+        final boolean gif=KingWelcomeGif294.isAvatarGif(name);
+        if(gif)setForeground(KingCosmetics.avatarFrame(getContext(),name,false));
+        else setBackground(KingCosmetics.avatarFrame(getContext(),name,false));
+        setForegroundGravity(Gravity.FILL);
+        int d=Math.round(getResources().getDisplayMetrics().density*2);
+        int inset=gif?Math.max(d,(int)(getResources().getDisplayMetrics().density*5)):d;
+        setPadding(inset,inset,inset,inset);
+        KingCrop247.round(photo);
+        android.graphics.drawable.GradientDrawable oval=new android.graphics.drawable.GradientDrawable();oval.setColor(0xff7855ad);oval.setShape(android.graphics.drawable.GradientDrawable.OVAL);initial.setBackground(oval);
     }
 
     static String firstGrapheme(String name){
