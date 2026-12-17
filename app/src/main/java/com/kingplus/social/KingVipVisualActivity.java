@@ -147,14 +147,14 @@ public class KingVipVisualActivity extends Activity {
             else if(i==1)sample.setBackground(tier==0?grad(0xff7135ac,0xff411764,14):KingCosmetics.bubble247(bubble,getResources().getDisplayMetrics().density));
             else sample.setBackground(grad(0xff643770,0xffb02d6d,36));
             cell.addView(sample,new LinearLayout.LayoutParams(dp(76),dp(76)));
-            TextView label=tv(keys[i],12,Color.WHITE,true);label.setGravity(Gravity.CENTER);
+            TextView label=tv(i==2?KingEntranceView.entryLabel299(entry):keys[i],12,Color.WHITE,true);label.setGravity(Gravity.CENTER);
             cell.addView(label);
             cell.setOnClickListener(v->{
                 if(index==2){
-                    KingEntranceView fx=new KingEntranceView(this,"KING Plus",entry,frame,"None");
+                    KingEntranceView fx=new KingEntranceView(this,KingEntranceView.previewName299(),entry,frame,"None");
                     android.widget.FrameLayout stage=new android.widget.FrameLayout(this);
                     stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));
-                    new android.app.AlertDialog.Builder(this).setTitle(entry).setView(stage).setPositiveButton("Close",null).show();
+                    new android.app.AlertDialog.Builder(this).setTitle(KingEntranceView.entryLabel299(entry)).setView(stage).setPositiveButton("Close",null).show();
                     stage.post(()->fx.start(null));
                 }else{
                     TextView demo=tv(index==0?"♛":"Hello KING Plus",22,Color.WHITE,true);
