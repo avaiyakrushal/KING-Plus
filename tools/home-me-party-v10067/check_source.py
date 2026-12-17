@@ -844,3 +844,24 @@ assert 'if(userGif>0)return new KingWelcomeGif294(c,-userGif);' in vip_cosmetics
 assert 'userRank(name)>0' in vip_decoder
 assert 'user297/pack' in vip_decoder
 print('PASS all 60 unique User Level GIF assets and preserved VIP routing')
+
+
+# V298: SVIP 1–10 use distinct approved animated assets rather than legacy ring art.
+svip_assets=root/'app/src/main/assets/svip298'
+svip_seen=set()
+svip_payloads=set()
+for pack in range(1,6):
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode((svip_assets/f'pack{pack}.zip.b64').read_text()))) as z:
+        assert set(z.namelist())=={f'{n}.gif' for n in range(pack*2-1,pack*2+1)}
+        assert z.testzip() is None
+        for item in z.namelist():
+            n=int(item.split('.')[0])
+            data=z.read(item)
+            assert data[:6] in (b'GIF87a',b'GIF89a') and struct.unpack('<HH',data[6:10])==(320,320)
+            assert n not in svip_seen and data not in svip_payloads
+            svip_seen.add(n)
+            svip_payloads.add(data)
+assert svip_seen==set(range(1,11))
+assert 'if(svipGif>0)return new KingWelcomeGif294(c,100+svipGif);' in vip_cosmetics
+assert 'svipRank(name)>0' in vip_decoder and 'svip298/pack' in vip_decoder
+print('PASS ten SVIP GIF assets with existing ownership IDs and distinct cache keys')
