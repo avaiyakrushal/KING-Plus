@@ -494,6 +494,7 @@ final class KingHuntPanel250 {
   long now=System.currentTimeMillis(),r=Math.floorDiv(now,KingHuntSpin261.TEST_PERIOD);
   long phase=Math.floorMod(now,KingHuntSpin261.TEST_PERIOD);
   if(localRound!=r){spin=-1;
+   if(r<localRound){autoEnabled293=false;if(auto293!=null)auto293.setText("Auto");}
    if(localRound>=0&&localWin<0){
     int win=destination>=0?destination:random.nextInt(8);settlePractice(localRound,win);
    }
@@ -526,7 +527,7 @@ final class KingHuntPanel250 {
   if(showingResult&&localWin<0)settlePractice(r,destination);
   winner=localWin;balance=localBalance;render();showTestPhase286(showingResult);
   if(previousRound!=localRound||previousWinner!=localWin||"pick".equals(action))savePractice();
-  if(balance==0&&total==0&&open)status.setText("Tap here to reset test points to 200,000");
+  if(balance==0&&total==0&&open)status.setText("Tap test balance to reset points to 200,000");
   h.removeCallbacks(poll);h.postDelayed(poll,Math.max(1,Math.min(500,deadline-now)));
  }
  private int dp(int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}

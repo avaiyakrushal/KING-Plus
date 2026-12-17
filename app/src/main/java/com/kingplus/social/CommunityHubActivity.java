@@ -1120,6 +1120,7 @@ public class CommunityHubActivity extends Activity {
                 String role=index==0?"admin":index==1?"moderator":"member";
                 if(!KingMeFamilyRoles9986.mayChange(me.getUid(),ownerUid,memberUid,role))return;
                 member.update("role",role)
+                    .addOnSuccessListener(v->{if(me!=null&&me.getUid().equals(ownerUid)&&"Family".equals(selected)){toast("Family role updated");render("Family");}})
                     .addOnFailureListener(e->familyError955(
                         "Family role change rejected",e,()->render("Family")));
             }).setNegativeButton("Cancel",null).show();

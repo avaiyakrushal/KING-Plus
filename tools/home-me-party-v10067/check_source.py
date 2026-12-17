@@ -223,11 +223,14 @@ assert 'm.put("vipLevel"' not in wardrobe and 'm.put("vipPoints"' not in wardrob
 assert 'Cloud sync failed. Previous equipped item retained.' in wardrobe
 print('PASS Party direct controls, bounded current-day room stats and entitlement-safe cosmetic sync')
 
-assert 'Tasks.whenAllComplete(wallet,activity,grant,token)' in wardrobe
+assert 'me.getIdToken(true).continueWithTask' in wardrobe
+assert 'getHttpsCallable("cosmeticRewards237").call()' in wardrobe
+assert 'Boolean.TRUE.equals(data.get("ownerCatalog"))' in wardrobe
+assert 'Boolean.TRUE.equals(data.get("ok"))' in wardrobe
 assert 'getHttpsCallable("cosmeticRewards237").call(m)' in wardrobe
 assert 'm.put("action","equipSingle")' in wardrobe and 'm.put("field",field)' in wardrobe
 assert '(!unlocked&&(!ownerCatalog||obtainedOnly))' in wardrobe
-assert 'LevelSystem.levelFor(xp)' in wardrobe and 'LevelSystem.vipFor(points)' in wardrobe
+assert 'number(data.get("activityLevel"),1)' in wardrobe and 'number(data.get("vipLevel"),0)' in wardrobe
 reward=(root/'functions/cosmetic-rewards237.js').read_text()
 assert 'levelFromVerifiedSpend(raw)' in reward and 'levelFor(xp)' in reward
 assert 'if(!allowed(field,name))' in reward
