@@ -132,9 +132,10 @@ public class KingVipVisualActivity extends Activity {
         return Color.rgb((int)(Color.red(color)*scale),(int)(Color.green(color)*scale),(int)(Color.blue(color)*scale));
     }
     private void tierStyles(LinearLayout body,int tier){
-        String frame=tier==0?"Minimal Frame":KingTier249.key(svip249,"Royal",tier);
+        int pair=svip249?tier:tier-tier%2;
+        String frame=pair==0?"Minimal Frame":KingTier249.key(svip249,"Royal",pair);
         String bubble=tier==0?"Classic Purple":KingTier249.key(svip249,"Bubble",tier);
-        String entry=tier==0?"Welcome Sparkle":KingTier249.key(svip249,"Arrival",tier);
+        String entry=pair==0?"Welcome Sparkle":KingTier249.key(svip249,"Arrival",pair);
         LinearLayout strip=new LinearLayout(this);
         String[] keys={frame,bubble,entry};
         for(int i=0;i<3;i++){
@@ -191,7 +192,7 @@ public class KingVipVisualActivity extends Activity {
             StringBuilder list=new StringBuilder("Minimal Frame • Classic Purple • Welcome Sparkle");
             String[] extras=additions;
             for(int n=1;n<=tier;n++){
-                list.append("\n\nVIP ").append(n).append(" • Royal ").append(n).append(" • Bubble ").append(n).append(" • Arrival ").append(n);
+                list.append("\n\nVIP ").append(n).append(" • Bubble ").append(n);if(n%2==0)list.append(" • ").append(KingCosmetics.displayName("VIP Royal "+n)).append(" • ").append(KingEntranceView.entryLabel299("VIP Arrival "+n));
                 if(n<extras.length&&!extras[n].isEmpty())list.append("\n").append(extras[n]);
                 if(n%3==0)list.append("\nSVIP ").append(n/3).append(" • Frame, Bubble, Arrival, Ride, Card, Wave, Banner, Room Frame");
             }

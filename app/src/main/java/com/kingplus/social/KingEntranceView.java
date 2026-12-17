@@ -31,7 +31,7 @@ public class KingEntranceView extends View {
     }
     private static final String[] SVIP_ENTRY_NAMES301={"Celestial Sapphire Wings","Imperial Emerald Dragons","Diamond Swan Empress","Golden Tiger Dynasty","Crimson Phoenix Ascension","Frozen Crystal Kingdom","Obsidian Hypercar Royalty","Cosmic Sovereign","Celestial Pegasus","Supreme Lion Emperor"};
     static int svipEntryRank301(String key){return KingCosmetics.svipItem(key,"Arrival");}
-    static String entryLabel299(String key){int s=svipEntryRank301(key);if(s>0)return key+" • "+SVIP_ENTRY_NAMES301[s-1];int n=vipEntryRank299(key);return n==0?key:key+" • "+VIP_ENTRY_NAMES299[n-1];}
+    static String entryLabel299(String key){int s=svipEntryRank301(key);if(s>0)return key+" • "+SVIP_ENTRY_NAMES301[s-1];int n=vipEntryRank299(key);return n==0?KingCosmetics.displayName(key):key+" • "+VIP_ENTRY_NAMES299[n-1];}
     static String previewName299(){
         try{com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
             String name=user==null?null:user.getDisplayName();if(name!=null&&!name.trim().isEmpty())return name.trim();
@@ -46,7 +46,7 @@ public class KingEntranceView extends View {
         }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","Entry GIF unavailable: "+effect,error);return null;}
     }
     public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
-    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);if(vipEntry299!=null||welcomeGif!=null)setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
     public void start(Runnable done){
         if(running!=null){running.removeAllListeners();running.cancel();running=null;}
         if(done==null&&!ValueAnimator.areAnimatorsEnabled()){progress=.5f;invalidate();return;}

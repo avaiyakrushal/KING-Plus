@@ -59,7 +59,7 @@ public final class KingFrameGallery981Activity extends Activity {
         render();
         if(account==null)return;
         galleryUid=account.getUid();
-        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call()
+        account.getIdToken(true).continueWithTask(token->{if(!token.isSuccessful())throw token.getException();return FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call();})
             .addOnSuccessListener(result->{
                 FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
                 if(isFinishing()||isDestroyed()||current==null||!galleryUid.equals(current.getUid()))return;
@@ -166,7 +166,7 @@ public final class KingFrameGallery981Activity extends Activity {
 
         final String[] items=showingFrames?KingCosmetics.FRAMES:KingCosmetics.EFFECTS;
         final String current=showingFrames?KingCosmetics.frame(this):KingCosmetics.effect(this);
-        for(String item:items)createCard(item,current);
+        for(String item:items)if(KingCosmetics.inCurrentCatalog(item))createCard(item,current);
         TextView notes=text("Free Frames unlock by normal gameplay level. Recharge VIP rewards stay locked until a trusted payment backend has actually verified your purchase. No paid upgrade is charged here.",12,0xffbbb4cc,false);
         LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);
         np.topMargin=dp(12);page.addView(notes,np);
@@ -200,7 +200,8 @@ public final class KingFrameGallery981Activity extends Activity {
         }
         card.addView(preview,new LinearLayout.LayoutParams(dp(77),dp(77)));
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
-        TextView header=text(name,16,Color.WHITE,true);
+        String display=showingFrames?KingCosmetics.displayName(name):KingEntranceView.entryLabel299(name);
+        TextView header=text(display,16,Color.WHITE,true);
         header.setPadding(dp(10),dp(3),0,dp(2));content.addView(header);
         String suffix=name.equals(equipped)?"✓ EQUIPPED":
             can?"✓ TAP TO EQUIP":"🔒 LOCKED";
@@ -214,7 +215,7 @@ public final class KingFrameGallery981Activity extends Activity {
                 String msg=!("Free".equals(requirement)||requirement.startsWith("Lv."))?
                     KingPremiumAccess981.paidVipMessage(name):
                     "Reach "+requirement+" by playing and using KING Plus";
-                new AlertDialog.Builder(this).setTitle(name+" locked")
+                new AlertDialog.Builder(this).setTitle(display+" locked")
                     .setMessage(msg).setPositiveButton("OK",null).show();return;
             }
             if(name.equals(equipped)){Toast.makeText(this,"Already equipped",Toast.LENGTH_SHORT).show();return;}
@@ -235,11 +236,11 @@ public final class KingFrameGallery981Activity extends Activity {
             status.setText("Reopen to verify this account before saving");return;
         }
         saving=true;
-        status.setText("Saving "+selected+" to Firebase profile…");
+        status.setText("Saving "+KingCosmetics.displayName(selected)+" to Firebase profile…");
         String uid=account.getUid();
         Map<String,Object> update=new HashMap<>();
         // Individual avatar selection clears the older paid overlay server-side.
-        update.put("action",frames?"equipSingle":"equip");
+        update.put("action","equipSingle");
         update.put("field",frames?"equippedFrame":"entranceEffect");
         update.put("name",selected);
         FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(update)

@@ -5662,7 +5662,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!cloudRoom){toast("Connect to send a gift");return;}
         if(!giftRecipients().containsKey(giftTargetUid)){pickGiftRecipient();return;}
         if(!cpGift236(giftSelectedIndex,giftTargetUid)){toast("Choose your Girlfriend CP partner");return;}
-        if(!verifiedMemberSessions.containsKey(giftTargetUid)){
+        if(index<64&&!verifiedMemberSessions.containsKey(giftTargetUid)){
             toast("Recipient membership is being verified. Try again shortly.");return;
         }
         if(!KingNetwork.online(this)){toast("Connect to send a gift.");return;}
@@ -5951,7 +5951,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         message971.put("giftId",giftDeliveryId9937);
         message971.put("giftName",gift);
         message971.put("giftIcon",icon);
-        message971.put("giftValue",totalCost);
+        message971.put("giftValue",0);
         message971.put("giftQty",quantity);
         message971.put("targetUid",targetUid);
         message971.put("targetName",recipient971);
@@ -7296,7 +7296,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
-        Runnable fallback=()->{if(!done[0]&&activeRoomCallback982(room,viewer,visit,binding)){done[0]=true;showRankEntryWithRide239(actor,name,level,"Welcome Sparkle","Minimal Frame","None");}};
+        Runnable fallback=()->{if(!done[0]&&activeRoomCallback982(room,viewer,visit,binding)){done[0]=true;boolean self=viewer.equals(actor);showRankEntryWithRide239(actor,name,level,self?effect:"Welcome Sparkle",self?frame:"Minimal Frame","None");}};
         partyJoinHandler977.postDelayed(fallback,950);
         db.collection("public_profiles").document(actor).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{
             if(done[0]||!activeRoomCallback982(room,viewer,visit,binding))return;

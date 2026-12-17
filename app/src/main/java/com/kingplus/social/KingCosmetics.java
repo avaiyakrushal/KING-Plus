@@ -28,6 +28,21 @@ public final class KingCosmetics {
         for(int i=1;i<=10;i++)items.add("SVIP "+kind+" "+i);
         return items.toArray(new String[0]);
     }
+    // Keep historical IDs renderable; only 15 VIP frame/entry items are offered for new selections.
+    static boolean inCurrentCatalog(String name){
+        if(name==null)return false;
+        if(name.startsWith("VIP Royal ")||name.startsWith("VIP Arrival "))return rewardTier(name)%2==0;
+        return true;
+    }
+    private static final String[] VIP_FRAME_TITLES={"Silver Dynasty","Rose Heart","Ocean Sapphire","Amethyst Palace","Golden Majesty","Cherry Blossom","Crystal Racer","Dragon Emperor","Frozen Diamond","Moonlit Yacht","Royal Romance","Lotus Palace","Starlight Diamond","Phoenix Majesty","Imperial Galaxy"};
+    static String displayName(String name){
+        if(name==null)return "";
+        if(KingWelcomeGif294.FRAME.equals(name))return "Royal Welcome Wings";
+        if(KingWelcomeGif294.BUBBLE.equals(name))return "Royal Welcome Chat";
+        if(KingWelcomeGif294.ENTRY.equals(name))return "Royal Welcome Arrival";
+        if(name.startsWith("VIP Royal ")){int n=rewardTier(name);if(n>=2&&n%2==0)return "VIP "+n+" • "+VIP_FRAME_TITLES[n/2-1];}
+        return name;
+    }
     private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ").replace(" Ride "," Royal ").replace(" Wave "," Royal ").replace(" Banner "," Royal ").replace(" Card "," Royal ").replace(" Room "," Royal ");}
     public static String[] svipItems(String kind){
         String[] out=new String[11];out[0]="None";for(int i=1;i<=10;i++)out[i]="SVIP "+kind+" "+i;return out;
