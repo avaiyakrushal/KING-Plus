@@ -28,7 +28,7 @@ import java.util.Map;
  * from fake local/test points. Cloud profile save is acknowledged first.
  */
 public final class KingFrameGallery981Activity extends Activity {
-    private boolean showingFrames=true,saving;
+    private boolean showingFrames=true,saving,ownerCatalog;
     private LinearLayout catalog;
     private TextView status;
     private int normalLevel;
@@ -69,8 +69,9 @@ public final class KingFrameGallery981Activity extends Activity {
                 if(!(data.get("activityLevel") instanceof Number)||!(data.get("vipLevel") instanceof Number))return;
                 if(!Boolean.TRUE.equals(data.get("ok")))return;
                 Object owned=data.get("ownedCosmetics");owned306=owned instanceof Map?(Map<?,?>)owned:java.util.Collections.emptyMap();
-                normalLevel=Math.max(1,Math.min(60,((Number)data.get("activityLevel")).intValue()));
-                int vip=Math.max(0,Math.min(30,((Number)data.get("vipLevel")).intValue()));
+                ownerCatalog=Boolean.TRUE.equals(data.get("ownerCatalog"));
+                normalLevel=ownerCatalog?60:Math.max(1,Math.min(60,((Number)data.get("activityLevel")).intValue()));
+                int vip=ownerCatalog?30:Math.max(0,Math.min(30,((Number)data.get("vipLevel")).intValue()));
                 verified=new LevelSystem.Snapshot(normalLevel,0,vip,0L);
                 render();
             }).addOnFailureListener(this,e->status.setText("Rewards unavailable • reopen to retry"));
@@ -146,7 +147,7 @@ public final class KingFrameGallery981Activity extends Activity {
         title.setOnClickListener(v->finish());page.addView(title);
         TextView help=text("Original visual designs • save a frame to show it on your profile and Party seat",13,0xffc9c2db,false);
         page.addView(help);
-        status=text("Normal Level "+normalLevel+
+        status=text((ownerCatalog?"Owner 000001 • All styles free • ":"")+"Normal Level "+normalLevel+
             (verified==null?" • Preview":" • VIP "+verified.vipLevel+" • SVIP "+LevelSystem.svipFor(verified.vipLevel)),12,0xffffd479,true);
         page.addView(status);
         rankPreview229(page);
@@ -170,7 +171,7 @@ public final class KingFrameGallery981Activity extends Activity {
         final String[] items=showingFrames?KingCosmetics.FRAMES:KingCosmetics.EFFECTS;
         final String current=showingFrames?KingCosmetics.frame(this):KingCosmetics.effect(this);
         for(String item:items)if(KingCosmetics.inCurrentCatalog(item))createCard(item,current);
-        TextView notes=text("Free Frames unlock by normal gameplay level. Recharge VIP rewards stay locked until a trusted payment backend has actually verified your purchase. No paid upgrade is charged here.",12,0xffbbb4cc,false);
+        TextView notes=text(ownerCatalog?"Owner collection • all verified styles are free.": "Free Frames unlock by normal gameplay level. Recharge VIP rewards stay locked until a trusted payment backend has actually verified your purchase. No paid upgrade is charged here.",12,0xffbbb4cc,false);
         LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);
         np.topMargin=dp(12);page.addView(notes,np);
         setContentView(sc);
@@ -223,7 +224,16 @@ public final class KingFrameGallery981Activity extends Activity {
                 new AlertDialog.Builder(this).setTitle(display+" locked")
                     .setMessage(msg).setPositiveButton("OK",null).show();return;
             }
-            // Reapply even the cached selection: the server profile may differ after an update.
+            // Entry effects play a real preview before the user confirms the selection.
+            if(!showingFrames&&!"None".equals(name)){
+                FrameLayout stage=new FrameLayout(this);stage.setMinimumHeight(dp(260));
+                KingEntranceView effect=new KingEntranceView(this,ownName(),name,KingCosmetics.frame(this),"None");
+                stage.addView(effect,new FrameLayout.LayoutParams(-1,dp(260)));
+                AlertDialog previewDialog=new AlertDialog.Builder(this).setTitle(display).setView(stage)
+                    .setNegativeButton("Close",null).setPositiveButton("Use this item",(d,w)->equip(name)).create();
+                previewDialog.show();stage.post(()->effect.start(null));
+                return;
+            }
             equip(name);
         });
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(97));
