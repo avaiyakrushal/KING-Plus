@@ -48,9 +48,9 @@ public class InboxActivity extends Activity {
     private int inboxRetry299;
     private final android.os.Handler inboxHandler299=new android.os.Handler(android.os.Looper.getMainLooper());
     private final FirebaseAuth.AuthStateListener inboxAuth299=auth->{
-        if(!inboxVisible268||isFinishing()||isDestroyed())return;
+        if(!this.inboxVisible268||isFinishing()||isDestroyed())return;
         FirebaseUser current=auth.getCurrentUser();
-        if(me==null?current!=null:current==null||!me.getUid().equals(current.getUid()))loadInbox();
+        if(this.me==null?current!=null:current==null||!this.me.getUid().equals(current.getUid()))loadInbox();
     };
     private FirebaseUser me;
     private FirebaseFirestore db;
