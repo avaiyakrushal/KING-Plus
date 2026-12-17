@@ -131,7 +131,7 @@ public class InboxActivity extends Activity {
         all265.setOnClickListener(v->{unreadOnly265=false;renderCurrentInbox10029();});
         unread265.setOnClickListener(v->{unreadOnly265=true;renderCurrentInbox10029();});
         query265.setOnClickListener(v->{if(liveSearch267!=null)liveSearch267.setText("");else{activeSearch10029="";renderCurrentInbox10029();}});
-        root.addView(filters);filters.setVisibility(View.GONE);
+        root.addView(filters);filters.setVisibility(View.VISIBLE);
         ScrollView sv = new ScrollView(this); list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(0,0,0,dp(16)); sv.addView(list);
         root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         addBottomNav(root,4);
