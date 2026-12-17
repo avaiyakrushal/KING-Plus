@@ -894,7 +894,13 @@ public class MeProfileNavigationTest {
             try(ActivityScenario<ChatActivity> chat=ActivityScenario.launch(intent)){
                 until(chat,"Gift not delivered",a->match(a,"Rose ×2",View.FIND_VIEWS_WITH_TEXT)!=null);
                 chat.onActivity(a->a.openMedia(urls[1],"voice"));
-                until(chat,"Audio playback failed",a->a.voiceStarts302>0);
+                try{
+                    until(chat,"Audio playback failed",a->a.voiceStarts302>0);
+                }catch(AssertionError failure){
+                    String[] stage={""};
+                    chat.onActivity(a->stage[0]=a.mediaStage308);
+                    throw new AssertionError("Audio playback failed at "+stage[0],failure);
+                }
                 chat.onActivity(a->a.openMedia(urls[0],"photo"));
                 until(chat,"Missing image",a->a.preview266!=null&&a.preview266.getDrawable()!=null);
             }
