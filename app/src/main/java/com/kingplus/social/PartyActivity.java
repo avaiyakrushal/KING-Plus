@@ -2684,7 +2684,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 av.setGravity(Gravity.CENTER); av.setBackground(bg(hostVisualV532?0xff52b69a:(n==null?Color.TRANSPARENT:(mine?0xff2e9d83:seatColor(no))),27));
                 String seatUid720=duplicate?null:seatUids.get(no);int vip720=seatUid720==null?0:(memberVip720.containsKey(seatUid720)?memberVip720.get(seatUid720):0);int level720=seatUid720==null?0:(memberLevel720.containsKey(seatUid720)?memberLevel720.get(seatUid720):0);String frame730=seatUid720==null?"Minimal Frame":roomFrame241(seatUid720);
                 if(frame730==null||frame730.trim().isEmpty())frame730=vip720>=10?"Crown Frame":vip720>=7?"Galaxy Frame":vip720>=4?"Royal Frame":"Minimal Frame";
-                if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;if(!cloudRoom)frame730="Minimal Frame";}
+                if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;if(!cloudRoom)frame730=KingCosmetics.frame(this);}
                 FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?vipFrame720(0,false):KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));if(n!=null)decorate241(avatarFrame,frame730,hostVisualV532,avatarDp9920);ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);KingCrop247.round(photo);
                 String photoUrl=memberPhotos540.get(seatUids.get(no));if(mine){String localPhoto868=localProfilePhoto868();if(!localPhoto868.isEmpty())photoUrl=localPhoto868;else{String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())photoUrl=cloudPhoto868;else if(user!=null&&user.getPhotoUrl()!=null)photoUrl=user.getPhotoUrl().toString();}}if(n!=null&&photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,av,photoUrl);
                 boolean seatMicOpen=!duplicate&&(mine&&soloLive231||Boolean.TRUE.equals(seatMics.get(no)));
@@ -5148,7 +5148,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void updateChatIdentity197(ChatRow197 row){
         String uid=row.uid; boolean self=user!=null&&user.getUid().equals(uid);
+        row.avatar.setCosmeticFrame(roomFrame241(uid));
         KingShop247.bind(row.avatar,grants247.get(uid));
+        // Restore the selected frame if a former paid overlay has just been cleared.
+        row.avatar.setCosmeticFrame(roomFrame241(uid));
         if(row.senderName!=null)KingVipIdentityStyle.applyGrant(grants247.get(uid),row.senderName,null);
         String source=chatProfilePhotos199.containsKey(uid)?chatProfilePhotos199.get(uid):memberPhotos540.get(uid);
         if(!cloudRoom&&self&&!cloudProfilePhoto868().isEmpty())source=cloudProfilePhoto868();
@@ -5168,6 +5171,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(row.message235!=null){
             String equippedBubble=self&&!cloudRoom?KingCosmetics.bubble(this):bubbles235.get(uid);
             int color=KingCosmetics.bubbleColor(equippedBubble);
+            row.message235.setLayerType(KingWelcomeGif294.BUBBLE.equals(equippedBubble)?View.LAYER_TYPE_SOFTWARE:View.LAYER_TYPE_NONE,null);
             if(KingWelcomeGif294.BUBBLE.equals(equippedBubble))row.message235.setBackground(new KingWelcomeGif294(this,"bubble"));
             else if(KingCosmetics.design(equippedBubble)>=0)row.message235.setBackground(KingCosmetics.bubble247(equippedBubble,getResources().getDisplayMetrics().density));
             else
@@ -5208,7 +5212,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     Object rawFrame=doc.get("equippedFrame");
                     String frame=rawFrame instanceof String&&java.util.Arrays.asList(KingCosmetics.FRAMES).contains(rawFrame)?(String)rawFrame:"Minimal Frame";
                     String oldFrame=verifiedFrames241.put(uid,frame);
-                    if(user!=null&&uid.equals(user.getUid()))KingCosmetics.setFrame(this,frame);
+                    if(user!=null&&uid.equals(user.getUid())){KingCosmetics.setFrame(this,frame);String effect=doc.getString("entranceEffect"),bubble=doc.getString("chatBubble");if(java.util.Arrays.asList(KingCosmetics.EFFECTS).contains(effect))KingCosmetics.setEffect(this,effect);if(java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(bubble))KingCosmetics.setBubble(this,bubble);}
                     String photo=doc.getString("photoUrl");if(doc.get("chatBubble") instanceof String)bubbles235.put(uid,doc.getString("chatBubble"));else bubbles235.remove(uid);
                     String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
                     KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);
