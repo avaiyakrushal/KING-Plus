@@ -31,7 +31,8 @@ public final class KingFrameGallery981Activity extends Activity {
     private boolean showingFrames=true,saving,ownerCatalog;
     private LinearLayout catalog;
     private TextView status;
-    private int normalLevel;
+    private int normalLevel,pageIndex;
+    private static final int PAGE_SIZE=12;
     private LevelSystem.Snapshot verified;
     private Map<?,?> owned306=java.util.Collections.emptyMap();
     private String galleryUid;
@@ -173,15 +174,22 @@ public final class KingFrameGallery981Activity extends Activity {
         tabs.addView(frames,new LinearLayout.LayoutParams(0,dp(54),1));
         LinearLayout.LayoutParams r=new LinearLayout.LayoutParams(0,dp(54),1);
         r.leftMargin=dp(8);tabs.addView(effects,r);page.addView(tabs);
-        frames.setOnClickListener(v->{if(!showingFrames){showingFrames=true;render();}});
-        effects.setOnClickListener(v->{if(showingFrames){showingFrames=false;render();}});
+        frames.setOnClickListener(v->{if(!showingFrames){showingFrames=true;pageIndex=0;render();}});
+        effects.setOnClickListener(v->{if(showingFrames){showingFrames=false;pageIndex=0;render();}});
         catalog=new LinearLayout(this);catalog.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
         cp.topMargin=dp(12);page.addView(catalog,cp);
 
         final String[] items=showingFrames?KingCosmetics.FRAMES:KingCosmetics.EFFECTS;
         final String current=showingFrames?KingCosmetics.frame(this):KingCosmetics.effect(this);
-        for(String item:items)if(KingCosmetics.inCurrentCatalog(item))createCard(item,current);
+        int count=0;for(String item:items)if(KingCosmetics.inCurrentCatalog(item)){if(count/PAGE_SIZE==pageIndex)createCard(item,current);count++;}
+        final int pages=(count+PAGE_SIZE-1)/PAGE_SIZE;
+        if(pages>1){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);
+            TextView before=text("‹ Previous",14,Color.WHITE,true),after=text("Next ›",14,Color.WHITE,true);
+            before.setAlpha(pageIndex>0?1f:.35f);after.setAlpha(pageIndex+1<pages?1f:.35f);
+            before.setOnClickListener(v->{if(pageIndex>0){pageIndex--;render();}});after.setOnClickListener(v->{if(pageIndex+1<pages){pageIndex++;render();}});
+            nav.addView(before,new LinearLayout.LayoutParams(0,dp(48),1));nav.addView(text((pageIndex+1)+" / "+pages,13,Color.WHITE,false));nav.addView(after,new LinearLayout.LayoutParams(0,dp(48),1));catalog.addView(nav);
+        }
         TextView notes=text(ownerCatalog?"Owner collection • all verified styles are free.": "Free Frames unlock by normal gameplay level. Recharge VIP rewards stay locked until a trusted payment backend has actually verified your purchase. No paid upgrade is charged here.",12,0xffbbb4cc,false);
         LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);
         np.topMargin=dp(12);page.addView(notes,np);
@@ -203,7 +211,7 @@ public final class KingFrameGallery981Activity extends Activity {
         card.setBackground(panel(0xff2b2444,16));
         FrameLayout preview=new FrameLayout(this);
         if(showingFrames){
-            preview.setBackground(KingCosmetics.avatarFrame(this,name,false));
+            if(KingWelcomeGif294.isAvatarGif(name)){preview.setLayerType(View.LAYER_TYPE_SOFTWARE,null);preview.setClipToOutline(false);preview.setForeground(KingCosmetics.avatarFrame(this,name,false));preview.setForegroundGravity(Gravity.FILL);}else preview.setBackground(KingCosmetics.avatarFrame(this,name,false));
             TextView inner=text("👑",26,0xff1b1530,true);
             inner.setGravity(Gravity.CENTER);
             inner.setBackground(panel(0xfff0ecff,60));
