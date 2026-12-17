@@ -448,10 +448,11 @@ public class ChatActivity extends Activity {
         StorageReference ref = FirebaseStorage.getInstance().getReference().child("chat_media/"+me.getUid()+"/"+chatId+"/"+java.util.UUID.randomUUID()+"."+("voice".equals(type)?"m4a":ext==null?"img":ext));
         status.setText("Uploading "+type+"…");
         ref.putFile(uri,new com.google.firebase.storage.StorageMetadata.Builder().setContentType(content).build())
-            .continueWithTask(task->{if(!task.isSuccessful())throw task.getException();return ref.getDownloadUrl();})
-            .addOnSuccessListener(url->{
+            .addOnSuccessListener(upload->{
                 if(!chatSessionCurrent10040()||isBlocked())return;
-                sendCloudMessage("photo".equals(type)?"📷 Photo":"🎤 Voice note",type,url.toString());
+                // Persist the canonical gs:// reference instead of a host-specific
+                // bearer download URL. The recipient uses authenticated Storage reads.
+                sendCloudMessage("photo".equals(type)?"📷 Photo":"🎤 Voice note",type,ref.toString());
             }).addOnFailureListener(e->{if(chatSessionCurrent10040())status.setText("Upload failed • select again (under 12 MB)");});
     }
 
@@ -614,15 +615,38 @@ public class ChatActivity extends Activity {
     private File playbackFile302;
     // Monotonic acknowledgement of successful MediaPlayer.start(), independent of UI text.
     int voiceStarts302;
+    String mediaStage308="idle";
     private void stopPlayback266(){
         mediaEpoch266++;
         MediaPlayer old=playing266;playing266=null;
         if(old!=null){try{old.release();}catch(RuntimeException ignored){}}
         if(playbackFile302!=null){playbackFile302.delete();playbackFile302=null;}
     }
+    // Only the configured Storage bucket is allowed. Preserve existing production
+    // download links; normalize legacy emulator URLs in the isolated demo project.
+    private StorageReference resolveChatMedia308(FirebaseStorage storage,String value){
+        StorageReference ref;
+        Uri uri=Uri.parse(value);
+        String host=uri.getHost();
+        if("demo-kingplus".equals(com.google.firebase.FirebaseApp.getInstance().getOptions().getProjectId())
+            &&"http".equals(uri.getScheme())&&uri.getPort()==9199
+            &&("127.0.0.1".equals(host)||"localhost".equals(host)||"10.0.2.2".equals(host))){
+            java.util.List<String> parts=uri.getPathSegments();
+            if(parts.size()!=5||!"v0".equals(parts.get(0))||!"b".equals(parts.get(1))
+                ||!"o".equals(parts.get(3))||!storage.getReference().getBucket().equals(parts.get(2)))
+                throw new IllegalArgumentException("Invalid emulator media reference");
+            ref=storage.getReference().child(parts.get(4));
+        }else{
+            ref=storage.getReferenceFromUrl(value);
+        }
+        if(!storage.getReference().getBucket().equals(ref.getBucket()))
+            throw new IllegalArgumentException("Unexpected chat media bucket");
+        return ref;
+    }
     void openMedia(String value,String type){
         stopPlayback266();
         int epoch=mediaEpoch266;
+        mediaStage308="resolve";
         try{
             if(!cloudMode){
                 Intent i=new Intent(Intent.ACTION_VIEW);
@@ -630,23 +654,27 @@ public class ChatActivity extends Activity {
                 startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));return;
             }
             if(!chatSessionCurrent10040()||!chatVisible10068)return;
-            StorageReference ref=FirebaseStorage.getInstance().getReferenceFromUrl(value);
+            FirebaseStorage storage=FirebaseStorage.getInstance();
+            StorageReference ref=resolveChatMedia308(storage,value);
             String path=ref.getPath();
             if(!(path.startsWith("/chat_media/"+me.getUid()+"/"+chatId+"/")||
                  path.startsWith("/chat_media/"+peerUid+"/"+chatId+"/")))throw new IllegalArgumentException();
             boolean photo="photo".equals(type);
             File file=File.createTempFile("chat266",photo?".img":".m4a",getCacheDir());
+            mediaStage308="download";
             status.setText("Loading "+type+"…");
             // A bounded authenticated download avoids requiring a separate metadata
             // request (which can fail independently of the media read).
             ref.getBytes(12582911L).addOnFailureListener(e->{
                 file.delete();
+                if(epoch==mediaEpoch266)mediaStage308="download failed: "+e.getClass().getSimpleName();
                 KingStability.nonFatal(this,"chat-media-download-307",e);
                 if(epoch==mediaEpoch266&&chatVisible10068&&chatSessionCurrent10040())
                     status.setText("Media unavailable • tap to retry");
             }).addOnSuccessListener(bytes->{
                 try{
                     if(epoch!=mediaEpoch266||!chatVisible10068||!chatSessionCurrent10040())return;
+                    mediaStage308="decode";
                     if(bytes==null||bytes.length==0||bytes.length>=12582912L)
                         throw new java.io.IOException("Empty or oversized chat media");
                     try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){out.write(bytes);}
@@ -675,17 +703,18 @@ public class ChatActivity extends Activity {
                         }
                         playing266.setOnPreparedListener(mp->{
                             if(mp!=playing266||epoch!=mediaEpoch266)return;
-                            try{mp.start();voiceStarts302++;status.setText("Playing voice note");}
-                            catch(RuntimeException e){KingStability.nonFatal(this,"voice-start-302",e);stopPlayback266();status.setText("Cannot play voice note");}
+                            try{mp.start();voiceStarts302++;mediaStage308="started";status.setText("Playing voice note");}
+                            catch(RuntimeException e){mediaStage308="start failed: "+e.getClass().getSimpleName();KingStability.nonFatal(this,"voice-start-302",e);stopPlayback266();status.setText("Cannot play voice note");}
                         });
                         playing266.setOnCompletionListener(mp->{if(mp==playing266){stopPlayback266();status.setText("Realtime chat");}});
-                        playing266.setOnErrorListener((mp,w,x)->{if(mp==playing266){android.util.Log.w("KINGPlusVoice","MediaPlayer error "+w+"/"+x);stopPlayback266();status.setText("Cannot play voice note");}return true;});
+                        playing266.setOnErrorListener((mp,w,x)->{if(mp==playing266){mediaStage308="player error "+w+"/"+x;android.util.Log.w("KINGPlusVoice","MediaPlayer error "+w+"/"+x);stopPlayback266();status.setText("Cannot play voice note");}return true;});
+                        mediaStage308="prepare";
                         playing266.prepareAsync();
                     }
-                }catch(Exception e){KingStability.nonFatal(this,"open-media-302",e);stopPlayback266();status.setText("Unable to open media");}
+                }catch(Exception e){mediaStage308="decode failed: "+e.getClass().getSimpleName();KingStability.nonFatal(this,"open-media-302",e);stopPlayback266();status.setText("Unable to open media");}
                 finally{if(file!=playbackFile302)file.delete();}
             });
-        }catch(Exception e){KingStability.nonFatal(this,"chat-media-open-307",e);status.setText("Media unavailable");}
+        }catch(Exception e){mediaStage308="resolve failed: "+e.getClass().getSimpleName();KingStability.nonFatal(this,"chat-media-open-307",e);status.setText("Media unavailable");}
     }
 
     private void directEmojiPanel620() {
