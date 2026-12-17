@@ -637,13 +637,19 @@ public class ChatActivity extends Activity {
             boolean photo="photo".equals(type);
             File file=File.createTempFile("chat266",photo?".img":".m4a",getCacheDir());
             status.setText("Loading "+type+"…");
-            ref.getMetadata().continueWithTask(t->{
-                if(!t.isSuccessful()||t.getResult().getSizeBytes()>=12582912)throw new IllegalArgumentException();
-                return ref.getFile(file);
-            }).addOnFailureListener(e->{file.delete();if(epoch==mediaEpoch266)status.setText("Media unavailable • tap to retry");})
-            .addOnSuccessListener(done->{
+            // A bounded authenticated download avoids requiring a separate metadata
+            // request (which can fail independently of the media read).
+            ref.getBytes(12582911L).addOnFailureListener(e->{
+                file.delete();
+                KingStability.nonFatal(this,"chat-media-download-307",e);
+                if(epoch==mediaEpoch266&&chatVisible10068&&chatSessionCurrent10040())
+                    status.setText("Media unavailable • tap to retry");
+            }).addOnSuccessListener(bytes->{
                 try{
                     if(epoch!=mediaEpoch266||!chatVisible10068||!chatSessionCurrent10040())return;
+                    if(bytes==null||bytes.length==0||bytes.length>=12582912L)
+                        throw new java.io.IOException("Empty or oversized chat media");
+                    try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){out.write(bytes);}
                     status.setText("Realtime chat");
                     if(photo){
                         android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
@@ -663,8 +669,9 @@ public class ChatActivity extends Activity {
                         playing266.setAudioAttributes(new android.media.AudioAttributes.Builder()
                             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                        // Use an explicit byte range for the local AAC/MP4 container.
                         try(java.io.FileInputStream audio=new java.io.FileInputStream(file)){
-                            playing266.setDataSource(audio.getFD());
+                            playing266.setDataSource(audio.getFD(),0L,file.length());
                         }
                         playing266.setOnPreparedListener(mp->{
                             if(mp!=playing266||epoch!=mediaEpoch266)return;
@@ -678,7 +685,7 @@ public class ChatActivity extends Activity {
                 }catch(Exception e){KingStability.nonFatal(this,"open-media-302",e);stopPlayback266();status.setText("Unable to open media");}
                 finally{if(file!=playbackFile302)file.delete();}
             });
-        }catch(Exception e){status.setText("Media unavailable");}
+        }catch(Exception e){KingStability.nonFatal(this,"chat-media-open-307",e);status.setText("Media unavailable");}
     }
 
     private void directEmojiPanel620() {
