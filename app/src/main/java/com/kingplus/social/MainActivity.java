@@ -2145,6 +2145,8 @@ public class MainActivity extends Activity {
         avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,equippedFrame730,false));
         avatarFrame730.setPadding(dp(4),dp(4),dp(4),dp(4));
         applyMeGifFrame296(avatarFrame730,equippedFrame730);
+        final String[] selectedMeFrame303={equippedFrame730};
+        final DocumentSnapshot[] selectedMeGrant303={null};
         avatarFrame730.addView(profileAvatarView931(photo,remotePhoto931),new FrameLayout.LayoutParams(-1,-1));
         avatarFrame730.setOnClickListener(v->chooseProfilePhoto10067());
         avatarFrame730.setContentDescription("Change profile photo");
@@ -2155,15 +2157,19 @@ public class MainActivity extends Activity {
         loadVerifiedMeId10002(id,"profile",equippedFrame730);
         if(currentProfileOwner10031!=null&&!currentProfileOwner10031.isEmpty()){
             KingLive247.watch(avatarFrame730,"public_profiles/"+currentProfileOwner10031,profile->{
-                if(profile==null)return;
+                if(profile==null||!profile.exists())return;
                 String selected=profile.getString("equippedFrame");
                 if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
-                avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,selected,false));
+                selectedMeFrame303[0]=selected;
+                KingCosmetics.setFrame(this,selected);
                 applyMeGifFrame296(avatarFrame730,selected);
+                KingShop247.bind(avatarFrame730,selectedMeGrant303[0]);
                 id.setBackground(KingCosmetics.idFrame(this,selected));
             });
             KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
                 KingVipIdentityStyle.applyGrant(g,name,id);
+                selectedMeGrant303[0]=g;
+                applyMeGifFrame296(avatarFrame730,selectedMeFrame303[0]);
                 KingShop247.bind(avatarFrame730,g);
             });
         }
@@ -3480,6 +3486,10 @@ public class MainActivity extends Activity {
                 && firestore!=null && firebaseAuth!=null && firebaseAuth.getCurrentUser()!=null)
             startProfileFollowUpdates965(firebaseAuth.getCurrentUser().getUid());
         if("profile".equals(screen)){
+            if(liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()
+                &&resumedUid10030!=null&&resumedUid10030.equals(renderedProfileUid10030)
+                &&!(liveMeAvatar10067.getForeground() instanceof KingShop247.Ring))
+                applyMeGifFrame296(liveMeAvatar10067,KingCosmetics.frame(this));
             refreshServerWallet();
             // Returning from another screen must pick up visits made on another phone.
             if(firebaseAuth!=null && firebaseAuth.getCurrentUser()!=null){
@@ -3516,10 +3526,14 @@ public class MainActivity extends Activity {
     }
 
     private void applyMeGifFrame296(FrameLayout holder,String name){
-        if(holder.getForeground() instanceof KingWelcomeGif294)holder.setForeground(null);
+        holder.setForeground(null);
+        holder.setBackground(KingCosmetics.avatarFrame(this,name,false));
+        holder.setLayerType(View.LAYER_TYPE_NONE,null);
         int pad=dp(4);
         if(KingWelcomeGif294.isAvatarGif(name)){
             holder.setBackground(null);
+            holder.setClipToOutline(false);
+            holder.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
             holder.setForeground(KingCosmetics.avatarFrame(this,name,false));
             holder.setForegroundGravity(Gravity.FILL);
             int width=holder.getWidth()>0?holder.getWidth():holder.getLayoutParams().width;

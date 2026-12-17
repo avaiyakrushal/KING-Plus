@@ -238,7 +238,8 @@ public final class KingFrameGallery981Activity extends Activity {
         status.setText("Saving "+selected+" to Firebase profile…");
         String uid=account.getUid();
         Map<String,Object> update=new HashMap<>();
-        update.put("action","equip");
+        // Individual avatar selection clears the older paid overlay server-side.
+        update.put("action",frames?"equipSingle":"equip");
         update.put("field",frames?"equippedFrame":"entranceEffect");
         update.put("name",selected);
         FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(update)
@@ -246,6 +247,9 @@ public final class KingFrameGallery981Activity extends Activity {
                 saving=false;
                 FirebaseUser live=FirebaseAuth.getInstance().getCurrentUser();
                 if(isFinishing()||isDestroyed()||live==null||!uid.equals(live.getUid()))return;
+                if(!(ok.getData() instanceof Map)||!Boolean.TRUE.equals(((Map<?,?>)ok.getData()).get("ok"))){
+                    status.setText("Frame save not confirmed. Reopen and retry.");return;
+                }
                 applyLocal(frames,selected);
                 Toast.makeText(this,"✓ Saved to KING Plus profile",Toast.LENGTH_SHORT).show();
                 render();
@@ -253,8 +257,10 @@ public final class KingFrameGallery981Activity extends Activity {
             .addOnFailureListener(error->{
                 saving=false;
                 if(isFinishing()||isDestroyed())return;
-                status.setText("Firebase save failed. Previous frame is unchanged.");
-                Toast.makeText(this,"Sync unavailable • try again when online",Toast.LENGTH_LONG).show();
+                boolean denied=error instanceof com.google.firebase.functions.FirebaseFunctionsException
+                    &&((com.google.firebase.functions.FirebaseFunctionsException)error).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED;
+                status.setText(denied?"Reward permission denied by server. Verify your account and earned level.":"Firebase save failed. Previous frame is unchanged.");
+                Toast.makeText(this,denied?"Reward permission denied":"Sync unavailable • try again when online",Toast.LENGTH_LONG).show();
             });
     }
     private void applyLocal(boolean isFrame,String name){

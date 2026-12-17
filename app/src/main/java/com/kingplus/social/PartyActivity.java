@@ -1169,7 +1169,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
         TextView start=tv(roomCreateInFlight921?"Creating Party…":"🎉  Start Room",16,0xff171717,true);start.setGravity(Gravity.CENTER);start.setBackground(bg(roomCreateInFlight921?0xffb9ad48:0xffffee00,14));start.setEnabled(!roomCreateInFlight921);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(56));sp.setMargins(dp(4),dp(6),dp(4),dp(2));root.addView(start,sp);
-        start.setOnClickListener(v->{if(roomCreateInFlight921)return;String n=name.getText().toString().trim();if(n.length()<2){String base=safeName().trim();if(base.isEmpty())base="KING";n=base+"'s Party";name.setText(n);}pendingCreateName953=n;createCloudRoom(n,pendingCreateCategory,pendingCreateSeats,pendingCreatePrivate);});
+        start.setOnClickListener(v->{if(roomCreateInFlight921)return;String n=name.getText().toString().trim();if(n.length()<2){String base=safeName().trim();if(base.isEmpty())base="KING";n=base+"'s Party";name.setText(n);}pendingCreateName953=n;if(user!=null&&db!=null){start.setEnabled(false);start.setText("Creating Party…");}createCloudRoom(n,pendingCreateCategory,pendingCreateSeats,pendingCreatePrivate);});
         setSafeContentView(root);
     }
     private void renderCreateSeatPreview953(LinearLayout host,int count){host.removeAllViews();int rows=(count+3)/4,no=1;for(int r=0;r<rows;r++){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);for(int c=0;c<4;c++){if(no<=count){TextView seat=tv(no==1?"👑\\nHOST":"＋\\n"+no,10,0xffd8eee7,true);seat.setGravity(Gravity.CENTER);seat.setBackground(bg(no==1?0x445fd7b2:0x2b4fd0aa,40));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(62),1);lp.setMargins(dp(5),dp(3),dp(5),dp(3));row.addView(seat,lp);no++;}else row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(62),1));}host.addView(row,new LinearLayout.LayoutParams(-1,dp(68)));}}
@@ -1198,7 +1198,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         ref.set(legacy).addOnSuccessListener(v->finishRoomCreate921(ref,name,seats,priv)).addOnFailureListener(last->{roomCreateInFlight921=false;KingStability.nonFatal(this,"room-create-full",first);KingStability.nonFatal(this,"room-create-compact",second);KingStability.nonFatal(this,"room-create-legacy",last);roomJoinError891("Room create failed",last);renderCreateRoomPage();});
     }
     private void finishRoomCreate921(DocumentReference ref,String name,int seats,boolean priv){
-        roomCreateInFlight921=false;maxSeats=seats;
+        roomCreateInFlight921=false;if(partyUiDead())return;maxSeats=seats;
         if(pendingCreateCoverUri!=null){
             localCoverRoom10026=ref.getId();localCoverUri10026=pendingCreateCoverUri;
             if(storage!=null)uploadRoomCoverV600(ref,pendingCreateCoverUri);
@@ -1244,7 +1244,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         moderatorsOnlyChat=false;administratorMusicAllowed=true;
         musicUris.clear();musicNames.clear();musicRemoteUrls.clear();musicCloudIds.clear();retryMusic236.clear();
         processedEventIds.clear(); eventSnapshotReady=false;
-        showJoiningRoom964();
+        // Newly created host goes directly from Start Room to the verified Party.
+        if(!roomId.equals(newlyCreatedServerRoom991))showJoiningRoom964();
         joinMemberThenOpen891();
     }
     private String deviceId891(){
@@ -1735,14 +1736,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         stopPartyJoinTimeout977();
         clearPartyReconnect979();
         memberSeen=true;
-        roomVoiceOptedIn957=soundOn;
-        KingSoundFx.prepare(this);
+        final boolean listenWhenReady303=soundOn;
+        roomVoiceOptedIn957=false;
+        soundOn=false;
         // Membership is already acknowledged by Firestore. Render immediately;
         // owner seat confirmation remains server-authoritative and asynchronous.
-        startHeartbeat900();
         final String entryRoom287=roomId,entryUid287=user.getUid();
         final int entryVisit287=presenceGeneration967;
         finishPartyEntry287();
+        // Mount room listeners before starting heartbeat or waiting for audio.
+        listenAfterVoiceCheck200=listenWhenReady303;
+        refreshRoomAudio200();
+        startHeartbeat900();
+        if(page!=null)page.post(()->{if(isActivePresence967(entryRoom287,entryUid287,entryVisit287))KingSoundFx.prepare(this);});
         if(isOwner()){
             changeCloudSeat190(1,false,true,confirmed287->{
                 if(!isActivePresence967(entryRoom287,entryUid287,entryVisit287))return;
@@ -5090,7 +5096,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private final Map<String,String> verifiedFrames241=new HashMap<>();
     private String roomFrame241(String uid){
         if(user==null||uid==null||(!cloudRoom&&!user.getUid().equals(uid)))return "Minimal Frame";
-        return cloudRoom?verifiedFrames241.getOrDefault(uid,"Minimal Frame"):KingCosmetics.frame(this);
+        if(!cloudRoom)return KingCosmetics.frame(this);
+        String verified=verifiedFrames241.get(uid);
+        if(verified!=null)return verified;
+        // Only the signed-in user's own last acknowledged selection may be shown before server profile refresh.
+        if(user.getUid().equals(uid)){String local=KingCosmetics.frame(this);
+            if(java.util.Arrays.asList(KingCosmetics.FRAMES).contains(local))return local;}
+        return "Minimal Frame";
     }
     private void decorate241(FrameLayout box,String frame,boolean host,int size){
         if(KingCosmetics.rewardTier(frame)<=0&&!KingWelcomeGif294.FRAME.equals(frame))return;
@@ -5101,6 +5113,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int inset=dp(Math.round(size*.18f));
         box.setPadding(inset,inset,inset,inset);
         box.setForegroundGravity(Gravity.FILL);
+        if(ring instanceof KingWelcomeGif294)box.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         box.setForeground(ring);
     }
     private final Map<String,String> bubbles235=new HashMap<>(),micWaves239=new HashMap<>();
@@ -5184,6 +5197,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     if(!activeRoomCallback982(room,viewer,visit,binding)||!styles247.containsKey(uid)
                         ||error!=null||grant==null||grant.getMetadata().hasPendingWrites()||grant.getMetadata().isFromCache())return;
                     grants247.put(uid,grant);refreshChatIdentities197();KingShop247.bind(roomGiftFilterAvatar(uid),grant);
+                    if(seatUids.containsValue(uid)||uid.equals(ownerUid))rebuildSeats();
                 }));
         }
         if(chatProfileWatches199.size()<60&&!chatProfileWatches199.containsKey(uid))
@@ -5194,6 +5208,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     Object rawFrame=doc.get("equippedFrame");
                     String frame=rawFrame instanceof String&&java.util.Arrays.asList(KingCosmetics.FRAMES).contains(rawFrame)?(String)rawFrame:"Minimal Frame";
                     String oldFrame=verifiedFrames241.put(uid,frame);
+                    if(user!=null&&uid.equals(user.getUid()))KingCosmetics.setFrame(this,frame);
                     String photo=doc.getString("photoUrl");if(doc.get("chatBubble") instanceof String)bubbles235.put(uid,doc.getString("chatBubble"));else bubbles235.remove(uid);
                     String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
                     KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);

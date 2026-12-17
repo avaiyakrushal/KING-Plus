@@ -52,7 +52,16 @@ final class KingWelcomeGif294 extends GradientDrawable {
         setStroke(2,0xffffd67a);
     }
     @Override public void draw(Canvas c){
-        if(movie==null||movie.width()<=0||movie.height()<=0){if(!"frame".equals(kind))super.draw(c);return;}
+        if(movie==null||movie.width()<=0||movie.height()<=0){
+            if(!"frame".equals(kind))super.draw(c);
+            else {
+                Rect b=getBounds();android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                float r=Math.min(b.width(),b.height())*.40f;
+                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(Math.max(2f,r*.12f));
+                p.setColor(0xffffd67a);c.drawCircle(b.exactCenterX(),b.exactCenterY(),r,p);
+            }
+            return;
+        }
         Rect b=getBounds();if(b.isEmpty())return;
         long elapsed=SystemClock.uptimeMillis()-started;
         movie.setTime((int)(elapsed%Math.max(1,movie.duration())));
