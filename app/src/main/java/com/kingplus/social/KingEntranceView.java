@@ -29,19 +29,21 @@ public class KingEntranceView extends View {
         try{int n=Integer.parseInt(value.substring(12));return n>=1&&n<=30&&value.equals("VIP Arrival "+n)?n:0;}
         catch(NumberFormatException e){return 0;}
     }
-    static String entryLabel299(String key){int n=vipEntryRank299(key);return n==0?key:key+" • "+VIP_ENTRY_NAMES299[n-1];}
+    private static final String[] SVIP_ENTRY_NAMES301={"Celestial Sapphire Wings","Imperial Emerald Dragons","Diamond Swan Empress","Golden Tiger Dynasty","Crimson Phoenix Ascension","Frozen Crystal Kingdom","Obsidian Hypercar Royalty","Cosmic Sovereign","Celestial Pegasus","Supreme Lion Emperor"};
+    static int svipEntryRank301(String key){return KingCosmetics.svipItem(key,"Arrival");}
+    static String entryLabel299(String key){int s=svipEntryRank301(key);if(s>0)return key+" • "+SVIP_ENTRY_NAMES301[s-1];int n=vipEntryRank299(key);return n==0?key:key+" • "+VIP_ENTRY_NAMES299[n-1];}
     static String previewName299(){
         try{com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
             String name=user==null?null:user.getDisplayName();if(name!=null&&!name.trim().isEmpty())return name.trim();
         }catch(RuntimeException ignored){}return "KING Plus";
     }
     private static android.graphics.Movie loadVipEntry299(Context c,String effect){
-        int n=vipEntryRank299(effect);if(n==0)return null;
-        String file=String.format(java.util.Locale.ROOT,"vipentry299/%02d.gif.b64",n);
+        int s=svipEntryRank301(effect), n=s>0?s:vipEntryRank299(effect);if(n==0)return null;
+        String file=String.format(java.util.Locale.ROOT,s>0?"svipentry301/%02d.gif.b64":"vipentry299/%02d.gif.b64",n);
         try(java.io.InputStream in=c.getAssets().open(file);android.util.Base64InputStream raw=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){
             android.graphics.Movie movie=android.graphics.Movie.decodeStream(raw);
             return movie!=null&&movie.width()>0&&movie.height()>0&&movie.duration()>0?movie:null;
-        }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","VIP GIF unavailable: "+n,error);return null;}
+        }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","Entry GIF unavailable: "+effect,error);return null;}
     }
     public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
     public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
@@ -73,7 +75,7 @@ public class KingEntranceView extends View {
             if(p.measureText(name)>max)p.setTextSize(Math.max(drawW*.025f,p.getTextSize()*max/p.measureText(name)));
             android.text.TextPaint namePaint=new android.text.TextPaint(p);
             String display=android.text.TextUtils.ellipsize(name,namePaint,max,android.text.TextUtils.TruncateAt.END).toString();
-            Paint.FontMetrics metrics=p.getFontMetrics();float baseline=mid-(metrics.ascent+metrics.descent)/2f;
+            Paint.FontMetrics metrics=p.getFontMetrics();float baseline=mid+drawH*(svipEntryRank301(effect)>0?.20f:20f/144f)-(metrics.ascent+metrics.descent)/2f;
             p.setColor(Color.BLACK);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,drawW*.004f));c.drawText(display,w*.5f,baseline,p);
             p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);c.drawText(display,w*.5f,baseline,p);
             c.restore();
@@ -83,6 +85,10 @@ public class KingEntranceView extends View {
                 p.setColor(Color.argb((int)(255*alpha),255,255,255));p.setTextSize(size);c.drawText(KingCosmetics.rideIcon(ride),x,y,p);
             }
             return;
+        }
+        if(svipEntryRank301(effect)>0){
+            // Never substitute the old generic particle effect for a missing premium asset.
+            p.setTextAlign(Paint.Align.CENTER);p.setColor(Color.argb((int)(255*alpha),255,255,255));p.setTextSize(Math.max(18,w/22f));c.drawText(name,w*.5f,h*.5f,p);return;
         }
         if(welcomeGif!=null){
             int left=(int)(w*.06f),right=w-left,mid=(int)(h*.45f),height=(int)((right-left)*.50f);

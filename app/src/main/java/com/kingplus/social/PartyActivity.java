@@ -1737,28 +1737,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         memberSeen=true;
         roomVoiceOptedIn957=soundOn;
         KingSoundFx.prepare(this);
-        // Start presence immediately, and claim the owner seat before the first room render.
+        // Membership is already acknowledged by Firestore. Render immediately;
+        // owner seat confirmation remains server-authoritative and asynchronous.
         startHeartbeat900();
         final String entryRoom287=roomId,entryUid287=user.getUid();
         final int entryVisit287=presenceGeneration967;
-        final boolean[] opened287={false};
-        final Runnable show287=()->{
-            if(opened287[0]||!isActivePresence967(entryRoom287,entryUid287,entryVisit287))return;
-            opened287[0]=true;
-            finishPartyEntry287();
-        };
+        finishPartyEntry287();
         if(isOwner()){
-            // Bound the loading time if Firebase is slow or unavailable.
-            partyJoinHandler977.postDelayed(show287,3500L);
             changeCloudSeat190(1,false,true,confirmed287->{
                 if(!isActivePresence967(entryRoom287,entryUid287,entryVisit287))return;
-                if(confirmed287&&!opened287[0]){
+                if(confirmed287){
                     seatUids.put(1,entryUid287);seatNames.put(1,safeName());seatMics.put(1,false);
-                    mySeat=1;micOn=false;
+                    mySeat=1;micOn=false;refreshMicControl();
                 }
-                partyJoinHandler977.removeCallbacks(show287);show287.run();
             });
-        }else show287.run();
+        }
     }
     private String royalArrival287(String name){return "✦ "+safe(name,"Guest")+" entered the Royal Party ✦";}
     private void finishPartyEntry287(){

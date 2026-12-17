@@ -224,7 +224,7 @@ public class ChatActivity extends Activity {
             boolean bottom=messages.getHeight()-scroll.getHeight()-scroll.getScrollY()<dp(96);
             latest10068.clear();latest10068.addAll(snap.getDocuments());
             if(historyPage10068==0){visible10068.clear();visible10068.addAll(latest10068);renderHistory10068(bottom);}
-            status.setText(snap.getMetadata().isFromCache()?"Cached messages • connecting…":historyPage10068>0?"History • tap Latest for live messages":"Realtime chat");
+            if(playing266==null)status.setText(snap.getMetadata().isFromCache()?"Cached messages • connecting…":historyPage10068>0?"History • tap Latest for live messages":"Realtime chat");
             latestConfirmed10068=!snap.getMetadata().isFromCache()&&!snap.getMetadata().hasPendingWrites();
             acknowledgeVisible10068(bottom);
         });
@@ -598,9 +598,14 @@ public class ChatActivity extends Activity {
     MediaPlayer playing266;
     android.widget.ImageView preview266;
     private int mediaEpoch266;
+    private File playbackFile302;
+    // Monotonic acknowledgement of successful MediaPlayer.start(), independent of UI text.
+    int voiceStarts302;
     private void stopPlayback266(){
         mediaEpoch266++;
-        if(playing266!=null){playing266.release();playing266=null;}
+        MediaPlayer old=playing266;playing266=null;
+        if(old!=null){try{old.release();}catch(RuntimeException ignored){}}
+        if(playbackFile302!=null){playbackFile302.delete();playbackFile302=null;}
     }
     void openMedia(String value,String type){
         stopPlayback266();
@@ -640,15 +645,25 @@ public class ChatActivity extends Activity {
                         new AlertDialog.Builder(this).setView(preview266).setPositiveButton("Close",null)
                             .setOnDismissListener(d->preview266=null).show();
                     }else{
+                        playbackFile302=file;
                         playing266=new MediaPlayer();
-                        playing266.setDataSource(file.getAbsolutePath());
-                        playing266.setOnPreparedListener(mp->{if(mp==playing266){mp.start();status.setText("Playing voice note");}});
-                        playing266.setOnCompletionListener(mp->{stopPlayback266();status.setText("Realtime chat");});
-                        playing266.setOnErrorListener((mp,w,x)->{stopPlayback266();status.setText("Cannot play voice note");return true;});
+                        playing266.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                        try(java.io.FileInputStream audio=new java.io.FileInputStream(file)){
+                            playing266.setDataSource(audio.getFD());
+                        }
+                        playing266.setOnPreparedListener(mp->{
+                            if(mp!=playing266||epoch!=mediaEpoch266)return;
+                            try{mp.start();voiceStarts302++;status.setText("Playing voice note");}
+                            catch(RuntimeException e){KingStability.nonFatal(this,"voice-start-302",e);stopPlayback266();status.setText("Cannot play voice note");}
+                        });
+                        playing266.setOnCompletionListener(mp->{if(mp==playing266){stopPlayback266();status.setText("Realtime chat");}});
+                        playing266.setOnErrorListener((mp,w,x)->{if(mp==playing266){android.util.Log.w("KINGPlusVoice","MediaPlayer error "+w+"/"+x);stopPlayback266();status.setText("Cannot play voice note");}return true;});
                         playing266.prepareAsync();
                     }
-                }catch(Exception e){stopPlayback266();status.setText("Unable to open media");}
-                finally{file.delete();}
+                }catch(Exception e){KingStability.nonFatal(this,"open-media-302",e);stopPlayback266();status.setText("Unable to open media");}
+                finally{if(file!=playbackFile302)file.delete();}
             });
         }catch(Exception e){status.setText("Media unavailable");}
     }

@@ -740,13 +740,14 @@ assert 'art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CEN
 assert 'period286' in hunt275 and 'award286' in hunt275
 print('PASS 37-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')
 
-# Owner first render only after acknowledged claim (or bounded timeout).
+# Render immediately after server membership acknowledgement, then claim seat asynchronously.
 entry287=party.split('private void finishMemberJoin921(){',1)[1].split('private void finishPartyEntry287(){',1)[0]
 assert 'changeCloudSeat190(1,false,true,confirmed287->' in entry287
-assert 'if(confirmed287&&!opened287[0])' in entry287
-assert 'partyJoinHandler977.postDelayed(show287,3500L)' in entry287
+assert 'if(confirmed287)' in entry287
+assert 'postDelayed(' not in entry287
+assert entry287.index('finishPartyEntry287();') < entry287.index('changeCloudSeat190(1,false,true,confirmed287->')
 assert 'mySeat=1;micOn=false;' in entry287
-assert 'if(opened287[0]||!isActivePresence967' in entry287
+assert 'if(!isActivePresence967' in entry287
 assert 'entered the Royal Party' in party
 assert 'રૂમમાં આવ્યા' not in party
 assert 'Room voice service is not deployed on this Firebase project.' in party

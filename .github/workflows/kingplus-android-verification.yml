@@ -338,10 +338,42 @@ jobs:
         run: echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
 
   signed-apk:
-    needs: check-signing
+    needs: [verify, check-signing]
     if: needs.check-signing.outputs.available == 'true'
     uses: ./.github/workflows/production-release.yml
     secrets: inherit
+
+  # Publish only a successfully verified and production-signed APK.
+  # The public asset name stays the same for the latest-release URL.
+  publish-signed-apk:
+    needs: [verify, signed-apk]
+    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[signed-apk]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KING-Plus-production-APK
+          path: release
+      - name: Publish verified signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -n 1)"
+          test -n "$VERSION"
+          test -s release/KING-Plus-production.apk
+          cp release/KING-Plus-production.apk release/KING-Plus.apk
+          TAG="v$VERSION"
+          NOTES="Signed Android build; automated verification passed. Real-device and remaining cosmetic quality checks are separate from CI."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/KING-Plus.apk --clobber
+            gh release edit "$TAG" --latest
+          else
+            gh release create "$TAG" release/KING-Plus.apk --target "$GITHUB_SHA" --title "KING Plus $VERSION" --notes "$NOTES" --latest
+          fi
 
   signed-party-release:
     needs: verify
