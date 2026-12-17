@@ -44,12 +44,19 @@ final class KingWelcomeGif294 extends GradientDrawable {
         if(vipRank!=0){try{decoded=decodeVip(c,vipRank);}catch(java.io.IOException|RuntimeException ignored){}}
         else try(java.io.InputStream in=c.getAssets().open("welcome294/"+kind+".gif.b64");
             Base64InputStream bytes=new Base64InputStream(in,Base64.DEFAULT)){
-            decoded=Movie.decodeStream(bytes);
+            decoded=decodeBytes(bytes);
         }catch(java.io.IOException|RuntimeException ignored){}
         movie=decoded;
         setColor(0xff41216b);
         setCornerRadius(12*c.getResources().getDisplayMetrics().density);
         setStroke(2,0xffffd67a);
+    }
+    static Movie decodeBytes(java.io.InputStream in)throws java.io.IOException{
+        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+        byte[] buffer=new byte[8192];int n;
+        while((n=in.read(buffer))!=-1){if(out.size()+n>8*1024*1024)throw new java.io.IOException("GIF exceeds size limit");out.write(buffer,0,n);}
+        byte[] data=out.toByteArray();
+        return Movie.decodeByteArray(data,0,data.length);
     }
     @Override public void draw(Canvas c){
         if(movie==null||movie.width()<=0||movie.height()<=0){
@@ -63,6 +70,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
             return;
         }
         Rect b=getBounds();if(b.isEmpty())return;
+        if("bubble".equals(kind))super.draw(c);
         long elapsed=SystemClock.uptimeMillis()-started;
         movie.setTime((int)(elapsed%Math.max(1,movie.duration())));
         float sx=b.width()/(float)movie.width(),sy=b.height()/(float)movie.height();
