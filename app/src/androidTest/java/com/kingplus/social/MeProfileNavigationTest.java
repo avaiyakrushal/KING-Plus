@@ -394,7 +394,7 @@ public class MeProfileNavigationTest {
         if(!localProject())return;
         android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         String label=panel.equals("proposal")?"Velvet ring box · CP only":
-            panel.equals("emoji")?"GIF Faces":"Gift tools";
+            panel.equals("emoji")?"Royal Expressions":"Gift tools";
         android.graphics.Bitmap[] frame={null};
         for(int attempt=0;attempt<25&&frame[0]==null;attempt++){
             SystemClock.sleep(400);
