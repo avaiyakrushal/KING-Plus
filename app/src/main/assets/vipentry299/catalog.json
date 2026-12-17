@@ -1,0 +1,190 @@
+{
+  "width": 480,
+  "height": 144,
+  "frameCount": 20,
+  "frameDelayMs": 140,
+  "transparent": true,
+  "usernameOverlay": "dynamic",
+  "effects": [
+    {
+      "vip": 1,
+      "name": "Royal Purple Crown",
+      "filename": "01.gif.b64",
+      "bytes": 45348
+    },
+    {
+      "vip": 2,
+      "name": "Silver Ice Wings",
+      "filename": "02.gif.b64",
+      "bytes": 42076
+    },
+    {
+      "vip": 3,
+      "name": "Fire Wings",
+      "filename": "03.gif.b64",
+      "bytes": 44139
+    },
+    {
+      "vip": 4,
+      "name": "Pink Heart",
+      "filename": "04.gif.b64",
+      "bytes": 36376
+    },
+    {
+      "vip": 5,
+      "name": "Golden Lion",
+      "filename": "05.gif.b64",
+      "bytes": 46378
+    },
+    {
+      "vip": 6,
+      "name": "Blue Dolphin",
+      "filename": "06.gif.b64",
+      "bytes": 35938
+    },
+    {
+      "vip": 7,
+      "name": "Angel Wings",
+      "filename": "07.gif.b64",
+      "bytes": 42938
+    },
+    {
+      "vip": 8,
+      "name": "Purple Crystal",
+      "filename": "08.gif.b64",
+      "bytes": 42351
+    },
+    {
+      "vip": 9,
+      "name": "Emerald Leaves",
+      "filename": "09.gif.b64",
+      "bytes": 47582
+    },
+    {
+      "vip": 10,
+      "name": "Golden Wings",
+      "filename": "10.gif.b64",
+      "bytes": 42038
+    },
+    {
+      "vip": 11,
+      "name": "Cosmic Stars",
+      "filename": "11.gif.b64",
+      "bytes": 37239
+    },
+    {
+      "vip": 12,
+      "name": "Cherry Blossom",
+      "filename": "12.gif.b64",
+      "bytes": 40250
+    },
+    {
+      "vip": 13,
+      "name": "Crystal Phoenix",
+      "filename": "13.gif.b64",
+      "bytes": 44171
+    },
+    {
+      "vip": 14,
+      "name": "Sports Car",
+      "filename": "14.gif.b64",
+      "bytes": 36121
+    },
+    {
+      "vip": 15,
+      "name": "Royal Flying Horse",
+      "filename": "15.gif.b64",
+      "bytes": 41307
+    },
+    {
+      "vip": 16,
+      "name": "Golden Dragon",
+      "filename": "16.gif.b64",
+      "bytes": 41566
+    },
+    {
+      "vip": 17,
+      "name": "Blue Butterfly",
+      "filename": "17.gif.b64",
+      "bytes": 45473
+    },
+    {
+      "vip": 18,
+      "name": "Ice Crystal",
+      "filename": "18.gif.b64",
+      "bytes": 46145
+    },
+    {
+      "vip": 19,
+      "name": "Moonlight",
+      "filename": "19.gif.b64",
+      "bytes": 35172
+    },
+    {
+      "vip": 20,
+      "name": "Luxury Yacht",
+      "filename": "20.gif.b64",
+      "bytes": 34999
+    },
+    {
+      "vip": 21,
+      "name": "Helicopter",
+      "filename": "21.gif.b64",
+      "bytes": 36204
+    },
+    {
+      "vip": 22,
+      "name": "Royal Love",
+      "filename": "22.gif.b64",
+      "bytes": 35273
+    },
+    {
+      "vip": 23,
+      "name": "Royal Palace",
+      "filename": "23.gif.b64",
+      "bytes": 39420
+    },
+    {
+      "vip": 24,
+      "name": "Crystal Lotus",
+      "filename": "24.gif.b64",
+      "bytes": 43447
+    },
+    {
+      "vip": 25,
+      "name": "Fireworks",
+      "filename": "25.gif.b64",
+      "bytes": 42432
+    },
+    {
+      "vip": 26,
+      "name": "Diamond Rain",
+      "filename": "26.gif.b64",
+      "bytes": 37180
+    },
+    {
+      "vip": 27,
+      "name": "Golden Flame",
+      "filename": "27.gif.b64",
+      "bytes": 39562
+    },
+    {
+      "vip": 28,
+      "name": "Royal Phoenix",
+      "filename": "28.gif.b64",
+      "bytes": 44220
+    },
+    {
+      "vip": 29,
+      "name": "Galaxy Universe",
+      "filename": "29.gif.b64",
+      "bytes": 36488
+    },
+    {
+      "vip": 30,
+      "name": "Supreme Royal Emperor",
+      "filename": "30.gif.b64",
+      "bytes": 52905
+    }
+  ]
+}
