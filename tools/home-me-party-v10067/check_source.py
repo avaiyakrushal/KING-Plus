@@ -566,7 +566,7 @@ assert 'KingVipIdentityShopActivity.class' in _shop
 assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' not in wardrobe
 assert 'if(("All".equals(category)||"Frames".equals(category)))' in wardrobe
 assert 'KingVipIdentityShopActivity.class' not in wardrobe
-assert 'earned||gifted(field,name)' in wardrobe and 'Boolean.TRUE.equals(data.get("ownerCatalog"))' in wardrobe
+assert 'earned||(verifiedCollection&&gifted(field,name))' in wardrobe and 'Boolean.TRUE.equals(data.get("ownerCatalog"))' in wardrobe
 assert "request.auth.token?.admin===true" in reward and "g.get('uid')===uid" in reward and "g.get('vipNumber')==='000001'" in reward
 assert "eligible(key,value,60,30)" in reward and "request.auth.token?.admin===true" in reward
 assert 'tierStyles(body,target)' in _vip215 and 'KingEntranceView' in _vip215
