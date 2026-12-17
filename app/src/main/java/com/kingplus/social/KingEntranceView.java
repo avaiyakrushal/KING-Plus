@@ -41,7 +41,7 @@ public class KingEntranceView extends View {
         int s=svipEntryRank301(effect), n=s>0?s:vipEntryRank299(effect);if(n==0)return null;
         String file=String.format(java.util.Locale.ROOT,s>0?"svipentry301/%02d.gif.b64":"vipentry299/%02d.gif.b64",n);
         try(java.io.InputStream in=c.getAssets().open(file);android.util.Base64InputStream raw=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){
-            android.graphics.Movie movie=android.graphics.Movie.decodeStream(raw);
+            android.graphics.Movie movie=KingWelcomeGif294.decodeBytes(raw);
             return movie!=null&&movie.width()>0&&movie.height()>0&&movie.duration()>0?movie:null;
         }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","Entry GIF unavailable: "+effect,error);return null;}
     }
