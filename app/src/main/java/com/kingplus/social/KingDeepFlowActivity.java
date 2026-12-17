@@ -361,6 +361,7 @@ public class KingDeepFlowActivity extends Activity {
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
         row("🧱","My Gift Wall","Received gift collection","gift_wall");
+        row("🎨","Style Center","Preview and equip your earned frames, chat bubbles and entrance effects",()->openWardrobe("All",true));
         row("🛍","Royal Store","Buy VIP numbers, paid frames and fancy names","privilege_shop");
         row("🏆","Rankings","Contribution, charisma, games and events","discover_center");
         row("✅","Tasks / Check-in","Daily level and activity tasks","task_center");
