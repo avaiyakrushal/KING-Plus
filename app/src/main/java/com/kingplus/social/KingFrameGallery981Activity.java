@@ -33,6 +33,7 @@ public final class KingFrameGallery981Activity extends Activity {
     private TextView status;
     private int normalLevel;
     private LevelSystem.Snapshot verified;
+    private Map<?,?> owned306=java.util.Collections.emptyMap();
     private String galleryUid;
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     private GradientDrawable panel(int color,int radius){
@@ -66,6 +67,8 @@ public final class KingFrameGallery981Activity extends Activity {
                 if(!(result.getData() instanceof Map))return;
                 Map<?,?> data=(Map<?,?>)result.getData();
                 if(!(data.get("activityLevel") instanceof Number)||!(data.get("vipLevel") instanceof Number))return;
+                if(!Boolean.TRUE.equals(data.get("ok")))return;
+                Object owned=data.get("ownedCosmetics");owned306=owned instanceof Map?(Map<?,?>)owned:java.util.Collections.emptyMap();
                 normalLevel=Math.max(1,Math.min(60,((Number)data.get("activityLevel")).intValue()));
                 int vip=Math.max(0,Math.min(30,((Number)data.get("vipLevel")).intValue()));
                 verified=new LevelSystem.Snapshot(normalLevel,0,vip,0L);
@@ -173,10 +176,12 @@ public final class KingFrameGallery981Activity extends Activity {
         setContentView(sc);
     }
     private void createCard(String name,String equipped){
-        final boolean can=verified!=null?(showingFrames?
+        Object granted=owned306.get(showingFrames?"equippedFrame":"entranceEffect");
+        boolean gifted306=verified!=null&&granted instanceof java.util.List&&((java.util.List<?>)granted).contains(name);
+        final boolean can=gifted306||(verified!=null?(showingFrames?
             KingCosmetics.unlockedFrame(name,verified):KingCosmetics.unlockedEffect(name,verified)):showingFrames?
             KingPremiumAccess981.allowedFrame(name,normalLevel,0):
-            KingPremiumAccess981.allowedEffect(name,normalLevel,0);
+            KingPremiumAccess981.allowedEffect(name,normalLevel,0));
         final String requirement=showingFrames?
             KingCosmetics.requirementFrame(name):KingCosmetics.requirementEffect(name);
         LinearLayout card=new LinearLayout(this);
@@ -218,7 +223,7 @@ public final class KingFrameGallery981Activity extends Activity {
                 new AlertDialog.Builder(this).setTitle(display+" locked")
                     .setMessage(msg).setPositiveButton("OK",null).show();return;
             }
-            if(name.equals(equipped)){Toast.makeText(this,"Already equipped",Toast.LENGTH_SHORT).show();return;}
+            // Reapply even the cached selection: the server profile may differ after an update.
             equip(name);
         });
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(97));

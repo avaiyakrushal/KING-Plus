@@ -96,6 +96,7 @@ public class KingWardrobeActivity extends Activity {
                 Object x=data.get("activityXp"),r=data.get("rechargeDiamondsTotal");
                 long xp=x instanceof Number?Math.max(0L,((Number)x).longValue()):0L,points=r instanceof Number?Math.max(0L,((Number)r).longValue()):0L;
                 progress=new LevelSystem.Snapshot(ownerCatalog?60:number(data.get("activityLevel"),1),xp,ownerCatalog?30:number(data.get("vipLevel"),0),points);
+                KingCosmetics.setFrame(this,equippedFrame);KingCosmetics.setEffect(this,equippedEffect);KingCosmetics.setBubble(this,equippedBubble);
                 loading=false;
                 status=ownerCatalog?"Owner 000001 • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
                 render();

@@ -56,6 +56,7 @@ public class ChatActivity extends Activity {
 
     private String peerName;
     private String peerUid;
+    private String peerBubble306="Classic Purple";
     private String myName;
     private String chatId;
     private FirebaseUser me;
@@ -201,6 +202,11 @@ public class ChatActivity extends Activity {
                 peerNameView940.setText(peerName);
                 peerAvatarFallback940.setText(peerName.substring(0,1).toUpperCase(Locale.US));
                 KingProfileImages10068.load(this,peerAvatarImage940,peerAvatarFallback940,profile.getString("photoUrl"));
+                if(!profile.getMetadata().isFromCache()&&!profile.getMetadata().hasPendingWrites()){
+                    String next=profile.getString("chatBubble");
+                    if(!java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(next))next="Classic Purple";
+                    if(!next.equals(peerBubble306)){peerBubble306=next;if(!visible10068.isEmpty())renderHistory10068(false);}
+                }
             });
     }
 
@@ -572,9 +578,16 @@ public class ChatActivity extends Activity {
     private void addBubble(boolean mine, String text, String type, String media, Date when, boolean seen) {
         LinearLayout wrap = new LinearLayout(this); wrap.setGravity(mine ? Gravity.END : Gravity.START); wrap.setPadding(0, dp(3), 0, dp(3));
         String ownBubble940=KingCosmetics.bubble(this);int ownBubbleColor940=KingCosmetics.bubbleColor(ownBubble940);
+        String selectedStyle306=mine?ownBubble940:peerBubble306;
+        boolean styled306=!"gift".equals(type)&&(KingWelcomeGif294.BUBBLE.equals(selectedStyle306)||KingCosmetics.design(selectedStyle306)>=0||(!"Classic Purple".equals(selectedStyle306)&&java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(selectedStyle306)));
         LinearLayout bubble = new LinearLayout(this){@Override protected void onMeasure(int w,int h){int available=View.MeasureSpec.getSize(w);int cap=Math.max(dp(72),(int)(getResources().getDisplayMetrics().widthPixels*.72f));int limit=View.MeasureSpec.getMode(w)==View.MeasureSpec.UNSPECIFIED?cap:Math.min(available,cap);super.onMeasure(View.MeasureSpec.makeMeasureSpec(limit,View.MeasureSpec.AT_MOST),h);}}; bubble.setOrientation(LinearLayout.VERTICAL); bubble.setPadding(dp(10), dp(5), dp(10), dp(4)); bubble.setBackground(bg("gift".equals(type)?0xfffff2c7:(mine ? ownBubbleColor940 : Color.WHITE), 18));
+        if(styled306){
+            if(KingWelcomeGif294.BUBBLE.equals(selectedStyle306)){bubble.setLayerType(View.LAYER_TYPE_SOFTWARE,null);bubble.setBackground(new KingWelcomeGif294(this,"bubble"));}
+            else if(KingCosmetics.design(selectedStyle306)>=0)bubble.setBackground(KingCosmetics.bubble247(selectedStyle306,getResources().getDisplayMetrics().density));
+            else bubble.setBackground(bg(KingCosmetics.bubbleColor(selectedStyle306),18));
+        }
         if("gift".equals(type)){ TextView giftTitle=label("🎁  GIFT",11,0xff8c6515,true); bubble.addView(giftTitle); TextView body=label(text,18,0xff3d2d12,true); body.setPadding(0,dp(5),0,dp(3)); bubble.addView(body); TextView sub=label("KING Plus gift",10,0xff8a7756,false); bubble.addView(sub); }
-        else { TextView body = label(text, 15, mine ? Color.WHITE : DARK, false); bubble.addView(body); }
+        else { TextView body = label(text, 15, mine||styled306 ? Color.WHITE : DARK, false); bubble.addView(body); }
         final String fullRoomId992=cloudMode?KingRoomInvite959.parse(text):"";
         if(!fullRoomId992.isEmpty()){
             TextView joinParty992=label("🎉 Join this Party Room  →",14,
@@ -589,8 +602,8 @@ public class ChatActivity extends Activity {
             });
             bubble.addView(joinParty992);
         }
-        if (!media.isEmpty()) { TextView open = label(type.equals("photo") ? "Tap to view photo" : "Tap to play voice", 12, mine ? 0xffeee7ff : PURPLE, true); open.setPadding(0,dp(5),0,0); open.setOnClickListener(v -> openMedia(media, type)); bubble.addView(open); }
-        String meta = DateFormat.getTimeInstance(DateFormat.SHORT).format(when) + (mine ? (seen ? "  ✓✓" : "  ✓") : ""); TextView time = label(meta, 10, "gift".equals(type)?0xff8a7756:(mine ? KingCosmetics.bubbleMetaColor(ownBubble940) : 0xff96909f), false); time.setGravity(Gravity.END); bubble.addView(time);
+        if (!media.isEmpty()) { TextView open = label(type.equals("photo") ? "Tap to view photo" : "Tap to play voice", 12, mine||styled306 ? 0xffeee7ff : PURPLE, true); open.setPadding(0,dp(5),0,0); open.setOnClickListener(v -> openMedia(media, type)); bubble.addView(open); }
+        String meta = DateFormat.getTimeInstance(DateFormat.SHORT).format(when) + (mine ? (seen ? "  ✓✓" : "  ✓") : ""); TextView time = label(meta, 10, "gift".equals(type)?0xff8a7756:(mine||styled306 ? KingCosmetics.bubbleMetaColor(selectedStyle306) : 0xff96909f), false); time.setGravity(Gravity.END); bubble.addView(time);
         bubble.setOnLongClickListener(v->{messageActions620(text,mine);return true;});
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); wrap.addView(bubble,bp); messages.addView(wrap,new LinearLayout.LayoutParams(-1,-2));
     }
