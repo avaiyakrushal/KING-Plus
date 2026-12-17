@@ -151,3 +151,42 @@ test('different Party rooms share the exact same round, locked destination and h
  assert.equal(endA.history[0].winner,4);assert.equal(draws,2);
  assert.ok(![...db.store.keys()].some(k=>k.startsWith('wallets/')));
 });
+
+test('Hunt levels 1–50, retained receipt migration, no duplicate or refunded XP',async()=>{
+ const {huntXp,huntLevel}=require('./hunt258');
+ assert.equal(huntLevel(0),1);assert.equal(huntLevel(999),1);assert.equal(huntLevel(1000),2);
+ assert.equal(huntLevel(48000),49);assert.equal(huntLevel(49000),50);assert.equal(huntLevel(999999),50);
+ const legacy={receipts:[{round:1,stake:800,refund:false},{round:1,stake:800,refund:false},{round:2,stake:500,refund:true},{round:3,stake:300,refund:false}]};
+ assert.equal(huntXp(legacy),1100);assert.equal(huntXp({...legacy,huntXp:1250}),1250);
+ const db=memory(),id=3000;let t=id*27000;
+ const {call,sweep}=create({db,clock:()=>t,draw:()=>2,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ db.store.set('live_rooms/h',{closed:false});
+ for(const uid of ['a','b'])db.store.set('live_rooms/h/members/'+uid,{uid,name:uid});
+ db.store.set('hunt258Players/a',{balance:2000,receipts:legacy.receipts,gifts:[]});
+ const run=(uid,more={})=>call({auth:{uid,token:{}},data:{roomId:'h',action:'view',history:true,...more}});
+ assert.equal((await run('a')).huntXp,1100);
+ assert.equal((await run('b')).huntLevel,1);
+ await run('a',{action:'pick',round:id,animal:2,stake:900,expected:0});await run('b',{action:'pick',round:id,animal:2,stake:100,expected:0});
+ t+=27000;await sweep();await sweep();
+ let a=await run('a'),b=await run('b');
+ assert.equal(a.huntXp,2000);assert.equal(a.huntLevel,3);assert.equal(b.huntXp,100);
+ assert.equal(a.history[0].participants,2);assert.equal(a.history[0].myStake,900);
+ assert.equal(a.history[0].winner,b.history[0].winner);
+ await run('a',{action:'pick',round:id+1,animal:2,stake:100,expected:0});
+ t+=27000;await sweep();
+ a=await run('a');assert.equal(a.huntXp,2000);assert.equal(a.history[0].refund,true);
+ assert.ok(![...db.store.keys()].some(k=>k.startsWith('wallets/')));
+});
+test('legacy round history compares actual ending time rather than incompatible ids',async()=>{
+ const db=memory();let t=27000*10000;
+ const {call}=create({db,clock:()=>t,draw:()=>1,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ db.store.set('live_rooms/h',{closed:false});db.store.set('live_rooms/h/members/a',{uid:'a',name:'A'});
+ const recentEnd=t;
+ db.store.set('huntDraws253/9001',{winner:3}); // later timestamp; must not appear behind current history
+ db.store.set('huntDraws253/8997',{winner:4}); // older timestamp
+ const data=await call({auth:{uid:'a',token:{}},data:{roomId:'h',action:'view',history:true}});
+ assert.equal(data.history[0].endedAt,recentEnd);
+ assert.ok(data.history.every((r,i,all)=>i===0||r.endedAt<=all[i-1].endedAt));
+ assert.ok(data.history.some(x=>x.legacy&&x.winner===4));
+ assert.ok(!data.history.some(x=>x.legacy&&x.winner===3));
+});
