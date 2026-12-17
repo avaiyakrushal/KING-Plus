@@ -18,13 +18,14 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private static final android.util.LruCache<Integer,byte[]> VIP_BYTES=new android.util.LruCache<Integer,byte[]>(8*1024*1024){@Override protected int sizeOf(Integer k,byte[] b){return b.length;}};
     static int vipRank(String name){if(name==null||!name.startsWith("VIP Royal "))return 0;try{int n=Integer.parseInt(name.substring(10));return n>=1&&n<=30&&name.equals("VIP Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
     static int userRank(String name){if(name==null||!name.startsWith("User Royal "))return 0;try{int n=Integer.parseInt(name.substring(11));return n>=1&&n<=60&&name.equals("User Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
-    static boolean isAvatarGif(String name){return FRAME.equals(name)||vipRank(name)>0||userRank(name)>0;}
+    static int svipRank(String name){if(name==null||!name.startsWith("SVIP Royal "))return 0;try{int n=Integer.parseInt(name.substring(11));return n>=1&&n<=10&&name.equals("SVIP Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
+    static boolean isAvatarGif(String name){return FRAME.equals(name)||vipRank(name)>0||userRank(name)>0||svipRank(name)>0;}
     private static Movie decodeVip(Context c,int rank)throws java.io.IOException{
-        int key=rank; boolean user=rank<0; rank=Math.abs(rank);
+        int key=rank; boolean user=rank<0, svip=rank>=101&&rank<=110; rank=svip?rank-100:Math.abs(rank);
         byte[] data=VIP_BYTES.get(key);
         if(data==null){
-            int pack=(rank-1)/(user?10:5)+1;
-            try(java.io.InputStream in=c.getAssets().open((user?"user297/pack":"vip296/pack")+pack+".zip.b64");Base64InputStream raw=new Base64InputStream(in,Base64.DEFAULT);java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(raw)){
+            int pack=(rank-1)/(svip?2:user?10:5)+1;
+            try(java.io.InputStream in=c.getAssets().open((svip?"svip298/pack":user?"user297/pack":"vip296/pack")+pack+".zip.b64");Base64InputStream raw=new Base64InputStream(in,Base64.DEFAULT);java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(raw)){
                 java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null){if(!entry.isDirectory()&&entry.getName().equals(rank+".gif")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=zip.read(buf))!=-1){if(out.size()+n>2*1024*1024)throw new java.io.IOException("VIP GIF too large");out.write(buf,0,n);}data=out.toByteArray();VIP_BYTES.put(key,data);break;}}
             }
         }
@@ -59,7 +60,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
         if(!"bubble".equals(kind)){sx=sy=Math.min(sx,sy);}
         c.save();c.translate(b.exactCenterX()-movie.width()*sx/2,b.exactCenterY()-movie.height()*sy/2);
         c.scale(sx,sy);movie.draw(c,0,0);c.restore();
-        if(isVisible()&&getCallback()!=null&&android.animation.ValueAnimator.areAnimatorsEnabled()){unscheduleSelf(next);scheduleSelf(next,SystemClock.uptimeMillis()+100);}
+        if(isVisible()&&getCallback()!=null&&android.animation.ValueAnimator.areAnimatorsEnabled()){unscheduleSelf(next);scheduleSelf(next,SystemClock.uptimeMillis()+80);}
     }
     @Override public boolean setVisible(boolean visible,boolean restart){
         if(!visible)unscheduleSelf(next);
