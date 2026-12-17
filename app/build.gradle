@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 587; versionName '10.0.308'
+        versionCode 588; versionName '10.0.309'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
