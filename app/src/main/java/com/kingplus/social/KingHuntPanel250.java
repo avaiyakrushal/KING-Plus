@@ -200,6 +200,7 @@ final class KingHuntPanel250 {
   if(title.equals("Daily Hunt Ranking"))return leaders.toString()+todayPlayed+":"+todayWon+":"+playerCount+":"+myRank312+connected312;
   if(title.equals("Yesterday’s ranking"))return previousDay311.toString()+connected312;
   if(title.equals("My Bonuses"))return bonuses311.toString()+connected312;
+  if(title.equals("My picks"))return round+":"+java.util.Arrays.toString(bets)+":"+balance+":"+localWin;
   if(title.startsWith("My Rounds"))return myRounds311.toString()+round+":"+total+":"+myFilter315+connected312;
   if(title.equals("Hunt Levels"))return xp293+":"+levelVerified311+":"+connected312;
   return "";
@@ -214,6 +215,7 @@ final class KingHuntPanel250 {
    case "Daily Hunt Ranking":showLeague311(false);break;
    case "Yesterday’s ranking":showLeague311(true);break;
    case "My Bonuses":showBonuses311();break;
+   case "My picks":if(localWin>=0)roundDetail311(demoRound313(localRound));else showPickSummary318();break;
    case "My Rounds • Latest 50":showRounds();break;
    case "Hunt Levels":showLevel293();break;
   }
@@ -426,6 +428,25 @@ final class KingHuntPanel250 {
   for(Object o:myRounds311)if(o instanceof Map){Map<?,?> r=(Map<?,?>)o;long id=num(r,"round",-1);if(id>=0&&seen.add(id))sorted.add(r);}
   sorted.sort((x,y)->Long.compare(num(y,"round",0),num(x,"round",0)));return sorted;
  }
+ private void showPickSummary318(){
+  if(!practice||!current())return;
+  ScrollView scroll=new ScrollView(a);
+  LinearLayout sheet=column311();scroll.addView(sheet);
+  sheet.addView(section311("Round #"+points311(KingHuntPlay314.publicRound(round)),0xffffe694));
+  sheet.addView(text("Placed "+points311(total)+"  •  Remaining "+points311(balance),14,Color.WHITE));
+  if(total==0)sheet.addView(text("Tap an animal or use Split to choose different amounts.",13,0xffd7ebff));
+  for(int i=0;i<8;i++)if(bets[i]>0){
+   LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);
+   row.addView(animalImage(i),dp(39),dp(39));
+   long award=KingHuntPlay314.award(balance,bets,i);
+   add(row,text(name(i)+" ×"+KingHuntPlay314.multiplier(i)+"\n"+points311(bets[i]),12,Color.WHITE),52,1);
+   add(row,text("If drawn\n"+points311(award),12,0xffffd888),52,1);
+   add(row,text("Net\n"+signedPoints311(award-total),12,award>=total?0xff95f4ce:0xffffafc7),52,1);
+   sheet.addView(row);
+  }
+  sheet.addView(text("Demo points only. Net includes every pick in this round. An unselected animal returns zero.",12,0xffdec9ff));
+  panel("My picks",scroll);
+ }
  private void showRounds(){
   ScrollView scroll=new ScrollView(a);LinearLayout list=column311();scroll.addView(list);
   LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("Round history",()->historySheet()),38,1);add(nav,smallAction311("Refresh",()->requestHistory312(0)),38,1);list.addView(nav);
@@ -439,6 +460,12 @@ final class KingHuntPanel250 {
     long played=0,awarded=0;for(Map<?,?> entry:records){played+=num(entry,"stake",0);awarded+=num(entry,"award",0);}
     list.addView(section311("Your last "+records.size()+" completed picks",0xffffd57a));
     LinearLayout stats=new LinearLayout(a);stat311(stats,"Placed",points311(played),Color.WHITE);stat311(stats,"Award",points311(awarded),0xffffda80);stat311(stats,"Net",signedPoints311(awarded-played),awarded>=played?0xff9be9ba:0xffffa7b0);list.addView(stats);
+    int up318=0,down318=0,even318=0;
+    for(Map<?,?> record:records){
+     long diff=num(record,"award",0)-num(record,"stake",0);
+     if(diff>0)up318++;else if(diff<0)down318++;else even318++;
+    }
+    list.addView(text("Gain "+up318+"   •   Loss "+down318+"   •   Even "+even318,13,0xffcdefff));
     LinearLayout filters=new LinearLayout(a);String[] kinds={"All","Net gain","Net loss","Even"};
     for(int i=0;i<kinds.length;i++){final int choice=i;TextView tab=smallAction311(kinds[i],()->{myFilter315=choice;showRounds();});if(myFilter315==i)tab.setBackground(bg(0xff94612c,0xff523d56,0xffffdc89,9));add(filters,tab,38,1);}list.addView(filters);
    }
@@ -703,6 +730,7 @@ final class KingHuntPanel250 {
    }else if(autoEnabled293&&r!=previousRound+1){autoEnabled293=false;auto293.setText("Auto");}
   }
   if(destination<0){destination=KingHuntDemo313.winner(r);savePractice();}
+  if(phase>=KingHuntSpin261.TEST_PICK)steps317.clear();
   if(phase>=KingHuntSpin261.TEST_PICK)lockedRound315=Math.max(lockedRound315,r);
    open=KingHuntReview315.canEdit(now,r,localWin>=0,lockedRound315);
   // Re-check actual UTC at the tap; the last rendered frame is not permission.
@@ -883,7 +911,12 @@ final class KingHuntPanel250 {
   previous=text("Last result",11,0xffffe99f);previous.setSingleLine(true);previous.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->winnersSheet());previous.setBackground(bg(0xff765025,0xff33214d,0xffd7ad5a,9));add(levels,previous,30,2.2f);TextView chest=text("↗",19,0xffffdd73);chest.setOnClickListener(v->showLevel293());add(levels,chest,30,.45f);body.addView(levels);
   roundInfo314=text("Loading round…",12,0xffffdda0);roundInfo314.setVisibility(DUMMY_HUNT_ONLY292?View.VISIBLE:View.GONE);roundInfo314.setSingleLine(true);roundInfo314.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);body.addView(roundInfo314,-1,dp(24));
   phaseProgress314=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);phaseProgress314.setVisibility(DUMMY_HUNT_ONLY292?View.VISIBLE:View.GONE);phaseProgress314.setMax(1000);phaseProgress314.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffcf68));body.addView(phaseProgress314,-1,dp(5));
-  body.addView(text("Select points, then tap an animal",12,0xffcbb9ff),-1,dp(22));
+  if(DUMMY_HUNT_ONLY292){
+   TextView preview318=smallAction311("My picks • View points by animal  ›",()->{
+    if(localWin>=0)roundDetail311(demoRound313(localRound));else showPickSummary318();
+   });
+   body.addView(preview318,-1,dp(36));
+  }else body.addView(text("Select points, then tap an animal",12,0xffcbb9ff),-1,dp(22));
   banner=new LinearLayout(a);
   board286=new LinearLayout(a);board286.setOrientation(LinearLayout.VERTICAL);body.addView(board286);
   result286=new LinearLayout(a);result286.setOrientation(LinearLayout.VERTICAL);result286.setGravity(Gravity.CENTER);result286.setBackground(bg(0xff21134f,0xff4a2687,0xffa47ae8,12));result286.setVisibility(View.GONE);body.addView(result286);

@@ -46,6 +46,12 @@ public final class OnlineLudoBoardView extends View {
     }
     void resetDice(){java.util.Arrays.fill(faces,1);walk=roller=pressed=-1;rollingUntil=0;invalidate();}
     void animateRoll(int seat){roller=seat;rollingUntil=android.os.SystemClock.uptimeMillis()+335;invalidate();}
+    boolean canRoll318(int seat){return seat==dieSeat&&roll253!=null&&state!=null;}
+    void rollFromSeat318(int seat){
+        if(canRoll318(seat)&&android.os.SystemClock.uptimeMillis()>=rollingUntil){
+            animateRoll(seat);roll253.run();
+        }
+    }
     private Runnable roll253;
     private final int[] faces={1,1,1,1};
     void setRoll253(int seat,Runnable roll){dieSeat=seat;roll253=roll;invalidate();}
@@ -102,7 +108,7 @@ public final class OnlineLudoBoardView extends View {
         }
         if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
             if(touchRevision!=n(state.get("revision"),-1)||movableSeat<0||movableSeat>3)return true;
-            float radius=getWidth()/15f*.48f;
+            float radius=getWidth()/15f*.65f;
             int selected=-1,count=0;float nearest=radius*radius;
             for(int k=0;k<4;k++){
                 if((movableMask&(1<<k))==0)continue;
@@ -139,9 +145,47 @@ public final class OnlineLudoBoardView extends View {
     private int n(Object v,int fallback){return v instanceof Number?((Number)v).intValue():fallback;}
     private void rect(Canvas c,float x,float y,float w,float h,int color){paint.setColor(color);paint.setStyle(Paint.Style.FILL);c.drawRect(x,y,x+w,y+h,paint);}
     private void text(Canvas c,String value,float x,float y,float size,int color){paint.setColor(color);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(size);paint.setStyle(Paint.Style.FILL);c.drawText(value,x,y-(paint.ascent()+paint.descent())/2,paint);}
+    private static final int[] DEEP={0xff940c3e,0xff0545a2,0xffa54704,0xff006457};
+    private static final int[] LIGHT={0xffffc3d6,0xffa4f5ff,0xfffff5b0,0xffa4ffdd};
+    private void pool(Canvas c,int i,float x,float y,float u){
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new android.graphics.RadialGradient((x+2)*u,(y+1)*u,6.4f*u,
+            new int[]{COLORS[i],DEEP[i],0xff0a1834},new float[]{0,.62f,1},android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(x*u,y*u,(x+6)*u,(y+6)*u,paint);paint.setShader(null);
+        paint.setColor(0xaa071931);
+        c.drawRoundRect((x+.68f)*u,(y+.86f)*u,(x+5.32f)*u,(y+5.14f)*u,.94f*u,.94f*u,paint);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.045f*u);paint.setColor(0xaaffffff);
+        c.drawRoundRect((x+.68f)*u,(y+.86f)*u,(x+5.32f)*u,(y+5.14f)*u,.94f*u,.94f*u,paint);
+    }
+    static void water(Paint paint,Canvas c,int seat,int number,float x,float y,float size,boolean active){
+        float r=.435f*size;
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0x65031630);
+        c.drawOval(x-r,y+.49f*r,x+r,y+1.1f*r,paint);
+        if(active){
+            paint.setColor(0xffffc63a);c.drawCircle(x,y,r*1.24f,paint);
+            paint.setColor(0xff322039);c.drawCircle(x,y,r*1.12f,paint);
+        }
+        Path bead=new Path();
+        bead.moveTo(x,y-1.42f*r);
+        bead.cubicTo(x+.28f*r,y-.92f*r,x+r,y-.5f*r,x+r,y+.08f*r);
+        bead.cubicTo(x+r,y+1.27f*r,x-r,y+1.27f*r,x-r,y+.08f*r);
+        bead.cubicTo(x-r,y-.5f*r,x-.28f*r,y-.92f*r,x,y-1.42f*r);bead.close();
+        paint.setShader(new android.graphics.RadialGradient(x+.13f*r,y+.55f*r,1.65f*r,
+            new int[]{LIGHT[seat],COLORS[seat],DEEP[seat],LIGHT[seat]},new float[]{0,.46f,.74f,1},android.graphics.Shader.TileMode.CLAMP));
+        c.drawPath(bead,paint);paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(r*.085f);paint.setColor(0xff0d1834);c.drawPath(bead,paint);
+        paint.setStrokeWidth(r*.038f);paint.setColor(0xebffffff);c.drawPath(bead,paint);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0xddffffff);
+        c.drawOval(x-.59f*r,y-.55f*r,x-.23f*r,y-.28f*r,paint);
+        c.drawCircle(x+.51f*r,y+.49f*r,r*.088f,paint);
+        paint.setColor(0x89ffffff);c.drawOval(x-.35f*r,y+.66f*r,x+.31f*r,y+.8f*r,paint);
+        paint.setColor(0xff091830);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(.94f*r);
+        c.drawText(String.valueOf(number),x,y+.11f*r-(paint.ascent()+paint.descent())/2,paint);
+    }
     @Override protected void onDraw(Canvas c){super.onDraw(c);float u=getWidth()/15f;rect(c,0,0,getWidth(),getHeight(),0xffeee9f6);
         int[][] corners={{0,0},{9,0},{9,9},{0,9}};
-        for(int seat=0;seat<4;seat++){int x=corners[seat][0],y=corners[seat][1];rect(c,x*u,y*u,6*u,6*u,COLORS[seat]);paint.setColor(0xfffbf8ff);c.drawRoundRect((x+.9f)*u,(y+.9f)*u,(x+5.1f)*u,(y+5.1f)*u,.6f*u,.6f*u,paint);}
+        if(u<=0)return;
+        for(int seat=0;seat<4;seat++)pool(c,seat,corners[seat][0],corners[seat][1],u);
         for(int square=0;square<52;square++){int[] p=TRACK[square];int color=square%13==0?COLORS[square/13]:Color.WHITE;rect(c,p[0]*u,p[1]*u,u,u,color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u*.025f);paint.setColor(0xffb9adc8);c.drawRect(p[0]*u,p[1]*u,(p[0]+1)*u,(p[1]+1)*u,paint);if(square%13==8||square%13==0)text(c,"★",(p[0]+.5f)*u,(p[1]+.5f)*u,u*.76f,0xff39284d);}
         for(int seat=0;seat<4;seat++)for(int k=0;k<5;k++){float[] p=home(seat,k);rect(c,p[0]*u,p[1]*u,u,u,COLORS[seat]);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u*.025f);paint.setColor(0xffeee9f6);c.drawRect(p[0]*u,p[1]*u,(p[0]+1)*u,(p[1]+1)*u,paint);}
         int[][] edges={{6,6,6,9},{6,6,9,6},{9,6,9,9},{6,9,9,9}};
@@ -160,7 +204,10 @@ public final class OnlineLudoBoardView extends View {
             float[] lane=home(seat,2);
             text(c,arrows[seat],(lane[0]+.5f)*u,(lane[1]+.5f)*u,u*.86f,0xff22253d);
         }
-        for(int seat=0;seat<4;seat++){if(capacity==2&&(seat==1||seat==3))continue;int cx=corners[seat][0],cy=corners[seat][1];
+        for(int seat=0;seat<4;seat++){if(capacity==2&&(seat==1||seat==3)){
+                text(c,seat==1?"KING":"LUDO",(corners[seat][0]+3)*u,(corners[seat][1]+3)*u,u*.82f,0xffc6eeff);
+                continue;
+            }int cx=corners[seat][0],cy=corners[seat][1];
             int finished=0;
             for(int j=0;j<4;j++)if(seat*4+j<pieces.size()&&n(pieces.get(seat*4+j),-1)==56)finished++;
             String title=labels[seat];
@@ -171,16 +218,16 @@ public final class OnlineLudoBoardView extends View {
             }
             paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);paint.setTextSize(.52f*u);
             title=android.text.TextUtils.ellipsize(title,new android.text.TextPaint(paint),4.95f*u,android.text.TextUtils.TruncateAt.END).toString();
-            text(c,title,(cx+3)*u,(cy+.44f)*u,.52f*u,0xff101930);
-            text(c,(seat==turn?"▶  ":"")+finished+" / 4  HOME",(cx+3)*u,(cy+5.55f)*u,.43f*u,0xff101930);
+            text(c,title,(cx+3)*u,(cy+.44f)*u,.52f*u,Color.WHITE);
+            text(c,(seat==turn?"▶  ":"")+finished+" / 4  HOME",(cx+3)*u,(cy+5.55f)*u,.43f*u,0xffe0f6ff);
             if(seat==turn){paint.setStyle(Paint.Style.STROKE);paint.setColor(0xfffff6b2);paint.setStrokeWidth(u*.11f);c.drawRoundRect((cx+.1f)*u,(cy+.1f)*u,(cx+5.9f)*u,(cy+5.9f)*u,.25f*u,.25f*u,paint);}
             dice253(c,seat,(cx+3)*u,(cy+3)*u,u,turn==seat);
             for(int k=0;k<4;k++){
-            paint.setStyle(Paint.Style.FILL);paint.setColor(COLORS[seat]);paint.setAlpha(68);
-            c.drawCircle((cx+2+(k%2)*2)*u,(cy+2+(k/2)*2)*u,u*.57f,paint);paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);paint.setColor(COLORS[seat]);paint.setAlpha(86);
+            c.drawCircle((cx+1.81f+(k%2)*2.38f)*u,(cy+1.96f+(k/2)*2.08f)*u,u*.69f,paint);paint.setAlpha(255);
             int index=seat*4+k,pos=index<pieces.size()?n(pieces.get(index),-1):-1;float x,y;
             if(index==walk&&pos==walkTo){int step=(int)((android.os.SystemClock.uptimeMillis()-walkedAt)/95);if(step<walkTo-walkFrom){pos=walkFrom+step;postInvalidateOnAnimation();}else walk=-1;}
-            if(pos<0){x=corners[seat][0]+2f+(k%2)*2;y=corners[seat][1]+2f+(k/2)*2;}
+            if(pos<0){x=corners[seat][0]+1.81f+(k%2)*2.38f;y=corners[seat][1]+1.96f+(k/2)*2.08f;}
             else if(pos>=56){x=7.5f+(seat==0?-1:seat==2?1:0);y=7.5f+(seat==1?-1:seat==3?1:0);}
             else {float[] p=pos<=50?new float[]{TRACK[(seat*13+pos)%52][0],TRACK[(seat*13+pos)%52][1]}:home(seat,pos-51);x=p[0]+.5f;y=p[1]+.5f;}
             int cell=cell(seat,pos),count=cell<0?1:occupancy[cell];
@@ -194,13 +241,8 @@ public final class OnlineLudoBoardView extends View {
             c.save();c.scale(scale,scale,x*u,y*u);
             centersX[index]=x*u;centersY[index]=y*u;
             boolean eligible=seat==movableSeat&&(movableMask&(1<<k))!=0;
-            paint.setStyle(Paint.Style.FILL);paint.setColor(0x40000000);c.drawCircle(x*u,y*u+u*.09f,u*.35f,paint);
-            if(eligible){paint.setColor(0xff39243b);c.drawCircle(x*u,y*u,u*.55f,paint);paint.setColor(0xffffe77c);c.drawCircle(x*u,y*u,u*.5f,paint);}
-            paint.setColor(0xff39243b);c.drawOval((x-.39f)*u,(y+.06f)*u,(x+.39f)*u,(y+.4f)*u,paint);
-            paint.setColor(COLORS[seat]);c.drawOval((x-.36f)*u,(y+.02f)*u,(x+.36f)*u,(y+.32f)*u,paint);
-            y-=.12f;
-            paint.setShader(new android.graphics.RadialGradient(x*u-u*.1f,y*u-u*.14f,u*.65f,new int[]{0xfffafafa,COLORS[seat],0xff39243b},new float[]{0f,.36f,1f},android.graphics.Shader.TileMode.CLAMP));
-            c.drawCircle(x*u,y*u,u*.32f,paint);paint.setShader(null);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u*.065f);paint.setColor(seat==turn?Color.WHITE:0xff463653);c.drawCircle(x*u,y*u,u*.32f,paint);text(c,String.valueOf(k+1),x*u,y*u,u*.39f,Color.BLACK);c.restore();
+            water(paint,c,seat,k+1,x*u,y*u,pos<0?u*1.39f:u,eligible);
+            c.restore();
         }}
     }
     private float[] home(int seat,int k){switch(seat){case 0:return new float[]{1+k,7};case 1:return new float[]{7,1+k};case 2:return new float[]{13-k,7};default:return new float[]{7,13-k};}}
