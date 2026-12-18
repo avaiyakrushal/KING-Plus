@@ -323,7 +323,7 @@ final class KingHuntPanel250 {
    int rim=place==0?0xffffd354:place==1?0xffd9eaff:0xffffae83;
    int size=large?(place==0?76:60):practice?(place==0?52:42):(place==0?43:35);
    LinearLayout slot=new LinearLayout(a);slot.setOrientation(LinearLayout.VERTICAL);slot.setGravity(Gravity.CENTER);
-   slot.addView(text("#"+(place+1),large?16:12,rim));
+   slot.addView(text("Top "+(place+1),large?16:12,rim));
    if(practice&&place==0)slot.addView(text("♛",22,rim),-1,dp(25));
    if(occupied)slot.addView(portrait(info,size,rim),dp(size),dp(size));
    else {TextView vacant=text("—",size/2,rim);vacant.setBackground(bg(0xff392365,0xff21144b,rim,size));slot.addView(vacant,dp(size),dp(size));}

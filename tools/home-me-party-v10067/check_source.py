@@ -741,7 +741,11 @@ print('PASS Hunt row-major path, deceleration and clearly marked sample Top 1/2/
 
 # Reference video: separate 25s selection, 7s spin, 5s result in offline test mode.
 assert 'KingHuntDemo313.roundAt(now)' in hunt275 and 'KingHuntDemo313.phaseAt(now)' in hunt275
-assert 'open=phase<KingHuntSpin261.TEST_PICK;' in hunt275
+assert 'open=KingHuntReview315.canEdit(now,r,localWin>=0,lockedRound315);' in hunt275
+assert 'if(phase>=KingHuntSpin261.TEST_PICK)lockedRound315=Math.max(lockedRound315,r);' in hunt275
+review315=(java/'KingHuntReview315.java').read_text()
+assert 'KingHuntPlay314.canEdit(now,round)' in review315 and 'round==lockedRound&&phase==0' in review315
+assert 'putLong("lockedRound315",lockedRound315)' in hunt275 and 'saved.getLong("lockedRound315"' in hunt275
 assert 'if(showingResult&&localWin<0)settlePractice(r,destination);' in hunt275
 assert 'board286.setVisibility(result?View.GONE:View.VISIBLE)' in hunt275
 assert 'result286.setVisibility(result?View.VISIBLE:View.GONE)' in hunt275
@@ -895,3 +899,10 @@ assert 'Top 5' in hunt275 and 'Ranks 6–50' in hunt275
 assert 'My Rounds • Latest 50' in hunt275 and 'My Bonuses' in hunt275
 assert 'level293.setVisibility(View.GONE)' not in hunt275
 print('PASS 50 internal Hunt levels and shared history/ranking/detail pages')
+
+# V315: completed-only round lookup, exact net filters and persistent lock against clock rollback.
+assert 'KingHuntReview315.findRound(input.getText().toString(),demoClock313())' in hunt275
+assert 'KingHuntReview315.isCompleted(num(item,"round",-1),demoClock313())' in hunt275
+assert 'KingHuntReview315.matches' in hunt275 and 'KingHuntReview315.netMatches' in hunt275
+assert 'latest-KingHuntDemo313.FIRST_ROUND+1' in review315
+print('PASS Hunt completed-only archive lookup, net filters and persistent draw lock')
