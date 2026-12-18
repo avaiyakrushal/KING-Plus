@@ -23,6 +23,13 @@ final class KingHuntPlay314 {
         return left;
     }
     // Only called during the selection phase: return exactly the pending points.
+    static long undo(long balance,long[] picks,long[] last){
+        long pending=total(picks),refund=total(last);
+        if(balance<0||balance>MAX||pending<0||pending>MAX-balance||refund<=0||refund>pending)return -1;
+        for(int i=0;i<8;i++)if(last[i]>picks[i])return -1;
+        for(int i=0;i<8;i++)picks[i]-=last[i];
+        return balance+refund;
+    }
     static long clear(long balance,long[] picks){
         long paid=total(picks);
         if(balance<0||balance>MAX||paid<0||paid>MAX-balance)return -1;

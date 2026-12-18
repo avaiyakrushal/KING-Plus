@@ -112,7 +112,38 @@ final class KingHuntPanel250 {
   box.addView(text("Free game points only • no recharge, purchases, transfers or cash value",12,0xffffe2a3));panel("How to Play",scroll);
  }
  private void resize293(){if(dialog==null||dialog.getWindow()==null)return;android.util.DisplayMetrics dm=a.getResources().getDisplayMetrics();dialog.getWindow().setLayout(expanded293?dm.widthPixels:Math.min(dp(396),dm.widthPixels),-2);dialog.getWindow().setGravity(gravity293);}
- private void autoToggle293(){if(!practice)return;if(autoEnabled293){autoEnabled293=false;auto293.setText("Auto");return;}if(total==0){Toast.makeText(a,"Place a test pick first",Toast.LENGTH_SHORT).show();return;}new AlertDialog.Builder(a).setTitle("Repeat demo picks?").setMessage("Repeat the selected free test amounts next round while Hunt is open. Tap Auto again to stop. No real wallet is used.").setNegativeButton("Cancel",null).setPositiveButton("Start",(d,w)->{if(current()&&open&&total>0){System.arraycopy(bets,0,repeat293,0,8);autoEnabled293=true;auto293.setText("Auto ON");}}).show();}
+ private TextView undo317,again317;
+ private final java.util.ArrayDeque<long[]> steps317=new java.util.ArrayDeque<>();
+ private void remember317(long[] extra){
+  if(steps317.size()>=64)steps317.removeFirst();
+  steps317.addLast(extra.clone());
+ }
+ private void repeatLast317(){
+  if(!practice||!current()||!open||total!=0||demoReceipts313.isEmpty())return;
+  final long id=round;
+  Map<String,Object> last=demoReceipts313.get(0);
+  if(!KingHuntReview315.isCompleted(num(last,"round",-1),demoClock313()))return;
+  Object raw=last.get("amounts");
+  if(!(raw instanceof java.util.List)||((java.util.List<?>)raw).size()!=8)return;
+  long[] extra=new long[8];StringBuilder lines=new StringBuilder();
+  for(int i=0;i<8;i++){
+   Object value=((java.util.List<?>)raw).get(i);
+   if(!(value instanceof Number))return;
+   extra[i]=((Number)value).longValue();
+   if(extra[i]>0)lines.append(name(i)).append("   ").append(points311(extra[i])).append("\n");
+  }
+  long cost=KingHuntPlay314.total(extra);
+  if(cost<=0||cost>balance){Toast.makeText(a,"Not enough demo points",Toast.LENGTH_SHORT).show();return;}
+  new AlertDialog.Builder(a).setTitle("Repeat last played round?")
+   .setMessage(lines.toString()+"\nTotal "+points311(cost)+" demo points • this round only")
+   .setNegativeButton("Cancel",null).setPositiveButton("Repeat",(d,w)->{
+    if(!current()||!practice||round!=id||total!=0||!KingHuntReview315.canEdit(demoClock313(),id,localWin>=0,lockedRound315)){
+     Toast.makeText(a,"Round or picks changed • nothing repeated",Toast.LENGTH_SHORT).show();return;
+    }
+    allocation=extra;try{call("pick",-2);}finally{allocation=null;}
+   }).show();
+ }
+ private void autoToggle293(){if(!practice)return;if(autoEnabled293){autoEnabled293=false;auto293.setText("Auto");return;}if(total==0||!open){Toast.makeText(a,"Place a test pick first",Toast.LENGTH_SHORT).show();return;}final long autoRound317=round;new AlertDialog.Builder(a).setTitle("Repeat demo picks?").setMessage("Repeat the selected free test amounts next round while Hunt is open. Tap Auto again to stop. No real wallet is used.").setNegativeButton("Cancel",null).setPositiveButton("Start",(d,w)->{if(current()&&open&&total>0&&autoRound317==round&&KingHuntReview315.canEdit(demoClock313(),round,localWin>=0,lockedRound315)){System.arraycopy(bets,0,repeat293,0,8);autoEnabled293=true;auto293.setText("Auto ON");}}).show();}
 
 
  private java.util.List<?> leaders=java.util.Collections.emptyList();
@@ -661,14 +692,14 @@ final class KingHuntPanel250 {
   long now=demoClock313(),r=KingHuntDemo313.roundAt(now);
   long phase=KingHuntDemo313.phaseAt(now);
   if(KingHuntReview315.clockBlocked(now,localRound,localWin>=0,lockedRound315)){open=false;autoEnabled293=false;auto293.setText("Auto");round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();deadline=0;timer.setText("Check phone time");status.setText("Enable automatic date and time to continue the shared demo.");updateCards();h.removeCallbacks(poll);h.postDelayed(poll,1000);return;}
-  if(localRound!=r){spin=-1;
+  if(localRound!=r){spin=-1;steps317.clear();
       if(localRound>=0&&localWin<0){
     settlePractice(localRound,KingHuntDemo313.winner(localRound));
    }
    java.util.Arrays.fill(bets,0);localWin=-1;localAward286=0;localRound=r;destination=KingHuntDemo313.winner(r);
    if(autoEnabled293&&KingHuntPlay314.canEdit(now,r)&&previousRound>=0&&r==previousRound+1){
     long left=KingHuntPlay314.place(localBalance,bets,repeat293);
-    if(left>=0)localBalance=left;else{autoEnabled293=false;auto293.setText("Auto");}
+    if(left>=0){localBalance=left;remember317(repeat293);}else{autoEnabled293=false;auto293.setText("Auto");}
    }else if(autoEnabled293&&r!=previousRound+1){autoEnabled293=false;auto293.setText("Auto");}
   }
   if(destination<0){destination=KingHuntDemo313.winner(r);savePractice();}
@@ -679,11 +710,18 @@ final class KingHuntPanel250 {
    long[] extra=new long[8];
    for(int i=0;i<8;i++)extra[i]=animal==-2&&allocation!=null?allocation[i]:(animal==-1||animal==i?stake:0);
    long left=KingHuntPlay314.place(localBalance,bets,extra);
-   if(left>=0){localBalance=left;if(autoEnabled293)System.arraycopy(bets,0,repeat293,0,8);}
+   if(left>=0){localBalance=left;remember317(extra);if(autoEnabled293)System.arraycopy(bets,0,repeat293,0,8);}
    else Toast.makeText(a,"Choose a smaller test amount",Toast.LENGTH_SHORT).show();
+  }else if("undo".equals(action)&&round==r&&open&&!steps317.isEmpty()){
+   long left=KingHuntPlay314.undo(localBalance,bets,steps317.peekLast());
+   if(left>=0){
+    steps317.removeLast();localBalance=left;
+    System.arraycopy(bets,0,repeat293,0,8);
+    if(KingHuntPlay314.total(bets)==0){autoEnabled293=false;auto293.setText("Auto");}
+   }
   }else if("clear".equals(action)&&round==r&&open){
    long restored=KingHuntPlay314.clear(localBalance,bets);
-   if(restored>=0){localBalance=restored;autoEnabled293=false;auto293.setText("Auto");java.util.Arrays.fill(repeat293,0);}
+   if(restored>=0){steps317.clear();localBalance=restored;autoEnabled293=false;auto293.setText("Auto");java.util.Arrays.fill(repeat293,0);}
   }else if("pick".equals(action)||"clear".equals(action))Toast.makeText(a,"Selection closed • wait for next round",Toast.LENGTH_SHORT).show();
   round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();
   long start=r*KingHuntSpin261.TEST_PERIOD;
@@ -692,7 +730,7 @@ final class KingHuntPanel250 {
   deadline=open?start+KingHuntSpin261.TEST_PICK:showingResult?start+KingHuntSpin261.TEST_PERIOD:revealAt;
   if(showingResult&&localWin<0)settlePractice(r,destination);
   winner=localWin;balance=localBalance;demoHistory313(previousRound!=localRound||previousWinner!=localWin);demoRank313();render();showTestPhase286(showingResult);refreshVisible312();
-  if(previousRound!=localRound||previousWinner!=localWin||previousLock!=lockedRound315||"pick".equals(action)||"clear".equals(action))savePractice();
+  if(previousRound!=localRound||previousWinner!=localWin||previousLock!=lockedRound315||"undo".equals(action)||"pick".equals(action)||"clear".equals(action))savePractice();
   if(balance==0&&total==0&&open)status.setText("Tap test balance to reset points to 200,000");
   h.removeCallbacks(poll);h.postDelayed(poll,Math.max(1,Math.min(500,deadline-now)));
  }
@@ -886,7 +924,7 @@ final class KingHuntPanel250 {
   status=text("Connecting…",11,0xffffe2a0);body.addView(status);
   practiceButton276=text("Play Test Hunt • 200,000 free test points",12,0xffffe79a);practiceButton276.setOnClickListener(v->confirmPractice276());body.addView(practiceButton276,-1,dp(36));
   status.setOnClickListener(v->{if(!practice&&!open&&!busy){nextAttempt312=0;call("view",-1);}
-   if(practice&&open&&balance==0&&total==0){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}});
+   if(practice&&open&&balance==0&&total==0&&KingHuntReview315.canEdit(demoClock313(),round,localWin>=0,lockedRound315)){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}});
   LinearLayout amounts=new LinearLayout(a);amounts.setBackground(bg(0xff9974ed,0xff5b3dbe,0xffc4a5ff,12));
   auto293=text("Auto",12,0xff183c65);auto293.setBackground(bg(0xffb6edff,0xff379ce3,0xffb7eaff,20));auto293.setOnClickListener(v->autoToggle293());
   for(int j=0;j<5;j++){int value=values[j];chips[j]=text(points311(value),13,0xff243469);chips[j].setOnClickListener(v->{if(open&&huntBalanceKnown271&&!busy){stake=value;styleChips();render();}});add(amounts,chips[j],44,1);}
@@ -899,6 +937,12 @@ final class KingHuntPanel250 {
   });
   add(actions,auto293,40,1);add(actions,batch,40,1.8f);add(actions,splitButton,40,1);add(actions,clear314,40,1);
   body.addView(actions);
+  if(DUMMY_HUNT_ONLY292){
+   LinearLayout edit317=new LinearLayout(a);
+   undo317=smallAction311("↶ Undo last",()->{if(practice&&open)call("undo",-1);});
+   again317=smallAction311("Repeat last round",this::repeatLast317);
+   add(edit317,undo317,40,1);add(edit317,again317,40,1.3f);body.addView(edit317);
+  }
   menu.setOnClickListener(v->{
    LinearLayout options=new LinearLayout(a);options.setOrientation(LinearLayout.VERTICAL);
    if(a instanceof PartyActivity)PartyActivity.addBoardMic255(a,options,room);
@@ -944,7 +988,7 @@ final class KingHuntPanel250 {
   leaderboard="Common-clock demo • example ranking only";
   league.setText("🏆");
   previous.setCompoundDrawables(null,null,null,null);previous.setText("Test result");
-  walletDisplay271.setText("SYNCED DEMO • no billing • real wallet untouched");walletDisplay271.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Free demo balance").setMessage("Your Hunt points are separate from recharge diamonds. Reset test points to 200,000? Current picks must finish first.").setNegativeButton("Cancel",null).setPositiveButton("Reset",(d,w)->{if(current()&&open&&total==0){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}else Toast.makeText(a,"Wait for the next round",Toast.LENGTH_SHORT).show();}).show());walletDisplay271.setContentDescription("Local test points cannot be exchanged or gifted");
+  walletDisplay271.setText("SYNCED DEMO • no billing • real wallet untouched");walletDisplay271.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Free demo balance").setMessage("Your Hunt points are separate from recharge diamonds. Reset test points to 200,000? Current picks must finish first.").setNegativeButton("Cancel",null).setPositiveButton("Reset",(d,w)->{if(current()&&open&&total==0&&KingHuntReview315.canEdit(demoClock313(),round,localWin>=0,lockedRound315)){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}else Toast.makeText(a,"Wait for the next round",Toast.LENGTH_SHORT).show();}).show());walletDisplay271.setContentDescription("Local test points cannot be exchanged or gifted");
   practiceButton276.setText("DEMO HUNT • free test points only");practiceButton276.setEnabled(false);practiceButton276.setVisibility(View.GONE);
   restorePractice();styleChips();practice253("view",-1);
  }
@@ -986,7 +1030,7 @@ final class KingHuntPanel250 {
   int lit=rolling?KingHuntSpin261.atDuration(round,phase-KingHuntSpin261.TEST_PICK,destination,KingHuntSpin261.TEST_SPIN):-1;
   if(lit!=spin){spin=lit;updateCards();}
   if(rolling)status.setText("Picks closed • drawing…");
-  else if(result)status.setText("Round completed • next round shortly");
+  else if(result)status.setText(name(localWin)+factor(localWin)+" • "+(total>0?"Net "+signedPoints311(localAward286-total):"No picks")+" • next round shortly");
  }
  private long serverNow(){return anchorServer+SystemClock.elapsedRealtime()-anchorElapsed;}
  private final Runnable tick=new Runnable(){
@@ -1124,6 +1168,11 @@ final class KingHuntPanel250 {
   batch.setText(enough?"All 8\n"+points311(stake*8)+" pts":"All 8\nLower amount");
   batch.setEnabled(enough&&open&&!busy&&serverNow()<deadline);
   batch.setAlpha(batch.isEnabled()?1f:.55f);
+  if(undo317!=null){
+   boolean editing=practice&&open&&!busy&&serverNow()<deadline;
+   undo317.setEnabled(editing&&!steps317.isEmpty());again317.setEnabled(editing&&total==0&&!demoReceipts313.isEmpty());
+   undo317.setAlpha(undo317.isEnabled()?1f:.45f);again317.setAlpha(again317.isEnabled()?1f:.45f);
+  }
   if(clear314!=null){clear314.setVisibility(practice?View.VISIBLE:View.GONE);clear314.setEnabled(practice&&open&&total>0&&serverNow()<deadline);clear314.setAlpha(clear314.isEnabled()?1f:.45f);}
   for(int j=0;j<chips.length;j++)if(chips[j]!=null){chips[j].setEnabled(open&&values[j]<=balance&&!busy&&serverNow()<deadline);chips[j].setAlpha(chips[j].isEnabled()?1f:.5f);}
   if(custom!=null){custom.setEnabled(open&&balance>0&&!busy&&serverNow()<deadline);custom.setAlpha(custom.isEnabled()?1f:.5f);}

@@ -20,8 +20,12 @@ public class KingLudoLobbyActivity extends Activity {
         TextView back=tv("‹",34,Color.WHITE,false);back.setOnClickListener(v->finish());top.addView(back,new LinearLayout.LayoutParams(dp(46),dp(50)));
         TextView avatar=tv("👑",20,Color.WHITE,true);avatar.setBackground(bg(0x33000000,22));top.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
         TextView title=tv("KING LUDO",14,Color.WHITE,true);title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setPadding(dp(10),0,0,0);top.addView(title,new LinearLayout.LayoutParams(0,dp(50),1));
-        TextView coin=tv("🪙 0",13,Color.WHITE,true);coin.setBackground(bg(0x33000000,18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(78),dp(38));cp.setMargins(dp(4),0,dp(4),0);top.addView(coin,cp);
-        TextView gem=tv("💎 0",13,Color.WHITE,true);gem.setBackground(bg(0x33000000,18));top.addView(gem,new LinearLayout.LayoutParams(dp(78),dp(38)));page.addView(top,new LinearLayout.LayoutParams(-1,dp(56)));
+        TextView help=tv("How to play",14,Color.WHITE,true);help.setBackground(bg(0x44223366,16));
+        help.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("KING Ludo")
+            .setMessage("Offline • Play on one phone or against bots.\nOnline • Create a room, share its code and tap Ready. The host starts the match.\n\nTap your corner die. Roll a six to enter. Tap a highlighted pawn to move clockwise. Stars are safe. Capture, roll six or reach home to roll again. Three sixes pass the turn. Finish all four pawns by exact rolls.")
+            .setPositiveButton("Got it",null).show());
+        top.addView(help,new LinearLayout.LayoutParams(dp(102),dp(44)));page.addView(top,new LinearLayout.LayoutParams(-1,dp(50)));
+        applyInsets317(root);
 
         LudoArt art=new LudoArt(this);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,0,1);ap.setMargins(dp(10),dp(4),dp(10),dp(12));page.addView(art,ap);
 
@@ -31,6 +35,12 @@ public class KingLudoLobbyActivity extends Activity {
 
         TextView info963=tv("Real online Ludo • Create, join or reconnect • Free play",12,0xffd8ecff,true);page.addView(info963,new LinearLayout.LayoutParams(-1,dp(52)));
         setContentView(root);
+    }
+    private void applyInsets317(View root){
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,i)->{
+            androidx.core.graphics.Insets b=i.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            v.setPadding(b.left,b.top,b.right,b.bottom);return i;
+        });
     }
     private LinearLayout.LayoutParams lp(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(72),1);p.setMargins(dp(5),dp(5),dp(5),dp(5));return p;}
     private View mode(String icon,String text,Runnable action){LinearLayout b=new LinearLayout(this);b.setOrientation(LinearLayout.VERTICAL);b.setGravity(Gravity.CENTER);b.setBackground(bg(0xff0f8bd5,12));TextView i=tv(icon,24,Color.WHITE,false);TextView t=tv(text,11,Color.WHITE,true);b.addView(i,new LinearLayout.LayoutParams(-1,dp(38)));b.addView(t,new LinearLayout.LayoutParams(-1,dp(28)));b.setOnClickListener(v->KingSafe.run(this,"ui-action",action));return b;}

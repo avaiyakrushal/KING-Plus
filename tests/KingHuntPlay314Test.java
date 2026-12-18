@@ -3,6 +3,13 @@ import java.util.Arrays;
 public final class KingHuntPlay314Test {
  private static void check(boolean v){if(!v)throw new AssertionError();}
  public static void main(String[] args){
+  long[] board317=new long[8],batch317={1,2,3,4,5,6,7,8},single317={3,0,0,0,0,0,0,0};
+  check(KingHuntPlay314.place(100,board317,batch317)==64);
+  check(KingHuntPlay314.place(64,board317,single317)==61);
+  check(KingHuntPlay314.undo(61,board317,single317)==64&&Arrays.equals(board317,batch317));
+  check(KingHuntPlay314.undo(64,board317,single317)==-1&&Arrays.equals(board317,batch317));
+  check(KingHuntPlay314.undo(64,board317,batch317)==100&&KingHuntPlay314.total(board317)==0);
+  check(KingHuntPlay314.undo(100,board317,batch317)==-1);
   int[] mul={5,5,5,5,10,15,25,45};
   for(int i=0;i<8;i++){
    long[] picks=new long[8],extra=new long[8];extra[i]=100;
