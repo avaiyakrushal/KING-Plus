@@ -20,7 +20,6 @@ import java.util.function.BooleanSupplier;
 /** Practice diamonds have no cash, recharge, transfer or gift value. */
 final class KingHuntPanel250 {
  private static final String[] NAMES={"Rabbit","Cat","Dog","Sheep","Dolphin","Panda","Eagle","Lion"};
- private static final int[] MULT={5,5,5,5,10,15,25,45};
  private final Activity a;private final String room;private final BooleanSupplier active;
  private final Handler h=new Handler(Looper.getMainLooper());
  private final LinearLayout[] cards=new LinearLayout[8];
@@ -38,7 +37,9 @@ final class KingHuntPanel250 {
  private final long[] bets=new long[8];
  private final TextView[] labels=new TextView[8],hotBadges286=new TextView[8];
  private LinearLayout board286,result286;
- private TextView resultTitle286;
+ private TextView resultTitle286,resultBreakdown314,roundInfo314,clear314;
+ private ImageView resultAnimal314;
+ private ProgressBar phaseProgress314;
  private long localAward286;
  private TextView history,custom;
  private final android.graphics.Bitmap[] icons=new android.graphics.Bitmap[8];
@@ -106,7 +107,7 @@ final class KingHuntPanel250 {
  private void showRules293(){
   ScrollView scroll=new ScrollView(a);LinearLayout box=column311();scroll.addView(box);
   String[] title={"Select animals","Shared draw","Round result","Hunt levels"};
-  String[] desc=practice?new String[]{"Select animals using free demo points during the selection time. No recharge or cash.","All phones derive the same public demo result and seven-second draw from automatic UTC device time. The schedule continues when the app is closed.","The board uses sample multipliers. Your picks, points and level stay on this device; sample podium and Top 5 are not actual users.","Levels 1–50 advance by completed local demo points. No real rewards, payments or global ranking."}:new String[]{"Use free Hunt points to select one or more animals during the 20-second selection period.","All Party rooms share the same seven-second draw and result. Entries close when the draw begins.","The shared pool determines awards. If the round is refunded, points are returned. Review past outcomes in Round History.","Levels 1–50 advance by cumulative completed, non-refunded free points. The server confirms progression."};
+  String[] desc=practice?new String[]{"Select a point amount and tap one or more animals during the 25-second selection. Clear returns pending test points before the draw; 7 seconds for the draw, 5 seconds for the result. No recharge or cash.","All phones derive the same public demo result and seven-second draw from automatic UTC device time. The schedule continues when the app is closed.","An awarded amount is your selected points on the winning animal multiplied by its displayed multiplier. Net = award minus all placed points. Hot 1–4 counts the latest 50 completed draws, not future odds. Your own points and level stay on this device; podium and Top 5 are samples.","Levels 1–50 advance by completed local demo points. No real rewards, payments or global ranking."}:new String[]{"Use free Hunt points to select one or more animals during the 20-second selection period.","All Party rooms share the same seven-second draw and result. Entries close when the draw begins.","The shared pool determines awards. If the round is refunded, points are returned. Review past outcomes in Round History.","Levels 1–50 advance by cumulative completed, non-refunded free points. The server confirms progression."};
   for(int i=0;i<title.length;i++){LinearLayout card=card311();card.addView(section311(title[i],0xffffd680));TextView body=text(desc[i],13,0xffeaddff);body.setGravity(Gravity.START);card.addView(body);box.addView(card);}
   box.addView(text("Free game points only • no recharge, purchases, transfers or cash value",12,0xffffe2a3));panel("How to Play",scroll);
  }
@@ -337,7 +338,7 @@ final class KingHuntPanel250 {
   ScrollView scroll=new ScrollView(a);LinearLayout empty=column311();scroll.addView(empty);empty.addView(text("Waiting for a verified completed round",16,0xffe4d7f7));empty.addView(smallAction311("Round history",()->historySheet()));panel("Round Winners",scroll);
  }
  private String leaderboard="Loading…";
- private String factor(int i){return practice?" ×"+MULT[i]:"";}
+ private String factor(int i){return practice&&KingHuntPlay314.multiplier(i)>0?" ×"+KingHuntPlay314.multiplier(i):"";}
  private String rows(Object input,boolean daily){
   StringBuilder out=new StringBuilder();int rank=0;
   if(input instanceof java.util.List)for(Object item:(java.util.List<?>)input){
@@ -434,7 +435,7 @@ final class KingHuntPanel250 {
    LinearLayout line=new LinearLayout(a);line.setGravity(Gravity.CENTER_VERTICAL);
    line.addView(text(name(i)+factor(i),15,0xff412563),new LinearLayout.LayoutParams(0,-2,1));
    EditText field=new EditText(a);inputs[i]=field;field.setHint("0");
-   field.setContentDescription(name(i)+" additional game diamonds");
+   field.setContentDescription(name(i)+" additional free points");
    field.setSingleLine(true);field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
    line.addView(field,new LinearLayout.LayoutParams(0,-2,1));rows.addView(line);
   }
@@ -484,7 +485,7 @@ final class KingHuntPanel250 {
   final long id=round,amount=stake,before=total;
   if(!open||busy||amount>balance/8)return;
   new AlertDialog.Builder(a).setTitle("All 8 animals")
-   .setMessage(amount+" each × 8 = "+(amount*8)+" game diamonds. Remaining: "+(balance-amount*8))
+   .setMessage(amount+" each × 8 = "+(amount*8)+" test points. Remaining: "+(balance-amount*8))
    .setNegativeButton("Cancel",null).setPositiveButton("Place", (d,w)->{
     if(current()&&open&&!busy&&round==id&&total==before&&stake==amount&&amount<=balance/8&&serverNow()<deadline)
      call("pick",-1);
@@ -494,7 +495,7 @@ final class KingHuntPanel250 {
  private void choose(){
   EditText input=new EditText(a);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
   input.setHint("1 – "+balance);
-  new AlertDialog.Builder(a).setTitle("Game diamonds per tap").setView(input)
+  new AlertDialog.Builder(a).setTitle("Free game points per tap").setView(input)
    .setPositiveButton("Select",(d,w)->{
     try{long n=Long.parseLong(input.getText().toString());
      if(n>0&&n<=balance){stake=n;styleChips();render();return;}
@@ -505,22 +506,17 @@ final class KingHuntPanel250 {
  private void render(){
   total=0;for(long b:bets)total+=b;
   score.setText(practice?"Test pts "+points311(balance):huntBalanceKnown271?"Points: "+points311(balance):"Points: —");
-  if(today293!=null)today293.setText("Today\n+"+todayWon);updateLevel293();
+  if(today293!=null)today293.setText("Won today\n"+points311(todayWon));updateLevel293();
   if(open&&huntBalanceKnown271)status.setText(stake>balance?"Choose a smaller amount":"Placed "+total+(practice?"  •  TEST ONLY":"  •  Live free-point pool"));
   if(practice){
-   java.util.Arrays.fill(ranks,0);
-   int[] frequency=new int[8];for(int outcome:results.values())if(outcome>=0&&outcome<8)frequency[outcome]++;
-   for(int n=1;n<=4;n++){
-    int best=-1;
-    for(int k=0;k<8;k++)if(ranks[k]==0&&frequency[k]>0&&(best<0||frequency[k]>frequency[best]))best=k;
-    if(best<0)break;
-    ranks[best]=n;
-   }
+   int[] hot=KingHuntPlay314.hotRanks(demoClock313());
+   System.arraycopy(hot,0,ranks,0,8);
+   if(roundInfo314!=null)roundInfo314.setText("Round #"+points311(KingHuntPlay314.publicRound(round))+"  •  Hot: last "+historyRows311(recentRows).size()+" results");
   }
   updateCards();
  }
  private final TextView[] chips=new TextView[5];
- private final int[] values={2,50,500,1,10};
+ private final int[] values={1,2,10,50,500};
  // Temporary QA switch; leave live backend disabled in this build.
  private static final boolean DUMMY_HUNT_ONLY292=true; // Public time-synced DEMO. No callable, scheduler or billing.
  private boolean practice;
@@ -531,7 +527,7 @@ final class KingHuntPanel250 {
  private int localWin=-1;
  private final java.util.ArrayList<Map<String,Object>> demoReceipts313=new java.util.ArrayList<>();
  private long demoHistoryRound313=-1;
- private static final long MAX_DEMO_POINTS313=9007199254740991L;
+ private static final long MAX_DEMO_POINTS313=KingHuntPlay314.MAX;
  private long demoClock313(){return System.currentTimeMillis();}
  private Map<String,Object> demoReceipt313(long id){
   for(Map<String,Object> item:demoReceipts313)if(num(item,"round",-1)==id)return item;
@@ -580,7 +576,7 @@ final class KingHuntPanel250 {
    for(int i=0;i<rows.length()&&i<50;i++){org.json.JSONObject raw=rows.getJSONObject(i);Map<String,Object> item=new HashMap<>();long id=raw.getLong("round");int win=raw.getInt("winner");if(id<0||win!=KingHuntDemo313.winner(id)||demoReceipt313(id)!=null)continue;
     long placed=raw.getLong("stake"),award=raw.getLong("award");if(placed<=0||award<0)continue;
     item.put("round",id);item.put("winner",win);item.put("stake",placed);item.put("award",award);item.put("endedAt",KingHuntDemo313.revealAt(id));item.put("demo",true);
-    org.json.JSONArray arr=raw.getJSONArray("amounts");if(arr.length()!=8)continue;java.util.ArrayList<Long> amounts=new java.util.ArrayList<>();for(int j=0;j<8;j++)amounts.add(arr.getLong(j));item.put("amounts",amounts);demoReceipts313.add(item);
+    org.json.JSONArray arr=raw.getJSONArray("amounts");if(arr.length()!=8)continue;java.util.ArrayList<Long> amounts=new java.util.ArrayList<>();long[] validPicks=new long[8];for(int j=0;j<8;j++){validPicks[j]=arr.getLong(j);amounts.add(validPicks[j]);}if(!KingHuntPlay314.receiptValid(validPicks,placed,award,win))continue;item.put("amounts",amounts);demoReceipts313.add(item);
    }
   }catch(org.json.JSONException ignored){}
   myRounds311=demoReceipts313;
@@ -589,12 +585,12 @@ final class KingHuntPanel250 {
   org.json.JSONArray rows=new org.json.JSONArray();for(Map<String,Object> row:demoReceipts313)rows.put(new org.json.JSONObject(row));return rows.toString();
  }
  private void styleChips(){
-  custom.setText("Custom Amount\n"+stake);
+  custom.setText("Custom\n"+points311(stake));
   for(int j=0;j<5;j++)chips[j].setBackground(bg(stake==values[j]?0xffffe575:0xffa2e7ff,stake==values[j]?0xffffa11b:0xff278ada,stake==values[j]?0xffffdc71:0xff9adfff,20));
  }
  private void settlePractice(long id,int win){
   if(id!=localRound||localWin>=0||win<0||win>=8)return;
-  localWin=win;long paid=0;for(long n:bets)paid+=n;long credit=Math.min(MAX_DEMO_POINTS313-localBalance,bets[win]*MULT[win]);
+  localWin=win;long paid=Math.max(0,KingHuntPlay314.total(bets));long credit=KingHuntPlay314.award(localBalance,bets,win);
   localBalance+=credit;localAward286=credit;refreshPracticeDay292();if(practiceDay292.equals(demoDay313(KingHuntDemo313.revealAt(id)))){todayPlayed=Math.min(MAX_DEMO_POINTS313,todayPlayed+paid);todayWon=Math.min(MAX_DEMO_POINTS313,todayWon+credit);}
   xp293=Math.min(49000,xp293+Math.min(49000,paid));updateLevel293();
   if(paid>0&&demoReceipt313(id)==null){
@@ -620,8 +616,9 @@ final class KingHuntPanel250 {
   xp293=Math.min(49000,Math.max(0,saved.getLong("xp293",0)));updateLevel293();
   practiceDay292=saved.getString("day292","");todayPlayed=Math.max(0,saved.getLong("played292",0));todayWon=Math.max(0,saved.getLong("won292",0));refreshPracticeDay292();
   localRound=saved.getLong("round",-1);localBalance=Math.min(MAX_DEMO_POINTS313,Math.max(0,saved.getLong("balance",TEST_START_BALANCE)));
-  localWin=saved.getInt("winner",-1);localAward286=saved.getLong("award286",0);
-  for(int i=0;i<8;i++)bets[i]=Math.max(0,saved.getLong("bet"+i,0));
+  localWin=saved.getInt("winner",-1);if(localWin< -1||localWin>7)localWin=-1;localAward286=Math.max(0,Math.min(MAX_DEMO_POINTS313,saved.getLong("award286",0)));
+  for(int i=0;i<8;i++)bets[i]=Math.max(0,Math.min(MAX_DEMO_POINTS313,saved.getLong("bet"+i,0)));
+  if(KingHuntPlay314.total(bets)<0)java.util.Arrays.fill(bets,0);
   for(int i=0;i<12;i++){String row=saved.getString("receipt"+i,null);if(row!=null)receipts.add(row);}
   if(saved.getInt("demoSchedule313",0)!=1||saved.getInt("period286",0)!=KingHuntDemo313.PERIOD){
    if(localRound>=0&&localWin<0){for(long n:bets)localBalance+=Math.min(n,MAX_DEMO_POINTS313-localBalance);}
@@ -654,32 +651,32 @@ final class KingHuntPanel250 {
     settlePractice(localRound,KingHuntDemo313.winner(localRound));
    }
    java.util.Arrays.fill(bets,0);localWin=-1;localAward286=0;localRound=r;destination=KingHuntDemo313.winner(r);
-   if(autoEnabled293&&phase<KingHuntSpin261.TEST_PICK&&previousRound>=0&&r==previousRound+1){long sum=0;boolean valid=true;for(int i=0;i<8;i++){if(repeat293[i]<0||repeat293[i]>localBalance-sum){valid=false;break;}sum+=repeat293[i];}for(int i=0;i<8;i++)if(repeat293[i]>(9007199254740991L-(localBalance-sum))/MULT[i])valid=false;if(valid&&sum>0){System.arraycopy(repeat293,0,bets,0,8);localBalance-=sum;}else{autoEnabled293=false;auto293.setText("Auto");}}
+   if(autoEnabled293&&KingHuntPlay314.canEdit(now,r)&&previousRound>=0&&r==previousRound+1){
+    long left=KingHuntPlay314.place(localBalance,bets,repeat293);
+    if(left>=0)localBalance=left;else{autoEnabled293=false;auto293.setText("Auto");}
+   }else if(autoEnabled293&&r!=previousRound+1){autoEnabled293=false;auto293.setText("Auto");}
   }
   if(destination<0){destination=KingHuntDemo313.winner(r);savePractice();}
   open=phase<KingHuntSpin261.TEST_PICK;
-  if("pick".equals(action)&&round==r&&open){
+  // Re-check actual UTC at the tap; the last rendered frame is not permission.
+  if("pick".equals(action)&&round==r&&KingHuntPlay314.canEdit(now,r)){
    long[] extra=new long[8];
-   long remaining=localBalance;boolean valid=true;
-   for(int i=0;i<8;i++){
-    extra[i]=animal==-2?allocation[i]:(animal==-1||animal==i?stake:0);
-    if(extra[i]<0||extra[i]>remaining){valid=false;break;}
-    remaining-=extra[i];
-   }
-   for(int i=0;i<8;i++)if(bets[i]+extra[i]>(9007199254740991L-remaining)/MULT[i])valid=false;
-   if(valid){
-    for(int i=0;i<8;i++)bets[i]+=extra[i];
-    localBalance=remaining;
-   }else Toast.makeText(a,"Choose a smaller amount",Toast.LENGTH_SHORT).show();
-  }
+   for(int i=0;i<8;i++)extra[i]=animal==-2&&allocation!=null?allocation[i]:(animal==-1||animal==i?stake:0);
+   long left=KingHuntPlay314.place(localBalance,bets,extra);
+   if(left>=0){localBalance=left;if(autoEnabled293)System.arraycopy(bets,0,repeat293,0,8);}
+   else Toast.makeText(a,"Choose a smaller test amount",Toast.LENGTH_SHORT).show();
+  }else if("clear".equals(action)&&round==r&&KingHuntPlay314.canEdit(now,r)){
+   long restored=KingHuntPlay314.clear(localBalance,bets);
+   if(restored>=0){localBalance=restored;autoEnabled293=false;auto293.setText("Auto");java.util.Arrays.fill(repeat293,0);}
+  }else if("pick".equals(action)||"clear".equals(action))Toast.makeText(a,"Selection closed • wait for next round",Toast.LENGTH_SHORT).show();
   round=r;anchorServer=now;anchorElapsed=SystemClock.elapsedRealtime();
   long start=r*KingHuntSpin261.TEST_PERIOD;
   revealAt=start+KingHuntSpin261.TEST_PICK+KingHuntSpin261.TEST_SPIN;
   boolean showingResult=phase>=KingHuntSpin261.TEST_PICK+KingHuntSpin261.TEST_SPIN;
   deadline=open?start+KingHuntSpin261.TEST_PICK:showingResult?start+KingHuntSpin261.TEST_PERIOD:revealAt;
   if(showingResult&&localWin<0)settlePractice(r,destination);
-  winner=localWin;balance=localBalance;demoHistory313(previousWinner!=localWin);demoRank313();render();showTestPhase286(showingResult);refreshVisible312();
-  if(previousRound!=localRound||previousWinner!=localWin||"pick".equals(action))savePractice();
+  winner=localWin;balance=localBalance;demoHistory313(previousRound!=localRound||previousWinner!=localWin);demoRank313();render();showTestPhase286(showingResult);refreshVisible312();
+  if(previousRound!=localRound||previousWinner!=localWin||"pick".equals(action)||"clear".equals(action))savePractice();
   if(balance==0&&total==0&&open)status.setText("Tap test balance to reset points to 200,000");
   h.removeCallbacks(poll);h.postDelayed(poll,Math.max(1,Math.min(500,deadline-now)));
  }
@@ -722,7 +719,7 @@ final class KingHuntPanel250 {
  }
  private void historySheet(){
   ScrollView sc=new ScrollView(a);LinearLayout list=column311();sc.setFillViewport(true);sc.addView(list);
-  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("My rounds",()->showRounds()),38,1);add(nav,smallAction311("Top 50",()->showLeague()),38,1);add(nav,smallAction311("Refresh",()->requestHistory312(0)),38,1);list.addView(nav);
+  LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("My rounds",()->showRounds()),38,1);add(nav,smallAction311(practice?"Top 5":"Top 50",()->showLeague()),38,1);add(nav,smallAction311("Refresh",()->requestHistory312(0)),38,1);list.addView(nav);
   java.util.List<Map<?,?>> all=historyRows311(recentRows);
   
   list.addView(section311("Recent results • "+all.size()+" rounds",0xffffd57a));
@@ -731,7 +728,7 @@ final class KingHuntPanel250 {
    for(int group=0;group<2;group++){LinearLayout stats=new LinearLayout(a);for(int col=0;col<4;col++){
     int i=group*4+col;LinearLayout badge=column311();badge.setGravity(Gravity.CENTER);badge.setBackground(bg(0xff4b316d,0xff251941,0xff8565a7,10));badge.addView(animalImage(i),dp(34),dp(34));TextView n=text(points311(counts[i]),15,0xffffdd81);n.setTypeface(null,android.graphics.Typeface.BOLD);badge.addView(n,-1,dp(23));badge.setContentDescription(name(i)+" appeared "+counts[i]+" times");add(stats,badge,64,1);
    }list.addView(stats);}
-   list.addView(text("Animal icon + number of appearances in the displayed rounds",11,0xffd7c7ea));
+   list.addView(text("Appearances in latest "+all.size()+" completed draws. Hot ranks record history, not a prediction.",11,0xffd7c7ea));
   }
   LinearLayout filters=new LinearLayout(a);
   String[] names=practice?new String[]{"All","My picks","Won","No win"}:new String[]{"All","Winners","Refund","Empty","Mine"};
@@ -743,8 +740,8 @@ final class KingHuntPanel250 {
   for(Map<?,?> item:shown){if(!historyMatch312(item))continue;
    int w=(int)num(item,"winner",-1);LinearLayout line=new LinearLayout(a);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(7),dp(6),dp(7),dp(6));line.setBackground(bg(0xff412b5d,0xff211632,0xff785a94,11));
    line.addView(animalImage(w),dp(45),dp(45));
-   LinearLayout content=column311();TextView name=text(name(w),15,0xffffe39b);name.setTypeface(null,android.graphics.Typeface.BOLD);name.setGravity(Gravity.START);content.addView(name);
-   TextView date=text(stamp311(num(item,"endedAt",0)),11,0xffd8c7ee);date.setGravity(Gravity.START);content.addView(date);
+   LinearLayout content=column311();TextView name=text(name(w)+factor(w),15,0xffffe39b);name.setTypeface(null,android.graphics.Typeface.BOLD);name.setGravity(Gravity.START);content.addView(name);
+   TextView date=text((practice?"#"+points311(KingHuntPlay314.publicRound(num(item,"round",0)))+"  •  ":"")+stamp311(num(item,"endedAt",0)),11,0xffd8c7ee);date.setGravity(Gravity.START);content.addView(date);
    LinearLayout.LayoutParams info=new LinearLayout.LayoutParams(0,-2,1);info.setMargins(dp(6),0,0,0);line.addView(content,info);
    LinearLayout result=column311();result.addView(text(outcome311(item),12,0xfff2e9ff));
    if(item.containsKey("myAward"))result.addView(text((Boolean.TRUE.equals(item.get("refund"))?"Returned ":"Won ")+points311(num(item,"myAward",0))+" pts",11,0xffffdd8a));
@@ -761,9 +758,9 @@ final class KingHuntPanel250 {
  private void roundDetail311(Map<?,?> item){
   ScrollView scroll=new ScrollView(a);LinearLayout box=column311();scroll.addView(box);
   int w=(int)num(item,"winner",-1);
-  LinearLayout hero=card311();hero.setGravity(Gravity.CENTER);hero.addView(text("Winning animal",12,0xffe6d4fc));hero.addView(animalImage(w),dp(96),dp(96));TextView name=text(name(w),22,0xffffdb78);name.setTypeface(null,android.graphics.Typeface.BOLD);hero.addView(name);hero.addView(text(stamp311(num(item,"endedAt",0))+" IST",12,Color.WHITE));hero.addView(text(outcome311(item),14,0xffd5c7ed));box.addView(hero);
+  LinearLayout hero=card311();hero.setGravity(Gravity.CENTER);hero.addView(text(practice?"Round #"+points311(KingHuntPlay314.publicRound(num(item,"round",0)))+" • Winning animal":"Winning animal",12,0xffe6d4fc));hero.addView(animalImage(w),dp(96),dp(96));TextView name=text(name(w)+factor(w),22,0xffffdb78);name.setTypeface(null,android.graphics.Typeface.BOLD);hero.addView(name);hero.addView(text(stamp311(num(item,"endedAt",0))+" IST",12,Color.WHITE));hero.addView(text(outcome311(item),14,0xffd5c7ed));box.addView(hero);
   if(practice)box.addView(text("Public demo result • sample podium, not real participants",13,0xffe5d8f5));else{LinearLayout stats=new LinearLayout(a);stat311(stats,"Participants",item.containsKey("participants")?points311(num(item,"participants",0)):"—",Color.WHITE);stat311(stats,"Winners",item.containsKey("winners")?points311(num(item,"winners",0)):"—",0xffffda84);box.addView(stats);}
-  if(item.containsKey("myAward")){LinearLayout mine=new LinearLayout(a);if(item.containsKey("myStake"))stat311(mine,"Your picks",points311(num(item,"myStake",0)),Color.WHITE);stat311(mine,Boolean.TRUE.equals(item.get("refund"))?"Returned":"Your award",points311(num(item,"myAward",0))+" pts",0xffffd885);box.addView(mine);}
+  if(item.containsKey("myAward")){LinearLayout mine=new LinearLayout(a);if(item.containsKey("myStake"))stat311(mine,"Your picks",points311(num(item,"myStake",0)),Color.WHITE);stat311(mine,Boolean.TRUE.equals(item.get("refund"))?"Returned":"Your award",points311(num(item,"myAward",0))+" pts",0xffffd885);if(item.containsKey("myStake")){long net=num(item,"myAward",0)-num(item,"myStake",0);stat311(mine,"Net",signedPoints311(net),net>=0?0xffa5edc5:0xffffa7b0);}box.addView(mine);}
   java.util.List<?> podium=item.get("podium") instanceof java.util.List?(java.util.List<?>)item.get("podium"):java.util.Collections.emptyList();
   box.addView(section311(practice?"Top 3 • sample winners":"Top 3 winners",0xffffd57a));if(podium.isEmpty())box.addView(text(Boolean.TRUE.equals(item.get("legacy"))?"Winner details unavailable for this earlier draw":"No winning players in this round",13,0xffe1d4f3));else box.addView(podiumView311(true,podium));
   LinearLayout nav=new LinearLayout(a);add(nav,smallAction311("Round history",()->historySheet()),42,1);add(nav,smallAction311("My rounds",()->showRounds()),42,1);box.addView(nav);panel("Round Result",scroll);
@@ -819,11 +816,15 @@ final class KingHuntPanel250 {
   walletDisplay271=text("LIVE • free game points only",12,0xffffe79a);walletDisplay271.setContentDescription("Hunt points are separate from diamonds and cannot be bought or exchanged");body.addView(walletDisplay271,-1,dp(18));
   LinearLayout levels=new LinearLayout(a);levels.setGravity(Gravity.CENTER_VERTICAL);level293=text("Lv —/50",12,Color.WHITE);level293.setBackground(bg(0xffa67bf4,0xff6141ba,0xffc1a3ff,8));level293.setOnClickListener(v->showLevel293());add(levels,level293,30,1.05f);progress293=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);progress293.setMax(1000);progress293.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffc955));progress293.setOnClickListener(v->showLevel293());add(levels,progress293,24,1.3f);
   previous=text("Last result",11,0xffffe99f);previous.setSingleLine(true);previous.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);previous.setPadding(dp(4),0,dp(4),0);previous.setCompoundDrawablePadding(dp(3));previous.setOnClickListener(v->winnersSheet());previous.setBackground(bg(0xff765025,0xff33214d,0xffd7ad5a,9));add(levels,previous,30,2.2f);TextView chest=text("↗",19,0xffffdd73);chest.setOnClickListener(v->showLevel293());add(levels,chest,30,.45f);body.addView(levels);
-  body.addView(text("1. Select amount       2. Select animal",12,0xffcbb9ff),-1,dp(22));
+  roundInfo314=text("Loading round…",12,0xffffdda0);roundInfo314.setVisibility(DUMMY_HUNT_ONLY292?View.VISIBLE:View.GONE);roundInfo314.setSingleLine(true);roundInfo314.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);body.addView(roundInfo314,-1,dp(24));
+  phaseProgress314=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);phaseProgress314.setVisibility(DUMMY_HUNT_ONLY292?View.VISIBLE:View.GONE);phaseProgress314.setMax(1000);phaseProgress314.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffffcf68));body.addView(phaseProgress314,-1,dp(5));
+  body.addView(text("Select points, then tap an animal",12,0xffcbb9ff),-1,dp(22));
   banner=new LinearLayout(a);
   board286=new LinearLayout(a);board286.setOrientation(LinearLayout.VERTICAL);body.addView(board286);
   result286=new LinearLayout(a);result286.setOrientation(LinearLayout.VERTICAL);result286.setGravity(Gravity.CENTER);result286.setBackground(bg(0xff21134f,0xff4a2687,0xffa47ae8,12));result286.setVisibility(View.GONE);body.addView(result286);
-  resultTitle286=text("Round result",19,0xffffe79a);result286.addView(resultTitle286,-1,dp(54));
+  resultTitle286=text("Round result",20,0xffffe79a);result286.addView(resultTitle286,-1,dp(35));
+  resultAnimal314=animalImage(-1);resultAnimal314.setVisibility(DUMMY_HUNT_ONLY292?View.VISIBLE:View.GONE);result286.addView(resultAnimal314,dp(72),dp(72));
+  resultBreakdown314=text("",13,0xffe9dcff);resultBreakdown314.setPadding(dp(6),dp(2),dp(6),dp(7));result286.addView(resultBreakdown314,-1,-2);
   TextView winnerLink=text(DUMMY_HUNT_ONLY292?"Demo result • sample podium ›":"Last completed round • Details ›",13,Color.WHITE);winnerLink.setOnClickListener(v->winnersSheet());result286.addView(winnerLink,-1,dp(28));result286.addView(banner);refreshPodium285();
   for(int r=0;r<2;r++){
    LinearLayout row=new LinearLayout(a);
@@ -843,7 +844,7 @@ final class KingHuntPanel250 {
     card.addView(art,new LinearLayout.LayoutParams(-1,0,1));
     labels[i]=text("",12,0xffffea96);labels[i].setPadding(dp(2),0,dp(2),0);labels[i].setSingleLine(true);labels[i].setBackground(bg(0xdd75411d,0xdd422341,0xfff7c966,9));labels[i].setVisibility(View.GONE);
     art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));
-    TextView multiplier=text(DUMMY_HUNT_ONLY292?"1:"+MULT[i]:NAMES[i],13,0xffffe6ff);
+    TextView multiplier=text(DUMMY_HUNT_ONLY292?name(i)+" ×"+KingHuntPlay314.multiplier(i):NAMES[i],13,0xffffe6ff);
     multiplier.setPadding(0,0,0,0);
     multiplier.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
     multiplier.setSingleLine(true);multiplier.setAutoSizeTextTypeUniformWithConfiguration(9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -860,19 +861,23 @@ final class KingHuntPanel250 {
   status.setOnClickListener(v->{if(!practice&&!open&&!busy){nextAttempt312=0;call("view",-1);}
    if(practice&&open&&balance==0&&total==0){localBalance=TEST_START_BALANCE;savePractice();practice253("view",-1);}});
   LinearLayout amounts=new LinearLayout(a);amounts.setBackground(bg(0xff9974ed,0xff5b3dbe,0xffc4a5ff,12));
-  auto293=text("Auto",12,0xff183c65);auto293.setBackground(bg(0xffb6edff,0xff379ce3,0xffb7eaff,20));auto293.setOnClickListener(v->autoToggle293());add(amounts,auto293,44,.75f);
-  for(int j=0;j<5;j++){int value=values[j];chips[j]=text("💎 "+value,13,0xff243469);chips[j].setOnClickListener(v->{if(open&&huntBalanceKnown271&&!busy){stake=value;styleChips();render();}});add(amounts,chips[j],44,1);if(j>=3)chips[j].setVisibility(View.GONE);}
-  custom=text("",11,0xffffdc67);custom.setOnClickListener(v->choose());add(amounts,custom,44,1.45f);
+  auto293=text("Auto",12,0xff183c65);auto293.setBackground(bg(0xffb6edff,0xff379ce3,0xffb7eaff,20));auto293.setOnClickListener(v->autoToggle293());
+  for(int j=0;j<5;j++){int value=values[j];chips[j]=text(points311(value),13,0xff243469);chips[j].setOnClickListener(v->{if(open&&huntBalanceKnown271&&!busy){stake=value;styleChips();render();}});add(amounts,chips[j],44,1);}
+  custom=text("",11,0xffffdc67);custom.setOnClickListener(v->choose());add(amounts,custom,44,1.4f);
   styleChips();body.addView(amounts);
   LinearLayout actions=new LinearLayout(a);batch=text("",11,0xffffe09d);splitButton=text("Split ›",12,Color.WHITE);
-  batch.setOnClickListener(v->confirmBatch());splitButton.setOnClickListener(v->editAmounts());add(actions,batch,34,2);add(actions,splitButton,34,1);
+  batch.setOnClickListener(v->confirmBatch());splitButton.setOnClickListener(v->editAmounts());
+  clear314=smallAction311("Clear",()->{
+   if(practice&&current()&&open&&total>0){final long id=round,before=total;new AlertDialog.Builder(a).setTitle("Clear this round’s picks?").setMessage("Return the unplayed test points and stop Auto. Only available before the draw starts.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{if(current()&&round==id&&total==before&&KingHuntPlay314.canEdit(demoClock313(),id))call("clear",-1);else Toast.makeText(a,"Round or picks changed • nothing cleared",Toast.LENGTH_SHORT).show();}).show();}
+  });
+  add(actions,auto293,40,1);add(actions,batch,40,1.8f);add(actions,splitButton,40,1);add(actions,clear314,40,1);
   body.addView(actions);
   menu.setOnClickListener(v->{
    LinearLayout options=new LinearLayout(a);options.setOrientation(LinearLayout.VERTICAL);
    if(a instanceof PartyActivity)PartyActivity.addBoardMic255(a,options,room);
    options.addView(text(practice?"Common-clock demo • free test points, sample rankings, no real prizes or billing.":"Live multiplayer Hunt • free game points only. No recharge diamonds, cash, transfers or gift wallet. Solo or no match: refund.",13,0xff412563));
    AlertDialog settings=new AlertDialog.Builder(a).setTitle("Diamond Hunt").setView(options).setPositiveButton("Close",null).create();
-   options.addView(smallAction311("My rounds",()->{settings.dismiss();showRounds();}));options.addView(smallAction311("Round history",()->{settings.dismiss();historySheet();}));options.addView(smallAction311("Daily Top 50",()->{settings.dismiss();showLeague();}));options.addView(smallAction311("Hunt Levels 1–50",()->{settings.dismiss();showLevel293();}));options.addView(smallAction311("How to play",()->{settings.dismiss();showRules293();}));
+   options.addView(smallAction311("My rounds",()->{settings.dismiss();showRounds();}));options.addView(smallAction311("Round history",()->{settings.dismiss();historySheet();}));options.addView(smallAction311(practice?"Demo Top 5":"Daily Top 50",()->{settings.dismiss();showLeague();}));options.addView(smallAction311("Hunt Levels 1–50",()->{settings.dismiss();showLevel293();}));options.addView(smallAction311("How to play",()->{settings.dismiss();showRules293();}));
    settings.show();
   });
   ScrollView scroll=new ScrollView(a);scroll.addView(body);
@@ -937,7 +942,9 @@ final class KingHuntPanel250 {
   if(!practice||board286==null||result286==null)return;
   board286.setVisibility(result?View.GONE:View.VISIBLE);
   result286.setVisibility(result?View.VISIBLE:View.GONE);
-  if(result){long placed=0;for(long n:bets)placed+=n;resultTitle286.setText(name(localWin)+" • "+(placed==0?"No picks":localAward286>0?"You won "+points311(localAward286)+" test pts":"No test win"));}
+  if(result){long placed=0;for(long n:bets)placed+=n;resultTitle286.setText(name(localWin)+factor(localWin)+" • Demo result");
+   if(resultAnimal314!=null&&localWin>=0&&localWin<8){resultAnimal314.setImageBitmap(icons[localWin]);resultAnimal314.setContentDescription(name(localWin));}
+   if(resultBreakdown314!=null)resultBreakdown314.setText(placed==0?"You did not place points in this round":"Placed "+points311(placed)+"  •  Award "+points311(localAward286)+"\nNet "+signedPoints311(localAward286-placed)+" test points");}
  }
  private void tickPractice286(long now){
   long phase=Math.floorMod(now,KingHuntSpin261.TEST_PERIOD);
@@ -948,6 +955,7 @@ final class KingHuntPanel250 {
   long left=Math.max(0,(deadline-now+999)/1000);
   timer.setText((result?"DEMO RESULT":rolling?"DEMO DRAW":"DEMO PICKS")+"\n"+left+" s");
   timer.setTextColor(rolling?0xffffe371:0xffffe075);
+  if(phaseProgress314!=null){int len=rolling?KingHuntSpin261.TEST_SPIN:result?KingHuntSpin261.TEST_RESULT:KingHuntSpin261.TEST_PICK;long remaining=Math.max(0,deadline-now);phaseProgress314.setProgress((int)Math.min(1000,1000L*remaining/len));}
   int lit=rolling?KingHuntSpin261.atDuration(round,phase-KingHuntSpin261.TEST_PICK,destination,KingHuntSpin261.TEST_SPIN):-1;
   if(lit!=spin){spin=lit;updateCards();}
   if(rolling)status.setText("Picks closed • drawing…");
@@ -1086,12 +1094,15 @@ final class KingHuntPanel250 {
   splitButton.setEnabled(balance>0&&open&&!busy&&serverNow()<deadline);
   batch.setVisibility(multi||practice?View.VISIBLE:View.GONE);
   boolean enough=stake<=balance/8;
-  batch.setText(enough?"All 8 • "+points311(stake*8)+" pts":"All 8 • lower amount");
+  batch.setText(enough?"All 8\n"+points311(stake*8)+" pts":"All 8\nLower amount");
   batch.setEnabled(enough&&open&&!busy&&serverNow()<deadline);
   batch.setAlpha(batch.isEnabled()?1f:.55f);
+  if(clear314!=null){clear314.setVisibility(practice?View.VISIBLE:View.GONE);clear314.setEnabled(practice&&open&&total>0&&serverNow()<deadline);clear314.setAlpha(clear314.isEnabled()?1f:.45f);}
+  for(int j=0;j<chips.length;j++)if(chips[j]!=null){chips[j].setEnabled(open&&values[j]<=balance&&!busy&&serverNow()<deadline);chips[j].setAlpha(chips[j].isEnabled()?1f:.5f);}
+  if(custom!=null){custom.setEnabled(open&&balance>0&&!busy&&serverNow()<deadline);custom.setAlpha(custom.isEnabled()?1f:.5f);}
   for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?points311(bets[i])+" pts":"");labels[i].setVisibility(bets[i]>0?View.VISIBLE:View.GONE);
   hotBadges286[i].setText(ranks[i]>0?"HOT "+ranks[i]:"");hotBadges286[i].setVisibility(ranks[i]>0?View.VISIBLE:View.INVISIBLE);
-  cards[i].setContentDescription(name(i)+", placed "+bets[i]+" free points");
+  cards[i].setContentDescription(name(i)+", multiplier "+KingHuntPlay314.multiplier(i)+", placed "+bets[i]+" free points"+(ranks[i]>0?", Hot "+ranks[i]:""));
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff9ac40:hot?0xff9750e8:0xff7440bd,spin==i?0xff8a421e:0xff382173,hot?0xffffdf66:0xffbc9bff,12));
   // Preserve the exact board geometry: only the highlight drawable changes.
