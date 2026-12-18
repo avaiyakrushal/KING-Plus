@@ -2,7 +2,7 @@ name: Verify Hunt (no cloud deployment)
 on:
   push:
     branches: [work/king-bolohi-parity-start]
-    paths: ['.github/workflows/hunt-continuous-272.yml', 'app/build.gradle', 'functions/hunt258.js', 'functions/hunt258.test.js', 'tests/firestore/hunt312.test.mjs', 'app/src/main/java/com/kingplus/social/KingHuntDemo313.java', 'tests/KingHuntDemo313Test.java', 'app/src/main/java/com/kingplus/social/KingHuntPlay314.java', 'tests/KingHuntPlay314Test.java']
+    paths: ['.github/workflows/hunt-continuous-272.yml', 'app/build.gradle', 'functions/hunt258.js', 'functions/hunt258.test.js', 'tests/firestore/hunt312.test.mjs', 'app/src/main/java/com/kingplus/social/KingHuntDemo313.java', 'tests/KingHuntDemo313Test.java', 'app/src/main/java/com/kingplus/social/KingHuntPlay314.java', 'tests/KingHuntPlay314Test.java', 'app/src/main/java/com/kingplus/social/KingHuntReview315.java', 'tests/KingHuntReview315Test.java', 'app/src/main/java/com/kingplus/social/KingHuntPanel250.java']
 permissions:
   contents: read
 concurrency:
@@ -22,9 +22,10 @@ jobs:
       - name: Verify identical public demo clock, result and history
         run: |
           mkdir -p "$RUNNER_TEMP/hunt-demo"
-          javac -d "$RUNNER_TEMP/hunt-demo" app/src/main/java/com/kingplus/social/KingHuntSpin261.java app/src/main/java/com/kingplus/social/KingHuntDemo313.java app/src/main/java/com/kingplus/social/KingHuntPlay314.java tests/KingHuntDemo313Test.java tests/KingHuntPlay314Test.java
+          javac -d "$RUNNER_TEMP/hunt-demo" app/src/main/java/com/kingplus/social/KingHuntSpin261.java app/src/main/java/com/kingplus/social/KingHuntDemo313.java app/src/main/java/com/kingplus/social/KingHuntPlay314.java app/src/main/java/com/kingplus/social/KingHuntReview315.java tests/KingHuntDemo313Test.java tests/KingHuntPlay314Test.java tests/KingHuntReview315Test.java
           java -cp "$RUNNER_TEMP/hunt-demo" com.kingplus.social.KingHuntDemo313Test
           java -cp "$RUNNER_TEMP/hunt-demo" com.kingplus.social.KingHuntPlay314Test
+          java -cp "$RUNNER_TEMP/hunt-demo" com.kingplus.social.KingHuntReview315Test
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
