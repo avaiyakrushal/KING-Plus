@@ -73,6 +73,7 @@ final class KingShop247 {
     }
     static void bind(View v,DocumentSnapshot g){
         if(v==null)return;
+        if(v.getForeground() instanceof KingWelcomeGif294)return;
         if(g==null||!g.getId().equals(g.get("uid"))){if(v.getForeground() instanceof Ring)v.setForeground(null);return;}
         Object key=g.get("paidFrame"),owned=g.get("ownedFrames");
         int i=Arrays.asList(frames).indexOf(key);

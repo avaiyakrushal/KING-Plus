@@ -28,6 +28,7 @@ import java.util.Map;
  * from fake local/test points. Cloud profile save is acknowledged first.
  */
 public final class KingFrameGallery981Activity extends Activity {
+    private boolean deviceOnly316;
     private boolean showingFrames=true,saving,ownerCatalog;
     private LinearLayout catalog;
     private TextView status;
@@ -83,9 +84,18 @@ public final class KingFrameGallery981Activity extends Activity {
                         String frame=profile.getString("equippedFrame"),effect=profile.getString("entranceEffect");
                         KingCosmetics.setFrame(this,java.util.Arrays.asList(KingCosmetics.FRAMES).contains(frame)?frame:"Minimal Frame");
                         KingCosmetics.setEffect(this,java.util.Arrays.asList(KingCosmetics.EFFECTS).contains(effect)?effect:"Welcome Sparkle");
-                        verified=snapshot;render();
+                        if(!ownerCatalog)KingCosmetics.clear316(this);verified=snapshot;render();
                     }).addOnFailureListener(this,error->{status.setText("Profile unavailable • reopen to retry");});
-            }).addOnFailureListener(this,e->status.setText("Rewards unavailable • reopen to retry"));
+            }).addOnFailureListener(this,e->{
+                status.setText("Rewards unavailable • reopen to retry");
+                if(!KingWear316.transientFailure(e))return;
+                KingWear316.verify(account).addOnSuccessListener(this,ok->{
+                    FirebaseUser live=FirebaseAuth.getInstance().getCurrentUser();
+                    if(!ok||live==null||!galleryUid.equals(live.getUid()))return;
+                    deviceOnly316=true;ownerCatalog=true;normalLevel=60;
+                    verified=new LevelSystem.Snapshot(60,0,30,0);render();
+                });
+            });
 
     }
     private void rankPreview229(LinearLayout page){
@@ -159,7 +169,7 @@ public final class KingFrameGallery981Activity extends Activity {
         title.setOnClickListener(v->finish());page.addView(title);
         TextView help=text("Original visual designs • save a frame to show it on your profile and Party seat",13,0xffc9c2db,false);
         page.addView(help);
-        status=text((ownerCatalog?"Owner 000001 • All styles free • ":"")+"Normal Level "+normalLevel+
+        status=text((deviceOnly316?"Owner • Device only • ":ownerCatalog?"Owner 000001 • All styles free • ":"")+"Normal Level "+normalLevel+
             (verified==null?" • Preview":" • VIP "+verified.vipLevel+" • SVIP "+LevelSystem.svipFor(verified.vipLevel)),12,0xffffd479,true);
         page.addView(status);
         rankPreview229(page);
@@ -269,6 +279,10 @@ public final class KingFrameGallery981Activity extends Activity {
         if(verified==null||!account.getUid().equals(galleryUid)){
             status.setText("Reopen to verify this account before saving");return;
         }
+        if(deviceOnly316){
+            KingCosmetics.pending316(this,frames?"equippedFrame":"entranceEffect",selected);
+            render();return;
+        }
         saving=true;
         status.setText("Saving "+KingCosmetics.displayName(selected)+" to Firebase profile…");
         String uid=account.getUid();
@@ -285,6 +299,7 @@ public final class KingFrameGallery981Activity extends Activity {
                 if(!(ok.getData() instanceof Map)||!Boolean.TRUE.equals(((Map<?,?>)ok.getData()).get("ok"))){
                     status.setText("Frame save not confirmed. Reopen and retry.");return;
                 }
+                KingCosmetics.pending316(this,frames?"equippedFrame":"entranceEffect",null);
                 applyLocal(frames,selected);
                 Toast.makeText(this,"✓ Saved to KING Plus profile",Toast.LENGTH_SHORT).show();
                 render();

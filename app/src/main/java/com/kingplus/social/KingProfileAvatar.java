@@ -53,10 +53,18 @@ final class KingProfileAvatar extends FrameLayout {
         else setBackground(KingCosmetics.avatarFrame(getContext(),name,false));
         setForegroundGravity(Gravity.FILL);
         int d=Math.round(getResources().getDisplayMetrics().density*2);
-        int inset=gif?Math.max(d,(int)(getResources().getDisplayMetrics().density*5)):d;
+        int inset=gif?Math.max(d,Math.round(getWidth()*.18f)):d;
         setPadding(inset,inset,inset,inset);
         KingCrop247.round(photo);
         android.graphics.drawable.GradientDrawable oval=new android.graphics.drawable.GradientDrawable();oval.setColor(0xff7855ad);oval.setShape(android.graphics.drawable.GradientDrawable.OVAL);initial.setBackground(oval);
+    }
+
+    @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+        super.onSizeChanged(w,h,oldW,oldH);
+        if(KingWelcomeGif294.isAvatarGif(frameKey)){
+            int inset=Math.round(Math.min(w,h)*.18f);
+            setPadding(inset,inset,inset,inset);
+        }
     }
 
     static String firstGrapheme(String name){

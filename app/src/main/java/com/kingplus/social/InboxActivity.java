@@ -182,6 +182,7 @@ public class InboxActivity extends Activity {
         frame.addView(fallback,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.ImageView image=new android.widget.ImageView(this);image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);frame.addView(image,new android.widget.FrameLayout.LayoutParams(-1,-1));
         if(db==null||me==null||!KingDocumentId10036.valid(uid))return frame;
+        KingWear316.watch(frame,uid,image);
         final String owner=me.getUid();
         if(!owner.equals(profileAccount268)){profileLoads268.clear();profileAccount268=owner;}
         com.google.android.gms.tasks.Task<DocumentSnapshot> task=profileLoads268.get(uid);

@@ -2160,8 +2160,8 @@ public class MainActivity extends Activity {
                 if(profile==null||!profile.exists())return;
                 String selected=profile.getString("equippedFrame");
                 if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
-                selectedMeFrame303[0]=selected;
                 KingCosmetics.setFrame(this,selected);
+                selected=KingCosmetics.frame(this);selectedMeFrame303[0]=selected;
                 applyMeGifFrame296(avatarFrame730,selected);
                 KingShop247.bind(avatarFrame730,selectedMeGrant303[0]);
                 id.setBackground(KingCosmetics.idFrame(this,selected));
@@ -2169,7 +2169,7 @@ public class MainActivity extends Activity {
             KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
                 KingVipIdentityStyle.applyGrant(g,name,id);
                 selectedMeGrant303[0]=g;
-                applyMeGifFrame296(avatarFrame730,selectedMeFrame303[0]);
+                applyMeGifFrame296(avatarFrame730,KingCosmetics.frame(this));
                 KingShop247.bind(avatarFrame730,g);
             });
         }
@@ -2177,7 +2177,11 @@ public class MainActivity extends Activity {
         TextView vip=smallBadge("VIP …",0xffffe57b,0xff5a4100);
         vip.setContentDescription("Open VIP Center");
         vip.setOnClickListener(v->startActivity(new Intent(this,KingVipVisualActivity.class)));
-        liveMeVip10064=vip;mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
+        liveMeVip10064=vip;
+        if(KingDocumentId10036.valid(currentProfileOwner10031))KingLive247.watch(vip,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
+            boolean owner=KingWear316.owner(g,currentProfileOwner10031);vip.setTag(owner);
+            if(owner)vip.setText("VIP 30");else if("VIP 30".contentEquals(vip.getText()))refreshServerWallet();
+        });mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
         TextView lv=smallBadge("Lv.…",0xff8865e8,Color.WHITE);liveMeLevel10095=lv;
         lv.setContentDescription("Open Level & Achievements");
         lv.setOnClickListener(v->openDeepFlow810("level_center"));
@@ -2742,7 +2746,7 @@ public class MainActivity extends Activity {
                 if(profileTopBalance!=null)profileTopBalance.setText("💎 "+value);
 
                 Object recharged10064=confirmed&&!doc.contains("rechargeDiamondsTotal")?Long.valueOf(0):doc==null?null:doc.get("rechargeDiamondsTotal");
-                if(liveMeVip10064!=null)liveMeVip10064.setText(confirmed&&recharged10064 instanceof Long
+                if(liveMeVip10064!=null)liveMeVip10064.setText(Boolean.TRUE.equals(liveMeVip10064.getTag())?"VIP 30":confirmed&&recharged10064 instanceof Long
                     &&((Long)recharged10064)>=0&&((Long)recharged10064)<=1000000000L
                     ?"VIP "+LevelSystem.vipFor((Long)recharged10064):"VIP —");
                 Object giftScore10064=doc==null?null:doc.get("giftScore");
@@ -3292,6 +3296,7 @@ public class MainActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(8),dp(10),dp(8));row.setBackground(background(Color.WHITE,12));
         KingProfileAvatar avatar=new KingProfileAvatar(this,name,18);
         row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        KingWear316.watch(avatar,uid,avatar.photo);
         KingProfileImages10068.load(this,avatar.photo,avatar.initial,photoUrl);
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(10),0,0,0);TextView nm=new TextView(this);nm.setText(name);nm.setTextSize(14);nm.setTypeface(null,Typeface.BOLD);nm.setTextColor(0xff25222a);info.addView(nm,new LinearLayout.LayoutParams(-1,dp(25)));TextView sub=new TextView(this);sub.setText("VIP "+vip+"  •  Lv."+level+"  •  ID "+(issuedKingId10002==null?"Not issued":issuedKingId10002));sub.setTextSize(10);sub.setTextColor(0xff7b7480);info.addView(sub,new LinearLayout.LayoutParams(-1,dp(20)));row.addView(info,new LinearLayout.LayoutParams(0,dp(48),1));TextView arrow=new TextView(this);arrow.setText("›");arrow.setTextSize(24);arrow.setTextColor(0xffaaa4ad);arrow.setGravity(Gravity.CENTER);row.addView(arrow,new LinearLayout.LayoutParams(dp(30),dp(48)));row.setOnClickListener(v->{Intent i=new Intent(this,KingPublicProfileActivity.class);i.putExtra("uid",uid);i.putExtra("name",name);startActivity(i);});LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(70));rp.setMargins(0,dp(4),0,dp(4));box.addView(row,rp);
     }
@@ -3488,7 +3493,7 @@ public class MainActivity extends Activity {
         if("profile".equals(screen)){
             if(liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()
                 &&resumedUid10030!=null&&resumedUid10030.equals(renderedProfileUid10030)
-                &&!(liveMeAvatar10067.getForeground() instanceof KingShop247.Ring))
+                &&(!(liveMeAvatar10067.getForeground() instanceof KingShop247.Ring)||KingWelcomeGif294.isAvatarGif(KingCosmetics.frame(this))))
                 applyMeGifFrame296(liveMeAvatar10067,KingCosmetics.frame(this));
             refreshServerWallet();
             // Returning from another screen must pick up visits made on another phone.

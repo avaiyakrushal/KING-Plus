@@ -20,7 +20,7 @@ public class KingVipVisualActivity extends Activity {
     private GradientDrawable grad(int a,int b,int r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(dp(r));return g;}
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(10),dp(6),dp(10),dp(6));return t;}
     private boolean svip249;
-    private boolean verifiedWallet972;
+    private boolean verifiedWallet972,owner316;
     private boolean walletUnavailable972;
     private int verifiedLevel972;
     private int selectedTier9930=-1;
@@ -37,7 +37,7 @@ public class KingVipVisualActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override protected void onStart(){
-        super.onStart();
+        super.onStart();owner316=false;
         com.google.firebase.auth.FirebaseUser signed976=
             com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if(signed976==null){
@@ -46,6 +46,10 @@ public class KingVipVisualActivity extends Activity {
             build();
             return;
         }
+        KingWear316.verify(signed976).addOnSuccessListener(this,ok->{
+            com.google.firebase.auth.FirebaseUser live=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+            if(ok&&live!=null&&live.getUid().equals(signed976.getUid())){owner316=true;build();}
+        });
         TextView waiting976=tv("Checking verified Diamond Recharge VIP…",17,Color.WHITE,true);
         waiting976.setBackgroundColor(0xff081d2d);
         waiting976.setGravity(Gravity.CENTER);
@@ -66,7 +70,7 @@ public class KingVipVisualActivity extends Activity {
         });
     }
     private void build(){
-        int vip=verifiedWallet972?verifiedLevel972:0;long shownVipPoints972=verifiedWallet972?verifiedPoints972:0L;int preview9930=selectedTier9930<0?vip:Math.max(0,Math.min(LevelSystem.MAX_VIP,selectedTier9930));
+        int vip=owner316?30:verifiedWallet972?verifiedLevel972:0;long shownVipPoints972=verifiedWallet972?verifiedPoints972:0L;int preview9930=selectedTier9930<0?vip:Math.max(0,Math.min(LevelSystem.MAX_VIP,selectedTier9930));
         final int target=svip249?Math.max(3,preview9930/3*3):preview9930;
         String tierName=svip249?"SVIP "+target/3:"VIP "+target;
         String frameKey=KingTier249.key(svip249,"Royal",target);
@@ -96,7 +100,7 @@ public class KingVipVisualActivity extends Activity {
         }
         tiers.addView(tierRow);body.addView(tiers);
         tiers.post(()->tiers.scrollTo(dp(Math.max(0,svip249?target/3-2:target-1)*100),0));
-        TextView proof9930=tv(verifiedWallet972?"Verified VIP "+vip+"  •  SVIP "+LevelSystem.svipFor(vip)+"  •  "+shownVipPoints972+" points":"Verified VIP data unavailable • Tier previews only",12,0xfff9e5ab,true);proof9930.setGravity(Gravity.CENTER);body.addView(proof9930,new LinearLayout.LayoutParams(-1,dp(40)));
+        TextView proof9930=tv(owner316?"Owner • VIP 30 • SVIP 10":verifiedWallet972?"Verified VIP "+vip+"  •  SVIP "+LevelSystem.svipFor(vip)+"  •  "+shownVipPoints972+" points":"Verified VIP data unavailable • Tier previews only",12,0xfff9e5ab,true);proof9930.setGravity(Gravity.CENTER);body.addView(proof9930,new LinearLayout.LayoutParams(-1,dp(40)));
 
         LinearLayout card=new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);
@@ -110,7 +114,7 @@ public class KingVipVisualActivity extends Activity {
         TextView level=tv(tierName+"  •  "+KingTier249.title(svip249,target),20,Color.WHITE,true);
         level.setGravity(Gravity.CENTER);card.addView(level);
         long required=LevelSystem.vipThreshold(target);
-        TextView need=tv((svip249?"VIP "+target+"  •  ":"")+(!verifiedWallet972?"Preview • "+required+" total points":target>vip?(required-shownVipPoints972)+" more points":"✓ Unlocked"),13,0xffffefcc,true);
+        TextView need=tv((svip249?"VIP "+target+"  •  ":"")+(owner316?"Included":!verifiedWallet972?"Preview • "+required+" total points":target>vip?(required-shownVipPoints972)+" more points":"✓ Unlocked"),13,0xffffefcc,true);
         need.setGravity(Gravity.CENTER);card.addView(need);
         body.addView(card);
         body.addView(tv("Included with "+tierName+"  •  Tap to preview",14,0xffffe07b,true));
