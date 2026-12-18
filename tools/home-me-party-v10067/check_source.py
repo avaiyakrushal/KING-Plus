@@ -654,7 +654,7 @@ assert 'restorePractice();styleChips();practice253("view",-1)' in sandbox
 assert 'FirebaseFunctions' not in sandbox and 'collection("wallets")' not in sandbox
 assert 'if(!current()||practice)return;busy=false;sending=false;' in hunt275
 assert 'if(practice){practice253(action,animal);return;}' in hunt275
-assert 'TEST ONLY • real wallet untouched' in sandbox
+assert 'SYNCED DEMO • no billing • real wallet untouched' in sandbox
 print('PASS explicit isolated Hunt simulation, no wallet writes, no callable requests in test mode')
 
 # V277/V310: actionable gift catalog, server-only Hunt and guarded mic retry.
@@ -678,22 +678,25 @@ print('PASS actual test gift path, separate direct voice fallback and server-onl
 assert 'cards[i].setScaleX(1f);cards[i].setScaleY(1f);' in hunt275
 assert 'setScaleX(spin==i' not in hunt275
 assert 'elapsed>=7000&&(destination<0||destination>=8)?-1:' in hunt275
-assert 'if(localRound>=0)for(long missing=' in hunt275
+assert 'KingHuntDemo313.page(demoClock313(),before,50)' in hunt275 and 'random.nextInt' not in hunt275
 assert 'System.arraycopy(verified,0,bets,0,8);' in hunt275
 print('PASS fixed Hunt card geometry, unresolved result guard and verified amount parsing')
 
-# V310: dormant practice is isolated; standard gameplay is server-authoritative free points.
+# V313: the explicit demo mode does not use cloud functions or recharge points.
 assert 'if(id!=localRound||localWin>=0||win<0||win>=8)return;' in hunt275
 assert 'localWin=win;' in hunt275
 assert 'DEMO HUNT • free test points only' in hunt275
-assert 'DUMMY_HUNT_ONLY292=false' in hunt275
+assert 'DUMMY_HUNT_ONLY292=true' in hunt275
 assert 'if(DUMMY_HUNT_ONLY292){startPractice276();h.post(tick);return;}' in hunt275
 assert 'watchWallet271();h.post(tick);call("view",-1);' not in hunt275
 assert 'practiceButton276.setVisibility(View.GONE); auto293.setVisibility(View.GONE);' in hunt275
 assert 'updateCards();h.post(tick);call("view",-1);' in hunt275
 assert 'LIVE • free game points only' in hunt275
 assert 'getHttpsCallable("diamondHunt258").call(data)' in hunt275
-print('PASS shared authoritative Hunt without local fallback or recharge wallet')
+assert 'KingHuntDemo313.winner(r)' in hunt275 and 'demoSchedule313' in hunt275
+assert 'DEMO TOP 5 • Example players, not live users or credited bonuses' in hunt275
+assert 'No real rewards, payments or global ranking' in hunt275
+print('PASS public demo calendar, clearly labeled examples, isolated points and no automatic server fallback')
 
 # Home live-room and event regression guards.
 assert 'if(!Boolean.FALSE.equals(doc.get("closed"))' in hub
@@ -731,13 +734,13 @@ assert 'if(elapsed>=land)return target;' in spin285
 assert 'elapsed<duration?' in spin285
 assert 'slot.addView(text("Top "+(place+1)' in hunt275
 assert 'occupied?shortName(info):"No winner"' in hunt275
-assert 'result.put("podium",java.util.Collections.singletonList(own))' in hunt275
+assert 'row.put("podium",samplePodium313(id))' in hunt275 and 'row.put("demo",true)' in hunt275
 assert 'banner.removeAllViews();banner.setVisibility(View.VISIBLE);' in hunt275
 assert 'flashed=w;spin=w;' not in hunt275
-print('PASS Hunt video row-major path, deceleration, real test winner and Top 1/2/3')
+print('PASS Hunt row-major path, deceleration and clearly marked sample Top 1/2/3')
 
 # Reference video: separate 25s selection, 7s spin, 5s result in offline test mode.
-assert 'Math.floorDiv(now,KingHuntSpin261.TEST_PERIOD)' in hunt275
+assert 'KingHuntDemo313.roundAt(now)' in hunt275 and 'KingHuntDemo313.phaseAt(now)' in hunt275
 assert 'open=phase<KingHuntSpin261.TEST_PICK;' in hunt275
 assert 'if(showingResult&&localWin<0)settlePractice(r,destination);' in hunt275
 assert 'board286.setVisibility(result?View.GONE:View.VISIBLE)' in hunt275
