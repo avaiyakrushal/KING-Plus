@@ -1,31 +1,34 @@
-name: Deploy continuous free-point Hunt
+name: Verify Hunt (no cloud deployment)
 on:
   push:
     branches: [work/king-bolohi-parity-start]
-    paths: ['.github/workflows/hunt-continuous-272.yml', 'app/build.gradle', 'functions/hunt258.js', 'functions/hunt258.test.js', 'tests/firestore/hunt312.test.mjs']
+    paths: ['.github/workflows/hunt-continuous-272.yml', 'app/build.gradle', 'functions/hunt258.js', 'functions/hunt258.test.js', 'tests/firestore/hunt312.test.mjs', 'app/src/main/java/com/kingplus/social/KingHuntDemo313.java', 'tests/KingHuntDemo313Test.java']
 permissions:
   contents: read
 concurrency:
-  group: king-hunt-continuous-deployment
-  cancel-in-progress: false
+  group: king-hunt-verification
+  cancel-in-progress: true
 jobs:
   hunt:
-    if: contains(github.event.head_commit.message, '[hunt-continuous]')
+    if: contains(github.event.head_commit.message, '[hunt-check]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify identical public demo clock, result and history
+        run: |
+          mkdir -p "$RUNNER_TEMP/hunt-demo"
+          javac -d "$RUNNER_TEMP/hunt-demo" app/src/main/java/com/kingplus/social/KingHuntSpin261.java app/src/main/java/com/kingplus/social/KingHuntDemo313.java tests/KingHuntDemo313Test.java
+          java -cp "$RUNNER_TEMP/hunt-demo" com.kingplus.social.KingHuntDemo313Test
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci --prefix functions && npm ci --prefix tests/firestore
-      - name: Verify continuous round settlement
+      - name: Verify future server implementation without deploying it
         run: node --test functions/hunt258.test.js
-      - name: Verify actual Firestore shared Hunt transactions and older pages
+      - name: Verify Firestore transactions on local emulator only
         run: tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/hunt312.test.mjs"
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-      - name: Deploy only Hunt free-point callable and scheduler
-        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:diamondHunt258,functions:huntDaily258 --non-interactive
-
