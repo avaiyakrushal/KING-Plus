@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 590; versionName '10.0.311'
+        versionCode 591; versionName '10.0.312'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
@@ -61,3 +61,4 @@ dependencies {
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
+
