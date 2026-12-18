@@ -195,7 +195,11 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
      // Old rounds used a different interval; IDs cannot be compared across engines.
      const earliest=history.at(-1)?.endedAt??cutoff;
      const oldUpper=Math.ceil(earliest/30000)-1;
-     const old=oldUpper>0?await tx.get(db.collection('huntDraws253').where(documentId(),'<',String(oldUpper)).orderBy(documentId(),'desc').limit(51)):{docs:[]};
+     // Legacy documents have only a winner and their string ID. A bounded
+     // ascending key scan is supported by the Firestore emulator and avoids
+     // an unbounded read of the entire old collection.
+     const lower=Math.max(0,oldUpper-1000);
+     const old=oldUpper>0?await tx.get(db.collection('huntDraws253').where(documentId(),'>=',String(lower)).where(documentId(),'<',String(oldUpper)).orderBy(documentId(),'asc').limit(1000)):{docs:[]};
      const legacy=old.docs.map(d=>({round:Number(d.id),endedAt:(Number(d.id)+1)*30000,winner:d.get('winner'),legacy:true}))
       .filter(r=>Number.isSafeInteger(r.round)&&r.round>=0&&Number.isSafeInteger(r.endedAt)&&r.endedAt<earliest&&Number.isInteger(r.winner)&&r.winner>=0&&r.winner<8)
       .sort((a,b)=>b.endedAt-a.endedAt);
