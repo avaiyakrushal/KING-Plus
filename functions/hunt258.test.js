@@ -31,7 +31,7 @@ function memory(){
  function collection(path){
   const q={doc:id=>({path:path+'/'+id,collection:k=>collection(path+'/'+id+'/'+k)}),
    orderBy:k=>{q.sort=k;return q;},limit:n=>{q.n=n;return q;},
-   where:(k,op,v)=>{q.match=d=>{const x=k==='id'?d.id:d.get(k);return op==='<'?x<v:op==='<='?x<=v:x===v;};return q;},
+   where:(k,op,v)=>{const previous=q.match;q.match=d=>{const x=k==='id'?d.id:d.get(k);return (!previous||previous(d))&&(op==='<'?x<v:op==='<='?x<=v:op==='>='?x>=v:x===v);};return q;},
    get:async()=>{
     let docs=[...store.keys()].filter(k=>k.startsWith(path+'/')&&!k.slice(path.length+1).includes('/')).map(k=>snapshot({path:k}));
     if(q.match)docs=docs.filter(d=>q.match(d));
