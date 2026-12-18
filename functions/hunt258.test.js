@@ -31,11 +31,11 @@ function memory(){
  function collection(path){
   const q={doc:id=>({path:path+'/'+id,collection:k=>collection(path+'/'+id+'/'+k)}),
    orderBy:k=>{q.sort=k;return q;},limit:n=>{q.n=n;return q;},
-   where:(k,op,v)=>{q.match=d=>op==='<'?d[k]<v:op==='<='?d[k]<=v:d[k]===v;return q;},
+   where:(k,op,v)=>{q.match=d=>{const x=k==='id'?d.id:d.get(k);return op==='<'?x<v:op==='<='?x<=v:x===v;};return q;},
    get:async()=>{
     let docs=[...store.keys()].filter(k=>k.startsWith(path+'/')&&!k.slice(path.length+1).includes('/')).map(k=>snapshot({path:k}));
-    if(q.match)docs=docs.filter(d=>q.match(d.data()));
-    if(q.sort)docs.sort((a,b)=>b.get(q.sort)-a.get(q.sort));
+    if(q.match)docs=docs.filter(d=>q.match(d));
+    if(q.sort)docs.sort((a,b)=>q.sort==='id'?b.id.localeCompare(a.id):b.get(q.sort)-a.get(q.sort));
     return {docs:docs.slice(0,q.n),empty:!docs.length};
    }};
   return q;
@@ -189,4 +189,36 @@ test('legacy round history compares actual ending time rather than incompatible 
  assert.ok(data.history.every((r,i,all)=>i===0||r.endedAt<=all[i-1].endedAt));
  assert.ok(data.history.some(x=>x.legacy&&x.winner===4));
  assert.ok(!data.history.some(x=>x.legacy&&x.winner===3));
+});
+
+
+test('history pages use exclusive timestamp cursors and preserve verified outcomes',async()=>{
+ const db=memory(),round=10000,t=round*27000;
+ const {call}=create({db,clock:()=>t,draw:()=>1,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ db.store.set('live_rooms/h',{closed:false});
+ db.store.set('live_rooms/h/members/a',{uid:'a',name:'A'});
+ for(let i=1;i<=75;i++){
+  const id=round-i;
+  db.store.set('hunt258History/'+String(id).padStart(12,'0'),{round:id,winner:i%8,winners:i%3,participants:3,refund:false,podium:[]});
+ }
+ const run=(extra={})=>call({auth:{uid:'a',token:{}},data:{roomId:'h',action:'view',history:true,...extra}});
+ const a=await run();assert.equal(a.history.length,50);assert.equal(a.historyHasMore,true);
+ assert.equal(a.historyBefore,0);
+ const cursor=a.history.at(-1).endedAt;
+ const b=await run({historyBefore:cursor});
+ assert.equal(b.history.length,25);assert.equal(b.historyHasMore,false);assert.equal(b.historyBefore,cursor);
+ assert.ok(b.history.every(r=>r.endedAt<cursor));assert.equal(new Set([...a.history,...b.history].map(r=>r.round)).size,75);
+ await assert.rejects(run({historyBefore:t+1}),/invalid-argument/);
+});
+test('view crossing a phase or round returns current authoritative time and status',async()=>{
+ const db=memory(),round=4000;let t=round*27000+19999,advance=true;
+ const original=db.runTransaction;
+ db.runTransaction=async fn=>{const result=await original(fn);if(advance){advance=false;t+=2;}return result;};
+ const {call}=create({db,clock:()=>t,draw:()=>3,documentId:()=>'id',requireAuth:r=>r.auth.uid,assertActiveUser:async()=>{},HttpsError:Error});
+ db.store.set('live_rooms/h',{closed:false});db.store.set('live_rooms/h/members/a',{uid:'a',name:'A'});
+ const run=()=>call({auth:{uid:'a',token:{}},data:{roomId:'h',action:'view',history:true}});
+ let result=await run();assert.equal(result.round,round);assert.equal(result.open,false);assert.equal(result.stop,3);assert.equal(result.deadline,(round+1)*27000);
+ t=(round+1)*27000-1;advance=true;
+ result=await run();assert.equal(result.round,round+1);assert.equal(result.open,true);assert.equal(result.history[0].round,round);assert.equal(result.history[0].winner,3);
+ assert.equal(result.pickDeadline,(round+1)*27000+20000);
 });
