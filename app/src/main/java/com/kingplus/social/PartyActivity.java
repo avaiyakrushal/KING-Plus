@@ -5436,6 +5436,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         giftRecipientPhoto.removeAllViews();
         KingProfileAvatar avatar=new KingProfileAvatar(this,giftTargetUid.isEmpty()?"＋":giftTargetName,16);
         giftRecipientPhoto.addView(avatar,new FrameLayout.LayoutParams(-1,-1));
+        KingWear316.watch(avatar,giftTargetUid,avatar.photo);
         if(photo!=null&&!photo.isEmpty())applyProfilePhoto868(avatar.photo,avatar.initial,photo);
     }
     private ListenerRegistration cpWatch236,linksWatch236;
@@ -9657,7 +9658,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                             TextView heart=tv("♥",22,0xffc3164c,true);heart.setGravity(Gravity.CENTER);heart.setPadding(0,0,0,0);
                             couple.addView(heart,new LinearLayout.LayoutParams(dp(24),-1));
                             KingProfileAvatar other=new KingProfileAvatar(this,title,16);
-                            KingCrop247.round(other.photo);
+                            KingWear316.watch(other,partner,other.photo);
                             loadProfilePhoto(other.photo,other.initial,peer.getString("photoUrl"));
                             couple.addView(other,new LinearLayout.LayoutParams(dp(50),dp(50)));
                             couple.setContentDescription("Couple CP • "+title);

@@ -868,6 +868,7 @@ public class KingParityHubActivity extends Activity {
             TextView initial=tv("♛",14,INK,true);initial.setGravity(Gravity.CENTER);initial.setPadding(0,0,0,0);
             avatar.addView(initial,new FrameLayout.LayoutParams(-1,-1));avatar.addView(photo,new FrameLayout.LayoutParams(-1,-1));
             LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(27),dp(27));ap.setMargins(dp(3),0,dp(3),0);titleRow.addView(avatar,ap);
+            KingWear316.watch(avatar,roomText(doc,"ownerUid",""),photo);
             KingProfileImages10068.load(this,photo,initial,ownerPortrait);
         }
         titleRow.addView(label,new LinearLayout.LayoutParams(0,-2,1));favorite.setPadding(0,0,0,0);favorite.setTextSize(19);titleRow.addView(favorite,new LinearLayout.LayoutParams(dp(42),dp(44)));item.addView(titleRow);

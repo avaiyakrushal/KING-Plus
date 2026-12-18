@@ -6,7 +6,7 @@ import android.widget.TextView;
 
 final class KingTrim228 {
     static int rank(int level,int verifiedVip){
-        return verifiedVip>0?20+Math.min(50,verifiedVip):Math.max(0,Math.min(level,100))/5;
+        return verifiedVip>0?20+Math.min(30,verifiedVip):Math.max(0,Math.min(level,100))/5;
     }
     static int jewel(int rank){
         return Color.HSVToColor(new float[]{(196+rank*137)%360,.43f+.06f*(rank%4),1f});

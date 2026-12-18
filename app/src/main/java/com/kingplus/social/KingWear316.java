@@ -37,7 +37,15 @@ final class KingWear316 {
         if(!KingDocumentId10036.valid(uid))return;
         KingCrop247.round(photo);
         KingLive247.watch(box,"public_profiles/"+uid,d->{
-            if(d!=null)apply(box,selected(d));
+            if(d!=null){
+                FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
+                String name=selected(d);
+                if(u!=null&&uid.equals(u.getUid())){
+                    KingCosmetics.setFrame(box.getContext(),name);
+                    name=KingCosmetics.frame(box.getContext());
+                }
+                apply(box,name);
+            }
         });
     }
     static void apply(FrameLayout box,String frame){

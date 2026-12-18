@@ -101,6 +101,17 @@ public class KingWardrobeActivity extends Activity {
                 progress=new LevelSystem.Snapshot(ownerCatalog?60:number(data.get("activityLevel"),1),xp,ownerCatalog?30:number(data.get("vipLevel"),0),points);
                 KingCosmetics.setFrame(this,equippedFrame);KingCosmetics.setEffect(this,equippedEffect);KingCosmetics.setBubble(this,equippedBubble);
                 loading=false;
+                if(ownerCatalog){
+                    for(String key:new String[]{"equippedFrame","entranceEffect","chatBubble"}){
+                        String pending=KingCosmetics.pendingValue316(this,key);
+                        if(pending!=null){
+                            String current="equippedFrame".equals(key)?equippedFrame:"entranceEffect".equals(key)?equippedEffect:equippedBubble;
+                            if(pending.equals(current)){KingCosmetics.pending316(this,key,null);continue;}
+                            status="Device selection • tap Use this item to sync "+KingCosmetics.displayName(pending);
+                            render();return;
+                        }
+                    }
+                }
                 status=ownerCatalog?"Owner 000001 • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
                 render();
             }).addOnFailureListener(this,this::unavailable316);

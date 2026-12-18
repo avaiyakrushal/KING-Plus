@@ -407,7 +407,7 @@ public class KingDeepFlowActivity extends Activity {
     private void nobleCenter(){
         LevelSystem.Snapshot s=LevelSystem.read(this);int noble=Math.min(10,s.vipLevel/3);int nextNoble=Math.min(10,noble+1);int targetVip=Math.min(30,Math.max(3,nextNoble*3));
         hero("♛ SVIP "+noble,"VIP "+s.vipLevel+" • next SVIP tier at VIP "+targetVip);
-        android.widget.ProgressBar bar953=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar953.setMax(50);bar953.setProgress(Math.min(50,s.vipLevel));LinearLayout.LayoutParams bp953=new LinearLayout.LayoutParams(-1,dp(16));bp953.setMargins(dp(4),dp(4),dp(4),dp(8));body.addView(bar953,bp953);
+        android.widget.ProgressBar bar953=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar953.setMax(30);bar953.setProgress(Math.min(30,s.vipLevel));LinearLayout.LayoutParams bp953=new LinearLayout.LayoutParams(-1,dp(16));bp953.setMargins(dp(4),dp(4),dp(4),dp(8));body.addView(bar953,bp953);
         TextView status953=tv(noble>=10?"MAX SVIP 10":"VIP "+s.vipLevel+" / "+targetVip+" for SVIP "+nextNoble,12,sub(),true);status953.setGravity(Gravity.CENTER);body.addView(status953,new LinearLayout.LayoutParams(-1,dp(34)));
         section("SVIP privileges");
         String[] perks953={"Profile crown & SVIP identity","Priority room entrance styling","SVIP seat / name presentation","Exclusive badge & collection status"};

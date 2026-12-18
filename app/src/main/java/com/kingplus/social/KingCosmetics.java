@@ -91,6 +91,7 @@ public final class KingCosmetics {
     static void pending316(Context c,String field,String value){
         p(c).edit().putString("pending316_"+field,value).apply();
     }
+    static String pendingValue316(Context c,String field){return p(c).getString("pending316_"+field,null);}
     static void clear316(Context c){
         for(String field:new String[]{"equippedFrame","entranceEffect","chatBubble"})pending316(c,field,null);
     }
