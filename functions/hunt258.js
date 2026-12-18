@@ -86,7 +86,7 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     const a=accounts[i].data(),award=awards[i],stake=sum(p.amounts);
     a.balance+=award;
     a.huntXp=Math.min(HUNT_XP_CAP,huntXp(a)+(result.refund?0:validXp(stake)));
-    a.receipts=[{round:id,amounts:p.amounts,award,stake,...result},...a.receipts].slice(0,50);
+    a.receipts=[{round:id,amounts:p.amounts,award,stake,...result},...a.receipts].sort((x,y)=>y.round-x.round).slice(0,50);
     tx.set(player(p.uid),a);
     if(!result.refund){
      const entry=scores[i].exists?scores[i].data():{uid:p.uid,wins:0,score:0,name:p.name};
@@ -147,12 +147,15 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
   const days=await col('Days').where('paid','==',false).limit(30).get();
   for(const d of days.docs)await pay(d.id);
  }
- async function call(req){
+ async function callOnce(req){
   const uid=requireAuth(req),data=req.data||{};
   safe(typeof data.roomId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(data.roomId)&&['view','pick'].includes(data.action));
   await assertActiveUser(uid);
   const room=db.collection('live_rooms').doc(data.roomId),member=room.collection('members').doc(uid);
+  // The view request may have crossed a boundary while settling older rounds.
   const now=clock(),id=Math.floor(now/PERIOD),open=now%PERIOD<PICKS;
+  const before=data.historyBefore;
+  safe(before===undefined||(data.action==='view'&&data.history===true&&Number.isSafeInteger(before)&&before>0&&before<=now));
   const ref=col('Open').doc(key(id)),daily=col('Days').doc(dayOf(now));
   const admin=req.auth.token?.admin===true;
   if(data.action==='view'){
@@ -171,26 +174,32 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
    const ledger=book.exists?book.data():{top:[],gift:0,owner:0,pool:0};
    const mineToday=await tx.get(daily.collection('scores').doc(uid));
    const projected=gifts(ledger.top,ledger.gift);
-   let history,previous;
+   let history,previous,historyHasMore=false;
    const past=await tx.get(col('Days').doc(dayOf(now-86400000)));
    if(past.exists){
     previous={day:past.id,paid:past.get('paid'),top:past.get('top').map(({name,photo:dp,wins},i)=>({name,photo:photo(dp),wins,bonus:past.get('awards')?.[i]||0})),
      ...(admin?{owner:past.get('owner')}:{})};
    }
    if(data.history===true){
-    const recent=await tx.get(col('History').orderBy('round','desc').limit(50));
-    history=recent.docs.map(d=>{
+    // Pagination uses a timestamp cursor, not the legacy engine's round ID.
+    const cutoff=before??id*PERIOD+1;
+    const upper=Math.ceil(cutoff/PERIOD)-1;
+    const recent=await tx.get(col('History').where('round','<',upper).orderBy('round','desc').limit(51));
+    historyHasMore=recent.docs.length>=50;
+    history=recent.docs.slice(0,50).map(d=>{
      const {round,winner,winners,refund,participants,podium=[]}=d.data();
      const mine=a.receipts.find(x=>x.round===round);
      return {round,endedAt:(round+1)*PERIOD,winner,winners,refund,podium,...(Number.isSafeInteger(participants)?{participants}:{}),...(mine?{myAward:mine.award,myStake:mine.stake}:{})};
     });
     if(history.length<50){
-     const old=await tx.get(db.collection('huntDraws253').orderBy(documentId(),'desc').limit(50));
      // Old rounds used a different interval; IDs cannot be compared across engines.
-     const earliest=history.at(-1)?.endedAt??id*PERIOD;
+     const earliest=history.at(-1)?.endedAt??cutoff;
+     const oldUpper=Math.ceil(earliest/30000)-1;
+     const old=oldUpper>0?await tx.get(db.collection('huntDraws253').where(documentId(),'<',String(oldUpper)).orderBy(documentId(),'desc').limit(51)):{docs:[]};
      const legacy=old.docs.map(d=>({round:Number(d.id),endedAt:(Number(d.id)+1)*30000,winner:d.get('winner'),legacy:true}))
       .filter(r=>Number.isSafeInteger(r.round)&&r.round>=0&&Number.isSafeInteger(r.endedAt)&&r.endedAt<earliest&&Number.isInteger(r.winner)&&r.winner>=0&&r.winner<8)
       .sort((a,b)=>b.endedAt-a.endedAt);
+     historyHasMore=historyHasMore||legacy.length>50-history.length;
      history.push(...legacy.slice(0,50-history.length));
     }
    }
@@ -218,24 +227,34 @@ function create({db,HttpsError,requireAuth,assertActiveUser,documentId=()=>requi
     tx.set(ref,{round:id,rows,stop:board.get("stop")??draw()});tx.set(player(uid),a);
    }
    let stop=-1;
-   if(!open&&!result.exists){
-    safe(clock()<(id+1)*PERIOD,'failed-precondition');
+   if(!open&&!result.exists&&clock()<(id+1)*PERIOD){
     stop=board.get("stop")??draw();
     if(board.get("stop")==null)tx.set(ref,{round:id,rows,stop});
    }
    const last=a.receipts.find(x=>x.round===id);
 
-   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),deadline:id*PERIOD+(open?PICKS:PERIOD),revealAt:(id+1)*PERIOD,open,
+   const myRank=ledger.top.findIndex(r=>r.uid===uid)+1;
+   return {...(previous?{previous}:{}),multi:true,split:true,round:id,serverNow:clock(),roundStart:id*PERIOD,pickDeadline:id*PERIOD+PICKS,deadline:id*PERIOD+(open?PICKS:PERIOD),revealAt:(id+1)*PERIOD,open,
     score:a.balance,huntXp:xp,huntLevel:huntLevel(xp),amounts:last?.amounts||amounts,winner:result.exists?result.get('winner'):-1,
     award:last?.award||0,refund:result.exists&&result.get('refund'),winners:result.exists?result.get('winners'):0,
     hot:hot(rows),stop,
     participants:result.exists?result.get('participants'):rows.length,
-    todayWon:mineToday.get('score')||0,todayPlayed:mineToday.get('played')||0,playerCount:ledger.count||0,
+    todayWon:mineToday.get('score')||0,todayPlayed:mineToday.get('played')||0,playerCount:ledger.count||0,myRank,
     top:ledger.top.map(({name,wins,photo:dp},i)=>({name,wins,photo:photo(dp),bonus:projected[i]||0})),
-    gifts:a.gifts,receipts:a.receipts.map(({round,amounts,award,stake,winner,refund,winners})=>({round,amounts,award,stake,winner,refund,winners})),...(history?{history}:{}),
+    gifts:a.gifts,receipts:a.receipts.map(({round,amounts,award,stake,winner,refund,winners})=>({round,amounts,award,stake,winner,refund,winners})),...(history?{history,historyHasMore,historyBefore:before??0}:{}),
     ...(admin?{ownerToday:ledger.owner,volumeToday:ledger.pool}:{})};
   });
+ }
+ async function call(req){
+  if(req.data?.action!=='view')return callOnce(req);
+  for(let attempt=0;attempt<3;attempt++){
+   const result=await callOnce(req);
+   const now=clock();
+   if(result.round===Math.floor(now/PERIOD)&&result.open===(now%PERIOD<PICKS)&&result.deadline>now)return result;
+  }
+  throw new HttpsError('failed-precondition','Shared Hunt round changed; refresh');
  }
  return {call,sweep};
 }
 module.exports={hot,create,settle,ranks,gifts,share,dayOf,huntXp,huntLevel};
+
