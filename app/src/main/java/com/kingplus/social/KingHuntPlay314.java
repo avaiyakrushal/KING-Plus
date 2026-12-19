@@ -49,12 +49,16 @@ final class KingHuntPlay314 {
         for(long round:KingHuntDemo313.page(utc,0,50))count[KingHuntDemo313.winner(round)]++;
         return count;
     }
-    // Most recent distinct winners. Only completed rounds can change a badge.
-    static int[] hotRanks(long utc){
-        int[] ranks=new int[8];int n=0;
-        for(long r=KingHuntDemo313.latestCompleted(utc);r>=KingHuntDemo313.FIRST_ROUND&&n<4&&r>KingHuntDemo313.latestCompleted(utc)-50;r--){
-            int animal=KingHuntDemo313.winner(r);
-            if(ranks[animal]==0)ranks[animal]=++n;
+    // Same ordering as hunt258.hot: positive totals, largest first, tile order on ties.
+    static int[] hotRanks(long[] pool){
+        int[] ranks=new int[8];
+        for(int place=1;place<=4;place++){
+            int best=-1;
+            for(int i=0;i<8;i++){
+                if(ranks[i]==0&&pool[i]>0&&(best<0||pool[i]>pool[best]))best=i;
+            }
+            if(best<0)break;
+            ranks[best]=place;
         }
         return ranks;
     }

@@ -44,6 +44,8 @@ public final class LiveEmojiView extends View {
     private boolean attached;
     private KingGifArt gifArt;
     private boolean gifChecked;
+    private KingRoyalFaces321 face321;
+    private boolean checked321;
 
     public LiveEmojiView(Context context,int expression,long duration){
         super(context);
@@ -58,7 +60,7 @@ public final class LiveEmojiView extends View {
     }
     public static String token(int id){return "[live:"+Math.max(0,Math.min(LABELS.length-1,id))+"]";}
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;started=SystemClock.uptimeMillis();invalidate();}
-    @Override protected void onDetachedFromWindow(){attached=false;super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){attached=false;face321=null;checked321=false;super.onDetachedFromWindow();}
     private void color(int c){paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setColor(c);}
     private void oval(Canvas c,float l,float t,float r,float b,int color){color(color);c.drawOval(l,t,r,b,paint);}
     private void arc(Canvas c,float l,float t,float r,float b,float start,float sweep,int color,float stroke){color(color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setStrokeCap(Paint.Cap.ROUND);c.drawArc(l,t,r,b,start,sweep,false,paint);paint.setStyle(Paint.Style.FILL);}
@@ -78,6 +80,11 @@ public final class LiveEmojiView extends View {
     // Deterministic frame rendering is also used by the real Android preview test.
     private KingGifArt left236,right236;
     void drawFrame(Canvas c,float t){
+        if(!checked321){
+            checked321=true;
+            if(KingPartyGifCatalog158.isFace(expression))face321=KingRoyalFaces321.load(getContext(),expression);
+        }
+        if(face321!=null){face321.draw(c,getWidth(),getHeight(),t);return;}
         if(KingPartyGifCatalog158.isFace(expression)&&expression!=36&&expression!=24){
             int kind=expression;
             switch(expression){

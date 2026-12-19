@@ -27,10 +27,23 @@ final class KingHuntDemo313 {
     // only on round and seat. Two cover each icon. No bot changes the user balance.
     static long bot319(long round,int seat){
         int animal=winner(round);
+        return pick321(round,seat,animal)*KingHuntPlay314.multiplier(animal);
+    }
+    private static long pick321(long round,int seat,int animal){
         int rotation=(int)Math.floorMod(mix(round+7),4L);
         if(Math.floorMod(animal+rotation-seat,4)>=2)return 0;
         long points=1+Math.floorMod(mix(round*4+seat+83),20L);
-        return points*KingHuntPlay314.multiplier(animal);
+        return points;
+    }
+    // Replay each practice seat's four picks before lock. No draw information is used.
+    static long[] pool321(long round,long utc,long[] own){
+        long[] pool=own.clone();
+        long elapsed=utc-round*PERIOD;
+        for(int seat=0;seat<4;seat++)for(int animal=0;animal<8;animal++){
+            long at=Math.floorMod(mix(round*32+seat*8+animal+501),KingHuntSpin261.TEST_PICK-500L);
+            if(elapsed>=at)pool[animal]+=pick321(round,seat,animal);
+        }
+        return pool;
     }
     static List<Map<String,Object>> ranking319(long first,long last,long own,long wins,String name,String photo){
         List<Map<String,Object>> rows=new ArrayList<>();
