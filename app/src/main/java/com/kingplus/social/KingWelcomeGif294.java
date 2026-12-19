@@ -15,6 +15,49 @@ final class KingWelcomeGif294 extends GradientDrawable {
     static final String BUBBLE="Royal Welcome Chat GIF";
     static final String ENTRY="Royal Welcome Entry GIF";
     private final Movie movie;
+    private final float density;
+    private boolean chat;
+    private final float[] dx=new float[4],dy=new float[4];
+    // Cuts through plain fill on the bundled 400:198 artwork, clear of crown and jewel.
+    private static final float[] X={0,.345f,.79f,1}, Y={0,.45f,.75f,1};
+    static boolean applyChatStyle(android.widget.LinearLayout box,String name){
+        Context context=box.getContext();
+        float d=context.getResources().getDisplayMetrics().density;
+        box.setGravity(android.view.Gravity.CENTER);
+        boolean royal=BUBBLE.equals(name);
+        box.setLayerType(royal?android.view.View.LAYER_TYPE_SOFTWARE:android.view.View.LAYER_TYPE_NONE,null);
+        box.setMinimumWidth(royal?Math.round(112*d):0);
+        if(royal){
+            if(box.getBackground() instanceof KingWelcomeGif294)return true;
+            KingWelcomeGif294 art=new KingWelcomeGif294(context,"bubble");
+            art.chat=true;
+            box.setBackground(art);
+            box.setPadding(Math.round(44*d),Math.round(30*d),Math.round(28*d),Math.round(18*d));
+            return true;
+        }
+        if(KingCosmetics.design(name)>=0)box.setBackground(KingCosmetics.bubble247(name,d));
+        else if(name!=null&&!"Classic Purple".equals(name)&&java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(name)){
+            GradientDrawable bg=new GradientDrawable();
+            bg.setColor(KingCosmetics.bubbleColor(name));bg.setCornerRadius(16*d);box.setBackground(bg);
+        }else return false;
+        box.setPadding(Math.round(14*d),Math.round(8*d),Math.round(14*d),Math.round(8*d));
+        return true;
+    }
+    // Keep ornament sizes constant for multiline text and stickers.
+    private void drawChat(Canvas c,Rect b){
+        dx[0]=b.left;dx[1]=b.left+Math.round(40*density);dx[2]=b.right-Math.round(24*density);dx[3]=b.right;
+        dy[0]=b.top;dy[1]=b.top+Math.round(26*density);dy[2]=b.bottom-Math.round(14*density);dy[3]=b.bottom;
+        for(int i=0;i<3;i++)for(int j=0;j<3;j++){
+            c.save();
+            if(c.clipRect(dx[i],dy[j],dx[i+1],dy[j+1])){
+                c.translate(dx[i],dy[j]);
+                c.scale((dx[i+1]-dx[i])/(movie.width()*(X[i+1]-X[i])),
+                        (dy[j+1]-dy[j])/(movie.height()*(Y[j+1]-Y[j])));
+                movie.draw(c,-movie.width()*X[i],-movie.height()*Y[j]);
+            }
+            c.restore();
+        }
+    }
     private static final android.util.LruCache<Integer,byte[]> VIP_BYTES=new android.util.LruCache<Integer,byte[]>(8*1024*1024){@Override protected int sizeOf(Integer k,byte[] b){return b.length;}};
     static int vipRank(String name){if(name==null||!name.startsWith("VIP Royal "))return 0;try{int n=Integer.parseInt(name.substring(10));return n>=1&&n<=30&&name.equals("VIP Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
     static int userRank(String name){if(name==null||!name.startsWith("User Royal "))return 0;try{int n=Integer.parseInt(name.substring(11));return n>=1&&n<=60&&name.equals("User Royal "+n)?n:0;}catch(NumberFormatException e){return 0;}}
@@ -39,7 +82,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
     }
     KingWelcomeGif294(Context c,int vipRank){this(c,"frame",vipRank);}
     private KingWelcomeGif294(Context c,String kind,int vipRank){
-        this.kind=kind;
+        this.kind=kind;density=c.getResources().getDisplayMetrics().density;
         Movie decoded=null;
         if(vipRank!=0){try{decoded=decodeVip(c,vipRank);}catch(java.io.IOException|RuntimeException ignored){}}
         else try(java.io.InputStream in=c.getAssets().open("welcome294/"+kind+".gif.b64");
@@ -70,13 +113,16 @@ final class KingWelcomeGif294 extends GradientDrawable {
             return;
         }
         Rect b=getBounds();if(b.isEmpty())return;
-        if("bubble".equals(kind))super.draw(c);
+        if(!chat&&"bubble".equals(kind))super.draw(c);
         long elapsed=SystemClock.uptimeMillis()-started;
         movie.setTime((int)(elapsed%Math.max(1,movie.duration())));
+        if(chat&&b.width()>65*density&&b.height()>41*density)drawChat(c,b);
+        else {
         float sx=b.width()/(float)movie.width(),sy=b.height()/(float)movie.height();
         if(!"bubble".equals(kind)){sx=sy=Math.min(sx,sy);}
         c.save();c.translate(b.exactCenterX()-movie.width()*sx/2,b.exactCenterY()-movie.height()*sy/2);
         c.scale(sx,sy);movie.draw(c,0,0);c.restore();
+        }
         if(isVisible()&&getCallback()!=null&&android.animation.ValueAnimator.areAnimatorsEnabled()){unscheduleSelf(next);scheduleSelf(next,SystemClock.uptimeMillis()+80);}
     }
     @Override public boolean setVisible(boolean visible,boolean restart){
