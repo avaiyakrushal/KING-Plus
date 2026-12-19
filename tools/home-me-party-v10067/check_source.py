@@ -694,7 +694,7 @@ assert 'updateCards();h.post(tick);call("view",-1);' in hunt275
 assert 'LIVE • free game points only' in hunt275
 assert 'getHttpsCallable("diamondHunt258").call(data)' in hunt275
 assert 'KingHuntDemo313.winner(r)' in hunt275 and 'demoSchedule313' in hunt275
-assert 'DEMO TOP 5 • Example players, not live users or credited bonuses' in hunt275
+assert 'DEMO TOP 5 • You and four practice bots • This phone only' in hunt275
 assert 'No real rewards, payments or global ranking' in hunt275
 print('PASS public demo calendar, clearly labeled examples, isolated points and no automatic server fallback')
 
@@ -734,10 +734,10 @@ assert 'if(elapsed>=land)return target;' in spin285
 assert 'elapsed<duration?' in spin285
 assert 'slot.addView(text("Top "+(place+1)' in hunt275
 assert 'occupied?shortName(info):"No winner"' in hunt275
-assert 'row.put("podium",samplePodium313(id))' in hunt275 and 'row.put("demo",true)' in hunt275
+assert 'row.put("podium",KingHuntDemo313.ranking319(id,id,award319,award319>0?1:0,player319,photo319))' in hunt275 and 'row.put("demo",true)' in hunt275
 assert 'banner.removeAllViews();banner.setVisibility(View.VISIBLE);' in hunt275
 assert 'flashed=w;spin=w;' not in hunt275
-print('PASS Hunt row-major path, deceleration and clearly marked sample Top 1/2/3')
+print('PASS Hunt row-major path, deceleration and personal awards and practice bot Top 1/2/3')
 
 # Reference video: separate 25s selection, 7s spin, 5s result in offline test mode.
 assert 'KingHuntDemo313.roundAt(now)' in hunt275 and 'KingHuntDemo313.phaseAt(now)' in hunt275

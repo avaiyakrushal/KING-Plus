@@ -1,4 +1,5 @@
 package com.kingplus.social;
+import java.util.*;
 
 /**
  * A public, reproducible DEMO calendar. No server or wallet interaction.
@@ -21,7 +22,43 @@ final class KingHuntDemo313 {
         return z^(z>>>31);
     }
     static int winner(long round){return (int)(mix(round+0x9e3779b97f4a7c15L)&7);}
-    static long sampleScore(long seed,int rank){return (6-rank)*1000L+Math.floorMod(mix(seed+31L*rank),700);}
+    static long day319(long utc){return Math.floorDiv(utc+19800000L,86400000L);}
+    // Four labelled practice opponents each cover four icons. Their picks depend
+    // only on round and seat. Two cover each icon. No bot changes the user balance.
+    static long bot319(long round,int seat){
+        int animal=winner(round);
+        int rotation=(int)Math.floorMod(mix(round+7),4L);
+        if(Math.floorMod(animal+rotation-seat,4)>=2)return 0;
+        long points=1+Math.floorMod(mix(round*4+seat+83),20L);
+        return points*KingHuntPlay314.multiplier(animal);
+    }
+    static List<Map<String,Object>> ranking319(long first,long last,long own,long wins,String name,String photo){
+        List<Map<String,Object>> rows=new ArrayList<>();
+        String[] names={"Bot Rio","Bot Luna","Bot Kai","Bot Ace",name};
+        for(int i=0;i<5;i++){
+            long amount=0,count=0;
+            if(i==4){amount=own;count=wins;}
+            else for(long r=Math.max(first,FIRST_ROUND);r<=last;r++){
+                long award=bot319(r,i);
+                if(award>0){amount+=award;count++;}
+            }
+            if(amount<=0)continue;
+            Map<String,Object> row=new HashMap<>();
+            row.put("name",names[i]);row.put("mine",i==4);row.put("photo",i==4?photo:"");
+            row.put("award",amount);row.put("bonus",amount);row.put("wins",count);rows.add(row);
+        }
+        rows.sort((a,b)->{
+            int cmp=Long.compare((Long)b.get("award"),(Long)a.get("award"));
+            if(cmp==0)cmp=Long.compare((Long)b.get("wins"),(Long)a.get("wins"));
+            return cmp==0?Boolean.compare((Boolean)b.get("mine"),(Boolean)a.get("mine")):cmp;
+        });
+        return rows;
+    }
+    static List<Map<String,Object>> daily319(long day,long latest,long own,long wins,String name,String photo){
+        long start=day*86400000L-19800000L;
+        long first=latestCompleted(start-1)+1,last=Math.min(latest,latestCompleted(start+86400000L-1));
+        return ranking319(first,last,own,wins,name,photo);
+    }
     static long[] page(long utc,long before,int count){
         long latest=latestCompleted(utc);
         if(before>0)latest=Math.min(latest,Math.floorDiv(before-1-KingHuntSpin261.TEST_PICK-KingHuntSpin261.TEST_SPIN,PERIOD));

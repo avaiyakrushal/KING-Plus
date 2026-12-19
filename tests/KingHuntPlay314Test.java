@@ -30,7 +30,18 @@ public final class KingHuntPlay314Test {
   check(KingHuntPlay314.phase(t+31999)==1);check(KingHuntPlay314.phase(t+32000)==2);check(!KingHuntPlay314.canEdit(t+37000,round));
   int[] counts=KingHuntPlay314.frequency(t),ranks=KingHuntPlay314.hotRanks(t);
   check(Arrays.stream(counts).sum()==50);check(Arrays.equals(ranks,KingHuntPlay314.hotRanks(t+1)));
-  for(int a=0;a<8;a++)if(ranks[a]>0)for(int b=0;b<8;b++)if(ranks[b]==0||ranks[b]>ranks[a])check(counts[a]>=counts[b]);
+  for(long id=round;id<round+1000;id++){
+   long at=KingHuntDemo313.revealAt(id);
+   int[] hot=KingHuntPlay314.hotRanks(at);
+   check(hot[KingHuntDemo313.winner(id)]==1);
+   check(KingHuntPlay314.hotRanks(at-1)[KingHuntDemo313.winner(id-1)]==1);
+   int rank=0;boolean[] seen=new boolean[8];
+   for(long prev=id;rank<4&&prev>id-50;prev--){
+    int animal=KingHuntDemo313.winner(prev);
+    if(!seen[animal]){seen[animal]=true;check(hot[animal]==++rank);}
+   }
+   check(rank==4);
+  }
   System.out.println("Hunt314 all 8 multipliers, atomic points, clear, exact 25/7/5 boundaries and Hot 1–4 PASS");
  }
 }

@@ -49,15 +49,14 @@ final class KingHuntPlay314 {
         for(long round:KingHuntDemo313.page(utc,0,50))count[KingHuntDemo313.winner(round)]++;
         return count;
     }
-    // Frequency ranks alone. Ties use stable board order; never a prediction.
+    // Most recent distinct winners. Only completed rounds can change a badge.
     static int[] hotRanks(long utc){
-        int[] count=frequency(utc),rank=new int[8];
-        for(int n=1;n<=4;n++){
-            int best=-1;
-            for(int i=0;i<8;i++)if(rank[i]==0&&count[i]>0&&(best<0||count[i]>count[best]))best=i;
-            if(best<0)break;rank[best]=n;
+        int[] ranks=new int[8];int n=0;
+        for(long r=KingHuntDemo313.latestCompleted(utc);r>=KingHuntDemo313.FIRST_ROUND&&n<4&&r>KingHuntDemo313.latestCompleted(utc)-50;r--){
+            int animal=KingHuntDemo313.winner(r);
+            if(ranks[animal]==0)ranks[animal]=++n;
         }
-        return rank;
+        return ranks;
     }
     static long publicRound(long round){return Math.max(1,round-KingHuntDemo313.FIRST_ROUND+1);}
     static int phase(long utc){
