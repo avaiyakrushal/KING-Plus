@@ -13,16 +13,102 @@ public class KingEntranceView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Random rnd=new Random();
     private final float[] px=new float[24],py=new float[24],speed=new float[24];
-    private final String name,effect,frame;
+    private final String name,effect,frame,ride;
     private float progress;
-    public KingEntranceView(Context c,String name,String effect,String frame){super(c);this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
-    public void start(Runnable done){ValueAnimator a=ValueAnimator.ofFloat(0f,1f);a.setDuration("Royal Arrival".equals(effect)?3400:2800);a.addUpdateListener(v->{progress=(float)v.getAnimatedValue();invalidate();});a.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator animation){if(done!=null)done.run();}});a.start();}
+    private ValueAnimator running;
+    private KingWelcomeGif294 welcomeGif;
+    private android.graphics.Movie vipEntry299;
+    private static final String[] VIP_ENTRY_NAMES299={
+        "Royal Purple Crown","Silver Ice Wings","Fire Wings","Pink Heart","Golden Lion","Blue Dolphin",
+        "Angel Wings","Purple Crystal","Emerald Leaves","Golden Wings","Cosmic Stars","Cherry Blossom",
+        "Crystal Phoenix","Sports Car","Royal Flying Horse","Golden Dragon","Blue Butterfly","Ice Crystal",
+        "Moonlight","Luxury Yacht","Helicopter","Royal Love","Royal Palace","Crystal Lotus","Fireworks",
+        "Diamond Rain","Golden Flame","Royal Phoenix","Galaxy Universe","Supreme Royal Emperor"};
+    static int vipEntryRank299(String value){
+        if(value==null||!value.startsWith("VIP Arrival "))return 0;
+        try{int n=Integer.parseInt(value.substring(12));return n>=1&&n<=30&&value.equals("VIP Arrival "+n)?n:0;}
+        catch(NumberFormatException e){return 0;}
+    }
+    private static final String[] SVIP_ENTRY_NAMES301={"Celestial Sapphire Wings","Imperial Emerald Dragons","Diamond Swan Empress","Golden Tiger Dynasty","Crimson Phoenix Ascension","Frozen Crystal Kingdom","Obsidian Hypercar Royalty","Cosmic Sovereign","Celestial Pegasus","Supreme Lion Emperor"};
+    static int svipEntryRank301(String key){return KingCosmetics.svipItem(key,"Arrival");}
+    static String entryLabel299(String key){int s=svipEntryRank301(key);if(s>0)return key+" • "+SVIP_ENTRY_NAMES301[s-1];int n=vipEntryRank299(key);return n==0?KingCosmetics.displayName(key):key+" • "+VIP_ENTRY_NAMES299[n-1];}
+    static String previewName299(){
+        try{com.google.firebase.auth.FirebaseUser user=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+            String name=user==null?null:user.getDisplayName();if(name!=null&&!name.trim().isEmpty())return name.trim();
+        }catch(RuntimeException ignored){}return "KING Plus";
+    }
+    private static android.graphics.Movie loadVipEntry299(Context c,String effect){
+        int s=svipEntryRank301(effect), n=s>0?s:vipEntryRank299(effect);if(n==0)return null;
+        String file=String.format(java.util.Locale.ROOT,s>0?"svipentry301/%02d.gif.b64":"vipentry299/%02d.gif.b64",n);
+        try(java.io.InputStream in=c.getAssets().open(file);android.util.Base64InputStream raw=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){
+            android.graphics.Movie movie=KingWelcomeGif294.decodeBytes(raw);
+            return movie!=null&&movie.width()>0&&movie.height()>0&&movie.duration()>0?movie:null;
+        }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","Entry GIF unavailable: "+effect,error);return null;}
+    }
+    public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
+    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);if(vipEntry299!=null||welcomeGif!=null)setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+    public void start(Runnable done){
+        if(running!=null){running.removeAllListeners();running.cancel();running=null;}
+        if(done==null&&!ValueAnimator.areAnimatorsEnabled()){progress=.5f;invalidate();return;}
+        ValueAnimator a=ValueAnimator.ofFloat(0f,1f);running=a;
+        a.setDuration(vipEntry299!=null?Math.max(1,vipEntry299.duration()):"Royal Arrival".equals(effect)?3400:2800);
+        a.setInterpolator(new android.view.animation.LinearInterpolator());
+        // Dialog previews loop; real room entries play once and remove their overlay.
+        if(done==null)a.setRepeatCount(ValueAnimator.INFINITE);
+        a.addUpdateListener(v->{progress=(float)v.getAnimatedValue();invalidate();});
+        a.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator animation){if(done!=null)done.run();}});
+        a.start();
+    }
+    @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
+        if(vipEntry299!=null){
+            float drawW=w*.96f,scale=Math.min(drawW/vipEntry299.width(),h*.60f/vipEntry299.height());
+            drawW=vipEntry299.width()*scale;float drawH=vipEntry299.height()*scale;
+            float left=(w-drawW)/2f,mid=h*.45f,top=mid-drawH/2f;
+            int time=Math.min(vipEntry299.duration()-1,Math.max(0,(int)(progress*vipEntry299.duration())));
+            vipEntry299.setTime(time);
+            c.saveLayerAlpha(left,top,left+drawW,top+drawH,(int)(255*alpha));
+            c.save();c.translate(left,top);c.scale(scale,scale);vipEntry299.draw(c,0,0);c.restore();
+            // Name is never embedded in an asset; use the same live identity passed by PartyActivity.
+            p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTextSize(drawW*.045f);float max=drawW*.34f;
+            if(p.measureText(name)>max)p.setTextSize(Math.max(drawW*.025f,p.getTextSize()*max/p.measureText(name)));
+            android.text.TextPaint namePaint=new android.text.TextPaint(p);
+            String display=android.text.TextUtils.ellipsize(name,namePaint,max,android.text.TextUtils.TruncateAt.END).toString();
+            Paint.FontMetrics metrics=p.getFontMetrics();float baseline=mid+drawH*(svipEntryRank301(effect)>0?.20f:20f/144f)-(metrics.ascent+metrics.descent)/2f;
+            p.setColor(Color.BLACK);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,drawW*.004f));c.drawText(display,w*.5f,baseline,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);c.drawText(display,w*.5f,baseline,p);
+            c.restore();
+            // Preserve an independently equipped SVIP ride below the transparent VIP banner.
+            if(KingCosmetics.svipItem(ride,"Ride")>0){
+                float size=Math.min(w,h)*.20f,x=w*(-.2f+1.4f*progress),y=Math.min(h*.86f,mid+drawH*.8f+size*.5f);
+                p.setColor(Color.argb((int)(255*alpha),255,255,255));p.setTextSize(size);c.drawText(KingCosmetics.rideIcon(ride),x,y,p);
+            }
+            return;
+        }
+        if(svipEntryRank301(effect)>0){
+            // Never substitute the old generic particle effect for a missing premium asset.
+            p.setTextAlign(Paint.Align.CENTER);p.setColor(Color.argb((int)(255*alpha),255,255,255));p.setTextSize(Math.max(18,w/22f));c.drawText(name,w*.5f,h*.5f,p);return;
+        }
+        if(welcomeGif!=null){
+            int left=(int)(w*.06f),right=w-left,mid=(int)(h*.45f),height=(int)((right-left)*.50f);
+            c.saveLayerAlpha(0,0,w,h,(int)(255*alpha));
+            welcomeGif.setBounds(left,mid-height/2,right,mid+height/2);welcomeGif.draw(c);
+            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(14,w/24f));c.drawText(name,w*.5f,mid+height*.17f,p);c.restore();return;
+        }
         p.setColor(((int)(90*alpha)<<24)|0x12091f);c.drawRect(0,0,w,h,p);
+        int key=KingCosmetics.design(effect);
         String particle=KingCosmetics.effectEmoji(effect);if(particle.isEmpty())particle="✨";p.setTextSize(Math.max(24,w/18f));p.setTextAlign(Paint.Align.CENTER);
-        for(int i=0;i<px.length;i++){float x=px[i]*w;float y=((py[i]-progress*speed[i])%1f+1f)%1f*h;p.setColor(Color.argb((int)(220*alpha),255,220-(i%3)*25,255));c.drawText(particle,x,y,p);}
-        float cx=w/2f,cy=h*.48f;float ring=Math.min(w,h)*(.16f+.06f*(float)Math.sin(progress*Math.PI));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(5,w/90f));p.setColor(Color.argb((int)(240*alpha),255,207,71));c.drawCircle(cx,cy,ring,p);p.setStyle(Paint.Style.FILL);
-        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(30,w/12f));p.setColor(Color.argb((int)(255*alpha),255,255,255));c.drawText(KingCosmetics.frameEmoji(frame),cx,cy-ring*.20f,p);
-        p.setTextSize(Math.max(24,w/18f));c.drawText(name,cx,cy+ring*.35f,p);p.setTextSize(Math.max(15,w/30f));p.setColor(Color.argb((int)(240*alpha),255,224,125));c.drawText(effect+" • "+frame,cx,cy+ring*.67f,p);
+        for(int i=0;i<px.length;i++){float x=px[i]*w;float y=((py[i]-progress*speed[i])%1f+1f)%1f*h;if(key>=0){
+            double angle=i*2*Math.PI/px.length+progress*Math.PI*(1+key%5);
+            float r=w*(.18f+.32f*(key%2==0?progress:1-progress)+.07f*(float)Math.cos(angle*(3+key/10)));
+            x=w*.5f+r*(float)Math.cos(angle);y=h*.48f+r*(float)Math.sin(angle);
+            p.setColor((KingCosmetics.rewardColor(effect)&0xffffff)|((int)(220*alpha)<<24));
+        }else p.setColor(Color.argb((int)(220*alpha),255,220-(i%3)*25,255));c.drawText(particle,x,y,p);}
+        float cx=w/2f,cy=h*.48f;float ring=Math.min(w,h)*(.16f+.06f*(float)Math.sin(progress*Math.PI));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(5,w/90f));p.setColor(Color.argb((int)(240*alpha),255,207,71));c.drawCircle(cx,cy,ring,p);
+        int tier=KingCosmetics.rewardTier(effect);if(tier>0){int tint=KingCosmetics.rewardColor(effect);p.setShader(new android.graphics.SweepGradient(cx,cy,new int[]{0x00ffffff,tint,0xffffe9ae,tint,0x00ffffff},null));c.save();c.rotate(progress*360f,cx,cy);c.drawArc(cx-ring*1.15f,cy-ring*1.15f,cx+ring*1.15f,cy+ring*1.15f,0,295,false,p);c.restore();p.setShader(null);p.setColor(tint);c.drawCircle(cx,cy,ring*.88f,p);}p.setStyle(Paint.Style.FILL);
+        if(KingCosmetics.svipItem(ride,"Ride")>0){float size=Math.min(w,h)*.27f,x=w*(-.20f+1.40f*progress),y=h*.69f;int tint=KingCosmetics.rewardColor(ride);p.setShader(new android.graphics.LinearGradient(x-size*1.2f,y,x,y,new int[]{0,tint},null,android.graphics.Shader.TileMode.CLAMP));c.drawOval(x-size*1.2f,y-size*.10f,x,y+size*.12f,p);p.setShader(null);p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);c.drawText(KingCosmetics.rideIcon(ride),x,y,p);}
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(30,w/12f));p.setColor(Color.argb((int)(255*alpha),255,255,255));c.drawText("✦",cx,cy-ring*.20f,p);
+        p.setTextSize(Math.max(24,w/18f));c.drawText(name,cx,cy+ring*.35f,p);p.setTextSize(Math.max(15,w/30f));p.setColor(Color.argb((int)(240*alpha),255,224,125));c.drawText(effect,cx,cy+ring*.67f,p);
     }
 }

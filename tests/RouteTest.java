@@ -1,0 +1,2 @@
+import com.kingplus.social.KingGameRoutes980;
+class RouteTest { public static void main(String[] args){String[] games={"ludo","carrom","rps","dice","guess","coin","memory","reaction","highlow","wheel","sheep","werewolf","spy","draw","bingo","zoo","domino","slot","tic_tac_toe","hunt"};for(String g:games)if(!g.equals(KingGameRoutes980.localGame(g)))throw new AssertionError(g);if(KingGameRoutes980.localGame("unknown")!=null)throw new AssertionError();System.out.println("20 routes + unknown route PASS");}}

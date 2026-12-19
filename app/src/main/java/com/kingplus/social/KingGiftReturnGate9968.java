@@ -7,10 +7,10 @@ public final class KingGiftReturnGate9968 {
      return cloud&&member&&foreground&&db&&user&&room;
  }
  public static boolean validServerGift(String documentId,String giftId,String type,
-     boolean free,long qty,String sender,String receiver,String signedIn){
+     boolean verified,long qty,String sender,String receiver,String signedIn){
      return documentId!=null&&!documentId.isEmpty()
-       &&documentId.equals(giftId)&&"gift".equals(type)&&free
-       &&qty>=1&&qty<=9&&sender!=null&&!sender.isEmpty()
+       &&documentId.equals(giftId)&&"gift".equals(type)&&verified
+       &&(qty>=1&&qty<=9||documentId.startsWith("gift_")&&(qty==49||qty==99||qty==499))&&sender!=null&&!sender.isEmpty()
        &&receiver!=null&&!receiver.isEmpty()
        &&receiver.equals(signedIn)&&!receiver.equals(sender);
  }

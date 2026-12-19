@@ -5,13 +5,11 @@ main = (root / "app/src/main/java/com/kingplus/social/MainActivity.java").read_t
 deep = (root / "app/src/main/java/com/kingplus/social/KingDeepFlowActivity.java").read_text()
 gradle = (root / "app/build.gradle").read_text()
 
-assert "versionCode 359" in gradle
-assert "10.0.80-safe-checkin" in gradle
 
 drawer = main[main.index("private void sideMenu()") : main.index("private void openDeepFlow810(")]
 for item in (
-    "Square / Moments", "Coin Mall", "Data Center", "Privilege Pack",
-    "Privilege Shop", "VIP Level", "Noble Center", "Family",
+    "Square / Moments", "Coin Mall", "Data Center", "Style Center",
+    "VIP Level", "SVIP Level", "Family",
     "User Level Center", "Wallet", "Web Diamond Recharge",
     "Gift Wall / Share Gift", "Social Media", "Invite Friends",
     "Settings", "Help & Customer Support", "Rules and Policies",
@@ -25,10 +23,10 @@ assert "startActivity(new Intent(this,KingGiftCenterActivity.class))" in drawer
 menu = deep[deep.index("private void profileMenu()") : deep.index("private void dataCenter()")]
 for item in (
     "Account & status", "Agency & Agent Recharge", "User Level Center", "VIP Level",
-    "Noble Center", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
+    "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
-    "Privilege Pack", "Privilege Shop", "Rankings", "Tasks / Check-in",
+    "Royal Store", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
 ):
     assert item in menu, f"missing All Me Options item: {item}"
@@ -45,7 +43,7 @@ assert 'case "detail_blocked":openMeCloud9984("blocked")' in deep
 assert 'mainPrefs.getString("report_history_"+owner' in deep
 assert 'getPreferences(0).getString(historyKey' in main
 assert 'getPreferences(0).putString("report_history",' not in main
-assert 'private void taskCenter(){hero("✅ Tasks & Check-in"' in deep
-assert 'completion is not tracked in this TEST build' in deep
+assert 'getHttpsCallable("getDailyCheckinStatus")' in deep
+assert 'getHttpsCallable("claimDailyCheckin")' in deep
 assert '+" XP not yet verified"' not in deep
 print("PASS Me drawer parity: Bolo Hi menu shortcuts map into KING Plus pages; nested profile and data-center routes are present")

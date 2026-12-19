@@ -1,0 +1,91 @@
+{
+  "width": 880,
+  "height": 208,
+  "frameCount": 24,
+  "frameDelayMs": 120,
+  "transparent": true,
+  "usernameOverlay": "dynamic",
+  "animationSource": "premium reference artwork with themed animated light and glints",
+  "effects": [
+    {
+      "svip": 1,
+      "rewardKey": "SVIP Arrival 1",
+      "name": "Celestial Sapphire Wings",
+      "filename": "01.gif.b64",
+      "bytes": 1275305,
+      "sha256": "c84602858ac0d509455f00cc2d09f5a623ef6c108c94ab2da811b968e7f102ac"
+    },
+    {
+      "svip": 2,
+      "rewardKey": "SVIP Arrival 2",
+      "name": "Imperial Emerald Dragons",
+      "filename": "02.gif.b64",
+      "bytes": 1668384,
+      "sha256": "7190e0bbd69873946c503e4318815adf8914dc9db1dd9390f0f83955247bc6a5"
+    },
+    {
+      "svip": 3,
+      "rewardKey": "SVIP Arrival 3",
+      "name": "Diamond Swan Empress",
+      "filename": "03.gif.b64",
+      "bytes": 1359577,
+      "sha256": "c7e70ccd216cc2717032c63801c46bb839c7b8dbfd5d62734b17e0eab5ca654f"
+    },
+    {
+      "svip": 4,
+      "rewardKey": "SVIP Arrival 4",
+      "name": "Golden Tiger Dynasty",
+      "filename": "04.gif.b64",
+      "bytes": 1532921,
+      "sha256": "00096540b8be4238ea3de6bdcc8b4813675bc05e1315361f237e866839df29f4"
+    },
+    {
+      "svip": 5,
+      "rewardKey": "SVIP Arrival 5",
+      "name": "Crimson Phoenix Ascension",
+      "filename": "05.gif.b64",
+      "bytes": 1366244,
+      "sha256": "5be9a525556265bc0eea1a471ae01d9505c6eda20e7766578d68c17d1b056791"
+    },
+    {
+      "svip": 6,
+      "rewardKey": "SVIP Arrival 6",
+      "name": "Frozen Crystal Kingdom",
+      "filename": "06.gif.b64",
+      "bytes": 1403445,
+      "sha256": "023969d3d251c3a66b753e08343b61dd5c695b060b0436bfb9dc928c98b60104"
+    },
+    {
+      "svip": 7,
+      "rewardKey": "SVIP Arrival 7",
+      "name": "Obsidian Hypercar Royalty",
+      "filename": "07.gif.b64",
+      "bytes": 1385580,
+      "sha256": "1900af7f36be5154eda1daa6bed6041d9da23b7daf2965a0e5bd794ab146a4dd"
+    },
+    {
+      "svip": 8,
+      "rewardKey": "SVIP Arrival 8",
+      "name": "Cosmic Sovereign",
+      "filename": "08.gif.b64",
+      "bytes": 1561091,
+      "sha256": "6b1fcafafd42300301dcaeb257e5c7b55b56393bf6e77cd6397c4155b311ba92"
+    },
+    {
+      "svip": 9,
+      "rewardKey": "SVIP Arrival 9",
+      "name": "Celestial Pegasus",
+      "filename": "09.gif.b64",
+      "bytes": 1343527,
+      "sha256": "6f5ecc1d7fc3916fbe90815082522c9e2c6e456ccc09f9eb152e361e8d941ffb"
+    },
+    {
+      "svip": 10,
+      "rewardKey": "SVIP Arrival 10",
+      "name": "Supreme Lion Emperor",
+      "filename": "10.gif.b64",
+      "bytes": 1383355,
+      "sha256": "f21a92df0507fa5e1633077c55983b50f4a07d36262cc10369bf2e73982983c1"
+    }
+  ]
+}

@@ -48,13 +48,21 @@ public final class KingSavedRoomsPolicy9990 {
         return result;
     }
     public static Map<String,Map<String,Object>> change(Object raw,String id,String name,long at,boolean toggle){
+        return update(raw,id,name,at,toggle,null);
+    }
+    public static Map<String,Map<String,Object>> setFavorite(Object raw,String id,String name,boolean favorite){
+        return update(raw,id,name,0,false,favorite);
+    }
+    private static Map<String,Map<String,Object>> update(Object raw,String id,String name,long at,
+            boolean toggle,Boolean desired){
         if(!KingMeRoomHistory9981.validId(id)||id.equals(".")||id.equals(".."))throw new IllegalArgumentException("Invalid room");
         Map<String,Map<String,Object>> all=clean(raw);Map<String,Object> old=all.get(id);
         boolean favorite=old!=null&&Boolean.TRUE.equals(old.get("favorite"));
-        if(toggle&&!favorite&&rows(all,true).size()>=MAX_FAVORITES)throw new IllegalStateException("Favorites full. Remove one before adding another.");
+        boolean next=desired==null?(toggle?!favorite:favorite):desired;
+        if(next&&!favorite&&rows(all,true).size()>=MAX_FAVORITES)throw new IllegalStateException("Favorites full. Remove one before adding another.");
         long visited=old==null?0:(Long)old.get("visited");
-        if(toggle)favorite=!favorite;else visited=Math.max(visited,Math.max(1,at));
-        all.put(id,record(name==null||name.trim().isEmpty()?"KING Party":name.trim(),favorite,visited));
+        if(desired==null&&!toggle)visited=Math.max(visited,Math.max(1,at));
+        all.put(id,record(name==null||name.trim().isEmpty()?"KING Party":name.trim(),next,visited));
         all=clean(all);
         Set<String> keep=new HashSet<>();int count=0;
         for(Room r:rows(all,false))if(count++<MAX_RECENT)keep.add(r.id);

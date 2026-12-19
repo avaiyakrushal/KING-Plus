@@ -1,8 +1,9 @@
 'use strict';
 // Merchant-link recharge: only authenticated provider API checks can mint Diamonds.
 // Config and gateway credentials MUST be server-side. No customer-supplied price or quantity.
-const {randomBytes, createHash} = require('node:crypto');
+const {randomUUID, createHash} = require('node:crypto');
 const {purchaseAmount, applyVerifiedRecharge} = require('./recharge-policy');
+const rates=Object.freeze(require("./diamond-rates.json"));
 const ALLOWED_SKUS = Object.freeze([
   'king_coins_100','king_coins_600','king_coins_1300',
   'king_upi_8800','king_upi_17800','king_upi_45000',
@@ -15,7 +16,7 @@ const rupeesToPaise = value => Number.isFinite(value) && value>=0 && Math.abs(va
 function validatePack(id, data) {
   const diamonds=purchaseAmount(id);
   if(!ALLOWED_SKUS.includes(id)||!diamonds||!data||data.active!==true||data.currency!=='INR'||
-    !Number.isSafeInteger(data.amountPaise)||data.amountPaise<100||data.amountPaise>10000000) return null;
+    data.amountPaise!==rates[id]||!Number.isSafeInteger(data.amountPaise)||data.amountPaise<100||data.amountPaise>10000000) return null;
   return {productId:id,diamonds,amountPaise:data.amountPaise,currency:'INR'};
 }
 function isProviderPaid(link, intent){
@@ -108,14 +109,14 @@ function createCashfreeRechargeService({db, provider, stamp, isBanned, enabled, 
       const packs=await Promise.all(ALLOWED_SKUS.map(async id=>{
         const snap=await catalogRef(id).get();return snap.exists?validatePack(id,snap.data()):null;
       }));
-      return {enabled:true,packs:packs.filter(Boolean)};
+      return {enabled:true,mode,packs:packs.filter(Boolean)};
     },
     async create({uid,productId,phone}){
       if(!enabled)return disabled();
       await assertUser(uid);
       if(typeof phone!=='string'||!/^[6-9][0-9]{9}$/.test(phone))fail('invalid-argument','Enter a valid 10-digit India mobile number.');
       const pack=await loadPack(productId);
-      const id='king_'+randomBytes(16).toString('hex');
+      const id='king_'+randomUUID().replaceAll('-','');
       const ref=ordersRef(id);
       const payload={uid,productId,diamonds:pack.diamonds,amountPaise:pack.amountPaise,
         currency:'INR',linkId:id,status:'creating',createdAt:stamp()};
@@ -196,7 +197,8 @@ function createCashfreeRechargeService({db, provider, stamp, isBanned, enabled, 
       if(link.link_status!=='ACTIVE')
         return {ok:false,status:'unavailable',message:'This payment link is no longer available.'};
       if(row.status!=='pending')await ref.update({status:'pending',linkUrl:link.link_url,updatedAt:stamp()});
-      return {ok:true,status:'pending',orderId,checkoutUrl:link.link_url,
+      if(row.amountPaise!==rates[row.productId])fail('failed-precondition','Old price. Check the existing order before paying.');
+      return {ok:true,status:'pending',productId:row.productId,orderId,checkoutUrl:link.link_url,
         amountPaise:row.amountPaise,diamonds:row.diamonds};
     },
     async confirm({uid,orderId}){

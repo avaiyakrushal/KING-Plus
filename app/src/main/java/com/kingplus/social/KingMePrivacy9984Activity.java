@@ -50,7 +50,7 @@ public final class KingMePrivacy9984Activity extends Activity {
  }
  private boolean correctAccount(){
   FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-  return !uid.isEmpty()&&current!=null&&uid.equals(current.getUid());
+  return !isFinishing()&&!isDestroyed()&&!uid.isEmpty()&&current!=null&&uid.equals(current.getUid());
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);db=FirebaseFirestore.getInstance();
@@ -133,29 +133,32 @@ public final class KingMePrivacy9984Activity extends Activity {
     ()->saveOption(key,!current));
  }
  private void saveOption(String key,boolean next){
-  if(!correctAccount()||!KingMePrivacyPolicy9984.permitted(key))return;
+  if(!correctAccount()||busy||!KingMePrivacyPolicy9984.permitted(key))return;
   busy=true;
-  prefDoc.get(Source.SERVER).addOnSuccessListener(snapshot->{
-    if(!correctAccount()){busy=false;return;}
+  final boolean mirror="findMe".equals(key)||"showOnlineStatus".equals(key)||"showEntranceEffects".equals(key);
+  final DocumentReference profile=db.collection("public_profiles").document(uid);
+  db.runTransaction(tx->{
+    if(!correctAccount())throw new IllegalStateException("Account changed");
+    DocumentSnapshot snapshot=tx.get(prefDoc);
+    if(mirror)tx.get(profile);
     Map<String,Object> data=snapshot.exists()?new HashMap<>():KingMePrivacyPolicy9984.defaults(uid);
     data.put(key,next);data.put("updatedAt",FieldValue.serverTimestamp());
-    com.google.firebase.firestore.WriteBatch batch=db.batch();
-    if(snapshot.exists())batch.update(prefDoc,data);else batch.set(prefDoc,data);
-    // Mirror display preferences only. Wallet, VIP, level and entitlements
-    // remain server-owned and cannot be changed from this settings page.
-    if("findMe".equals(key)||"showOnlineStatus".equals(key)||"showEntranceEffects".equals(key)){
+    if(snapshot.exists())tx.update(prefDoc,data);else tx.set(prefDoc,data);
+    // Only change the selected visibility field; never reset VIP or Noble values.
+    if(mirror){
       Map<String,Object> visible=new HashMap<>();visible.put(key,next);visible.put("uid",uid);
-      visible.put("vipLevel",0);visible.put("vipPoints",0);visible.put("nobleLevel",0);
-      batch.set(db.collection("public_profiles").document(uid),visible,
-          com.google.firebase.firestore.SetOptions.merge());
+      tx.set(profile,visible,com.google.firebase.firestore.SetOptions.merge());
     }
-    batch.commit().addOnSuccessListener(v->{
-      if("showEntranceEffects".equals(key))getSharedPreferences("MainActivity",MODE_PRIVATE)
-          .edit().putBoolean("me_show_entrance_effects",next).apply();
-      busy=false;refresh();
-    })
-      .addOnFailureListener(err->{busy=false;toast("Cloud setting not saved: "+err.getMessage());refresh();});
-  }).addOnFailureListener(err->{busy=false;toast("Could not verify account settings. Retry online.");});
+    return null;
+  }).addOnSuccessListener(this,v->{
+    busy=false;if(!correctAccount()||isFinishing()||isDestroyed())return;
+    if("showEntranceEffects".equals(key))getSharedPreferences("MainActivity",MODE_PRIVATE)
+        .edit().putBoolean("me_show_entrance_effects",next).apply();
+    refresh();
+  }).addOnFailureListener(this,err->{
+    busy=false;if(!correctAccount()||isFinishing()||isDestroyed())return;
+    toast("Cloud setting not saved. Retry online.");refresh();
+  });
  }
  private void renderBlocked(){
    root.addView(label("🚫 Real account Block List",18));
@@ -181,7 +184,7 @@ public final class KingMePrivacy9984Activity extends Activity {
    db.collection("blocks").whereEqualTo("ownerUid",owner).limit(100)
      .get(Source.SERVER).addOnSuccessListener(result->{
       if(!correctAccount()||!owner.equals(uid)||!"blocked".equals(page)||
-          isFinishing()||isDestroyed())return;
+          isFinishing()||isDestroyed()||listing.getParent()!=root)return;
       listing.removeAllViews();
       if(result.isEmpty())listing.addView(label("No blocked users in your cloud account.",14));
       for(DocumentSnapshot item:result.getDocuments()){
@@ -190,11 +193,12 @@ public final class KingMePrivacy9984Activity extends Activity {
         if(!KingMePrivacyPolicy9984.validUid(target))continue;
         Button button=new Button(this);button.setText("🚫 "+target+"   • Unblock");
         button.setAllCaps(false);listing.addView(button);
-        button.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Unblock user?")
+        button.setOnClickListener(v->{if(busy||!correctAccount()||listing.getParent()!=root)return;new AlertDialog.Builder(this).setTitle("Unblock user?")
             .setMessage(target).setNegativeButton("Cancel",null)
-            .setPositiveButton("Unblock",(d,w)->unblock(item.getReference())).show());
+            .setPositiveButton("Unblock",(d,w)->unblock(item.getReference())).show();});
       }
      }).addOnFailureListener(e->{
+        if(!correctAccount()||!"blocked".equals(page)||listing.getParent()!=root)return;
         listing.removeAllViews();listing.addView(label("Blocked users unavailable. Retry online.",14));
      });
  }
@@ -205,14 +209,29 @@ public final class KingMePrivacy9984Activity extends Activity {
    Map<String,Object> data=new HashMap<>();
    data.put("ownerUid",owner);data.put("targetUid",target);
    data.put("createdAt",FieldValue.serverTimestamp());
-   db.collection("blocks").document(owner+"_"+target).set(data)
-     .addOnSuccessListener(v->{busy=false;if(correctAccount())render();})
-     .addOnFailureListener(e->{busy=false;toast("Block not saved: "+e.getMessage());});
+   // A missing block document is not readable under the owner-only rules.
+   // Query the owner's records first; do not relax those rules for a missing read.
+   db.collection("blocks").whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)
+     .limit(1).get(Source.SERVER).addOnSuccessListener(this,existing->{
+       if(!correctAccount()){busy=false;return;}
+       if(!existing.isEmpty()){busy=false;render();return;}
+       db.collection("blocks").document(owner+"_"+target).set(data)
+         .addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
+         .addOnFailureListener(this,e->{busy=false;if(correctAccount()){toast("Block not confirmed. Retry online.");render();}});
+     }).addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Block list unavailable. Retry online.");});
  }
  private void unblock(DocumentReference ref){
   if(!correctAccount()||busy)return;
   busy=true;
-  ref.delete().addOnSuccessListener(v->{busy=false;if(correctAccount())render();})
-    .addOnFailureListener(e->{busy=false;toast("Unblock not saved: "+e.getMessage());});
+  db.runTransaction(tx->{
+    if(!correctAccount())throw new IllegalStateException("Account changed");
+    DocumentSnapshot existing=tx.get(ref);
+    if(existing.exists()){
+      if(!uid.equals(existing.getString("ownerUid")))throw new IllegalStateException("Unexpected block owner");
+      tx.delete(ref);
+    }
+    return null;
+  }).addOnSuccessListener(this,v->{busy=false;if(correctAccount())render();})
+    .addOnFailureListener(this,e->{busy=false;if(correctAccount())toast("Unblock not confirmed. Retry online.");});
  }
 }

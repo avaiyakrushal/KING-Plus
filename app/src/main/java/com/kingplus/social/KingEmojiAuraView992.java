@@ -11,10 +11,13 @@ import android.view.View;
  * and glitter animate behind it. No remote assets or extra database writes.
  */
 public final class KingEmojiAuraView992 extends FrameLayout {
+    private final int reactionId;
+    private final int duration;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final long born=android.os.SystemClock.uptimeMillis();
     public KingEmojiAuraView992(Context context,int emojiIndex,int durationMs){
         super(context);
+        reactionId=emojiIndex;duration=durationMs;
         setWillNotDraw(false);
         setClipChildren(false);setClipToPadding(false);
         setClickable(false);setFocusable(false);
@@ -37,6 +40,28 @@ public final class KingEmojiAuraView992 extends FrameLayout {
         if(w<=0||h<=0)return;
         float cx=w*.5f,cy=h*.5f,min=Math.min(w,h);
         float t=(android.os.SystemClock.uptimeMillis()-born)/1000f;
+        if(duration>0&&t*1000>=duration)return;
+        String label=LiveEmojiView.LABELS[Math.max(0,Math.min(LiveEmojiView.LABELS.length-1,reactionId))].toLowerCase(java.util.Locale.ROOT);
+        boolean water=label.contains("cry")||label.contains("tear")||label.contains("water")||label.contains("wave");
+        boolean love=label.contains("heart")||label.contains("love")||label.contains("kiss")||label.contains("rose");
+        for(int i=0;i<24;i++){
+            float phase=(t*.55f+i*.071f)%1f;
+            float x=w*((i*37%101)/101f);
+            float y=water?h*phase:h*(1-phase);
+            float s=min*(.012f+.018f*(i%3));
+            p.setColor(water?0x9959caff:love?0xbbff427d:0xaaffd45b);
+            if(love){
+                Path heart=new Path();heart.moveTo(x,y+s);
+                heart.cubicTo(x-2*s,y-s,x-s,y-2*s,x,y-s);
+                heart.cubicTo(x+s,y-2*s,x+2*s,y-s,x,y+s);c.drawPath(heart,p);
+            }else c.drawOval(x-s,y-s,x+s,y+s*(water?2:1),p);
+        }
+        if(water&&label.contains("flood")){
+            p.setColor(0x8844baff);float top=h*(1-Math.min(.65f,t*.20f));
+            Path wave=new Path();wave.moveTo(0,h);wave.lineTo(0,top);
+            for(int i=0;i<=20;i++)wave.lineTo(w*i/20f,top+min*.025f*(float)Math.sin(i*.8+t*5));
+            wave.lineTo(w,h);wave.close();c.drawPath(wave,p);
+        }
         float pulse=.76f+.24f*(float)Math.sin(t*5.2);
         float radius=min*.34f;
         p.setShader(new RadialGradient(cx,cy,radius*1.2f,
@@ -60,6 +85,6 @@ public final class KingEmojiAuraView992 extends FrameLayout {
             p.setColor(i%3==0?0xeeffe5a4:i%3==1?0xb8ffffff:0xc277e1ff);
             c.drawCircle(x,y,Math.max(1.6f,min*.014f),p);
         }
-        if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(95);
+        if(isAttachedToWindow()&&isShown()&&getWindowVisibility()==View.VISIBLE)postInvalidateDelayed(33);
     }
 }

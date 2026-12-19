@@ -70,7 +70,9 @@ public class SocialActivity extends Activity {
         if (cloudReady()) {
             verifyOwnProfile996();
             String initial10018=getIntent()==null?"discover":getIntent().getStringExtra("initialSocialTab10018");
-            if("followers".equals(initial10018))loadFollowers();
+            String fromHome283=getIntent()==null?null:getIntent().getStringExtra("initialSearch283");
+            if(fromHome283!=null&&!fromHome283.trim().isEmpty()){search.setText(fromHome283.trim());runSearch();}
+            else if("followers".equals(initial10018))loadFollowers();
             else if("following".equals(initial10018))loadFollowing();
             else if("friends".equals(initial10018))loadFriends();
             else loadDiscover();
@@ -453,7 +455,7 @@ public class SocialActivity extends Activity {
         String q = raw.toLowerCase(Locale.US);
         if (q.isEmpty()) { loadDiscover(); return; }
         setLoading("Searching…");
-        if(raw.matches("(?i)VIP[1-9][0-9]{5}")) {
+        if(raw.matches("(?i)VIP[0-9]{6}")) {
             final String premium=raw.substring(3);
             db.collection("king_vip_number_registry").document(premium)
                 .get(com.google.firebase.firestore.Source.SERVER)

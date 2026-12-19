@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,updateDoc,getDoc,deleteDoc,runTransaction,onSnapshot} from 'firebase/firestore';
+import {doc,setDoc,updateDoc,getDoc,deleteDoc,runTransaction,onSnapshot,serverTimestamp} from 'firebase/firestore';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-king-voice-wallet-10065',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
@@ -33,7 +33,7 @@ try{
  await assertFails(updateDoc(doc(A,'wallets','alice'),{coins:10000}));
  await assertFails(updateDoc(doc(A,'public_profiles','alice'),{vipLevel:50}));
  assert.equal(await publishVoice('visit-1',true),true);
- await assertSucceeds(updateDoc(member,{sessionId:'visit-2',voiceJoined:true}));
+ await assertSucceeds(updateDoc(member,{sessionId:'visit-2',joinedAt:serverTimestamp(),voiceJoined:true}));
  assert.equal(await publishVoice('visit-1',false),false);
  assert.equal((await getDoc(member)).data().voiceJoined,true);
  await assertSucceeds(deleteDoc(member));

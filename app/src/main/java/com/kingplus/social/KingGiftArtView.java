@@ -16,11 +16,7 @@ import android.graphics.Camera;
 import android.graphics.Matrix;
 import java.util.Locale;
 
-/** 88 distinct contextual gift pictures, not the previous rainbow spheres.
- * Emoji art uses Android's installed multicolor emoji font; animated pedestal,
- * depth tilt, light rays and particles are original native Canvas shapes.
- * Visible-only 8fps for shop tiles; 20fps for selected hero to save RAM.
- */
+/** Plays the existing catalog GIFs on the shop pedestal with native artwork as fallback. */
 public final class KingGiftArtView extends View {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Camera camera=new Camera();
@@ -29,6 +25,12 @@ public final class KingGiftArtView extends View {
     private int index;
     private String name;
     private String icon;
+    private KingGiftPicture picture;
+    private KingGifArt animation;
+    private boolean triedGif;
+    @Override protected void onDetachedFromWindow(){
+        animation=null; triedGif=false; super.onDetachedFromWindow();
+    }
     private boolean hero;
     private long started=SystemClock.uptimeMillis();
     private static final int[] ACCENTS={
@@ -49,6 +51,8 @@ public final class KingGiftArtView extends View {
     }
     public void setGift(int i,String n,String symbol){
         index=Math.max(0,i);
+        animation=null; triedGif=false;
+        picture=null;
         name=(n==null||n.isEmpty())?"Gift":n;
         icon=(symbol==null||symbol.trim().isEmpty())?defaultIcon(name):symbol;
         // Semantic overrides where the generic source symbol obscures gift identity.
@@ -146,18 +150,30 @@ public final class KingGiftArtView extends View {
         p.setTextSize(iconSize);
         float baseline=-(p.ascent()+p.descent())/2f;
         c.save();
-        c.translate(cx,cy+bob);
-        camera.save();
-        camera.rotateY((float)Math.sin(time*1.3f)*(hero?11f:5f));
-        camera.rotateX((float)Math.sin(time*.9f)*(hero?6f:3f));
-        rotation.reset();camera.getMatrix(rotation);camera.restore();
-        c.concat(rotation);
-        c.rotate((float)Math.sin(time*1.55f)*(hero?5f:2f));
-        // Soft deep shadow and the bright main colored glyph.
-        p.setColor(col(tint,110));
-        c.drawText(icon,iconSize*.035f,baseline+iconSize*.065f,p);
-        p.setColor(Color.WHITE);
-        c.drawText(icon,0,baseline,p);
+        if(!triedGif){
+            triedGif=true;
+            animation=KingGifArt.gift(getContext(),index);
+        }
+        boolean animated=animation!=null && animation.draw(c,cx,cy,min*(hero?.78f:.98f),SystemClock.uptimeMillis()-started,1f);
+        // These twelve entries use the original phone glyph over the GIF particles.
+        if(!animated || (index>=76 && index<88)){
+            if(!animated && picture==null)picture=KingGiftPicture.find(getResources(),name);
+            c.translate(cx,cy+bob);
+            camera.save();
+            camera.rotateY((float)Math.sin(time*1.3f)*(hero?11f:5f));
+            camera.rotateX((float)Math.sin(time*.9f)*(hero?6f:3f));
+            rotation.reset();camera.getMatrix(rotation);camera.restore();
+            c.concat(rotation);
+            c.rotate((float)Math.sin(time*1.55f)*(hero?5f:2f));
+            // Soft deep shadow and the bright main colored glyph.
+            if(picture!=null)picture.draw(c,0,0,min*(hero?.78f:.98f),1f);
+            else{
+                p.setColor(col(tint,110));
+                c.drawText(icon,iconSize*.035f,baseline+iconSize*.065f,p);
+                p.setColor(Color.WHITE);
+                c.drawText(icon,0,baseline,p);
+            }
+        }
         c.restore();
 
         int starCount=hero?13:5;

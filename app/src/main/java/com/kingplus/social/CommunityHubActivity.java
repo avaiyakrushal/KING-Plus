@@ -1120,6 +1120,7 @@ public class CommunityHubActivity extends Activity {
                 String role=index==0?"admin":index==1?"moderator":"member";
                 if(!KingMeFamilyRoles9986.mayChange(me.getUid(),ownerUid,memberUid,role))return;
                 member.update("role",role)
+                    .addOnSuccessListener(v->{if(me!=null&&me.getUid().equals(ownerUid)&&"Family".equals(selected)){toast("Family role updated");render("Family");}})
                     .addOnFailureListener(e->familyError955(
                         "Family role change rejected",e,()->render("Family")));
             }).setNegativeButton("Cancel",null).show();
@@ -1188,6 +1189,7 @@ public class CommunityHubActivity extends Activity {
         TextView intro952=tv("Build a mutual KING connection • requests, private chat and shared profile identity",12,MUTED,false);intro952.setPadding(0,0,0,dp(8));body.addView(intro952,new LinearLayout.LayoutParams(-1,dp(46)));
         if(!cloud()){body.addView(tv("Sign in to use Relationship.",14,MUTED,false));return;}
 
+        body.addView(button("♡ CP • Pick back, levels & requests",()->new KingCP236(this,null).show()));
         LinearLayout quick952=new LinearLayout(this);quick952.setGravity(Gravity.CENTER);
         TextView find952=button("🔎 Find People",()->render("Search"));TextView moments952=button("▣ Square",()->render("Moments"));
         LinearLayout.LayoutParams qp952=new LinearLayout.LayoutParams(0,dp(46),1);qp952.setMargins(dp(2),0,dp(2),0);quick952.addView(find952,qp952);quick952.addView(moments952,new LinearLayout.LayoutParams(qp952));body.addView(quick952,new LinearLayout.LayoutParams(-1,dp(52)));
@@ -1195,7 +1197,7 @@ public class CommunityHubActivity extends Activity {
         if(!targetUid.isEmpty()&&!targetUid.equals(me.getUid())){
             LinearLayout selected952=new LinearLayout(this);selected952.setGravity(Gravity.CENTER_VERTICAL);selected952.setPadding(dp(12),dp(8),dp(12),dp(8));selected952.setBackground(bg(0xffffedf5,16));
             TextView who952=tv("💞  "+safe(targetName,"KING User"),15,DARK,true);selected952.addView(who952,new LinearLayout.LayoutParams(0,dp(46),1));
-            TextView req952=button("Send Request",()->sendRelationship(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
+            TextView req952=button("Send Request",()->new KingCP236(this,null).invite(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
         }
 
         LinearLayout cpActions10017=new LinearLayout(this);
@@ -1208,7 +1210,7 @@ public class CommunityHubActivity extends Activity {
         });
         cpActions10017.addView(refreshCp10017,new LinearLayout.LayoutParams(-1,dp(46)));
         body.addView(cpActions10017,new LinearLayout.LayoutParams(-1,dp(54)));
-        body.addView(tv("Your Relationship Status",16,DARK,true));
+        body.addView(tv("Earlier relationships",16,DARK,true));
         TextView loading952=tv("Loading requests and CP connections…",13,MUTED,true);loading952.setGravity(Gravity.CENTER);loading952.setBackground(bg(CARD,14));body.addView(loading952,new LinearLayout.LayoutParams(-1,dp(58)));
         Set<String> seen10016=new HashSet<>();
         final int[] accepted10016={0},pending10016={0};
@@ -1486,8 +1488,8 @@ public class CommunityHubActivity extends Activity {
         android.widget.ProgressBar levelBar952=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);long nextXp952=Math.max(1,s.nextLevelXp());levelBar952.setMax((int)Math.min(Integer.MAX_VALUE,nextXp952));levelBar952.setProgress((int)Math.min(Integer.MAX_VALUE,Math.max(0,s.xp)));hero952.addView(levelBar952,new LinearLayout.LayoutParams(-1,dp(10)));
         LinearLayout.LayoutParams hp952=new LinearLayout.LayoutParams(-1,dp(92));hp952.setMargins(0,dp(6),0,dp(8));body.addView(hero952,hp952);
 
-        TextView wardrobe=button("👗 Open Wardrobe • Frames, Effects, Bubbles & Badges",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView equipped952=tv("🖼 "+KingCosmetics.frame(this)+"   ✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
+        TextView wardrobe=button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
+        TextView equipped952=tv( "✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
 
         body.addView(tv("Medals & Achievements",16,DARK,true));
         LinearLayout medals952=new LinearLayout(this);medals952.setOrientation(LinearLayout.VERTICAL);
@@ -1497,7 +1499,7 @@ public class CommunityHubActivity extends Activity {
         body.addView(tv("Backpack",16,DARK,true));SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);String[] keys={"rose","heart","star","firework"},names={"Rose","Heart","Star","Firework"},icons={"🌹","💗","⭐","🎆"};
         LinearLayout bag952=new LinearLayout(this);bag952.setGravity(Gravity.CENTER);for(int i=0;i<keys.length;i++){TextView item952=tv(icons[i]+"\n"+names[i]+"\n×"+bp.getInt(keys[i],0),11,DARK,true);item952.setGravity(Gravity.CENTER);item952.setBackground(bg(CARD,13));LinearLayout.LayoutParams ilp952=new LinearLayout.LayoutParams(0,dp(78),1);ilp952.setMargins(dp(2),dp(3),dp(2),dp(3));bag952.addView(item952,ilp952);}body.addView(bag952,new LinearLayout.LayoutParams(-1,dp(84)));
 
-        TextView vip952=button("💎 Open VIP Center",()->startActivity(new Intent(this,KingVipVisualActivity.class)));TextView claim=button("🎁 Claim Daily Free Gift",()->claimDaily(bp));TextView party=button("🎤 Open Party • Use Backpack",()->KingNav.openRoot(this,0));LinearLayout.LayoutParams blp952=new LinearLayout.LayoutParams(-1,dp(48));blp952.setMargins(0,dp(6),0,0);body.addView(vip952,blp952);body.addView(claim,new LinearLayout.LayoutParams(blp952));body.addView(party,new LinearLayout.LayoutParams(blp952));
+        TextView vip952=button("💎 Open VIP Center",()->startActivity(new Intent(this,KingVipVisualActivity.class)));TextView claim=button("🎁 Claim Daily Free Gift",()->claimDaily(bp));TextView party=button("🎤 Open Party • Use Backpack",()->KingNav.openRoot(this,1));LinearLayout.LayoutParams blp952=new LinearLayout.LayoutParams(-1,dp(48));blp952.setMargins(0,dp(6),0,0);body.addView(vip952,blp952);body.addView(claim,new LinearLayout.LayoutParams(blp952));body.addView(party,new LinearLayout.LayoutParams(blp952));
     }
     private void claimDaily(SharedPreferences bp){long day=System.currentTimeMillis()/86400000L,last=bp.getLong("claim_day",-1);if(day==last){toast("Daily gift already claimed");return;}String[] keys={"rose","heart","star","firework"};String key=keys[(int)(day%keys.length)];bp.edit().putLong("claim_day",day).putInt(key,bp.getInt(key,0)+1).apply();toast("Daily gift added to Backpack");render("Collection");}
 }

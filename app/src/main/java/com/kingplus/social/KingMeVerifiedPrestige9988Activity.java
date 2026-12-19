@@ -14,6 +14,13 @@ import com.google.firebase.auth.FirebaseUser;
  * NO spend, no VIP/Noble grants, no paid entitlement from local activity.
  */
 public final class KingMeVerifiedPrestige9988Activity extends Activity {
+    private com.google.firebase.firestore.ListenerRegistration walletLive247;
+    @Override protected void onStop(){
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=null;
+        super.onStop();
+    }
+
  private LinearLayout body;
  private FirebaseUser me;
  private int verifiedVip=0;
@@ -32,14 +39,16 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);me=FirebaseAuth.getInstance().getCurrentUser();
-  render();refresh();
+  render();
  }
+ @Override protected void onStart(){super.onStart();refresh();}
  private void refresh(){
   final FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
   if(now==null){walletReady=false;message="Sign in to see actual verified VIP.";render();return;}
   final String owner=now.getUid();
-  walletReady=false;message="Checking Wallet Server using your Firebase login…";render();
-  KingBackend976.fetchWallet(this,(wallet,error)->{
+  walletReady=false;message="Checking verified recharge…";render();
+  if(walletLive247!=null)walletLive247.remove();
+        walletLive247=KingBackend976.watchWallet(this,(wallet,error)->{
    FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
    if(current==null||!owner.equals(current.getUid())||isFinishing()||isDestroyed())return;
    if(wallet!=null&&KingPrestigeIdentity9988.validVip(wallet.vipLevel)
@@ -65,26 +74,24 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
   if(walletReady)body.addView(text("Verified recharge total: "+rechargePoints+" points",14,0xffe5d8f2));
   else body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
   int preview=walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
-  body.addView(text("♛  Noble tiers — PREVIEW ONLY",19,0xffffdc80));
-  body.addView(text("VIP-based suggested Noble tier: "+preview+"/10"+
-   "\nThis is NOT an active Noble benefit. A trusted Noble grant and production entitlement service are not configured.",
+  body.addView(text("♛  SVIP progression",19,0xffffdc80));
+  body.addView(text("Verified recharge-based SVIP tier: "+preview+"/10"+
+   "\nSVIP is calculated from verified VIP. Cosmetics are checked separately by the server.",
     14,Color.WHITE));
   for(int n=1;n<=10;n++){
-   int target=n*5;
-   body.addView(text("◇ Noble "+n+"  •  Tier preview at VIP "+target+
-      (walletReady&&verifiedVip>=target?"  •  eligibility only":"  •  not earned"),
-      13,0xffe2d9ee));
+   final int target=n*3;
+   button("SVIP "+n+" • "+KingTier249.royal[n]+"  ›\nVIP "+target+
+       (walletReady&&verifiedVip>=target?" • Earned":" • Preview"),
+       ()->startActivity(new Intent(this,KingVipVisualActivity.class)
+           .putExtra("previewTier214",target).putExtra("svip249",true)));
   }
   body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
-  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and Noble special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
+  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and SVIP special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
     13,Color.WHITE));
   button("↻ Refresh verified Wallet",this::refresh);
   button("💎 Open original verified VIP tiers",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
   button("💳 Verified Wallet Status",()->startActivity(new Intent(this,KingWallet976Activity.class)));
-  button("⭐ Activity Level (TEST only)",()->{
-   new android.app.AlertDialog.Builder(this).setTitle("Activity XP")
-      .setMessage("Local XP/Level reflects this phone's test activity and is NOT paid VIP or Noble. A production level service still needs server-side proof.")
-      .setPositiveButton("OK",null).show();
-  });
+  button("⭐ Activity level & check-in",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","level_center")));
+  button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));
  }
 }

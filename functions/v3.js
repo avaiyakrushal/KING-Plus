@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { google } = require('googleapis');
 const { shouldDeliverNotification, canReceiveRoomInvite } = require('./notification-preferences');
@@ -29,7 +29,7 @@ function cleanText(value, max = 160) {
 async function isBanned(uid) {
   if (!uid) return true;
   const snap = await db.collection('bans').doc(uid).get();
-  return snap.exists && snap.get('active') === true;
+  return snap.exists && require('./account-moderation289').restricted(snap.data());
 }
 
 async function assertActiveUser(uid) {
@@ -135,24 +135,40 @@ const claimOwnerVipNumber = onCall(async request => {
     throw new HttpsError('permission-denied','Super Admin access required.');
   const registry=db.collection('king_vip_number_registry').doc('000001');
   const grant=db.collection('king_vip_identity_grants').doc(uid);
+  const wallet=db.collection('wallets').doc(uid);
+  // One-time owner promotion, not a payment or verified recharge.
+  const ledger=db.collection('wallet_ledger').doc('owner_promotion_264_000001');
   try {
     return await db.runTransaction(async tx=>{
-      const [reserved,existing]=await Promise.all([tx.get(registry),tx.get(grant)]);
+      const [reserved,existing,walletSnap,promotion]=await Promise.all([tx.get(registry),tx.get(grant),tx.get(wallet),tx.get(ledger)]);
       if(reserved.exists&&reserved.get('uid')!==uid)
         throw new HttpsError('already-exists','VIP number 000001 is already reserved.');
       if(existing.exists&&existing.get('vipNumber')&&existing.get('vipNumber')!=='000001')
         throw new HttpsError('failed-precondition','This account already has a different VIP number.');
       const now=FieldValue.serverTimestamp();
       tx.set(registry,{uid,number:'000001',reservedForOwner:true,createdAt:now},{merge:true});
-      tx.set(grant,{uid,vipNumber:'000001',updatedAt:now},{merge:true});
-      return {ok:true,number:'000001'};
+      tx.set(grant,{uid,vipNumber:'000001',vipLevel:30,svipLevel:10,userLevel:60,updatedAt:now},{merge:true});
+      let balance=walletSnap.get('coins')??0;
+      if(!Number.isSafeInteger(balance)||balance<0)
+        throw new HttpsError('failed-precondition','Invalid owner wallet balance.');
+      if(promotion.exists&&promotion.get('targetUid')!==uid)
+        throw new HttpsError('failed-precondition','Owner promotion belongs to another account.');
+      if(!promotion.exists){
+        const delta=2000009;
+        if(!Number.isSafeInteger(balance+delta))
+          throw new HttpsError('failed-precondition','Owner wallet limit exceeded.');
+        balance+=delta;
+        tx.set(wallet,{coins:balance,updatedAt:now},{merge:true});
+        tx.set(ledger,{type:'owner_promotion',targetUid:uid,adminUid:uid,delta,nonRedeemable:true,createdAt:now});
+      }
+      return {ok:true,number:'000001',balance,vipLevel:30,svipLevel:10,userLevel:60,promotionApplied:!promotion.exists};
     });
   } catch(error) {
     if(error instanceof HttpsError)throw error;
     throw new HttpsError('internal','Owner VIP number could not be verified.');
   }
 });
-async function purchaseGift10064(request, inRoom) {
+async function purchaseGift10064(request, inRoom, filterOnly = false) {
   const senderUid=requireAuth(request);
   const data=request.data||{};
   if(inRoom&&(typeof data.roomId!=='string'||!data.roomId.trim()))
@@ -162,7 +178,7 @@ async function purchaseGift10064(request, inRoom) {
   try {
     const result=await commitGift10064({senderUid,targetUid:data.targetUid,
       giftName:data.giftName,cost:data.cost,requestId:data.requestId,
-      roomId:inRoom?data.roomId:null,
+      roomId:inRoom?data.roomId:null,filterOnly,
       unlimitedSender:request.auth.token?.admin===true});
     if(!result.idempotent) {
       try { await sendUserNotification(data.targetUid,'You received a gift',data.giftName,
@@ -177,6 +193,19 @@ async function purchaseGift10064(request, inRoom) {
 }
 const secureSendGift = onCall(request => purchaseGift10064(request,false));
 const sendRoomGift = onCall(request => purchaseGift10064(request,true));
+const sendRoomFilterGift = onCall(request => purchaseGift10064(request,true,true));
+const {createRoomFollowAdmission, FollowAdmissionError} = require('./room-follow-admission');
+const prepareFollowAdmission = createRoomFollowAdmission({db, timestamp:ms=>Timestamp.fromMillis(ms)});
+const preparePartyFollowAdmission = onCall(async request => {
+  const uid=requireAuth(request);
+  try {
+    return await prepareFollowAdmission({uid,roomId:request.data?.roomId,visit:request.data?.sessionId});
+  } catch (error) {
+    if (error instanceof FollowAdmissionError) throw new HttpsError(error.code,error.message);
+    throw new HttpsError('unavailable','Room follow access could not be verified.');
+  }
+});
+
 
 // Both flags default OFF. An allowance is not a guaranteed zero-cost spending cap.
 // Never enable these without checking the account's billing behavior and backend costs.
@@ -210,7 +239,7 @@ function voiceModeration10066(document, byUser=false, fields=[]) {
     return byUser?voice.reconcileUser(event.params.uid):voice.reconcileRoom(event.params.roomId);
   });
 }
-const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats']);
+const voiceRoomChanged10066=voiceModeration10066('live_rooms/{roomId}',false,['closed','muteAll','ownerUid','maxSeats','hostConsoleEnabled','entranceMode','entryEpoch']);
 const voiceSeatChanged10066=voiceModeration10066('live_rooms/{roomId}/seats/{seatId}',false,['uid','micOn']);
 const voiceMemberChanged10066=voiceModeration10066('live_rooms/{roomId}/members/{uid}',true,['uid','sessionId']);
 const voiceRoomBanChanged10066=voiceModeration10066('live_rooms/{roomId}/room_bans/{uid}',true,['active']);
@@ -293,6 +322,24 @@ const requestAccountDeletion = onCall(async request => {
   return { ok: true, message: 'Account deletion request recorded. Sign out after saving anything you need.' };
 });
 
+const {createChannelWelcomeService} = require('./channel-welcome-service');
+const sendChannelWelcome = createChannelWelcomeService({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onChannelMemberJoined = onDocumentCreated('live_rooms/{roomId}/members/{uid}', async event => {
+  if (!event.data) return;
+  await sendChannelWelcome({
+    roomId: event.params.roomId, uid: event.params.uid,
+    sessionId: event.data.get('sessionId'), eventId: event.id
+  });
+});
+
+const {createAutoSeatInvite} = require('./room-seat-invite');
+const inviteNewPartyMember = createAutoSeatInvite({db, timestamp:()=>FieldValue.serverTimestamp()});
+const onPartySeatInvite = onDocumentCreated({document:'live_rooms/{roomId}/members/{uid}', retry:true}, async event => {
+  if (!event.data) return;
+  await inviteNewPartyMember({roomId:event.params.roomId, uid:event.params.uid,
+    sessionId:event.data.get('sessionId'), joinedAtMs:event.data.createTime?.toMillis()});
+});
+
 const onDirectMessageCreated = onDocumentCreated('direct_threads/{threadId}/messages/{messageId}', async event => {
   if (!event.data) return;
   const message = event.data.data();
@@ -329,7 +376,7 @@ function cashfreeService(){
   const secret = cashfreeClientSecret.value();
   // Explicit opt-in: credentials alone MUST NEVER enable real money charging.
   // Production also requires merchant confirmation of the distribution policy.
-  const enabled=require('./cashfree-recharge-config').paymentEnabled({
+  const enabled=(mode==='production'||process.env.FUNCTIONS_EMULATOR==='true') && require('./cashfree-recharge-config').paymentEnabled({
     mode,hasId:!!id,hasSecret:!!secret,
     enabled:process.env.KING_CASHFREE_ENABLED,
     billingApproved:process.env.KING_CASHFREE_BILLING_APPROVED
@@ -371,10 +418,22 @@ const resumeCashfreeRecharge=onCall(cashfreeConfig,req=>cashfreeCall(req,(servic
   uid,orderId:req.data?.orderId
 })));
 
+const hunt258=require("./hunt258").create({db,HttpsError,requireAuth,assertActiveUser});
 module.exports = {
+  diamondHunt258: onCall(hunt258.call),
+  huntDaily258: require("firebase-functions/v2/scheduler").onSchedule({schedule:"* * * * *",timeoutSeconds:540},hunt258.sweep),
+  diamondHunt253: onCall(require('./hunt253').create({db,HttpsError,requireAuth})),
   ...base,
+  confirmModerationIncident289: onCall(require('./account-moderation289').createModeration({db,HttpsError,FieldValue,Timestamp})),
+  cp236: onCall(require("./cp236").createCP({db,HttpsError,requireAuth})),
+  partySocial172: onCall(require('./party-social172').createSocial({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
+  partyBingo171: onCall(require('./bingo171').createBingo({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
+  partyRandom165: onCall(require('./party-random165').createPartyRandom({db,HttpsError,requireAuth,stamp:()=>FieldValue.serverTimestamp()})),
+  partyCarrom162: onCall(require('./carrom-party-service162').createCarromParty({db,HttpsError,requireAuth})),
   sendGift: secureSendGift,
   sendRoomGift,
+  sendRoomFilterGift,
+  preparePartyFollowAdmission,
   partyVoice,
   voiceRoomChanged10066,voiceSeatChanged10066,voiceMemberChanged10066,
   voiceRoomBanChanged10066,voiceAccountBanChanged10066,voiceRoleChanged10066,
@@ -385,10 +444,11 @@ module.exports = {
   createCashfreeRechargeLink,
   confirmCashfreeRecharge,
   resumeCashfreeRecharge,
-  buyVipIdentity: require('./vip-style-service').createVipStyleService({
+  buyVipIdentity: onCall(require('./vip-style-service').createVipStyleService({
     db, FieldValue, HttpsError, requireAuth, isBanned
-  }),
+  })),
   claimOwnerVipNumber,
+  cosmeticRewards237: onCall(require('./cosmetic-rewards237').createRewards({db,HttpsError,permanentUser,assertActiveUser,stamp:()=>FieldValue.serverTimestamp()})),
   getDailyCheckinStatus,
   claimDailyCheckin,
   sendDirectMessageNotification,
@@ -396,4 +456,6 @@ module.exports = {
   requestAccountDeletion,
   onDirectMessageCreated,
   onFollowCreated,
+  onChannelMemberJoined,
+  onPartySeatInvite,
 };

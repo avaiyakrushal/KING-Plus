@@ -1,7 +1,7 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
 import fs from 'node:fs';
-import {doc,setDoc,updateDoc,getDoc} from 'firebase/firestore';
-const env=await initializeTestEnvironment({projectId:'demo-king-mic-consent-9956',
+import {doc,setDoc,updateDoc,getDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-kingplus',
  firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync('firestore.rules','utf8')}});
 const H=env.authenticatedContext('host').firestore(),C=env.authenticatedContext('cohost').firestore(),
  A=env.authenticatedContext('alice').firestore(),B=env.authenticatedContext('bob').firestore();
@@ -29,5 +29,17 @@ try{
  await assertFails(setDoc(seat(C,2),{uid:'bob',name:'Bob',micOn:true}));
  await assertSucceeds(setDoc(seat(B,2),{uid:'bob',name:'Bob',micOn:false}));
  await assertSucceeds(updateDoc(seat(B,2),{micOn:true}));
+ const anotherPhone=env.authenticatedContext('bob').firestore();
+ await assertSucceeds(updateDoc(member(anotherPhone,'bob'),{sessionId:'new-visit',joinedAt:serverTimestamp()}));
+ const rollback=(db,visit)=>runTransaction(db,async tx=>{
+   const currentMember=await tx.get(member(db,'bob'));
+   const currentSeat=await tx.get(seat(db,2));
+   if(currentMember.get('sessionId')===visit&&currentSeat.get('uid')==='bob'&&currentSeat.get('micOn')===true)
+     tx.update(seat(db,2),{micOn:false});
+ });
+ await assertSucceeds(rollback(B,'old-visit'));
+ if((await getDoc(seat(anotherPhone,2))).get('micOn')!==true)throw Error('Old phone muted a newer visit');
+ await assertSucceeds(rollback(anotherPhone,'new-visit'));
+ if((await getDoc(seat(B,2))).get('micOn')!==false)throw Error('Current visit could not roll back Mic ON');
  console.log('PASS Firebase: Host/CoHost may mute but cannot remotely activate another member Mic');
 }finally{await env.cleanup();}
