@@ -170,7 +170,7 @@ public class KingWardrobeActivity extends Activity {
         int[] count=new int[4];
         for(String key:(chat?KingCosmetics.BUBBLES:KingCosmetics.EFFECTS)){
             int g=KingEntranceView.svipEntryRank301(key)>0?2:KingEntranceView.vipEntryRank299(key)>0?1:
-                KingWelcomeGif294.ENTRY.equals(key)?0:3;
+                (KingWolf333.KEY.equals(key)||KingWelcomeGif294.ENTRY.equals(key))?0:3;
             if(chat){
                 int index=KingWelcomeGif294.chatIndex(key);
                 g=index>30?2:index>0?1:KingWelcomeGif294.BUBBLE.equals(key)?0:3;
@@ -262,6 +262,19 @@ public class KingWardrobeActivity extends Activity {
             showItem326("chatBubble",key,KingCosmetics.bubbleEmoji(key),"",activeAccount(),key.equals(equippedBubble),KingCosmetics.displayName(key));
             return;
         }
+        if(KingWolf333.KEY.equals(key)){
+            if(!activeAccount()||loading||saving)return;
+            boolean wearing=key.equals(equippedEffect);
+            android.widget.FrameLayout screen=new android.widget.FrameLayout(this);
+            screen.setBackgroundColor(0xff14102a);
+            KingEntranceView preview=new KingEntranceView(this,KingEntranceView.previewName299(),"None","Minimal Frame",key);
+            screen.addView(preview,new android.widget.FrameLayout.LayoutParams(-1,dp(370)));
+            new AlertDialog.Builder(this).setTitle("Desert Wolf • Room entry").setView(screen)
+                .setNegativeButton("Close",null)
+                .setPositiveButton(wearing?"Remove":"Use this item",(d,w)->saveItem("entranceEffect",wearing?"None":key)).show();
+            screen.post(()->preview.start(()->{}));
+            return;
+        }
         showItem326("entranceEffect",key,KingCosmetics.effectEmoji(key),"",activeAccount(),key.equals(equippedEffect),KingEntranceView.entryLabel299(key));
     }
 
@@ -272,7 +285,7 @@ public class KingWardrobeActivity extends Activity {
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(10),dp(12),dp(24));sc.addView(body);
         itemRow=null;itemCount=0;catalogSeen=0;pendingSection=null;
         TextView back=tv("‹  My Backpack",22,INK,true);back.setGravity(Gravity.CENTER_VERTICAL);back.setOnClickListener(v->finish());body.addView(back,new LinearLayout.LayoutParams(-1,dp(52)));
-        TextView entry=tv("✨   Entrance Effects   •   41 animated   ›",15,0xffffd585,true);
+        TextView entry=tv("✨   Entrance Effects   •   42 animated   ›",15,0xffffd585,true);
         entry.setGravity(Gravity.CENTER);entry.setBackground(bg(0xff251945,14));
         entry.setOnClickListener(v->{category="Entrances";render();});
         body.addView(entry,new LinearLayout.LayoutParams(-1,dp(50)));

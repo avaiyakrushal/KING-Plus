@@ -1772,7 +1772,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             requestChatBadges197(uid);
             page.postDelayed(()->{
                 if(isActivePresence967(room,uid,visit))showEntranceEffect(safeName());
-            },350);
+            },80);
             page.postDelayed(()->{
                 if(isActivePresence967(room,uid,visit))openRequestedPanel940();
             },650);
@@ -7332,11 +7332,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void showEntranceEffect(String name){
         LevelSystem.Snapshot level=LevelSystem.read(this);
+        if(!getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("me_show_entrance_effects",true))return;
         showRankEntry229(user==null?null:user.getUid(),name,level.level,currentEntranceEffect(),KingCosmetics.frame(this));
     }
 
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
-        // Keep the join's exact banner, and read the ride from its server-owned profile field.
+        if("Entry disabled".equals(effect))return;
+        // Resolve the same public choice for the entrant and all current viewers.
         // A missing banner does not imply the guest also removed their ride.
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
@@ -7348,7 +7350,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect)?effect:entries323.getOrDefault(actor,selectedEffect)),
                     verifiedFrames241.getOrDefault(actor,selectedFrame),"None");
         };
-        partyJoinHandler977.postDelayed(fallback,4000);
+        partyJoinHandler977.postDelayed(fallback,1800);
         db.collection("public_profiles").document(actor).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{
             if(done[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
             if(!doc.exists()||doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()){fallback.run();return;}
@@ -7357,11 +7359,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 KingPublicStyle323.restore(this,doc);
                 fx=currentEntranceEffect();fr=KingCosmetics.frame(this);
             }
-            if(KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect))fx=effect;
+            // A stale local None must not mask a saved video on another device.
+            if(!viewer.equals(actor))fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY);
             showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingWolf333.KEY.equals(doc.get(KingWolf333.FIELD))?KingWolf333.KEY:KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
+        if(KingWolf333.KEY.equals(effect)){
+            showEntranceEffect730(name,level,0,effect,frame,ride);
+            return;
+        }
         if(KingWolf333.KEY.equals(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0||!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
             showEntranceEffect730(name,level,cloudRoom?roomTier235(actor,chatVerifiedVip199.getOrDefault(actor,0)):0,effect,frame,ride);
             return;
@@ -7440,6 +7447,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
+        if(KingWolf333.KEY.equals(effect)){
+            queueArrival329(name,"None",frame,KingWolf333.KEY);
+            if(KingCosmetics.svipItem(ride,"Ride")>0)queueArrival329(name,"None",frame,ride);
+            return;
+        }
         if(KingWolf333.KEY.equals(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
             queueArrival329(name,effect,frame,ride);return;
         }
@@ -11410,7 +11422,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         });
     }
 
-    private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",currentEntranceEffect());d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
+    private void addEvent(String type,String text){if(cloudRoom&&user!=null&&db!=null&&roomId!=null){LevelSystem.Snapshot p720=LevelSystem.read(this);Map<String,Object>d=new HashMap<>();d.put("actorUid",user.getUid());d.put("actorName",safeName());d.put("actorLevel",p720.level);d.put("actorVip",0);d.put("actorFrame",KingCosmetics.frame(this));d.put("actorEffect",getSharedPreferences("MainActivity",MODE_PRIVATE).getBoolean("me_show_entrance_effects",true)?currentEntranceEffect():"Entry disabled");d.put("type",type);d.put("text",text);d.put("createdAt",FieldValue.serverTimestamp());db.collection("live_rooms").document(roomId).collection("events").add(d);}else addFeed(text);}
 
     private void voiceState10065(String message){if(soloLive231)return;if(voiceStatus10065!=null){voiceStatus10065.setContentDescription(message);voiceStatus10065.setText(voiceConferenceConnected10065?(duoPeer223!=null?"● 2-person Mic":"● Voice connected"):message);voiceStatus10065.setTextColor(voiceConferenceConnected10065?0xffa3ffdd:0xfff1dfce);voiceStatus10065.setBackground(royalNeon9924(0xff123b43,0xff142337,voiceConferenceConnected10065?0xff55dfb6:0xffa99873,12));}}
     private void checkCloudflareVoiceConfig10066(String expectedRoom,String expectedUid,

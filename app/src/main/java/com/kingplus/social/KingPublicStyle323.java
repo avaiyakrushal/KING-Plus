@@ -34,12 +34,17 @@ final class KingPublicStyle323 {
             Object value=doc.get(key(field));
             if(allowed(field,value))return (String)value;
             Object legacy=doc.get(field);
+            if(ENTRY.equals(field)&&(legacy==null||"Welcome Sparkle".equals(legacy))){
+                // Do not add a second default animation to a configured ride.
+                if(doc.contains(KingWolf333.FIELD)||KingCosmetics.svipItem(doc.getString("ride"),"Ride")>0)return "None";
+                return KingWolf333.KEY;
+            }
             // An explicit Minimal Frame selection above always wins, including Remove.
             if(FRAME.equals(field)&&(legacy==null||"Minimal Frame".equals(legacy))&&
                 (!(doc.get("level") instanceof Long)||doc.getLong("level")<=1))return KingWelcomeGif294.FRAME;
             if(allowed(field,legacy))return (String)legacy;
         }
-        return FRAME.equals(field)?"Minimal Frame":ENTRY.equals(field)?"None":"Classic Purple";
+        return FRAME.equals(field)?"Minimal Frame":ENTRY.equals(field)?KingWolf333.KEY:"Classic Purple";
     }
     private static boolean current(String uid){
         FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();

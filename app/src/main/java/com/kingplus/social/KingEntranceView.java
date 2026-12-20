@@ -123,7 +123,18 @@ public class KingEntranceView extends android.widget.FrameLayout {
             caption.setTextAlign(Paint.Align.CENTER);caption.setShadowLayer(5,0,2,Color.BLACK);
             caption.setColor(Color.argb((int)(255*alpha),255,231,164));
             String line=android.text.TextUtils.ellipsize(name,caption,w*.90f,android.text.TextUtils.TruncateAt.END).toString();
-            if(getChildCount()==1||progress>.84f)c.drawText(line,w*.5f,h*.175f,caption);
+            if(getChildCount()==1||progress>.84f){
+                float center=w*(.5f+(float)Math.pow(Math.max(0,1-progress/.22f),3));
+                float base=h*.175f;
+                float width=Math.min(w*.96f,caption.measureText(line)+w*.12f);
+                float radius=caption.getTextSize();
+                android.graphics.RectF band=new android.graphics.RectF(center-width/2,base-radius*1.35f,center+width/2,base+radius*.65f);
+                p.setStyle(Paint.Style.FILL);p.setColor(Color.argb((int)(190*alpha),37,17,9));
+                c.drawRoundRect(band,radius,radius,p);
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,w*.003f));
+                p.setColor(Color.argb((int)(245*alpha),248,194,91));c.drawRoundRect(band,radius,radius,p);
+                c.drawText(line,center,base,caption);
+            }
             return;
         }
         // Keep the name and artwork together, with a stationary reading interval.

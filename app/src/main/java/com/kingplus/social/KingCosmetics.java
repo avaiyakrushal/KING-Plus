@@ -20,7 +20,7 @@ public final class KingCosmetics {
         try{int n=Integer.parseInt(name.substring(prefix.length()));return n>0&&n<=(prefix.equals("User Royal ")?60:prefix.equals("VIP Royal ")?30:10)?n:0;}catch(NumberFormatException e){return 0;}
     }
     private static int royalTier(String name){return Math.max(tier(name,"User Royal "),Math.max(tier(name,"VIP Royal "),tier(name,"SVIP Royal ")));}
-    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None",KingWelcomeGif294.ENTRY});
+    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None",KingWolf333.KEY,KingWelcomeGif294.ENTRY});
     private static String[] rewardItems(String kind,String[] existing){
         java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList(existing));
 
@@ -157,7 +157,7 @@ public final class KingCosmetics {
         return java.util.Arrays.asList(EFFECTS).contains(value)?value:"None";
     }
     public static String effect(Context c){
-        return cleanEntry329(p(c).getString("pending316_entranceEffect",p(c).getString("effect","None")));
+        return cleanEntry329(p(c).getString("pending316_entranceEffect",p(c).getString("effect",KingWolf333.KEY)));
     }
     public static void setFrame(Context c,String v){p(c).edit().putString("frame",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_frame",v).apply();}
     public static void setEffect(Context c,String v){p(c).edit().putString("effect",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_effect",v).apply();}
@@ -186,7 +186,7 @@ public final class KingCosmetics {
         if("Crown Frame".equals(name))return s.vipLevel>=10;
         return false;
     }
-    public static boolean unlockedEffect(String name,LevelSystem.Snapshot s){if(KingWelcomeGif294.ENTRY.equals(name))return true;
+    public static boolean unlockedEffect(String name,LevelSystem.Snapshot s){if(KingWolf333.KEY.equals(name))return true;if(KingWelcomeGif294.ENTRY.equals(name))return true;
         if(rewardTier(name)>0)return rewardUnlocked(name,s);
         if("None".equals(name))return true;
         if("Welcome Sparkle".equals(name))return true;
@@ -206,7 +206,7 @@ public final class KingCosmetics {
         if("Crown Frame".equals(name))return "VIP 10";
         return "Locked";
     }
-    public static String requirementEffect(String name){if(KingWelcomeGif294.ENTRY.equals(name))return "Free Forever";
+    public static String requirementEffect(String name){if(KingWolf333.KEY.equals(name))return "Free";if(KingWelcomeGif294.ENTRY.equals(name))return "Free Forever";
         if(rewardTier(name)>0)return royalKey(name).replace("Royal ","");
         if("None".equals(name))return "Free";
         if("Welcome Sparkle".equals(name))return "Free";
@@ -226,6 +226,7 @@ public final class KingCosmetics {
         return "◇";
     }
     public static String effectEmoji(String name){
+        if(KingWolf333.KEY.equals(name))return "🐺";
         if(rewardTier(name)>0)return name.startsWith("SVIP")?"♛":name.startsWith("VIP")?"✦":"◆";
         if("Crown Drop".equals(name))return "👑";
         if("Rose Shower".equals(name))return "🌹";
