@@ -36,11 +36,56 @@ public final class KingCosmetics {
         return true;
     }
     private static final String[] VIP_FRAME_TITLES={"Silver Dynasty","Rose Heart","Ocean Sapphire","Amethyst Palace","Golden Majesty","Cherry Blossom","Crystal Racer","Dragon Emperor","Frozen Diamond","Moonlit Yacht","Royal Romance","Lotus Palace","Starlight Diamond","Phoenix Majesty","Imperial Galaxy"};
+    private static final String[] CHAT_TITLES328={"Petal Post",
+        "Lunar Drift",
+        "Surf Club",
+        "Love Letter",
+        "Midnight Vinyl",
+        "Bamboo Grove",
+        "Lightning Rush",
+        "Honeycomb",
+        "Snow Lodge",
+        "Ribbon Parcel",
+        "Sunset Peaks",
+        "Cloud Nine",
+        "Fireline",
+        "Sea Glass",
+        "Pixel Hearts",
+        "Harvest Night",
+        "Mint Circuit",
+        "Butterfly Garden",
+        "Coffee Break",
+        "Orbit Station",
+        "Lucky Reel",
+        "Neon Race",
+        "Candy Stripe",
+        "Desert Trail",
+        "Night Signal",
+        "Peach Orchard",
+        "Pirate Cove",
+        "Night Cinema",
+        "Birthday Wish",
+        "Rocket Mail",
+        "Imperial Wings",
+        "Jade Dragon",
+        "Moon Palace",
+        "Lotus Lake",
+        "Flame Emperor",
+        "Crystal Vault",
+        "Peacock Court",
+        "Rose Masquerade",
+        "Solar Eclipse",
+        "Royal Galaxy"};
     static String displayName(String name){
         if(name==null)return "";
         if(KingWelcomeGif294.FRAME.equals(name))return "Royal Welcome Wings";
         if(KingWelcomeGif294.BUBBLE.equals(name))return "Royal Welcome Chat";
         if(KingWelcomeGif294.ENTRY.equals(name))return "Royal Welcome Arrival";
+        if(name.startsWith("VIP Bubble ")||name.startsWith("SVIP Bubble ")){
+            int index=KingWelcomeGif294.chatIndex(name);
+            if(index>0&&index<=CHAT_TITLES328.length)
+                return name.replace(" Bubble "," ")+" • "+CHAT_TITLES328[index-1];
+        }
         if(name.startsWith("VIP Royal ")){int n=rewardTier(name);if(n>=2&&n%2==0)return "VIP "+n+" • "+VIP_FRAME_TITLES[n/2-1];}
         return name;
     }
