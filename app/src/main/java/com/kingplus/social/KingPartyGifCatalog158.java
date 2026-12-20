@@ -4,7 +4,7 @@ package com.kingplus.social;
 final class KingPartyGifCatalog158 {
     static final int COUNT=43;
     static final String[] GROUPS={"Royal Expressions","Royal Puppies","Royal Friends","Royal Music","Royal Wishes","Royal Magic","Royal Originals"};
-    static final String[] ICONS={"😊 Royal Expressions","✨ Royal Puppies","💗 Royal Friends","🎶 Royal Music","🏆 Royal Wishes","💎 Royal Magic","👑 Royal Originals"};
+    static final String[] ICONS={"😊","🐶","🐱","🎶","🏆","🐉","🐸"};
     private static final int[][] PACKS={{40,41,7,2,224,1,232,207,6,214,221,5,3,233,36,24},{256,259,260,261,262},{258,263,276,299,306},{268,269,322,340,358},{266,273,284,290,415},{270,271,342,360,450},{200,201}};
     static boolean isFace(int id){for(int x:PACKS[0])if(x==id)return true;return false;}
     private KingPartyGifCatalog158(){}

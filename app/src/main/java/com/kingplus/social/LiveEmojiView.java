@@ -39,6 +39,12 @@ public final class LiveEmojiView extends View {
     };
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int expression;
+    private boolean picker336;
+    LiveEmojiView iconOnly336(){
+        picker336=true;
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return this;
+    }
     private final long duration;
     private long started;
     private boolean attached;
@@ -418,7 +424,7 @@ public final class LiveEmojiView extends View {
             }
         }
         paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(8);paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setColor(Color.WHITE);
-        c.drawText(LABELS[expression],50,98,paint);paint.setTypeface(Typeface.DEFAULT);
+        if(!picker336)c.drawText(LABELS[expression],50,98,paint);paint.setTypeface(Typeface.DEFAULT);
         c.restore();
     }
 
@@ -432,7 +438,7 @@ public final class LiveEmojiView extends View {
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(2f,min*.025f));paint.setColor(withAlpha(accent,185));
         for(int ring=0;ring<3;ring++){float rr=min*(.24f+.10f*ring)+min*.025f*(float)Math.sin(t*4+ring);c.drawCircle(cx,cy,rr,paint);}paint.setStyle(Paint.Style.FILL);
         c.save();c.translate(cx,cy);c.rotate((float)Math.sin(t*2.8f)*4f);c.scale(pulse,pulse);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(min*.50f);paint.setColor(Color.WHITE);String icon=expression>=0&&expression<ICONS.length?ICONS[expression]:"✨";c.drawText(icon,0,-(paint.ascent()+paint.descent())/2f,paint);c.restore();
-        paint.setTextSize(min*.105f);paint.setTextAlign(Paint.Align.CENTER);paint.setColor(Color.WHITE);paint.setFakeBoldText(true);c.drawText(LABELS[expression],cx,Math.min(h-min*.05f,cy+min*.40f),paint);paint.setFakeBoldText(false);
+        paint.setTextSize(min*.105f);paint.setTextAlign(Paint.Align.CENTER);paint.setColor(Color.WHITE);paint.setFakeBoldText(true);if(!picker336)c.drawText(LABELS[expression],cx,Math.min(h-min*.05f,cy+min*.40f),paint);paint.setFakeBoldText(false);
         String particle=expression==12?"🐾":expression==18?"✨":expression==24?"💖":expression==25?"⭐":expression==28?"🔥":expression==29?"⚡":expression==49?"✦":"•";
         paint.setTextSize(min*.12f);
         for(int i=0;i<10;i++){
@@ -485,10 +491,10 @@ public final class LiveEmojiView extends View {
         paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(Math.max(11,size*.064f));
         paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
-        c.drawText(LABELS[expression],cx,h*.88f,paint);
+        if(!picker336)c.drawText(LABELS[expression],cx,h*.88f,paint);
         if(expression>=110&&expression<120){
             paint.setColor(0xffffd58c);
-            c.drawText("VIP PREVIEW",cx,h*.13f,paint);
+            if(!picker336)c.drawText("VIP PREVIEW",cx,h*.13f,paint);
         }
     }
 

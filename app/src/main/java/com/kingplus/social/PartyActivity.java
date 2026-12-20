@@ -3203,16 +3203,31 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         return symbol<0?-1:EXTRA_FACES.length+symbol;
     }
 
+    private boolean emojiOwner336;
+    private boolean ownerReactions336(){
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        return emojiOwner336&&current!=null&&user!=null&&current.getUid().equals(user.getUid());
+    }
+    private void selectEmojiTab336(LinearLayout tabs,HorizontalScrollView strip,int index){
+        for(int j=0;j<tabs.getChildCount();j++){
+            View item=tabs.getChildAt(j);
+            item.setSelected(j==index);
+            item.setBackground(j==index?bg(0xffffedbe,14):null);
+        }
+        View selected=tabs.getChildAt(index);
+        strip.post(()->strip.smoothScrollTo(Math.max(0,selected.getLeft()-(strip.getWidth()-selected.getWidth())/2),0));
+    }
     private void showLiveEmojiPanelV530() {
         if(liveEmojiSheet!=null&&liveEmojiSheet.isShowing())return;
         final LinearLayout sheet=new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setBackground(bg(Color.WHITE,16));
         sheet.setPadding(dp(6),dp(4),dp(6),dp(5));
-        final int emojiSheetHeight=Math.min(dp(480),(int)(getResources().getDisplayMetrics().heightPixels*.43f));
+        final int emojiSheetHeight=Math.min(dp(490),(int)(getResources().getDisplayMetrics().heightPixels*.55f));
         sheet.setMinimumHeight(emojiSheetHeight);
         final AlertDialog dialog=new AlertDialog.Builder(this).setView(sheet).create();
         liveEmojiSheet=dialog;
+        emojiOwner336=false;
         final String chatRoom185=roomId,chatUid185=user==null?null:user.getUid();
         final int chatVisit185=presenceGeneration967;
 
@@ -3259,7 +3274,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(6),dp(4),dp(6),dp(4));
         scroll.addView(grid);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);
-        LinearLayout tabs=new LinearLayout(this);strip.addView(tabs);sheet.addView(strip,new LinearLayout.LayoutParams(-1,dp(48)));
+        LinearLayout tabs=new LinearLayout(this);
+        strip.setBackgroundColor(0xfff5f5f7);
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        tabs.setPadding(dp(4),dp(2),dp(4),dp(2));
+        strip.addView(tabs);sheet.addView(strip,new LinearLayout.LayoutParams(-1,dp(52)));
         final String[] groups=KingPartyGifCatalog158.GROUPS;
         final int[] currentGroup={0};
         final int[] entitlement={1,0};
@@ -3276,7 +3295,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(group==groups.length+1)pack=new String[]{"[live:202]","[live:203]","[live:204]"};
             if(group==groups.length)pack=favorites.toArray(new String[0]);
             final int previousY=scroll.getScrollY();
-            fillEmojiGrid610(grid,pack,group==0?4:Math.max(4,Math.min(6,getResources().getConfiguration().screenWidthDp/72)),entitlement[0],entitlement[1],favorites,dialog,token->{
+            fillEmojiGrid610(grid,pack,4,entitlement[0],entitlement[1],favorites,dialog,token->{
                 FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
                 if(dialog!=liveEmojiSheet||!dialog.isShowing()||partyUiDead()
                     ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
@@ -3288,51 +3307,57 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
             scroll.post(()->{if(dialog==liveEmojiSheet&&dialog.isShowing()&&currentGroup[0]==group)scroll.scrollTo(0,previousY);});
         };
-        String[] packIcons=KingPartyGifCatalog158.ICONS;
         for(int i=0;i<groups.length;i++){
             final int group=i;
-            TextView tab=tv(packIcons[i],19,KingRoyalTheme10021.INK,true);
+            FrameLayout tab=new FrameLayout(this);
             tab.setContentDescription(groups[i]);
-            tab.setGravity(Gravity.CENTER);
-            tab.setPadding(dp(12),0,dp(12),0);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP));
-            lp.setMarginEnd(dp(6));
-            tabs.addView(tab,lp);
+            tab.setFocusable(true);
+            int representative=KingPartyGifCatalog158.ids(group)[0];
+            LiveEmojiView mini=new LiveEmojiView(this,representative,-1).iconOnly336();
+            tab.addView(mini,new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER));
+            tabs.addView(tab,new LinearLayout.LayoutParams(dp(48),dp(48)));
             tab.setOnClickListener(v->{
                 currentGroup[0]=group;
                 scroll.scrollTo(0,0);
                 renderGrid.run();
-                for(int n=0;n<=groups.length&&n<tabs.getChildCount();n++){
-                    stylePartyTab((TextView)tabs.getChildAt(n),n==group,false);
-                }
+                selectEmojiTab336(tabs,strip,group);
             });
         }
-        TextView favoriteTab=tv("★ Favorites",19,KingRoyalTheme10021.INK,true);
+        TextView favoriteTab=tv("⭐",22,0xffbd7c00,false);
         favoriteTab.setContentDescription("Favorite animated reactions");
-        favoriteTab.setGravity(Gravity.CENTER);favoriteTab.setPadding(dp(12),0,dp(12),0);
-        tabs.addView(favoriteTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
+        favoriteTab.setGravity(Gravity.CENTER);
+        tabs.addView(favoriteTab,new LinearLayout.LayoutParams(dp(48),dp(48)));
         favoriteTab.setOnClickListener(v->{
             currentGroup[0]=groups.length;scroll.scrollTo(0,0);renderGrid.run();
-            for(int n=0;n<=groups.length;n++)stylePartyTab((TextView)tabs.getChildAt(n),n==groups.length,false);
+            selectEmojiTab336(tabs,strip,groups.length);
         });
-        TextView cpTab=tv(partner236==null?"🔒 Couple CP":"💕 Couple CP",17,KingRoyalTheme10021.INK,true);
-        cpTab.setGravity(Gravity.CENTER);cpTab.setPadding(dp(12),0,dp(12),0);
-        tabs.addView(cpTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
+        TextView cpTab=tv("💕",23,KingRoyalTheme10021.INK,false);
+        cpTab.setGravity(Gravity.CENTER);cpTab.setContentDescription("Couple CP");
+        tabs.addView(cpTab,new LinearLayout.LayoutParams(dp(48),dp(48)));
         cpTab.setOnClickListener(v->{
-            if(partner236==null){toast("Girlfriend CP required");return;}
+            if(partner236==null&&!ownerReactions336()){toast("Girlfriend CP required");return;}
             currentGroup[0]=groups.length+1;scroll.scrollTo(0,0);renderGrid.run();
-            for(int j=0;j<=groups.length+1;j++)stylePartyTab((TextView)tabs.getChildAt(j),j==groups.length+1,false);
+            selectEmojiTab336(tabs,strip,groups.length+1);
         });
-        TextView giftsTab=pill("🎁 Gifts",0xff392c51,()->{
+        TextView giftsTab=tv("🎁",23,KingRoyalTheme10021.INK,false);
+        giftsTab.setContentDescription("Gifts");giftsTab.setGravity(Gravity.CENTER);
+        giftsTab.setOnClickListener(v->{
             if(dialog!=liveEmojiSheet||!dialog.isShowing()||partyUiDead()
                 ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
             dialog.dismiss();giftShopPanel();
         });
-        tabs.addView(giftsTab,new LinearLayout.LayoutParams(-2,dp(KingNav.ACTION_HEIGHT_DP)));
+        tabs.addView(giftsTab,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        if(saved!=null)KingOwner335.watch(sheet,account,verified->{
+            if(liveEmojiSheet!=dialog||partyUiDead()||user==null||!account.equals(user.getUid())
+                ||(cloudRoom&&!isActivePresence967(visitRoom,account,visitGeneration)))return;
+            emojiOwner336=verified;
+            cpTab.setAlpha(verified||partner236!=null?1f:.55f);
+            renderGrid.run();
+        });
         tabs.getChildAt(0).performClick();
         dialog.setOnDismissListener(d->{
             if(savedListener[0]!=null)savedListener[0].remove();
-            if(liveEmojiSheet==dialog)liveEmojiSheet=null;
+            if(liveEmojiSheet==dialog){liveEmojiSheet=null;emojiOwner336=false;}
         });
         if(saved!=null){
             savedListener[0]=saved.addSnapshotListener((data,error)->{
@@ -3385,7 +3410,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         KingEmojiAuraView992 preview=new KingEmojiAuraView992(this,id,3500);
         preview.setBackground(bg(0xff1a1431,16));
         new AlertDialog.Builder(this)
-            .setTitle("✨ "+LiveEmojiView.LABELS[id])
+            .setTitle("🔒")
             .setMessage(KingEmojiAccess993.lockMessage(id))
             .setView(preview)
             .setPositiveButton("Close",null).show();
@@ -3396,7 +3421,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         // New picker accepts only live catalog IDs; legacy chat rendering remains unchanged.
         if(emojis!=null)emojis=java.util.Arrays.stream(emojis).filter(token->approvedSeatReaction(LiveEmojiView.parse(token))).toArray(String[]::new);
         if(emojis==null||emojis.length==0){TextView empty=tv("No favourites yet\nLong-press any Face or Expression to add it here.",14,0xff777777,false);empty.setGravity(Gravity.CENTER);grid.addView(empty,new LinearLayout.LayoutParams(-1,dp(150)));return;}
-        final int rowHeight=Math.max(dp(52),(getResources().getDisplayMetrics().widthPixels-dp(24))/Math.max(1,columns));
+        final int rowHeight=Math.max(dp(52),Math.min(dp(80),Math.min(
+                (getResources().getDisplayMetrics().widthPixels-dp(24))/columns,
+                ((int)(getResources().getDisplayMetrics().heightPixels*.55f)-dp(172))/4)));
         final int artSize=Math.round(rowHeight*.76f);
         grid.setMinimumHeight(rowHeight*2);
         LinearLayout row=null;
@@ -3406,10 +3433,10 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(PartyAffectionView.matches(token))art=new PartyAffectionView(this,token,false);
             else if(KingPartyStickerView.matches(token)){art=new KingPartyStickerView(this,token,false);}
             else if(stickerResource550(token)!=0){android.widget.ImageView im=new android.widget.ImageView(this);im.setImageResource(stickerResource550(token));im.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);im.setAdjustViewBounds(false);im.setContentDescription("Sticker "+token);art=im;}
-            else if(live>=0){art=new LiveEmojiView(this,live,0);art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
+            else if(live>=0){art=new LiveEmojiView(this,live,0).iconOnly336();art.setContentDescription("Preview "+LiveEmojiView.LABELS[live]+"; tap to animate in the room");}
             else{TextView text=tv(token,32,KingRoyalTheme10021.INK,false);text.setGravity(Gravity.CENTER);text.setPadding(0,0,0,0);text.setContentDescription("Send "+token);art=text;}
             FrameLayout cell=new FrameLayout(this);
-            if(!KingPartyGifCatalog158.isFace(live))cell.setBackground(bg(0xfff6f2fa,10));
+
             FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(artSize,artSize,Gravity.CENTER);
             cell.addView(art,ap);
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,rowHeight,1);
@@ -3417,21 +3444,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             cp.height=rowHeight-dp(4);
             row.addView(cell,cp);
             final int emojiId993=live;
-            final boolean locked993=emojiId993>=0 &&
+            final boolean locked993=emojiId993>=0 && !ownerReactions336() &&
                 (!KingEmojiAccess993.canSend(emojiId993,level,vip)||(couple236(emojiId993)&&partner236==null));
             if(locked993){
                 String badge=couple236(emojiId993)?"CP":KingEmojiAccess993.requiredVip(emojiId993)>0
                     ?"VIP "+KingEmojiAccess993.requiredVip(emojiId993)
                     :"LV "+KingEmojiAccess993.requiredLevel(emojiId993);
-                TextView lock=tv(badge,11,0xff774800,true);
-                lock.setPadding(dp(2),0,dp(2),dp(2));
+                TextView lock=tv("🔒",11,0xff774800,true);
                 lock.setGravity(Gravity.CENTER);
-                cell.addView(lock,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-                ap.bottomMargin=dp(14);
+                cell.addView(lock,new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.BOTTOM|Gravity.END));
                 cell.setContentDescription(String.valueOf(art.getContentDescription())+" · Requires "+badge);
             }
             cell.setOnClickListener(v->{
-                if(couple236(emojiId993)&&partner236==null){toast("Girlfriend CP required");return;}
+                if(couple236(emojiId993)&&partner236==null&&!ownerReactions336()){toast("Girlfriend CP required");return;}
                 if(locked993){previewLockedAction993(emojiId993);return;}
                 sendLiveEmojiV530(KingPartyStickerView.roll(token),origin);
             });
@@ -3457,7 +3482,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void sendLiveEmojiV530(String emoji,AlertDialog origin){
         if(origin==null||origin!=liveEmojiSheet||!origin.isShowing()||partyUiDead()
             ||partyMinimized||!partyVisualForeground995||!approvedSeatReaction(LiveEmojiView.parse(emoji)))return;
-        if(couple236(LiveEmojiView.parse(emoji))&&partner236==null){toast("Girlfriend CP required");return;}
+        if(couple236(LiveEmojiView.parse(emoji))&&partner236==null&&!ownerReactions336()){toast("Girlfriend CP required");return;}
         String visual=stickerFallback610(emoji);
         if(!cloudRoom){
             origin.dismiss();

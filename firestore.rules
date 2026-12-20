@@ -106,8 +106,13 @@ service cloud.firestore {
       return !(request.resource.data.get('giftName','') in ['Diamond Ring', 'Royal Proposal', 'Velvet ring box', 'Ruby rose', 'Twin swans', 'Heart lock', 'Golden key', 'Wedding arch', 'Floral bouquet', 'Pearl tiara', 'Heart necklace', 'Engagement bands', 'Love letter', 'Candle dinner', 'Heart balloon', 'Wedding carriage', 'Honeymoon gondola', 'Forever knot'])
         || (request.resource.data.get('targetUid','') != '' && cpPeer236() == request.resource.data.targetUid);
     }
+    function verifiedEmojiOwner336() {
+      let grant = /databases/$(database)/documents/king_vip_identity_grants/$(request.auth.uid);
+      return dpOwner333(request.auth.uid) || (exists(grant) && get(grant).data.uid == request.auth.uid
+        && get(grant).data.vipNumber == '000001');
+    }
     function partyEmojiAllowed(token) {
-      return (!(token in ['[live:202]','[live:203]','[live:204]']) || cpPeer236() != null) && standardEmoji236(token);
+      return (!(token in ['[live:202]','[live:203]','[live:204]']) || cpPeer236() != null || verifiedEmojiOwner336()) && standardEmoji236(token);
     }
     function standardEmoji236(token) {
       return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
