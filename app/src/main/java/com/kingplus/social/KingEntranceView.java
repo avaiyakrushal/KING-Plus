@@ -35,19 +35,22 @@ public class KingEntranceView extends View {
         float width=Math.min(w*(solo?.98f:.82f),h*(solo?1.22f:.63f));
         float scale=width/ride330.width(),height=scale*ride330.height();
         float mid=solo?h*.47f:h*.78f;
-        float x=(w-width)*.5f,y=mid-height*.5f;
-        ride330.setTime((int)(progress*2*ride330.duration())%ride330.duration());
+        RideMotion332 path=new RideMotion332(KingCosmetics.svipItem(ride,"Ride"),progress);
+        float cx=w*(.5f+path.x),cy=mid+h*path.y;
+        ride330.setTime((int)(progress*4*ride330.duration())%ride330.duration());
         c.saveLayerAlpha(0,0,w,h,(int)(255*alpha));
-        c.save();c.translate(x,y);c.scale(scale,scale);ride330.draw(c,0,0);c.restore();
+        c.save();c.translate(cx,cy);c.rotate(path.tilt);
+        c.scale(scale*path.size*(path.mirror?-1:1),scale*path.size);
+        ride330.draw(c,-ride330.width()*.5f,-ride330.height()*.5f);c.restore();
         if(solo){
             android.text.TextPaint label=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
             label.setTextAlign(Paint.Align.CENTER);label.setTypeface(Typeface.DEFAULT_BOLD);
             label.setTextSize(Math.min(w*.055f,h*.09f));
             String text=android.text.TextUtils.ellipsize(name,label,w*.76f,android.text.TextUtils.TruncateAt.END).toString();
-            float baseline=mid+height*.5f+label.getTextSize();
+            float baseline=cy+height*.5f*path.size+label.getTextSize();
             label.setStyle(Paint.Style.STROKE);label.setStrokeWidth(w*.007f);label.setColor(Color.BLACK);
-            c.drawText(text,w*.5f,baseline,label);
-            label.setStyle(Paint.Style.FILL);label.setColor(0xffffedba);c.drawText(text,w*.5f,baseline,label);
+            c.drawText(text,cx,baseline,label);
+            label.setStyle(Paint.Style.FILL);label.setColor(0xffffedba);c.drawText(text,cx,baseline,label);
         }
         c.restore();
     }
@@ -95,7 +98,7 @@ public class KingEntranceView extends View {
     @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
         // Keep the name and artwork together, with a stationary reading interval.
-        if(ride330!=null||vipEntry299!=null||welcomeGif!=null){
+        if(ride330==null&&(vipEntry299!=null||welcomeGif!=null)){
             float enter=Math.max(0f,1f-progress/.23f);
             float leave=Math.max(0f,(progress-.83f)/.17f);
             c.translate(w*(enter*enter*enter-leave*leave),0);
