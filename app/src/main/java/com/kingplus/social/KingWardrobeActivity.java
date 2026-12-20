@@ -362,7 +362,9 @@ public class KingWardrobeActivity extends Activity {
     private void addItem(String field,String name,String icon,String requirement,boolean earned,boolean equipped){
         if(me!=null&&me.isAnonymous()&&!"ride".equals(field)&&!KingPublicStyle323.allowed(field,name))return;
         final boolean unlocked=KingPublicStyle323.allowed(field,name)||earned||(verifiedCollection&&gifted(field,name));
-        if(!activeAccount()||loading||(!"ride".equals(field)&&!unlocked&&(!ownerCatalog||obtainedOnly)))return;
+        if(!activeAccount()||loading)return;
+        boolean previewRide="Ride".equals(category)&&"ride".equals(field);
+        if(!previewRide&&(!unlocked&&(!ownerCatalog||obtainedOnly)))return;
         int index=catalogSeen++;if(index/PAGE_SIZE!=pageIndex)return;
         if(pendingSection!=null){TextView heading=tv(pendingSection,18,INK,true);body.addView(heading,new LinearLayout.LayoutParams(-1,dp(48)));pendingSection=null;}
         if(itemRow==null||itemCount%2==0){
