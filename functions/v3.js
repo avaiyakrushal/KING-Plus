@@ -419,7 +419,19 @@ const resumeCashfreeRecharge=onCall(cashfreeConfig,req=>cashfreeCall(req,(servic
 })));
 
 const hunt258=require("./hunt258").create({db,HttpsError,requireAuth,assertActiveUser});
+const {syncWalletVip}=require('./verified-vip337');
 module.exports = {
+  syncMyVip337:onCall(async request=>{
+    const uid=permanentUser(request);
+    await assertActiveUser(uid);
+    return syncWalletVip(db,uid);
+  }),
+  walletVip337:onDocumentWritten('wallets/{uid}',async event=>{
+    const change=event.data;
+    if(!change||!change.after.exists||
+       change.before.get('rechargeDiamondsTotal')===change.after.get('rechargeDiamondsTotal'))return;
+    await syncWalletVip(db,event.params.uid);
+  }),
   diamondHunt258: onCall(hunt258.call),
   huntDaily258: require("firebase-functions/v2/scheduler").onSchedule({schedule:"* * * * *",timeoutSeconds:540},hunt258.sweep),
   diamondHunt253: onCall(require('./hunt253').create({db,HttpsError,requireAuth})),
