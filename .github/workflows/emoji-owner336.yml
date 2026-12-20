@@ -1,0 +1,32 @@
+name: Verify owner emoji permission 336
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/emoji-owner336.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: king-plus-production-firestore-rules
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Prepare owner-only CP reaction change
+        run: node tools/emoji-owner336.cjs prepare
+      - name: Check paired writes, revocation and ordinary accounts
+        run: ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/emoji-owner336.mjs"
+      - name: Release only tested CP gate and verify readback
+        run: node tools/emoji-owner336.cjs apply
