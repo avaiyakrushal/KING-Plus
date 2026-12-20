@@ -46,11 +46,41 @@ public final class LiveEmojiView extends View {
     private boolean gifChecked;
     private KingRoyalFaces321 face321;
     private boolean checked321;
+    private int ticket324;
+    private boolean visible324,requested324;
+    private android.graphics.drawable.Drawable hd324;
+    private final android.graphics.Rect bounds324=new android.graphics.Rect();
+    private final android.view.ViewTreeObserver.OnScrollChangedListener scroll324=this::visibility324;
+    private boolean royal324(){return duration>=0&&KingPartyGifCatalog158.isFace(expression);}
+    private void visibility324(){
+        if(!attached||!royal324())return;
+        boolean now=getWindowVisibility()==VISIBLE&&isShown()&&getLocalVisibleRect(bounds324);
+        if(now==visible324)return;
+        visible324=now;
+        if(hd324!=null){
+            android.graphics.drawable.Animatable loop=(android.graphics.drawable.Animatable)hd324;
+            if(now)loop.start();else loop.stop();
+        }
+        if(now)invalidate();
+    }
+    void install324(int ticket,android.graphics.drawable.Drawable d){
+        if(!attached||ticket!=ticket324||d==null)return;
+        hd324=d;d.setCallback(this);face321=null;
+        if(visible324)((android.graphics.drawable.Animatable)d).start();
+        invalidate();
+    }
+    @Override protected boolean verifyDrawable(android.graphics.drawable.Drawable d){
+        return d==hd324||super.verifyDrawable(d);
+    }
+    @Override public void onVisibilityAggregated(boolean visible){
+        super.onVisibilityAggregated(visible);
+        if(attached)visibility324();
+    }
 
     public LiveEmojiView(Context context,int expression,long duration){
         super(context);
         this.expression=Math.max(0,Math.min(LABELS.length-1,expression));
-        this.duration=duration;
+        this.duration=duration>0&&KingPartyGifCatalog158.isFace(this.expression)?0:duration;
         setContentDescription("Animated "+LABELS[this.expression]);
         // No per-view software bitmap layer: native memory protection.
     }
@@ -59,8 +89,17 @@ public final class LiveEmojiView extends View {
         try{int n=Integer.parseInt(token.substring(6,token.length()-1));return n>=0&&n<LABELS.length&&token.equals(token(n))?n:-1;}catch(NumberFormatException e){return -1;}
     }
     public static String token(int id){return "[live:"+Math.max(0,Math.min(LABELS.length-1,id))+"]";}
-    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;started=SystemClock.uptimeMillis();invalidate();}
-    @Override protected void onDetachedFromWindow(){attached=false;face321=null;checked321=false;super.onDetachedFromWindow();}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;started=SystemClock.uptimeMillis();
+        if(royal324())getViewTreeObserver().addOnScrollChangedListener(scroll324);
+        invalidate();}
+    @Override protected void onDetachedFromWindow(){attached=false;
+        if(royal324()&&getViewTreeObserver().isAlive())getViewTreeObserver().removeOnScrollChangedListener(scroll324);
+        ticket324++;requested324=false;visible324=false;
+        if(hd324!=null){
+            ((android.graphics.drawable.Animatable)hd324).stop();
+            hd324.setCallback(null);hd324=null;
+        }
+        face321=null;checked321=false;super.onDetachedFromWindow();}
     private void color(int c){paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setColor(c);}
     private void oval(Canvas c,float l,float t,float r,float b,int color){color(color);c.drawOval(l,t,r,b,paint);}
     private void arc(Canvas c,float l,float t,float r,float b,float start,float sweep,int color,float stroke){color(color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setStrokeCap(Paint.Cap.ROUND);c.drawArc(l,t,r,b,start,sweep,false,paint);paint.setStyle(Paint.Style.FILL);}
@@ -68,13 +107,25 @@ public final class LiveEmojiView extends View {
 
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
+        if(royal324()&&attached){
+            visibility324();
+            if(!visible324)return;
+            if(!requested324&&android.os.Build.VERSION.SDK_INT>=28){
+                requested324=true;
+                KingExpression324.load(this,expression,++ticket324,Math.max(getWidth(),getHeight()));
+            }
+            if(hd324!=null){
+                int side=Math.min(getWidth(),getHeight()),left=(getWidth()-side)/2,top=(getHeight()-side)/2;
+                hd324.setBounds(left,top,left+side,top+side);hd324.draw(c);return;
+            }
+        }
         long elapsed=SystemClock.uptimeMillis()-started;
         boolean staticPreview=duration<0;
         boolean running=!staticPreview&&(duration==0||elapsed<duration);
         float t=staticPreview?0f:(running?elapsed/1000f:0f);
         drawFrame(c,t);
         if(running&&attached&&getWindowVisibility()==VISIBLE&&isShown())
-            postInvalidateDelayed(33);
+            postInvalidateDelayed(royal324()?50:33);
     }
 
     // Deterministic frame rendering is also used by the real Android preview test.

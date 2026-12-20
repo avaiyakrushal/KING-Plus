@@ -190,6 +190,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private String localCoverRoom10026="";
     private Uri localCoverUri10026;
     private final Map<Integer,View> seatViews560=new HashMap<>();
+    private final Map<String,Integer> seatExpressions324=new HashMap<>();
     private final Map<String,View> activeReactions560=new HashMap<>();
     private final Map<String,String> verifiedMemberSessions = new HashMap<>();
     private final Map<String,KingRoomGiftFilter.VisitEffect> roomGiftFilters = new HashMap<>();
@@ -1025,6 +1026,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void resetPartySession() {
+        seatExpressions324.clear();
         if(stagedRoomSwitch!=null){
             finish();
             return;
@@ -2562,6 +2564,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             FrameLayout.LayoutParams avatar=new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.START|Gravity.CENTER_VERTICAL);
             avatar.leftMargin=dp(4);
+            if(occupied)mountExpression324(hostConsoleAvatar,consoleUid);
             hostConsoleContainer.addView(hostConsoleAvatar,avatar);
         }
         hostConsoleView.setPadding(dp(38),0,dp(3),0);
@@ -2636,6 +2639,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void rebuildSeats() {
         if (seatsBox == null) return;
+        if(cloudRoom)seatExpressions324.keySet().retainAll(seatUids.values());
+        else if(mySeat<=0)seatExpressions324.clear();
         seatsBox.removeAllViews();seatViews560.clear();seatVoiceMeters.clear();
         refreshHostConsole();
         final int displaySeatsV532 = KingPartyLiveSeats9970.capacity(maxSeats);
@@ -2735,6 +2740,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     avatarFrame.setOnClickListener(v->{if(tappedUid.equals(seatUids.get(tappedSeat)))openSeatProfile(tappedSeat);});
                     avatarFrame.setOnLongClickListener(v->{if(tappedUid.equals(seatUids.get(tappedSeat)))seatAction(tappedSeat);return true;});
                 }
+                if(n!=null&&!duplicate)mountExpression324(avatarFrame,cloudRoom?seatUid720:"local");
                 seatViews560.put(no,seat);final int seatNo=no; seat.setOnClickListener(v->seatAction(seatNo));
                 seat.setOnLongClickListener(v->{
                     if(cloudRoom&&canModerateSeatsV530()){
@@ -3521,6 +3527,24 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         motion.addAnimation(movement);
         art.startAnimation(motion);
     }
+    private void mountExpression324(FrameLayout avatar,String actor){
+        if(avatar==null||actor==null)return;
+        for(int i=avatar.getChildCount()-1;i>=0;i--){
+            if(avatar.getChildAt(i) instanceof LiveEmojiView)avatar.removeViewAt(i);
+        }
+        Integer id=seatExpressions324.get(actor);
+        if(id==null)return;
+        LiveEmojiView loop=new LiveEmojiView(this,id,0);
+        loop.setClickable(false);loop.setFocusable(false);
+        loop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // Keep the seat buttons, microphone and equipped frame above the face.
+        int index=avatar.getChildCount();
+        for(int i=0;i<avatar.getChildCount();i++){
+            View child=avatar.getChildAt(i);
+            if(child instanceof KingSeatFrameView||child instanceof TextView&&child.getId()==View.NO_ID&&((TextView)child).getCompoundDrawables()[1]!=null){index=i;break;}
+        }
+        avatar.addView(loop,index,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+    }
     private boolean showLiveEmojiEffect560(String emoji,String sender,String uid){
         if(!partyVisualForeground995||partyMinimized||emoji==null||emoji.trim().isEmpty()||isFinishing()||isDestroyed())return false;
         emoji=stickerFallback610(emoji);
@@ -3532,6 +3556,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final View avatar=seatReactionAvatar(uid);
         final String key=uid!=null?uid:(sender==null?"local":sender);
         View previous=activeReactions560.remove(key);if(previous!=null){previous.animate().cancel();if(previous.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)previous.getParent()).removeView(previous);}
+        String actor324=cloudRoom?uid:"local";
+        if(actor324!=null){
+            seatExpressions324.remove(actor324);
+            if(avatar instanceof FrameLayout){
+                boolean loop324=KingPartyGifCatalog158.isFace(approvedId);
+                if(loop324)seatExpressions324.put(actor324,approvedId);
+                mountExpression324((FrameLayout)avatar,actor324);
+                if(loop324)return true;
+            }
+        }
         final View reaction=new LiveEmojiView(this,approvedId,4200);
         reaction.setContentDescription("Seat reaction "+LiveEmojiView.LABELS[approvedId]);
         reaction.setOnClickListener(v->showLiveEmojiPanelV530());reaction.setFocusable(true);
