@@ -781,6 +781,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
      * can be removed when Room becomes invisible without affecting Firebase.
      */
     private void clearPartyVisuals995(){
+        resetArrivals329();
         reactionHandler201.removeCallbacksAndMessages(null);pendingReaction201.clear();
         roomGiftFilters.clear();
         roomGiftFilterOverlay=null;
@@ -7332,6 +7333,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
+        // Use the catalog selection captured at join, even if the actor switches outfits later.
+        if(KingEntryTile326.animated(effect)){
+            showEntranceEffect730(name,level,0,effect,frame,"None");
+            return;
+        }
+        if("None".equals(effect)&&cloudRoom&&user!=null&&!user.getUid().equals(actor))return;
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
         Runnable fallback=()->{
@@ -7339,7 +7346,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             done[0]=true;
             String selectedEffect=KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect)?effect:"Welcome Sparkle";
             String selectedFrame=KingPublicStyle323.allowed(KingPublicStyle323.FRAME,frame)?frame:"Minimal Frame";
-            showRankEntryWithRide239(actor,name,level,entries323.getOrDefault(actor,selectedEffect),
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(entries323.getOrDefault(actor,selectedEffect)),
                     verifiedFrames241.getOrDefault(actor,selectedFrame),"None");
         };
         partyJoinHandler977.postDelayed(fallback,2000);
@@ -7351,7 +7358,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 KingPublicStyle323.restore(this,doc);
                 fx=currentEntranceEffect();fr=KingCosmetics.frame(this);
             }
-            showRankEntryWithRide239(actor,name,level,fx==null?"Welcome Sparkle":fx,fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
@@ -7380,6 +7387,52 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }).addOnFailureListener(error->play.accept(0));
     }
 
+    private final java.util.ArrayDeque<Runnable> arrivals329=new java.util.ArrayDeque<>();
+    private KingEntranceView playing329;
+    private FrameLayout stage329;
+    private void resetArrivals329(){
+        arrivals329.clear();
+        KingEntranceView old=playing329;
+        playing329=null;
+        if(old!=null&&old.getParent() instanceof FrameLayout)((FrameLayout)old.getParent()).removeView(old);
+        stage329=null;
+    }
+    private void playNext329(){
+        if(playing329!=null||arrivals329.isEmpty())return;
+        if(partyUiDead()||!partyVisualForeground995||stage329==null||stage329!=liveEmojiStageV530){
+            resetArrivals329();return;
+        }
+        arrivals329.removeFirst().run();
+    }
+    private void queueArrival329(String name,String effect,String frame,String ride){
+        final FrameLayout stage=liveEmojiStageV530;
+        if(stage329!=stage)resetArrivals329();
+        stage329=stage;
+        final int visit=presenceGeneration967;
+        arrivals329.addLast(()->{
+            if(visit!=presenceGeneration967){resetArrivals329();return;}
+            try{
+                KingEntranceView fx=new KingEntranceView(this,name,effect,frame,ride);
+                playing329=fx;
+                stage.addView(fx,new FrameLayout.LayoutParams(-1,-1));
+                Runnable finish=()->{
+                    if(playing329!=fx)return;
+                    playing329=null;
+                    if(fx.getParent()==stage)stage.removeView(fx);
+                    stage.post(this::playNext329);
+                };
+                fx.start(finish);
+                stage.postDelayed(finish,6500);
+            }catch(RuntimeException failed){
+                if(playing329!=null&&playing329.getParent()==stage)stage.removeView(playing329);
+                playing329=null;
+                android.util.Log.w("KINGPlusParty","Arrival unavailable",failed);
+                stage.post(this::playNext329);
+            }
+        });
+        playNext329();
+    }
+
     private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ride){
         if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
         loadRoomPersonalSettings();
@@ -7387,6 +7440,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
+        if(KingEntryTile326.animated(effect)){
+            queueArrival329(name,effect,frame,ride);return;
+        }
         try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame,ride);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}
         if(reactionBanner==null||partyUiDead())return;try{final TextView entranceBanner10006=reactionBanner;
         final int entranceSerial10006=claimBanner10006(entranceBanner10006);

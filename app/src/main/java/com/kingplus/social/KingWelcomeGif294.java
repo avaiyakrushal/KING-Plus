@@ -20,7 +20,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private final float[] dx=new float[4],dy=new float[4];
     // Cuts through plain fill on the bundled 400:198 artwork, clear of crown and jewel.
     private static final float[] X={0,.345f,.79f,1}, Y={0,.45f,.75f,1};
-    private static final float[] CHAT_X={0,.25f,.75f,1},CHAT_Y={0,.429f,.571f,1};
+    private static final float[] CHAT_X={0,.30f,.70f,1},CHAT_Y={0,.46f,.66f,1};
     private static final android.util.LruCache<String,Movie> CHAT_CACHE=new android.util.LruCache<>(8);
     static int chatIndex(String name){
         if(name==null)return 0;
@@ -47,8 +47,8 @@ final class KingWelcomeGif294 extends GradientDrawable {
                 box.setBackground(art);
             }
             box.setMinimumWidth(Math.round(112*d));
-            int side=Math.round(36*d),top=Math.round(22*d);
-            box.setPadding(side,top,side,top);
+            int side=Math.round(40*d),top=Math.round(29*d);
+            box.setPadding(side,top,side,Math.round(21*d));
             return true;
         }
         if(royal){
@@ -74,8 +74,8 @@ final class KingWelcomeGif294 extends GradientDrawable {
         boolean custom=kind.startsWith("chat327/");
         float[] cutX=custom?CHAT_X:X,cutY=custom?CHAT_Y:Y;
         if(custom){
-            int w=Math.min(b.width()/2,Math.round(35*density)),h=Math.min(b.height()/2,Math.round(21*density));
-            dx[1]=b.left+w;dx[2]=b.right-w;dy[1]=b.top+h;dy[2]=b.bottom-h;
+            int w=Math.min(b.width()/2,Math.round(39*density)),h=Math.min(b.height()/2,Math.round(21*density));
+            dx[1]=b.left+w;dx[2]=b.right-w;dy[1]=b.top+Math.min(Math.round(28*density),b.height()-h);dy[2]=b.bottom-h;
         }
         for(int i=0;i<3;i++)for(int j=0;j<3;j++){
             c.save();

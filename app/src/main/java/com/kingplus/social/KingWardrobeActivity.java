@@ -79,7 +79,7 @@ public class KingWardrobeActivity extends Activity {
         db.collection("public_profiles").document(me.getUid()).get(Source.SERVER).addOnSuccessListener(doc->{
             if(!activeAccount()||loadedAt!=saveRevision323)return;
             equippedFrame=known(KingPublicStyle323.read(doc,"equippedFrame"),KingCosmetics.FRAMES,"Minimal Frame");
-            equippedEffect=known(KingPublicStyle323.read(doc,"entranceEffect"),KingCosmetics.EFFECTS,"Welcome Sparkle");
+            equippedEffect=known(KingPublicStyle323.read(doc,"entranceEffect"),KingCosmetics.EFFECTS,"None");
             equippedBubble=known(KingPublicStyle323.read(doc,"chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
             equippedBadge=known(doc.getString("nameBadge"),KingCosmetics.BADGES,"None");
             for(String field:new String[]{"ride","micWave","giftBanner","profileCard","roomFrameReward"}){String val=doc.getString(field);extraEquipped.put(field,val==null?"None":val);}
@@ -174,13 +174,14 @@ public class KingWardrobeActivity extends Activity {
                 int index=KingWelcomeGif294.chatIndex(key);
                 g=index>30?2:index>0?1:KingWelcomeGif294.BUBBLE.equals(key)?0:3;
             }
-            if(g!=3)count[0]++;
+            if(g==3)continue;
+            count[0]++;
             if(g!=0)count[g]++;
             if(group326==g||group326==0&&g!=3)items.add(key);
         }
         LinearLayout tabs=new LinearLayout(this);
-        String[] names={"All","VIP","SVIP","Other"};
-        for(int i=0;i<4;i++){
+        String[] names={"All","VIP","SVIP"};
+        for(int i=0;i<names.length;i++){
             final int selected=i;
             TextView t=tv(names[i]+" "+count[i],13,group326==i?INK:Color.WHITE,true);
             t.setPadding(0,dp(10),0,dp(10));t.setGravity(Gravity.CENTER);
@@ -274,7 +275,7 @@ public class KingWardrobeActivity extends Activity {
         entry.setGravity(Gravity.CENTER);entry.setBackground(bg(0xff251945,14));
         entry.setOnClickListener(v->{category="Entrances";render();});
         body.addView(entry,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView chat=tv("Chat Effects   •   41 animated   ›",15,0xffa6f5ff,true);
+        TextView chat=tv("Chat Effects   •   40 animated   ›",15,0xffa6f5ff,true);
         chat.setGravity(Gravity.CENTER);chat.setBackground(bg(0xff30234c,14));
         chat.setOnClickListener(v->{category="Bubbles";render();});
         body.addView(chat,new LinearLayout.LayoutParams(-1,dp(50)));
@@ -298,8 +299,8 @@ public class KingWardrobeActivity extends Activity {
         scroll.addView(tabs);body.addView(scroll);
         if(!loading&&activeAccount()){
             if(("All".equals(category)||"Frames".equals(category))){section("Avatar Frames");for(String f:KingCosmetics.FRAMES)if(KingCosmetics.inCurrentCatalog(f))addFrame(f);}
-            if("All".equals(category)||"Entrances".equals(category)){section("Entrance Effects");for(String e:KingCosmetics.EFFECTS)if(KingCosmetics.inCurrentCatalog(e))addEffect(e);}
-            if("All".equals(category)||"Bubbles".equals(category)){section("Chat Bubbles");for(String x:KingCosmetics.BUBBLES)addBubble(x);}
+            if("All".equals(category)||"Entrances".equals(category)){section("Entrance Effects");for(String e:KingCosmetics.EFFECTS)if(KingEntryTile326.animated(e))addEffect(e);}
+            if("All".equals(category)||"Bubbles".equals(category)){section("Chat Bubbles");for(String x:KingCosmetics.BUBBLES)if(KingWelcomeGif294.chatIndex(x)>0)addBubble(x);}
             if("All".equals(category)||"Ride".equals(category))addExtraSection("Ride","ride","Ride");
             if("All".equals(category)||"Mic Wave".equals(category))addExtraSection("Mic Wave","micWave","Wave");
             if("All".equals(category)||"Gift Banner".equals(category))addExtraSection("Gift Banner","giftBanner","Banner");

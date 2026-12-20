@@ -51,7 +51,7 @@ public class KingEntranceView extends View {
         if(running!=null){running.removeAllListeners();running.cancel();running=null;}
         if(done==null&&!ValueAnimator.areAnimatorsEnabled()){progress=.5f;invalidate();return;}
         ValueAnimator a=ValueAnimator.ofFloat(0f,1f);running=a;
-        a.setDuration(vipEntry299!=null?Math.max(1,vipEntry299.duration()):"Royal Arrival".equals(effect)?3400:2800);
+        a.setDuration(vipEntry299!=null?Math.min(4800,Math.max(3200,vipEntry299.duration())):3400);
         a.setInterpolator(new android.view.animation.LinearInterpolator());
         // Dialog previews loop; real room entries play once and remove their overlay.
         if(done==null)a.setRepeatCount(ValueAnimator.INFINITE);
@@ -61,10 +61,17 @@ public class KingEntranceView extends View {
     }
     @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
+        // Keep the name and artwork together, with a stationary reading interval.
+        if(vipEntry299!=null||welcomeGif!=null){
+            float enter=Math.max(0f,1f-progress/.23f);
+            float leave=Math.max(0f,(progress-.83f)/.17f);
+            c.translate(w*(enter*enter*enter-leave*leave),0);
+            alpha=Math.min(1f,Math.max(0f,Math.min(progress/.09f,(1f-progress)/.14f)));
+        }
         if(vipEntry299!=null){
             float drawW=w*.96f,scale=Math.min(drawW/vipEntry299.width(),h*.60f/vipEntry299.height());
             drawW=vipEntry299.width()*scale;float drawH=vipEntry299.height()*scale;
-            float left=(w-drawW)/2f,mid=h*.45f,top=mid-drawH/2f;
+            float left=(w-drawW)/2f,mid=h*.50f,top=mid-drawH/2f;
             int time=Math.min(vipEntry299.duration()-1,Math.max(0,(int)(progress*vipEntry299.duration())));
             vipEntry299.setTime(time);
             c.saveLayerAlpha(left,top,left+drawW,top+drawH,(int)(255*alpha));
@@ -91,10 +98,10 @@ public class KingEntranceView extends View {
             p.setTextAlign(Paint.Align.CENTER);p.setColor(Color.argb((int)(255*alpha),255,255,255));p.setTextSize(Math.max(18,w/22f));c.drawText(name,w*.5f,h*.5f,p);return;
         }
         if(welcomeGif!=null){
-            int left=(int)(w*.06f),right=w-left,mid=(int)(h*.45f),height=(int)((right-left)*.50f);
+            int left=(int)(w*.06f),right=w-left,mid=(int)(h*.50f),height=(int)((right-left)*.50f);
             c.saveLayerAlpha(0,0,w,h,(int)(255*alpha));
             welcomeGif.setBounds(left,mid-height/2,right,mid+height/2);welcomeGif.draw(c);
-            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(14,w/24f));c.drawText(name,w*.5f,mid+height*.17f,p);c.restore();return;
+            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.max(14,w/24f));c.drawText(android.text.TextUtils.ellipsize(name,new android.text.TextPaint(p),w*.54f,android.text.TextUtils.TruncateAt.END).toString(),w*.5f,mid+height*.17f,p);c.restore();return;
         }
         p.setColor(((int)(90*alpha)<<24)|0x12091f);c.drawRect(0,0,w,h,p);
         int key=KingCosmetics.design(effect);

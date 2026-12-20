@@ -36,7 +36,7 @@ final class KingPublicStyle323 {
             Object legacy=doc.get(field);
             if(allowed(field,legacy))return (String)legacy;
         }
-        return FRAME.equals(field)?"Minimal Frame":ENTRY.equals(field)?"Welcome Sparkle":"Classic Purple";
+        return FRAME.equals(field)?"Minimal Frame":ENTRY.equals(field)?"None":"Classic Purple";
     }
     private static boolean current(String uid){
         FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();

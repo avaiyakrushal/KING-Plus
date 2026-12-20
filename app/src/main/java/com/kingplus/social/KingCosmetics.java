@@ -20,10 +20,10 @@ public final class KingCosmetics {
         try{int n=Integer.parseInt(name.substring(prefix.length()));return n>0&&n<=(prefix.equals("User Royal ")?60:prefix.equals("VIP Royal ")?30:10)?n:0;}catch(NumberFormatException e){return 0;}
     }
     private static int royalTier(String name){return Math.max(tier(name,"User Royal "),Math.max(tier(name,"VIP Royal "),tier(name,"SVIP Royal ")));}
-    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None","Welcome Sparkle",KingWelcomeGif294.ENTRY,"Crown Drop","Rose Shower","Galaxy Portal","Royal Arrival"});
+    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None",KingWelcomeGif294.ENTRY});
     private static String[] rewardItems(String kind,String[] existing){
         java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList(existing));
-        for(int i=1;i<=60;i++)items.add("User "+kind+" "+i);
+
         for(int i=1;i<=30;i++)items.add("VIP "+kind+" "+i);
         for(int i=1;i<=10;i++)items.add("SVIP "+kind+" "+i);
         return items.toArray(new String[0]);
@@ -36,46 +36,46 @@ public final class KingCosmetics {
         return true;
     }
     private static final String[] VIP_FRAME_TITLES={"Silver Dynasty","Rose Heart","Ocean Sapphire","Amethyst Palace","Golden Majesty","Cherry Blossom","Crystal Racer","Dragon Emperor","Frozen Diamond","Moonlit Yacht","Royal Romance","Lotus Palace","Starlight Diamond","Phoenix Majesty","Imperial Galaxy"};
-    private static final String[] CHAT_TITLES328={"Petal Post",
-        "Lunar Drift",
-        "Surf Club",
-        "Love Letter",
-        "Midnight Vinyl",
-        "Bamboo Grove",
-        "Lightning Rush",
-        "Honeycomb",
-        "Snow Lodge",
-        "Ribbon Parcel",
-        "Sunset Peaks",
-        "Cloud Nine",
-        "Fireline",
-        "Sea Glass",
-        "Pixel Hearts",
-        "Harvest Night",
-        "Mint Circuit",
-        "Butterfly Garden",
-        "Coffee Break",
-        "Orbit Station",
-        "Lucky Reel",
-        "Neon Race",
-        "Candy Stripe",
-        "Desert Trail",
-        "Night Signal",
-        "Peach Orchard",
-        "Pirate Cove",
-        "Night Cinema",
-        "Birthday Wish",
-        "Rocket Mail",
-        "Imperial Wings",
-        "Jade Dragon",
-        "Moon Palace",
-        "Lotus Lake",
-        "Flame Emperor",
-        "Crystal Vault",
-        "Peacock Court",
-        "Rose Masquerade",
-        "Solar Eclipse",
-        "Royal Galaxy"};
+    private static final String[] CHAT_TITLES328={"Emerald Butterfly",
+        "Sapphire Moon",
+        "Ruby Heart",
+        "Amethyst Bloom",
+        "Ocean Pearl",
+        "Amber Sun",
+        "Jade Bamboo",
+        "Velvet Bow",
+        "Arctic Star",
+        "Scarlet Flame",
+        "Teal Feather",
+        "Violet Lyre",
+        "Garnet Wings",
+        "Midnight Anchor",
+        "Lotus Silk",
+        "Crystal Snow",
+        "Rose Key",
+        "Ivory Swan",
+        "Golden Maple",
+        "Lagoon Shell",
+        "Starlit Comet",
+        "Jasmine Vine",
+        "Royal Spade",
+        "Silk Fan",
+        "Peach Blossom",
+        "Silver Orbit",
+        "Bluebell Chime",
+        "Fire Opal",
+        "Mint Dragonfly",
+        "Moonlit Lantern",
+        "Imperial Peacock",
+        "Celestial Rose",
+        "Phoenix Dawn",
+        "Diamond Cascade",
+        "Mystic Serpent",
+        "Azure Trident",
+        "Orchid Lace",
+        "Heartlock",
+        "Sapphire Compass",
+        "Infinite Aurora"};
     static String displayName(String name){
         if(name==null)return "";
         if(KingWelcomeGif294.FRAME.equals(name))return "Royal Welcome Wings";
@@ -119,7 +119,7 @@ public final class KingCosmetics {
         d.setCornerRadii(new float[]{a,a,b,b,c,c,e,e});
         d.setStroke(Math.max(1,Math.round(density*1.5f)),gem);return d;
     }
-    public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple",KingWelcomeGif294.BUBBLE,"Rose Bubble","Ocean Bubble","Royal Gold","Galaxy Bubble"});
+    public static final String[] BUBBLES=rewardItems("Bubble",new String[]{"Classic Purple"});
     public static final String[] BADGES={"None","Music Star","Social Heart","Royal Crown","Galaxy Elite"};
     static GradientDrawable profileCard(Context context,String name){
         if(svipItem(name,"Card")==0)return null;
@@ -150,18 +150,15 @@ public final class KingCosmetics {
         }
         return v;
     }
+    static String cleanEntry329(String value){
+        return java.util.Arrays.asList(EFFECTS).contains(value)?value:"None";
+    }
     public static String effect(Context c){
-        String local=p(c).getString("pending316_entranceEffect",null);if(local!=null)return local;
-        String v=p(c).getString("effect","");
-        if(v==null||v.isEmpty()){
-            if(v==null||v.isEmpty())v="Welcome Sparkle";
-            p(c).edit().putString("effect",v).apply();
-        }
-        return v;
+        return cleanEntry329(p(c).getString("pending316_entranceEffect",p(c).getString("effect","None")));
     }
     public static void setFrame(Context c,String v){p(c).edit().putString("frame",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_frame",v).apply();}
     public static void setEffect(Context c,String v){p(c).edit().putString("effect",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_effect",v).apply();}
-    public static String bubble(Context c){String v=p(c).getString("pending316_chatBubble",p(c).getString("bubble","Classic Purple"));return v==null||v.isEmpty()?"Classic Purple":v;}
+    public static String bubble(Context c){String v=p(c).getString("pending316_chatBubble",p(c).getString("bubble","Classic Purple"));return java.util.Arrays.asList(BUBBLES).contains(v)?v:"Classic Purple";}
     public static void setBubble(Context c,String v){p(c).edit().putString("bubble",v).apply();}
     public static boolean unlockedBubble(String name,LevelSystem.Snapshot s){if(KingWelcomeGif294.BUBBLE.equals(name))return true;if(rewardTier(name)>0)return rewardUnlocked(name,s);if("Classic Purple".equals(name))return true;if("Rose Bubble".equals(name))return s.level>=5;if("Ocean Bubble".equals(name))return s.level>=10;if("Royal Gold".equals(name))return s.vipLevel>=4;if("Galaxy Bubble".equals(name))return s.vipLevel>=7;return false;}
     public static String requirementBubble(String name){if(KingWelcomeGif294.BUBBLE.equals(name))return "Free Forever";if(rewardTier(name)>0)return royalKey(name).replace("Royal ","");if("Classic Purple".equals(name))return "Free";if("Rose Bubble".equals(name))return "Lv.5";if("Ocean Bubble".equals(name))return "Lv.10";if("Royal Gold".equals(name))return "VIP 4";if("Galaxy Bubble".equals(name))return "VIP 7";return "Locked";}
