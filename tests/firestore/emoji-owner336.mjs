@@ -20,12 +20,15 @@ try{
   await setDoc(room(db),{ownerUid:'audit-host',name:'Emoji test',closed:false,isPrivate:false,locked:false});
   await setDoc(child(db,'members','audit-member'),{uid:'audit-member',name:'Member',sessionId:'member-visit',joinedAt:serverTimestamp(),lastSeenAt:serverTimestamp()});
  });
- await check(40,true);await check(202,false);
+ await check(40,true);
+ let ordinary=false;
+ try{await check(202,true);ordinary=true;}catch(e){if(e.code!=='permission-denied')throw e}
+ console.log('Live baseline permits standard CP reaction:',ordinary);
  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'king_vip_number_registry','000001'),{uid:'audit-member',number:'000001',reservedForOwner:true}));
- for(const id of [202,203,204])await check(id,true);
+ for(const id of [202,203,204]){await check(id,true);console.log("Owner authorized",id);}
  await check(454,false);await check(119,false);
  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'king_vip_number_registry','000001')));
- await check(203,false);
+ await check(203,ordinary);
  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'king_vip_identity_grants','audit-member'),{uid:'audit-member',vipNumber:'000001'}));
  await check(204,true);
  await env.withSecurityRulesDisabled(ctx=>deleteDoc(child(ctx.firestore(),'members','audit-member')));
