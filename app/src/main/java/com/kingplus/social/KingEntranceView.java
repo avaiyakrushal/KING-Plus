@@ -9,7 +9,7 @@ import android.graphics.Typeface;
 import android.view.View;
 import java.util.Random;
 
-public class KingEntranceView extends View {
+public class KingEntranceView extends android.widget.FrameLayout {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Random rnd=new Random();
     private final float[] px=new float[24],py=new float[24],speed=new float[24];
@@ -82,12 +82,32 @@ public class KingEntranceView extends View {
         }catch(java.io.IOException|RuntimeException error){android.util.Log.w("KINGPlusEntry","Entry GIF unavailable: "+effect,error);return null;}
     }
     public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
-    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);ride330=loadRide330(c,ride);if(ride330!=null||vipEntry299!=null||welcomeGif!=null)setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+    public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);setWillNotDraw(false);
+        if(KingWolf333.KEY.equals(ride)){
+            KingWolf333 wolf=new KingWolf333(c);
+            addView(wolf,new android.widget.FrameLayout.LayoutParams(1,1,android.view.Gravity.CENTER));
+            if(KingEntryTile326.animated(effect)){
+                KingEntranceView companion=new KingEntranceView(c,name,effect,frame,"None");
+                addView(companion,new android.widget.FrameLayout.LayoutParams(-1,1,android.view.Gravity.TOP));
+                companion.start(()->{});
+            }
+        }
+        this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);ride330=loadRide330(c,ride);if(!KingWolf333.KEY.equals(ride)&&(ride330!=null||vipEntry299!=null||welcomeGif!=null))setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+    @Override protected void onMeasure(int widthSpec,int heightSpec){
+        if(KingWolf333.KEY.equals(ride)){
+            int h=MeasureSpec.getSize(heightSpec),side=Math.min(MeasureSpec.getSize(widthSpec),Math.round(h*.72f));
+            View video=getChildAt(0);
+            video.getLayoutParams().width=video.getLayoutParams().height=side;
+            video.setTranslationY(h*.07f);
+            if(getChildCount()>1)getChildAt(1).getLayoutParams().height=Math.round(h*.26f);
+        }
+        super.onMeasure(widthSpec,heightSpec);
+    }
     public void start(Runnable done){
         if(running!=null){running.removeAllListeners();running.cancel();running=null;}
         if(done==null&&!ValueAnimator.areAnimatorsEnabled()){progress=.5f;invalidate();return;}
         ValueAnimator a=ValueAnimator.ofFloat(0f,1f);running=a;
-        a.setDuration(ride330!=null?4000:vipEntry299!=null?Math.min(4800,Math.max(3200,vipEntry299.duration())):3400);
+        a.setDuration(KingWolf333.KEY.equals(ride)?5400:ride330!=null?4000:vipEntry299!=null?Math.min(4800,Math.max(3200,vipEntry299.duration())):3400);
         a.setInterpolator(new android.view.animation.LinearInterpolator());
         // Dialog previews loop; real room entries play once and remove their overlay.
         if(done==null)a.setRepeatCount(ValueAnimator.INFINITE);
@@ -97,6 +117,15 @@ public class KingEntranceView extends View {
     }
     @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
+        if(KingWolf333.KEY.equals(ride)){
+            android.text.TextPaint caption=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+            caption.setTextSize(Math.min(w*.053f,h*.06f));caption.setTypeface(Typeface.DEFAULT_BOLD);
+            caption.setTextAlign(Paint.Align.CENTER);caption.setShadowLayer(5,0,2,Color.BLACK);
+            caption.setColor(Color.argb((int)(255*alpha),255,231,164));
+            String line=android.text.TextUtils.ellipsize(name,caption,w*.90f,android.text.TextUtils.TruncateAt.END).toString();
+            if(getChildCount()==1||progress>.84f)c.drawText(line,w*.5f,h*.175f,caption);
+            return;
+        }
         // Keep the name and artwork together, with a stationary reading interval.
         if(ride330==null&&(vipEntry299!=null||welcomeGif!=null)){
             float enter=Math.max(0f,1f-progress/.23f);

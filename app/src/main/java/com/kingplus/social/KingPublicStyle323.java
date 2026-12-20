@@ -34,6 +34,9 @@ final class KingPublicStyle323 {
             Object value=doc.get(key(field));
             if(allowed(field,value))return (String)value;
             Object legacy=doc.get(field);
+            // An explicit Minimal Frame selection above always wins, including Remove.
+            if(FRAME.equals(field)&&(legacy==null||"Minimal Frame".equals(legacy))&&
+                (!(doc.get("level") instanceof Long)||doc.getLong("level")<=1))return KingWelcomeGif294.FRAME;
             if(allowed(field,legacy))return (String)legacy;
         }
         return FRAME.equals(field)?"Minimal Frame":ENTRY.equals(field)?"None":"Classic Purple";

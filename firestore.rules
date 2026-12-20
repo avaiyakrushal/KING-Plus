@@ -1499,11 +1499,22 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    function dpOwner333(uid) {
+      let ref = /databases/$(database)/documents/king_vip_number_registry/000001;
+      return exists(ref) && get(ref).data.uid == uid && get(ref).data.number == '000001'
+        && get(ref).data.reservedForOwner == true;
+    }
     function liveDpAllowed331(uid) {
       let clip = request.resource.data.get('liveDp331', '');
-      return clip == '' || (clip is string && clip.matches('dp_[0-9a-f-]{36}[.]mp4')
-        && get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel >= 20
-        && get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel <= 30);
+      let revision = request.resource.data.get('liveRevision333', '');
+      let packed = 'liveFrames333' in request.resource.data;
+      return (clip == '' && !packed && revision == '') ||
+        (((clip == '' && packed && request.resource.data.liveFrames333 is bytes
+           && request.resource.data.liveFrames333.size() <= 280000 && revision is string && revision.matches('[0-9a-f-]{36}'))
+          || (!packed && clip is string && clip.matches('dp_[0-9a-f-]{36}[.]mp4')))
+        && (dpOwner333(uid) ||
+           (get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel >= 20
+           && get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel <= 30)));
     }
     match /public_profiles/{uid} {
       allow read: if signedIn();
@@ -1524,7 +1535,7 @@ service cloud.firestore {
       // A legitimate server-granted VIP must still be able to edit their photo/name.
       // Editing a profile cannot create, remove, increase or downgrade an entitlement.
       allow update: if owner(uid)
-        && (request.resource.data.get('liveDp331','') == resource.data.get('liveDp331','') || liveDpAllowed331(uid))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['liveDp331','liveFrames333','liveRevision333']) || liveDpAllowed331(uid))
         && request.resource.data.uid == uid
         && request.resource.data.get('vipLevel',0) == resource.data.get('vipLevel',0)
         && request.resource.data.get('vipPoints',0) == resource.data.get('vipPoints',0)

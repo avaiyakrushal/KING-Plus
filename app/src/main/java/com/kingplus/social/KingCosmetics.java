@@ -148,7 +148,7 @@ public final class KingCosmetics {
         if(local!=null)return local;
         String v=p(c).getString("frame","");
         if(v==null||v.isEmpty()){
-            if(v==null||v.isEmpty())v="Minimal Frame";
+            if(v==null||v.isEmpty())v=KingWelcomeGif294.FRAME;
             p(c).edit().putString("frame",v).apply();
         }
         return v;
