@@ -2738,6 +2738,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     micState.setTint(seatMicOpen?0xff71ffe0:0xffffa7ad);
                     micState.setBounds(0,0,dp(15),dp(15));micBadge.setCompoundDrawables(null,micState,null,null);
                     micBadge.setPadding(0,dp(2),0,0);
+                    // Scale the entire badge around its centre so the small icon stays on the DP.
+                    micBadge.setScaleX(1f/3f);
+                    micBadge.setScaleY(1f/3f);
                     micBadge.setLayoutParams(new FrameLayout.LayoutParams(dp(19),dp(19),Gravity.BOTTOM|Gravity.END));
                 }
                 if(n!=null&&KingDocumentId10036.valid(seatUid720)){
@@ -4500,8 +4503,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         boolean waiting219=solo231!=null&&!soloLive231||pendingSeat219>0||micTogglePending968||micOn&&!voiceConferenceConnected10065;
         micLabel.setText(waiting219?"WAIT":soloLive231?"SOLO":live10065?"ON":"OFF");
         android.graphics.drawable.Drawable micArt=getDrawable(waiting219?R.drawable.royal_mic_waiting:live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
-        micArt.setTint(live10065?0xff79ffcc:waiting219?0xffffda86:0xffffadac);
-        micArt.setBounds(0,0,dp(26),dp(26));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micArt.setTint(Color.WHITE);
+        micArt.setBounds(0,0,dp(13),dp(13));micLabel.setCompoundDrawables(null,micArt,null,null);
         micLabel.setCompoundDrawablePadding(dp(0));micLabel.setIncludeFontPadding(false);
         micLabel.setSingleLine(true);
         micLabel.setTextSize(10);
