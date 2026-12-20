@@ -143,11 +143,106 @@ public class KingWardrobeActivity extends Activity {
     private int number(Object value,int fallback){return value instanceof Number?Math.max(0,((Number)value).intValue()):fallback;}
     private String known(String value,String[] options,String fallback){for(String option:options)if(option.equals(value))return option;return fallback;}
 
+    private int group326;
+    private android.widget.GridView grid326;
+    private void exitGallery326(){
+        if("Entrances".equals(getIntent().getStringExtra("category"))){finish();return;}
+        category="Frames";pageIndex=0;render();
+    }
+    @Override public void onBackPressed(){
+        if("Entrances".equals(category))exitGallery326();else super.onBackPressed();
+    }
+    private void gallery326(){
+        int first=grid326==null?0:grid326.getFirstVisiblePosition();
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff14102a);
+        TextView title=tv("‹   Entrance Effects",21,Color.WHITE,true);
+        title.setOnClickListener(v->exitGallery326());
+        root.addView(title);
+        TextView current=tv(loading||saving?status:"Wearing  •  "+KingEntranceView.entryLabel299(equippedEffect),13,0xffffd585,true);
+        current.setOnClickListener(v->{if(!loading&&!saving&&activeAccount())showEntry326(equippedEffect);});
+        root.addView(current);
+        java.util.ArrayList<String> items=new java.util.ArrayList<>();
+        int[] count=new int[4];
+        for(String key:KingCosmetics.EFFECTS){
+            int g=KingEntranceView.svipEntryRank301(key)>0?2:KingEntranceView.vipEntryRank299(key)>0?1:
+                KingWelcomeGif294.ENTRY.equals(key)?0:3;
+            if(g!=3)count[0]++;
+            if(g!=0)count[g]++;
+            if(group326==g||group326==0&&g!=3)items.add(key);
+        }
+        LinearLayout tabs=new LinearLayout(this);
+        String[] names={"All","VIP","SVIP","Other"};
+        for(int i=0;i<4;i++){
+            final int selected=i;
+            TextView t=tv(names[i]+" "+count[i],13,group326==i?INK:Color.WHITE,true);
+            t.setPadding(0,dp(10),0,dp(10));t.setGravity(Gravity.CENTER);
+            if(group326==i)t.setBackground(bg(0xffffd585,18));
+            t.setOnClickListener(v->{group326=selected;grid326=null;gallery326();});
+            tabs.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        root.addView(tabs);
+        android.widget.GridView grid=new android.widget.GridView(this);
+        grid326=grid;
+        grid.setNumColumns(2);grid.setHorizontalSpacing(dp(8));grid.setVerticalSpacing(dp(8));
+        grid.setPadding(dp(8),dp(10),dp(8),dp(14));
+        grid.setAdapter(new android.widget.BaseAdapter(){
+            public int getCount(){return items.size();}
+            public String getItem(int p){return items.get(p);}
+            public long getItemId(int p){return p;}
+            public View getView(int p,View recycled,android.view.ViewGroup parent){
+                String key=getItem(p);
+                LinearLayout card=(LinearLayout)recycled;
+                if(card==null){
+                    card=new LinearLayout(KingWardrobeActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.addView(new KingEntryTile326(KingWardrobeActivity.this),-1,dp(88));
+                    TextView icon=tv("",30,Color.WHITE,true);icon.setGravity(Gravity.CENTER);
+                    card.addView(icon,-1,dp(88));
+                    TextView label=tv("",12,Color.WHITE,true);label.setGravity(Gravity.CENTER);
+                    label.setPadding(dp(3),0,dp(3),dp(4));
+                    label.setMaxLines(3);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    card.addView(label,-1,dp(68));
+                }
+                boolean worn=key.equals(equippedEffect);
+                GradientDrawable bgCard=bg(0xff2b2148,14);
+                bgCard.setStroke(dp(worn?2:1),worn?0xffffd585:0xff493967);card.setBackground(bgCard);
+                KingEntryTile326 tile=(KingEntryTile326)card.getChildAt(0);
+                TextView icon=(TextView)card.getChildAt(1);
+                boolean gif=KingEntryTile326.animated(key);
+                tile.setVisibility(gif?View.VISIBLE:View.GONE);icon.setVisibility(gif?View.GONE:View.VISIBLE);
+                if(gif)tile.bind(key);else icon.setText(KingCosmetics.effectEmoji(key));
+                TextView text=(TextView)card.getChildAt(2);
+                text.setTextColor(worn?0xffffd585:Color.WHITE);
+                text.setText((worn?"✓  ":"")+KingEntranceView.entryLabel299(key).replace(" • ","\n"));
+                return card;
+            }
+        });
+        grid.setOnItemClickListener((adapter,v,p,id)->showEntry326(items.get(p)));
+        root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        setContentView(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            Insets a=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(a.left,a.top,a.right,a.bottom);return insets;
+        });ViewCompat.requestApplyInsets(root);
+        grid.setSelection(Math.max(0,first));
+    }
+    private void showEntry326(String key){
+        showItem326("entranceEffect",key,KingCosmetics.effectEmoji(key),"",activeAccount(),key.equals(equippedEffect),KingEntranceView.entryLabel299(key));
+    }
+
     private void render(){
+        if("Entrances".equals(category)){gallery326();return;}
+        grid326=null;group326=0;
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(BG);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(10),dp(12),dp(24));sc.addView(body);
         itemRow=null;itemCount=0;catalogSeen=0;pendingSection=null;
         TextView back=tv("‹  My Backpack",22,INK,true);back.setGravity(Gravity.CENTER_VERTICAL);back.setOnClickListener(v->finish());body.addView(back,new LinearLayout.LayoutParams(-1,dp(52)));
+        TextView entry=tv("✨   Entrance Effects   •   41 animated   ›",15,0xffffd585,true);
+        entry.setGravity(Gravity.CENTER);entry.setBackground(bg(0xff251945,14));
+        entry.setOnClickListener(v->{category="Entrances";render();});
+        body.addView(entry,new LinearLayout.LayoutParams(-1,dp(50)));
         TextView identity=tv("My Rewards & Gifts\nChoose each style independently • no purchase required",14,Color.WHITE,true);
         identity.setGravity(Gravity.CENTER);identity.setBackground(bg(0xff32244b,14));
         body.addView(identity,new LinearLayout.LayoutParams(-1,dp(62)));
@@ -245,13 +340,15 @@ public class KingWardrobeActivity extends Activity {
         TextView label=tv(shownName299+"\n"+(equipped?"Wearing":KingPublicStyle323.allowed(field,name)?"Free for everyone":gifted(field,name)?"Gifted":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
         row.addView(label,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams((getResources().getDisplayMetrics().widthPixels-dp(44))/2,dp(164));p.setMargins(dp(4),dp(4),dp(4),dp(4));itemRow.addView(row,p);itemCount++;
-        row.setOnClickListener(v->{
+        row.setOnClickListener(v->showItem326(field,name,icon,requirement,unlocked,equipped,shownName299));
+    }
+    private void showItem326(String field,String name,String icon,String requirement,boolean unlocked,boolean equipped,String shownName299){
             TextView preview=tv(icon+"  "+shownName299+"\n"+(unlocked?"Available":"Locked • "+requirement),18,INK,true);
             preview.setGravity(Gravity.CENTER);preview.setMinHeight(dp(112));
             if("equippedFrame".equals(field))preview.setBackground(KingCosmetics.idFrame(this,name));
             if("chatBubble".equals(field)){if(KingWelcomeGif294.BUBBLE.equals(name))preview.setLayerType(View.LAYER_TYPE_SOFTWARE,null);preview.setBackground(KingWelcomeGif294.BUBBLE.equals(name)?new KingWelcomeGif294(this,"bubble"):KingCosmetics.rewardTier(name)>0?KingCosmetics.bubble247(name,getResources().getDisplayMetrics().density):bg(KingCosmetics.bubbleColor(name),16));preview.setTextColor(Color.WHITE);}
             AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("entranceEffect".equals(field)?KingEntranceView.entryLabel299(name):"Preview").setNegativeButton("Close",null);
-            if(("entranceEffect".equals(field)||"ride".equals(field))&&!"None".equals(name)){android.widget.FrameLayout stage=new android.widget.FrameLayout(this);stage.setMinimumHeight(dp(260));KingEntranceView fx=new KingEntranceView(this,KingEntranceView.previewName299(),"ride".equals(field)?"Welcome Sparkle":name,equippedFrame,"ride".equals(field)?name:"None");stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));dialog.setView(stage);stage.post(()->fx.start(null));}
+            if(("entranceEffect".equals(field)||"ride".equals(field))&&!"None".equals(name)){android.widget.FrameLayout stage=new android.widget.FrameLayout(this);stage.setBackgroundColor(0xff14102a);stage.setMinimumHeight(dp(260));KingEntranceView fx=new KingEntranceView(this,KingEntranceView.previewName299(),"ride".equals(field)?"Welcome Sparkle":name,equippedFrame,"ride".equals(field)?name:"None");stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));dialog.setView(stage);stage.post(()->fx.start(null));}
             else if("equippedFrame".equals(field)){android.widget.FrameLayout holder=new android.widget.FrameLayout(this);holder.setMinimumHeight(dp(170));KingProfileAvatar avatar=new KingProfileAvatar(this,KingEntranceView.previewName299(),26);avatar.setCosmeticFrame(name);holder.addView(avatar,new android.widget.FrameLayout.LayoutParams(dp(144),dp(144),Gravity.CENTER));dialog.setView(holder);}
             else if("profileCard".equals(field)){preview.setBackground(KingCosmetics.profileCard(this,name));preview.setText("♛ KING Plus\n"+name);dialog.setView(preview);}
             else if("roomFrameReward".equals(field)){KingRoomStageView stage=new KingRoomStageView(this,"Royal");stage.setMinimumHeight(dp(240));stage.setFrame(KingRoomFrame.from("svip"+KingCosmetics.svipItem(name,"Room")));dialog.setView(stage);}
@@ -265,7 +362,6 @@ public class KingWardrobeActivity extends Activity {
                 if(!fallback.equals(name))dialog.setNeutralButton("Remove",(di,which)->saveItem(field,fallback));
             }
             dialog.show();
-        });
     }
 
     private int saveRevision323;

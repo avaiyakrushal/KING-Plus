@@ -6616,13 +6616,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             new String[]{"Ludo","Carrom","Chess","Diamond Hunt"},
             label->runPlayCenter(label),dialog,openedRoom290,openedVisit290,false);
         addToolHeading290(root,"More");
-        addToolGrid290(root,new String[]{"💞","🏆","🛡","🎒","🎙","🔊","👥","💎","▾","ⓘ"},
-            new String[]{"Pick Me","Ranking","Manage","My Backpack","Voice","Room audio","Invite","Recharge","Minimize","Room info"},
+        addToolGrid290(root,new String[]{"💞","🏆","🛡","🎒","🎙","🔊","👥","💎","▾","ⓘ","✨"},
+            new String[]{"Pick Me","Ranking","Manage","My Backpack","Voice","Room audio","Invite","Recharge","Minimize","Room info","Entrances"},
             label->{
                 switch(label){
                     case "Pick Me":pickMePanel940();break;
                     case "Ranking":roomRankingDialog();break;
                     case "Manage":moderationPanel();break;
+                    case "Entrances":startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","Entrances"));break;
                     case "My Backpack":startActivity(new Intent(this,KingWardrobeActivity.class));break;
                     case "Voice":showVoiceConnection10065();break;
                     case "Room audio":toggleSound();break;

@@ -37,7 +37,7 @@ public class KingEntranceView extends View {
             String name=user==null?null:user.getDisplayName();if(name!=null&&!name.trim().isEmpty())return name.trim();
         }catch(RuntimeException ignored){}return "KING Plus";
     }
-    private static android.graphics.Movie loadVipEntry299(Context c,String effect){
+    static android.graphics.Movie loadVipEntry299(Context c,String effect){
         int s=svipEntryRank301(effect), n=s>0?s:vipEntryRank299(effect);if(n==0)return null;
         String file=String.format(java.util.Locale.ROOT,s>0?"svipentry301/%02d.gif.b64":"vipentry299/%02d.gif.b64",n);
         try(java.io.InputStream in=c.getAssets().open(file);android.util.Base64InputStream raw=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){
