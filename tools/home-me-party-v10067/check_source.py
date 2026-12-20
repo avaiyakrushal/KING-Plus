@@ -749,7 +749,8 @@ assert 'putLong("lockedRound315",lockedRound315)' in hunt275 and 'saved.getLong(
 assert 'if(showingResult&&localWin<0)settlePractice(r,destination);' in hunt275
 assert 'board286.setVisibility(result?View.GONE:View.VISIBLE)' in hunt275
 assert 'result286.setVisibility(result?View.VISIBLE:View.GONE)' in hunt275
-assert all(token in hunt275 for token in ('TextView badge=hotBadges286[i]','badge.setText(ranks[i]>0?"HOT "+ranks[i]+amount:"")','KingHuntPlay314.hotRanks(pool321)','KingHuntDemo313.pool321(round,demoClock313(),bets)'))
+assert all(token in hunt275 for token in ('TextView badge=hotBadges286[i]','badge.setText(ranks[i]>0?"HOT "+ranks[i]:"")','KingHuntPlay314.hotRanks(pool321)','KingHuntDemo313.pool321(round,demoClock313(),bets)'))
+assert "Round pool" not in hunt275 and "labels[i].setVisibility(View.GONE)" in hunt275
 assert 'art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));' in hunt275
 assert 'period286' in hunt275 and 'award286' in hunt275
 print('PASS 37-second local test rounds, in-card point overlay, current HOT labels, stored award and result screen')

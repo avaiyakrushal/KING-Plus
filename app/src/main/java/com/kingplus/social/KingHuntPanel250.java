@@ -446,10 +446,6 @@ final class KingHuntPanel250 {
    add(row,text("Net\n"+signedPoints311(award-total),12,award>=total?0xff95f4ce:0xffffafc7),52,1);
    sheet.addView(row);
   }
-  if(practice){
-   sheet.addView(section311("Round pool • you + 4 bots",0xffffe694));
-   for(int i=0;i<8;i++)sheet.addView(text(name(i)+"  •  "+points311(pool321[i])+" pts"+(ranks[i]>0?"   HOT "+ranks[i]:""),13,Color.WHITE));
-  }
   sheet.addView(text("Demo points only. Net includes every pick in this round. An unselected animal returns zero.",12,0xffdec9ff));
   panel("My picks",scroll);
  }
@@ -1252,17 +1248,16 @@ final class KingHuntPanel250 {
   if(clear314!=null){clear314.setVisibility(practice?View.VISIBLE:View.GONE);clear314.setEnabled(practice&&open&&total>0&&serverNow()<deadline);clear314.setAlpha(clear314.isEnabled()?1f:.45f);}
   for(int j=0;j<chips.length;j++)if(chips[j]!=null){chips[j].setEnabled(open&&values[j]<=balance&&!busy&&serverNow()<deadline);chips[j].setAlpha(chips[j].isEnabled()?1f:.5f);}
   if(custom!=null){custom.setEnabled(open&&balance>0&&!busy&&serverNow()<deadline);custom.setAlpha(custom.isEnabled()?1f:.5f);}
-  for(int i=0;i<8;i++){labels[i].setText(bets[i]>0?points311(bets[i])+" pts":"");labels[i].setVisibility(bets[i]>0?View.VISIBLE:View.GONE);
+  for(int i=0;i<8;i++){labels[i].setText("");labels[i].setVisibility(View.GONE);
   TextView badge=hotBadges286[i];
   if(practice&&ranks[i]>0&&(!Integer.valueOf(ranks[i]).equals(badge.getTag()))){
    badge.animate().cancel();badge.setAlpha(.45f);badge.setTranslationY(-dp(4));
    badge.animate().alpha(1f).translationY(0f).setDuration(175).start();
   }
   badge.setTag(ranks[i]);
-  String amount=practice&&pool321[i]<10000?" · "+pool321[i]:"";
-  if(badge.getWidth()>0&&badge.getPaint().measureText("HOT 4"+amount)>badge.getWidth()-dp(2))amount="";
-  badge.setText(ranks[i]>0?"HOT "+ranks[i]+amount:"");hotBadges286[i].setVisibility(ranks[i]>0?View.VISIBLE:View.INVISIBLE);
-  cards[i].setContentDescription(name(i)+", multiplier "+KingHuntPlay314.multiplier(i)+", placed "+bets[i]+" free points"+(ranks[i]>0?", Hot "+ranks[i]+(practice?", pool "+pool321[i]:""):""));
+  badge.setText(ranks[i]>0?"HOT "+ranks[i]:"");
+  badge.setVisibility(ranks[i]>0?View.VISIBLE:View.INVISIBLE);
+  cards[i].setContentDescription(name(i)+", multiplier "+KingHuntPlay314.multiplier(i)+(bets[i]>0?", selected":"")+(ranks[i]>0?", Hot "+ranks[i]:""));
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff3b04e:hot?0xff426c75:0xff32425d,spin==i?0xff80501f:0xff1d2943,hot?0xffffdf66:0xff7791ac,12));
   // Preserve the exact board geometry: only the highlight drawable changes.

@@ -47,14 +47,44 @@ final class KingCarromTable253 {
   int tint=type==3?0x6642b9ed:type==2?0x55db3457:0x55ffdb94;
   for(int i=3;i>=1;i--){float scale=i*.48f;p.setColor((tint&0xffffff)|((0x26-i*5)<<24));c.drawCircle((float)(x-vx*scale)*s,(float)(y-vy*scale)*s,radius*(1-i*.13f),p);}
  }
- static void guide(Canvas c,Paint p,float s,double x,double y,double ax,double ay,int power){
+ static void guide(Canvas c,Paint p,float s,double x,double y,double ax,double ay,int power,java.util.List<?> discs){
   double length=Math.hypot(ax-x,ay-y);if(length<.001)return;
-  p.setStyle(Paint.Style.FILL);p.setColor(0xff12695c);
-  for(double d=.055;d<.14+.006*power;d+=.025){
-   double a=x+(ax-x)*d/length,b=y+(ay-y)*d/length;
-   if(Math.min(Math.min(a,b),Math.min(1-a,1-b))<.05)break;
-   p.setColor(0xff146b64);c.drawCircle((float)a*s,(float)b*s,.0055f*s,p);
-   p.setColor(0xaaffffff);c.drawCircle((float)a*s,(float)b*s,.0027f*s,p);
+  double ux=(ax-x)/length,uy=(ay-y)/length;
+  boolean forward=y>.5?ay<y-.005:ay>y+.005;
+  double edge=KingCarrom159.WALL+KingCarrom159.S;
+  double max=Math.min((ux>0?1-edge-x:x-edge)/Math.max(1e-9,Math.abs(ux)),
+                      (uy>0?1-edge-y:y-edge)/Math.max(1e-9,Math.abs(uy)));
+  double stop=Math.min(max,.028*Math.max(16,power)/100/.015),cx=0,cy=0;
+  boolean hit=false;
+  for(Object item:discs){
+   double px,py;
+   if(item instanceof KingCarrom159.Disc){
+    KingCarrom159.Disc d=(KingCarrom159.Disc)item;
+    if(d.out||d.type==3)continue;px=d.x;py=d.y;
+   }else if(item instanceof java.util.Map){
+    java.util.Map<?,?> d=(java.util.Map<?,?>)item;
+    if(Boolean.TRUE.equals(d.get("out"))||!(d.get("type") instanceof Number)||((Number)d.get("type")).intValue()==3||
+       !(d.get("x") instanceof Number)||!(d.get("y") instanceof Number))continue;
+    px=((Number)d.get("x")).doubleValue();py=((Number)d.get("y")).doubleValue();
+   }else continue;
+   double t=KingCarrom159.contact(px-x,py-y,ux,uy,KingCarrom159.S+KingCarrom159.R);
+   if(t<stop){hit=true;stop=t;cx=px;cy=py;}
+  }
+  p.setShader(null);p.setStyle(Paint.Style.FILL);
+  for(double d=.051;d<stop;d+=.024){
+   p.setColor(forward?0xff12695c:0xffb52d2d);
+   c.drawCircle((float)(x+ux*d)*s,(float)(y+uy*d)*s,.005f*s,p);
+  }
+  if(!forward||!hit)return;
+  double hx=x+ux*stop,hy=y+uy*stop;
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.004f*s);p.setColor(0xff087a6b);
+  c.drawCircle((float)hx*s,(float)hy*s,(float)KingCarrom159.S*s,p);
+  double nx=(cx-hx)/.055,ny=(cy-hy)/.055;
+  p.setStyle(Paint.Style.FILL);p.setColor(0xffb43444);
+  for(double t=.035;t<.24;t+=.018){
+    double a=cx+t*nx,b=cy+t*ny;
+    if(a<.06||b<.06||a>.94||b>.94)break;
+    c.drawCircle((float)a*s,(float)b*s,.0045f*s,p);
   }
  }
 }

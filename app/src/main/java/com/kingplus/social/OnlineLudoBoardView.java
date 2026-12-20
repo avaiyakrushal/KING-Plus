@@ -40,8 +40,13 @@ public final class OnlineLudoBoardView extends View {
             x=.5f+(lane==null?TRACK[i][0]:lane[0]);
             y=.5f+(lane==null?TRACK[i][1]:lane[1]);
         }
+        boolean capture=false;
+        if(pos<=50&&!KingLocalLudo159.safe(cell(seat,pos))&&state.get("pieces") instanceof List){
+            List<?> all=(List<?>)state.get("pieces");
+            for(int j=0;j<Math.min(16,all.size());j++)if(j/4!=seat&&cell(j/4,n(all.get(j),-1))==cell(seat,pos))capture=true;
+        }
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.09f*u);paint.setColor(0xff32254a);
-        c.drawCircle(x*u,y*u,.41f*u,paint);paint.setStrokeWidth(.06f*u);paint.setColor(0xffffdc43);
+        c.drawCircle(x*u,y*u,.41f*u,paint);paint.setStrokeWidth(.06f*u);paint.setColor(capture?0xffff2046:pos==56?0xff00eea2:0xffffdc43);
         c.drawCircle(x*u,y*u,.41f*u,paint);
     }
     void resetDice(){java.util.Arrays.fill(faces,1);walk=roller=pressed=-1;rollingUntil=0;invalidate();}
