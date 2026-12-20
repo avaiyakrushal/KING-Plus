@@ -2178,10 +2178,7 @@ public class MainActivity extends Activity {
         vip.setContentDescription("Open VIP Center");
         vip.setOnClickListener(v->startActivity(new Intent(this,KingVipVisualActivity.class)));
         liveMeVip10064=vip;
-        if(KingDocumentId10036.valid(currentProfileOwner10031))KingLive247.watch(vip,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
-            boolean owner=KingWear316.owner(g,currentProfileOwner10031);vip.setTag(owner);
-            if(owner)vip.setText("VIP 30");else if("VIP 30".contentEquals(vip.getText()))refreshServerWallet();
-        });mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
+        mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
         TextView lv=smallBadge("Lv.…",0xff8865e8,Color.WHITE);liveMeLevel10095=lv;
         lv.setContentDescription("Open Level & Achievements");
         lv.setOnClickListener(v->openDeepFlow810("level_center"));
@@ -2191,6 +2188,16 @@ public class MainActivity extends Activity {
         LinearLayout identityCard=new LinearLayout(this);identityCard.setOrientation(LinearLayout.VERTICAL);
         identityCard.setPadding(dp(8),dp(8),dp(8),dp(8));identityCard.setBackground(KingRoyalTheme10021.card(this,16));
         identityCard.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        TextView ownerRank335=smallBadge("✦  VIP 30   •   SVIP 10  ✦",0xff401849,0xffffda77);
+        ownerRank335.setGravity(Gravity.CENTER);ownerRank335.setTextSize(16);ownerRank335.setVisibility(View.GONE);
+        ownerRank335.setOnClickListener(v->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)));
+        identityCard.addView(ownerRank335,new LinearLayout.LayoutParams(-1,dp(40)));
+        KingOwner335.watch(vip,currentProfileOwner10031,verified335->{
+            boolean wasOwner=Boolean.TRUE.equals(vip.getTag());
+            vip.setTag(verified335);ownerRank335.setVisibility(verified335?View.VISIBLE:View.GONE);
+            if(verified335)vip.setText("VIP 30");
+            else if(wasOwner){vip.setText("VIP …");refreshServerWallet();}
+        });
         android.widget.Button liveDp=new android.widget.Button(this);
         liveDp.setAllCaps(false);liveDp.setText("▷  Live DP   ·   VIP 20+");liveDp.setTextColor(0xff633b07);
         liveDp.setBackground(background(0xffffefbb,16));liveDp.setOnClickListener(v->KingLiveDp331.manage(this));

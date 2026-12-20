@@ -117,9 +117,6 @@ public class KingPublicProfileActivity extends Activity {
         final String regularHero=hero.getText().toString();
         KingLive247.watch(nm,"king_vip_identity_grants/"+uid,g->{
             KingVipIdentityStyle.applyGrant(g,nm,pid);KingShop247.bind(frameHolder,g);
-            owner248[0]=g!=null&&uid.equals(g.get("uid"))&&"000001".equals(g.get("vipNumber"));
-            lvLine.setText(owner248[0]?"Owner • VIP 30 • Lv.60":ordinary248[0]);
-            hero.setText(owner248[0]?"KING Plus • Owner • Level 60":regularHero);
         });
         // Public paid prestige requires a trusted backend grant, never self-authored profile fields.
         String nobleText=KingPrestigeIdentity9988.nobleLabel(false,0);
@@ -128,6 +125,13 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout.LayoutParams nobleLp997=new LinearLayout.LayoutParams(-1,dp(44));
         nobleLp997.topMargin=dp(4);
         body.addView(nobleBadge997,nobleLp997);
+        final String[] regularNoble335={nobleText};
+        KingOwner335.watch(nm,uid,verified->{
+            owner248[0]=verified;
+            lvLine.setText(verified?"Owner • VIP 30 • Lv.60":ordinary248[0]);
+            hero.setText(verified?"KING Plus • Owner • Level 60":regularHero);
+            nobleBadge997.setText(verified?"✦ VIP 30  •  SVIP 10":regularNoble335[0]);
+        });
         final String prestigeUid9988=uid;
         db.collection("king_public_prestige").document(prestigeUid9988)
             .get(com.google.firebase.firestore.Source.SERVER)
@@ -140,7 +144,8 @@ public class KingPublicProfileActivity extends Activity {
                     !KingPrestigeIdentity9988.allowedVerifiedPublic(
                         v.intValue(),nobleTier9988.intValue(),total.longValue()))return;
                 ordinary248[0]="✓ Verified VIP "+v+" · Activity Lv."+(lv==null?1:lv);if(!owner248[0])lvLine.setText(ordinary248[0]);
-                nobleBadge997.setText("✓ Verified Noble "+nobleTier9988+" (server record)");
+                regularNoble335[0]="✓ Verified Noble "+nobleTier9988+" (server record)";
+                if(!owner248[0])nobleBadge997.setText(regularNoble335[0]);
             }).addOnFailureListener(err->{
                 // Never substitute unverified local state on network error.
             });
@@ -317,12 +322,17 @@ public class KingPublicProfileActivity extends Activity {
         if(viewer!=null&&uid.equals(viewer.getUid()))builder.setNeutralButton("My Medals",(di,which)->openDeep("medal_center"));
         AlertDialog dialog=builder.show();
         final String target=uid;
-        db.collection("king_public_prestige").document(target).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(grant->{
-            if(!dialog.isShowing()||isFinishing()||isDestroyed()||!target.equals(uid))return;
-            Long v=grant.getLong("vipLevel"),n=grant.getLong("nobleLevel"),total=grant.getLong("rechargeTotal");
-            if(v!=null&&n!=null&&total!=null&&KingPrestigeIdentity9988.allowedVerifiedPublic(v.intValue(),n.intValue(),total.longValue()))progress.setText("✓ Verified VIP "+v+" • Noble "+n);
-            else progress.setText("No verified public prestige record");
-        }).addOnFailureListener(e->{if(dialog.isShowing())progress.setText("Verified prestige unavailable");});
+        final boolean[] owner335={false};
+        final String[] regular335={"Checking verified prestige…"};
+        KingOwner335.watch(progress,target,verified->{
+            owner335[0]=verified;
+            progress.setText(verified?KingOwner335.LABEL:regular335[0]);
+        });
+        KingLive247.watch(progress,"king_public_prestige/"+target,grant->{
+            int v=KingLiveDp331.vip(grant);
+            regular335[0]=v>=0?"✓ Verified VIP "+v+" • Noble "+grant.getLong("nobleLevel"):"No verified public prestige record";
+            if(!owner335[0])progress.setText(regular335[0]);
+        });
     }
 
     private void loadProfilePhoto940(android.widget.ImageView image,TextView fallback,String url){

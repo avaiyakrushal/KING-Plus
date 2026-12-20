@@ -28,6 +28,10 @@ public class KingVipVisualActivity extends Activity {
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
+        com.google.firebase.auth.FirebaseUser identity335=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if(identity335!=null)KingOwner335.watch(getWindow().getDecorView(),identity335.getUid(),verified->{
+            if(owner316!=verified){owner316=verified;build();}
+        });
         svip249=getIntent().getBooleanExtra("svip249",false);
         if(getIntent().hasExtra("previewTier214"))selectedTier9930=Math.max(0,Math.min(LevelSystem.MAX_VIP,getIntent().getIntExtra("previewTier214",0)));
         if(b!=null){selectedTier9930=b.getInt("vip",-1);svip249=b.getBoolean("svip");}
@@ -37,7 +41,7 @@ public class KingVipVisualActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override protected void onStart(){
-        super.onStart();owner316=false;
+        super.onStart();
         com.google.firebase.auth.FirebaseUser signed976=
             com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if(signed976==null){
@@ -53,7 +57,7 @@ public class KingVipVisualActivity extends Activity {
         TextView waiting976=tv("Checking verified Diamond Recharge VIP…",17,Color.WHITE,true);
         waiting976.setBackgroundColor(0xff081d2d);
         waiting976.setGravity(Gravity.CENTER);
-        setContentView(waiting976);
+        if(owner316)build();else setContentView(waiting976);
         if(walletLive247!=null)walletLive247.remove();
         walletLive247=KingBackend976.watchWallet(this,(wallet976,error976)->{
             if(isFinishing()||isDestroyed())return;

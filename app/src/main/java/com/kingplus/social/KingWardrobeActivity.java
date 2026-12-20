@@ -122,7 +122,7 @@ public class KingWardrobeActivity extends Activity {
                         }
                     }
                 }
-                status=ownerCatalog?"Owner 000001 • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
+                status=ownerCatalog?KingOwner335.LABEL+" • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
                 render();
             }).addOnFailureListener(this,e->{if(loadedAt==saveRevision323)unavailable316(e);});
         }).addOnFailureListener(e->{if(loadedAt==saveRevision323)loadFailed();});
@@ -137,7 +137,7 @@ public class KingWardrobeActivity extends Activity {
             ownerCatalog=true;loading=false;progress=new LevelSystem.Snapshot(60,0,30,0);
 
             equippedFrame=KingCosmetics.frame(this);equippedEffect=KingCosmetics.effect(this);equippedBubble=KingCosmetics.bubble(this);
-            status="Frames, chat bubbles and entrances are free for everyone";render();
+            status=KingOwner335.LABEL;render();
         });
     }
     private void loadFailed(){if(!activeAccount())return;loading=false;verifiedCollection=false;ownerCatalog=false;gifts=java.util.Collections.emptyMap();progress=new LevelSystem.Snapshot(1,0,0,0);status="Reward service unavailable. Free items are visible. Frames, bubbles and entrances are free for everyone.";render();}

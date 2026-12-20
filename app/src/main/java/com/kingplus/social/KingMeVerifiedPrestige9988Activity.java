@@ -25,7 +25,7 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  private FirebaseUser me;
  private int verifiedVip=0;
  private long rechargePoints=0;
- private boolean walletReady=false;
+ private boolean walletReady=false,ownerBadge335=false;
  private String message="Checking verified Wallet…";
  private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  private TextView text(String s,int z,int color){
@@ -40,6 +40,9 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  @Override public void onCreate(Bundle b){
   super.onCreate(b);me=FirebaseAuth.getInstance().getCurrentUser();
   render();
+  if(me!=null)KingOwner335.watch(getWindow().getDecorView(),me.getUid(),verified->{
+    if(ownerBadge335!=verified){ownerBadge335=verified;render();}
+  });
  }
  @Override protected void onStart(){super.onStart();refresh();}
  private void refresh(){
@@ -68,20 +71,20 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
   body.setPadding(dp(14),dp(14),dp(14),dp(34));sc.addView(body);setContentView(sc);
   TextView title=text("‹   KING Plus • Verified Prestige",23,0xffffdc80);
   title.setOnClickListener(v->finish());body.addView(title);
-  body.addView(text(message,14,0xffe0d7eb));
-  String vip=KingPrestigeIdentity9988.vipLabel(walletReady,verifiedVip);
+  body.addView(text(ownerBadge335?KingOwner335.LABEL:message,14,0xffe0d7eb));
+  String vip=ownerBadge335?"VIP 30":KingPrestigeIdentity9988.vipLabel(walletReady,verifiedVip);
   body.addView(text("💎  "+vip,20,Color.WHITE));
   if(walletReady)body.addView(text("Verified recharge total: "+rechargePoints+" points",14,0xffe5d8f2));
-  else body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
-  int preview=walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
+  else if(!ownerBadge335)body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
+  int preview=ownerBadge335?10:walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
   body.addView(text("♛  SVIP progression",19,0xffffdc80));
-  body.addView(text("Verified recharge-based SVIP tier: "+preview+"/10"+
+  body.addView(text(ownerBadge335?"✦ SVIP 10 / 10  •  Owner":"Verified recharge-based SVIP tier: "+preview+"/10"+
    "\nSVIP is calculated from verified VIP. Cosmetics are checked separately by the server.",
     14,Color.WHITE));
   for(int n=1;n<=10;n++){
    final int target=n*3;
    button("SVIP "+n+" • "+KingTier249.royal[n]+"  ›\nVIP "+target+
-       (walletReady&&verifiedVip>=target?" • Earned":" • Preview"),
+       (ownerBadge335?" • Included":walletReady&&verifiedVip>=target?" • Earned":" • Preview"),
        ()->startActivity(new Intent(this,KingVipVisualActivity.class)
            .putExtra("previewTier214",target).putExtra("svip249",true)));
   }

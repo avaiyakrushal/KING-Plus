@@ -5211,7 +5211,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         row.level.setShadowLayer(rank228>0?5f:0f,0,0,KingTrim228.jewel(rank228));
         int bond=cpRanks236.getOrDefault(uid,0);
         row.level.setText(lv==null?"":"Lv."+Math.max(1,lv)+(bond==0?"":" · ♡ CP "+(1+(bond-1)/3)+"."+(1+(bond-1)%3)));row.level.setVisibility(lv==null?View.GONE:View.VISIBLE);
-        row.vip.setText(vip!=null&&vip>0?"VIP "+vip:"");row.vip.setVisibility(vip!=null&&vip>0?View.VISIBLE:View.GONE);
+        row.vip.setText(uid!=null&&uid.equals(verifiedOwner235)?"VIP 30 • SVIP 10":vip!=null&&vip>0?"VIP "+vip:"");row.vip.setVisibility(vip!=null&&vip>0?View.VISIBLE:View.GONE);
         Integer noble=chatVerifiedNoble199.get(uid);row.noble.setText(noble!=null&&noble>0?"♛ "+noble:"");row.noble.setContentDescription(noble!=null&&noble>0?"Verified Noble "+noble:"");row.noble.setVisibility(noble!=null&&noble>0?View.VISIBLE:View.GONE);
         KingMedals medal=KingMedals.find(chatMedals197.get(uid));
         row.medal.setText(medal==null?"":medal.icon);row.medal.setContentDescription(medal==null?"":medal.label);row.medal.setVisibility(medal==null?View.GONE:View.VISIBLE);
@@ -9754,6 +9754,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             KingVipIdentityStyle.applyGrant(g,nickname,idLabel);KingShop247.bind(portrait,g);
             if(idLabel.length()>0)idLabel.setVisibility(View.VISIBLE);
         });
+        final boolean[] owner335={uid.equals(verifiedOwner235)};
+        final String[] normalLevel335={"Lv. —"};
         KingLive247.watch(about,"public_profiles/"+uid,p->{
             if(p==null||!p.exists())return;
             KingCrop247.round(photo);KingWear316.apply(portrait,KingWear316.selected(p));
@@ -9764,7 +9766,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(id!=null&&!idLabel.getText().toString().contains("VIP")){idLabel.setText("ID  "+id);idLabel.setVisibility(View.VISIBLE);}
             List<String> values=new ArrayList<>();
             long shownLevel=p.get("level") instanceof Long?p.getLong("level"):memberLevel720.getOrDefault(uid,1);
-            userLevel.setText("Lv. "+Math.max(1,Math.min(60,shownLevel)));
+            normalLevel335[0]="Lv. "+Math.max(1,Math.min(60,shownLevel));
+            userLevel.setText(owner335[0]?"Lv. 60":normalLevel335[0]);
             String birthday=p.getString("birthday");
             if(birthday!=null)for(String pattern:new String[]{"uuuu-MM-dd","dd/MM/uuuu","dd-MM-uuuu"}){
                 try{
@@ -9780,13 +9783,24 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String text=(android.text.TextUtils.join("  ·  ",values)+"\n"+safe(p.getString("bio"),"")).trim();
             about.setText(text);about.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
         });
-        KingLive247.watch(levelLabel,"king_public_prestige/"+uid,g->{
-            int verified=uid.equals(verifiedOwner235)?30:KingLiveDp331.vip(g);
+        final DocumentSnapshot[] prestige335={null};
+        Runnable drawRanks335=()->{
+            DocumentSnapshot g=prestige335[0];
+            int verified=owner335[0]?30:KingLiveDp331.vip(g);
+            userLevel.setText(owner335[0]?"Lv. 60":normalLevel335[0]);
             String tierText=verified>=0?"VIP "+verified:g!=null&&!g.exists()?"VIP 0":"VIP —";
             levelLabel.setText(tierText);vipStat.setText("VIP level\n"+tierText);
             int svip=verified>=0?Math.max(g!=null&&g.get("nobleLevel") instanceof Long?g.getLong("nobleLevel").intValue():0,LevelSystem.svipFor(verified)):0;
             shine.setVisibility(svip>0?View.VISIBLE:View.GONE);
             shine.setText("✦ SVIP "+svip);
+        };
+        KingOwner335.watch(levelLabel,uid,isVerified->{
+            owner335[0]=isVerified;
+            drawRanks335.run();
+        });
+        KingLive247.watch(levelLabel,"king_public_prestige/"+uid,g->{
+            prestige335[0]=g;
+            drawRanks335.run();
         });
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
         com.google.firebase.firestore.ListenerRegistration giftStats=db.collection("live_rooms").document(activeRoom).collection("events")
