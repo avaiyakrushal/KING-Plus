@@ -2693,6 +2693,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(mine){LevelSystem.Snapshot me720=LevelSystem.read(this);vip720=KingPremiumAccess981.PAID_VIP_ACTIVE?me720.vipLevel:0;level720=me720.level;if(!cloudRoom)frame730=KingCosmetics.frame(this);}
                 FrameLayout avatarFrame=seat.findViewById(R.id.party_seat_avatar_10064);avatarFrame.setBackground(n==null?vipFrame720(0,false):KingCosmetics.avatarFrame(this,frame730,hostVisualV532));avatarFrame.setLayoutParams(new LinearLayout.LayoutParams(dp(avatarDp9920),dp(avatarDp9920)));if(n!=null)decorate241(avatarFrame,frame730,hostVisualV532,avatarDp9920);ImageView photo=seat.findViewById(R.id.party_seat_photo_10064);KingCrop247.round(photo);
                 String photoUrl=memberPhotos540.get(seatUids.get(no));if(seatUid720!=null&&chatProfilePhotos199.containsKey(seatUid720)&&!chatProfilePhotos199.get(seatUid720).isEmpty())photoUrl=chatProfilePhotos199.get(seatUid720);if(mine){String localPhoto868=localProfilePhoto868();if(!localPhoto868.isEmpty())photoUrl=localPhoto868;else{String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())photoUrl=cloudPhoto868;else if(user!=null&&user.getPhotoUrl()!=null)photoUrl=user.getPhotoUrl().toString();}}if(n!=null&&photoUrl!=null&&!photoUrl.isEmpty())applyProfilePhoto868(photo,av,photoUrl);
+                if(n!=null&&!duplicate&&cloudRoom)KingLiveDp331.bind(avatarFrame,seatUid720);
                 boolean seatMicOpen=!duplicate&&(mine&&soloLive231||Boolean.TRUE.equals(seatMics.get(no)));
                 if(seatUid720!=null&&seatUid720.equals(verifiedOwner235)){level720=60;vip720=30;}else vip720=Math.min(30,vip720);
                 int rank228=KingTrim228.rank(level720,roomTier235(seatUid720,chatVerifiedVip199.getOrDefault(seatUid720,0)));
@@ -4666,6 +4667,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(KingLiveDp331.result(this,requestCode,resultCode,data))return;
         if(requestCode==1244){if(resultCode==RESULT_OK)chooseRoomFrame();return;}
         if(requestCode==ROOM_CHANNEL_REQUEST){
             String account=roomChannelAccount;
@@ -9675,18 +9677,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout card=new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14),dp(16),dp(14),dp(12));
-        card.setBackground(bg(0xfffff7df,22));
+        card.setBackground(royalNeon9924(0xfffff3dd,Color.WHITE,0xffedc479,24));
         scroll.addView(card);
-
-        card.setBackground(royalNeon9924(0xffffe4a8,Color.WHITE,0xffce8930,24));
-        TextView crest=tv("───  ✦   ♛   ✦  ───",23,0xff99500c,true);
-        crest.setGravity(Gravity.CENTER);card.addView(crest);
         FrameLayout header=new FrameLayout(this);
-        card.addView(header,new LinearLayout.LayoutParams(-1,dp(96)));
+        card.addView(header,new LinearLayout.LayoutParams(-1,dp(126)));
         FrameLayout portrait=new FrameLayout(this);
         portrait.setBackground(royalNeon9924(0xfffff4bc,0xffb36b13,0xfffffbdb,50));
         portrait.setPadding(dp(3),dp(3),dp(3),dp(3));
-        header.addView(portrait,new FrameLayout.LayoutParams(dp(92),dp(92),Gravity.CENTER));
+        header.addView(portrait,new FrameLayout.LayoutParams(dp(122),dp(122),Gravity.CENTER));
         ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);KingCrop247.round(photo);
         portrait.addView(photo,new FrameLayout.LayoutParams(-1,-1));
         TextView initial=tv(display.substring(0,display.offsetByCodePoints(0,1)),26,Color.WHITE,true);
@@ -9695,6 +9693,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         loadProfilePhoto(photo,initial,memberPhotos540.get(uid));
         KingWear316.apply(portrait,roomFrame241(uid));
         KingWear316.watch(portrait,uid,photo);
+        KingLiveDp331.bind(portrait,uid);
         LinearLayout couple=new LinearLayout(this);couple.setGravity(Gravity.CENTER);
         couple.setVisibility(View.GONE);
         FrameLayout.LayoutParams params247=new FrameLayout.LayoutParams(-2,dp(56),Gravity.CENTER);
@@ -9702,8 +9701,42 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         TextView nickname=bioLine247(card,display,21);
         String role=targetHost?"Host":self?"You":"Room member";
         TextView roleLabel=bioLine247(card,role,13);
-        TextView levelLabel=bioLine247(card,"",14),medalLabel=bioLine247(card,"",16);
-        TextView idLabel=bioLine247(card,"",14),fans=bioLine247(card,"",14),about=bioLine247(card,"",15);
+        LinearLayout badges=new LinearLayout(this);badges.setGravity(Gravity.CENTER);
+        card.addView(badges,new LinearLayout.LayoutParams(-1,-2));
+        TextView levelLabel=tv("VIP —",13,Color.WHITE,true),userLevel=tv("Lv. —",13,Color.WHITE,true);
+        TextView shine=new TextView(this){
+            private final android.graphics.Paint light=new android.graphics.Paint();
+            @Override protected void onDraw(android.graphics.Canvas c){
+                super.onDraw(c);
+                float x=((android.os.SystemClock.uptimeMillis()%2200)/2200f*2f-.4f)*getWidth();
+                light.setShader(new android.graphics.LinearGradient(x-dp(17),0,x+dp(17),dp(10),
+                    new int[]{0x00ffffff,0xaaffffff,0x00ffffff},null,android.graphics.Shader.TileMode.CLAMP));
+                c.drawRoundRect(0,0,getWidth(),getHeight(),dp(12),dp(12),light);
+                if(isShown())postInvalidateDelayed(35);
+            }
+        };
+        shine.setTextColor(0xffffe69b);shine.setTextSize(14);shine.setTypeface(Typeface.DEFAULT_BOLD);
+        shine.setBackground(royalNeon9924(0xff912864,0xff361648,0xffd9a64b,12));shine.setVisibility(View.GONE);
+        levelLabel.setBackground(bg(0xff146eae,10));userLevel.setBackground(bg(0xffc53c5d,10));
+        for(TextView badge:new TextView[]{shine,levelLabel,userLevel}){
+            badge.setGravity(Gravity.CENTER);badge.setPadding(dp(9),dp(6),dp(9),dp(6));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(dp(3),dp(3),dp(3),dp(3));badges.addView(badge,lp);
+        }
+        TextView idLabel=bioLine247(card,"",14),fans=bioLine247(card,"",14);
+        LinearLayout stats=new LinearLayout(this);card.addView(stats,new LinearLayout.LayoutParams(-1,-2));
+        TextView vipStat=tv("VIP level\n—",13,0xff922740,true),sent=tv("Contribution\n—",13,0xff00665c,true),received=tv("Charisma\n—",13,0xff954700,true);
+        for(TextView cell:new TextView[]{vipStat,sent,received}){
+            cell.setGravity(Gravity.CENTER);cell.setBackground(bg(cell==vipStat?0xffffeaea:cell==sent?0xffdcfff4:0xfffff3cd,12));
+            cell.setPadding(dp(2),dp(10),dp(2),dp(10));cell.setLineSpacing(dp(4),1);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),dp(6),dp(2),dp(3));stats.addView(cell,lp);
+        }
+        bioLine247(card,"Gifts in the latest 150 room events",11);
+        TextView medalLabel=bioLine247(card,"",16),about=bioLine247(card,"",15);
+        if(self){
+            TextView live=bioLine247(card,"▷  Live DP   ·   VIP 20+",15);
+            live.setBackground(bg(0xffffe7a7,14));live.setPadding(0,dp(10),0,dp(10));
+            live.setOnClickListener(v->KingLiveDp331.manage(this));
+        }
         about.setTypeface(Typeface.DEFAULT);about.setLineSpacing(dp(3),1);
         KingLive247.watch(nickname,"king_vip_identity_grants/"+uid,g->{
             KingVipIdentityStyle.applyGrant(g,nickname,idLabel);KingShop247.bind(portrait,g);
@@ -9718,7 +9751,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             String id=KingPublicId9996.verified(p.getString("publicId"));
             if(id!=null&&!idLabel.getText().toString().contains("VIP")){idLabel.setText("ID  "+id);idLabel.setVisibility(View.VISIBLE);}
             List<String> values=new ArrayList<>();
-            if(p.get("level") instanceof Long)values.add("Lv. "+p.getLong("level"));
+            long shownLevel=p.get("level") instanceof Long?p.getLong("level"):memberLevel720.getOrDefault(uid,1);
+            userLevel.setText("Lv. "+Math.max(1,Math.min(60,shownLevel)));
             String birthday=p.getString("birthday");
             if(birthday!=null)for(String pattern:new String[]{"uuuu-MM-dd","dd/MM/uuuu","dd-MM-uuuu"}){
                 try{
@@ -9735,13 +9769,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             about.setText(text);about.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
         });
         KingLive247.watch(levelLabel,"king_public_prestige/"+uid,g->{
-            if(g==null||!g.exists())return;
-            Long vip=g.getLong("vipLevel"),noble=g.getLong("nobleLevel"),total=g.getLong("rechargeTotal");
-            if(vip==null||noble==null||total==null||vip<1||!KingPrestigeIdentity9988.allowedVerifiedPublic(vip.intValue(),noble.intValue(),total))return;
-            int svip=LevelSystem.svipFor(vip.intValue());
-            levelLabel.setText((svip>0?"♛ SVIP "+svip+"   ":"")+"VIP "+vip);levelLabel.setVisibility(View.VISIBLE);
+            int verified=KingLiveDp331.vip(g);
+            String tierText=verified>=0?"VIP "+verified:g!=null&&!g.exists()?"VIP 0":"VIP —";
+            levelLabel.setText(tierText);vipStat.setText("VIP level\n"+tierText);
+            int svip=verified>=0?Math.max(g.getLong("nobleLevel").intValue(),LevelSystem.svipFor(verified)):0;
+            shine.setVisibility(svip>0?View.VISIBLE:View.GONE);
+            shine.setText("✦ SVIP "+svip);
         });
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
+        com.google.firebase.firestore.ListenerRegistration giftStats=db.collection("live_rooms").document(activeRoom).collection("events")
+            .orderBy("createdAt",Query.Direction.DESCENDING).limit(150).addSnapshotListener((batch,error)->{
+                if(!dialog.isShowing()||!isActivePresence967(activeRoom,viewer,visit))return;
+                if(batch==null||batch.getMetadata().isFromCache())return;
+                long contribution=0,charisma=0;
+                for(DocumentSnapshot event:batch.getDocuments()){
+                    if(event.getMetadata().hasPendingWrites()||!"gift".equals(event.get("type"))||!(event.get("giftValue") instanceof Long))continue;
+                    long value=event.getLong("giftValue");if(value<=0)continue;
+                    if(uid.equals(event.get("actorUid")))contribution+=value;
+                    if(uid.equals(event.get("targetUid")))charisma+=Math.max(1,value/10);
+                }
+                sent.setText("Contribution\n"+compactNumber(contribution));
+                received.setText("Charisma\n"+compactNumber(charisma));
+            });
         final int[] ticket={0};
         KingLive247.watch(header,"cp_card_changes/"+uid,snapshot->{
             final int request=++ticket[0];couple.setVisibility(View.GONE);couple.removeAllViews();
@@ -9831,10 +9880,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     if("cohost".equals(record.getString("role")))roleLabel.setText(self?"You · Co-host":"Co-host");
                 });
         }
-        dialog.setOnDismissListener(d->{if(memberProfileSheet==dialog)memberProfileSheet=null;});
+        dialog.setOnDismissListener(d->{giftStats.remove();if(memberProfileSheet==dialog)memberProfileSheet=null;});
         dialog.show();
         android.view.Window window=dialog.getWindow();
         if(window!=null){
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             window.setLayout(-1,-2);
             window.setGravity(Gravity.BOTTOM);
         }

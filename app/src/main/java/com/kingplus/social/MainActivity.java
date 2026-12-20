@@ -1036,6 +1036,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(KingLiveDp331.result(this,requestCode,resultCode,data))return;
         if (requestCode == GOOGLE_SIGN_IN_REQUEST) {
             if (data == null) {
                 Toast.makeText(this, "Google sign-in cancelled", Toast.LENGTH_SHORT).show();
@@ -1263,6 +1264,7 @@ public class MainActivity extends Activity {
             }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
                 liveMeAvatarUrl10067=url;liveMeAvatar10067.removeAllViews();
                 liveMeAvatar10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+                KingLiveDp331.bind(liveMeAvatar10067,owner10067.getUid());
             }
         }).addOnFailureListener(error->{
             String detail=error instanceof com.google.firebase.firestore.FirebaseFirestoreException?((com.google.firebase.firestore.FirebaseFirestoreException)error).getCode().name():"UNKNOWN";
@@ -2145,6 +2147,7 @@ public class MainActivity extends Activity {
         avatarFrame730.addView(profileAvatarView931(photo,remotePhoto931),new FrameLayout.LayoutParams(-1,-1));
         avatarFrame730.setOnClickListener(v->chooseProfilePhoto10067());
         avatarFrame730.setContentDescription("Change profile photo");
+        KingLiveDp331.bind(avatarFrame730,currentProfileOwner10031);
         TextView name=header.findViewById(R.id.me_name_10064);liveMeName10064=name;
         name.setText(displayName+"  ›");name.setOnClickListener(v->editProfile());
         TextView id=header.findViewById(R.id.me_id_10064);id.setText("ID: "+uid);
@@ -2188,6 +2191,10 @@ public class MainActivity extends Activity {
         LinearLayout identityCard=new LinearLayout(this);identityCard.setOrientation(LinearLayout.VERTICAL);
         identityCard.setPadding(dp(8),dp(8),dp(8),dp(8));identityCard.setBackground(KingRoyalTheme10021.card(this,16));
         identityCard.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        android.widget.Button liveDp=new android.widget.Button(this);
+        liveDp.setAllCaps(false);liveDp.setText("▷  Live DP   ·   VIP 20+");liveDp.setTextColor(0xff633b07);
+        liveDp.setBackground(background(0xffffefbb,16));liveDp.setOnClickListener(v->KingLiveDp331.manage(this));
+        identityCard.addView(liveDp,new LinearLayout.LayoutParams(-1,dp(44)));
         content.addView(identityCard,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout profileActions=new LinearLayout(this);
@@ -2724,6 +2731,7 @@ public class MainActivity extends Activity {
                     identity10067.putString("profile_photo_cloud",cloudPhoto10067).putString("profile_photo_"+account,"");
                     liveMeAvatar10067.removeAllViews();
                     liveMeAvatar10067.addView(profileAvatarView931("",cloudPhoto10067),new FrameLayout.LayoutParams(-1,-1));
+                KingLiveDp331.bind(liveMeAvatar10067,account);
                 }
                 identity10067.apply();
                 String n=profile.getString("displayName");
