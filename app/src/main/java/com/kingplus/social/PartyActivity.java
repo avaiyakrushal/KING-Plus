@@ -837,7 +837,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(linksWatch236!=null){linksWatch236.remove();linksWatch236=null;}
         partner236=null;cpRanks236.clear();
         if(ownerWatch235!=null){ownerWatch235.remove();ownerWatch235=null;}
-        verifiedOwner235=null;grants247.clear();for(ListenerRegistration r:styles247.values())r.remove();styles247.clear();bubbles235.clear();verifiedFrames241.clear();micWaves239.clear();
+        verifiedOwner235=null;grants247.clear();for(ListenerRegistration r:styles247.values())r.remove();styles247.clear();entries323.clear();bubbles235.clear();verifiedFrames241.clear();micWaves239.clear();
         chatProfileWatches199.clear();chatPrestigeWatches199.clear();chatProfilePhotos199.clear();chatVerifiedVip199.clear();chatVerifiedNoble199.clear();
         partyPromo198=null;roomAudio198=null;
         if(memberRecoveryDialog184!=null){memberRecoveryDialog184.dismiss();memberRecoveryDialog184=null;}
@@ -2645,7 +2645,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int heightDp9920=(int)(getResources().getDisplayMetrics().heightPixels/density9920);
         final int widthDp9920=(int)(getResources().getDisplayMetrics().widthPixels/density9920);
         final boolean compact9920=getResources().getConfiguration().screenHeightDp<690||getResources().getConfiguration().screenWidthDp<370;
-        final int avatarDp9920=Math.max(42,Math.min(64,Math.round(widthDp9920*0.145f))); // Reference-style four-column circular seats.
+        final int avatarDp9920=Math.max(46,Math.min(74,Math.round(widthDp9920*0.174f))); // Reference-style four-column circular seats.
         final int labelDp9920=22;
         final int rowDp9920=avatarDp9920+labelDp9920+8;
         final int rowGapDp9920=compact9920?8:14;
@@ -5102,13 +5102,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!(ring instanceof KingRoyalFrame238)&&!(ring instanceof KingWelcomeGif294))return;
         box.setBackground(null);
         box.setClipToOutline(false);
-        int inset=dp(Math.round(size*.18f));
+        int inset=dp(Math.round(size*.135f));
         box.setPadding(inset,inset,inset,inset);
         box.setForegroundGravity(Gravity.FILL);
         if(ring instanceof KingWelcomeGif294)box.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         box.setForeground(ring);
     }
-    private final Map<String,String> bubbles235=new HashMap<>(),micWaves239=new HashMap<>();
+    private final Map<String,String> entries323=new HashMap<>(),bubbles235=new HashMap<>(),micWaves239=new HashMap<>();
     private final Map<String,DocumentSnapshot> grants247=new HashMap<>();
     private final Map<String,ListenerRegistration> styles247=new HashMap<>();
     private String verifiedOwner235;
@@ -5201,11 +5201,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
                     if(!activeRoomCallback982(room,viewer,visit,binding)||error!=null||doc==null||doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
                     if(!chatProfileWatches199.containsKey(uid))return;
-                    Object rawFrame=doc.get("equippedFrame");
-                    String frame=rawFrame instanceof String&&java.util.Arrays.asList(KingCosmetics.FRAMES).contains(rawFrame)?(String)rawFrame:"Minimal Frame";
+                    String frame=KingWear316.selected(doc);
                     String oldFrame=verifiedFrames241.put(uid,frame);
-                    if(user!=null&&uid.equals(user.getUid())){KingCosmetics.setFrame(this,frame);String effect=doc.getString("entranceEffect"),bubble=doc.getString("chatBubble");if(java.util.Arrays.asList(KingCosmetics.EFFECTS).contains(effect))KingCosmetics.setEffect(this,effect);if(java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(bubble))KingCosmetics.setBubble(this,bubble);}
-                    String photo=doc.getString("photoUrl");if(doc.get("chatBubble") instanceof String)bubbles235.put(uid,doc.getString("chatBubble"));else bubbles235.remove(uid);
+                    if(viewer.equals(uid))KingPublicStyle323.restore(this,doc);
+                    String photo=doc.getString("photoUrl");
+                    bubbles235.put(uid,KingPublicStyle323.read(doc,KingPublicStyle323.BUBBLE));
+                    entries323.put(uid,KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY));
                     String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
                     KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);
                     String previousPhoto316=chatProfilePhotos199.put(uid,photo==null?"":photo);refreshChatIdentities197();
@@ -5362,7 +5363,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(Map<String,ListenerRegistration> map:java.util.Arrays.asList(chatRoleWatches198,chatMedalWatches198,chatProfileWatches199,chatPrestigeWatches199,styles247)){
             java.util.Iterator<Map.Entry<String,ListenerRegistration>> it=map.entrySet().iterator();while(it.hasNext()){Map.Entry<String,ListenerRegistration> watch=it.next();if(!active.contains(watch.getKey())){watch.getValue().remove();it.remove();}}
         }
-        grants247.keySet().retainAll(active);chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);bubbles235.keySet().retainAll(active);verifiedFrames241.keySet().retainAll(active);micWaves239.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
+        grants247.keySet().retainAll(active);chatRoles197.keySet().retainAll(active);chatMedals197.keySet().retainAll(active);entries323.keySet().retainAll(active);bubbles235.keySet().retainAll(active);verifiedFrames241.keySet().retainAll(active);micWaves239.keySet().retainAll(active);chatProfilePhotos199.keySet().retainAll(active);chatVerifiedVip199.keySet().retainAll(active);chatVerifiedNoble199.keySet().retainAll(active);
         for(String uid:active)requestChatBadges197(uid);
     }
 
@@ -7297,12 +7298,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
-        Runnable fallback=()->{if(!done[0]&&activeRoomCallback982(room,viewer,visit,binding)){done[0]=true;boolean self=viewer.equals(actor);showRankEntryWithRide239(actor,name,level,self?effect:"Welcome Sparkle",self?frame:"Minimal Frame","None");}};
-        partyJoinHandler977.postDelayed(fallback,950);
+        Runnable fallback=()->{
+            if(done[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
+            done[0]=true;
+            String selectedEffect=KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect)?effect:"Welcome Sparkle";
+            String selectedFrame=KingPublicStyle323.allowed(KingPublicStyle323.FRAME,frame)?frame:"Minimal Frame";
+            showRankEntryWithRide239(actor,name,level,entries323.getOrDefault(actor,selectedEffect),
+                    verifiedFrames241.getOrDefault(actor,selectedFrame),"None");
+        };
+        partyJoinHandler977.postDelayed(fallback,2000);
         db.collection("public_profiles").document(actor).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{
             if(done[0]||!activeRoomCallback982(room,viewer,visit,binding))return;
             if(!doc.exists()||doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()){fallback.run();return;}
-            done[0]=true;String ride=doc.getString("ride"),fx=doc.getString("entranceEffect"),fr=doc.getString("equippedFrame");
+            done[0]=true;String ride=doc.getString("ride"),fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY),fr=KingWear316.selected(doc);
+            if(viewer.equals(actor)){
+                KingPublicStyle323.restore(this,doc);
+                fx=currentEntranceEffect();fr=KingCosmetics.frame(this);
+            }
             showRankEntryWithRide239(actor,name,level,fx==null?"Welcome Sparkle":fx,fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
@@ -9591,6 +9603,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         initial.setGravity(Gravity.CENTER);initial.setBackground(bg(0xff603525,46));
         portrait.addView(initial,new FrameLayout.LayoutParams(-1,-1));
         loadProfilePhoto(photo,initial,memberPhotos540.get(uid));
+        KingWear316.apply(portrait,roomFrame241(uid));
+        KingWear316.watch(portrait,uid,photo);
         LinearLayout couple=new LinearLayout(this);couple.setGravity(Gravity.CENTER);
         couple.setVisibility(View.GONE);
         FrameLayout.LayoutParams params247=new FrameLayout.LayoutParams(-2,dp(56),Gravity.CENTER);
@@ -11163,7 +11177,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(d.getMetadata().hasPendingWrites())continue;
                 if("join".equals(d.getString("type"))&&currentVisitDocument10026(d))arrivals252.add(d);
                 String id=d.getId();
-                if(!eventSnapshotReady){
+                if(!eventSnapshotReady&&!("join".equals(d.getString("type"))&&currentVisitDocument10026(d))){
                     processedEventIds.add(id);
                     // Previous versions permanently skipped initial snapshots, so
                     // a gift sent while the phone was offline could never be received.

@@ -30,8 +30,7 @@ final class KingWear316 {
         });
     }
     static String selected(DocumentSnapshot doc){
-        String value=doc==null?null:doc.getString("equippedFrame");
-        return Arrays.asList(KingCosmetics.FRAMES).contains(value)?value:"Minimal Frame";
+        return KingPublicStyle323.read(doc,KingPublicStyle323.FRAME);
     }
     static void watch(FrameLayout box,String uid,ImageView photo){
         if(!KingDocumentId10036.valid(uid))return;

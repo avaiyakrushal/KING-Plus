@@ -197,14 +197,14 @@ public class ChatActivity extends Activity {
         if(peerProfileLive10068!=null)peerProfileLive10068.remove();
         final int epoch=liveEpoch10068;
         peerProfileLive10068=db.collection("public_profiles").document(peerUid)
-            .addSnapshotListener((profile,error)->{
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(profile,error)->{
                 if(!liveCurrent10068(epoch)||error!=null||profile==null||!profile.exists())return;
                 peerName=clean(profile.getString("displayName"),"KING Friend");
                 peerNameView940.setText(peerName);
                 peerAvatarFallback940.setText(peerName.substring(0,1).toUpperCase(Locale.US));
                 KingProfileImages10068.load(this,peerAvatarImage940,peerAvatarFallback940,profile.getString("photoUrl"));
                 if(!profile.getMetadata().isFromCache()&&!profile.getMetadata().hasPendingWrites()){
-                    String next=profile.getString("chatBubble");
+                    String next=KingPublicStyle323.read(profile,KingPublicStyle323.BUBBLE);
                     if(!java.util.Arrays.asList(KingCosmetics.BUBBLES).contains(next))next="Classic Purple";
                     if(!next.equals(peerBubble306)){peerBubble306=next;if(!visible10068.isEmpty())renderHistory10068(false);}
                 }

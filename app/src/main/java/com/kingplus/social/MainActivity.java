@@ -762,9 +762,7 @@ public class MainActivity extends Activity {
                 Object raw10067=doc.get(field10067);String value10067=raw10067 instanceof String?(String)raw10067:"";
                 e.putString(field10067,value10067).putString(field10067+"_"+user.getUid(),value10067);
             }
-            String frame=doc.getString("equippedFrame"),effect=doc.getString("entranceEffect");
-            if(frame!=null&&!frame.trim().isEmpty())KingCosmetics.setFrame(this,frame.trim());
-            if(effect!=null&&!effect.trim().isEmpty())KingCosmetics.setEffect(this,effect.trim());
+            KingPublicStyle323.restore(this,doc);
         }
         e.apply();
         try{
@@ -887,10 +885,7 @@ public class MainActivity extends Activity {
             .addOnSuccessListener(doc -> {
                 if(!currentGoogleIdentity10045(me))return;
                 if (doc.exists()) {
-                    String frame = doc.getString("equippedFrame");
-                    String effect = doc.getString("entranceEffect");
-                    if (frame != null && !frame.trim().isEmpty()) KingCosmetics.setFrame(this, frame.trim());
-                    if (effect != null && !effect.trim().isEmpty()) KingCosmetics.setEffect(this, effect.trim());
+                    KingPublicStyle323.restore(this,doc);
                 }
                 syncPublicProfile();
             })
@@ -2158,7 +2153,9 @@ public class MainActivity extends Activity {
         if(currentProfileOwner10031!=null&&!currentProfileOwner10031.isEmpty()){
             KingLive247.watch(avatarFrame730,"public_profiles/"+currentProfileOwner10031,profile->{
                 if(profile==null||!profile.exists())return;
-                String selected=profile.getString("equippedFrame");
+                if(!currentProfileOwner10031.equals(profile.getId()))return;
+                KingPublicStyle323.restore(this,profile);
+                String selected=KingWear316.selected(profile);
                 if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
                 KingCosmetics.setFrame(this,selected);
                 selected=KingCosmetics.frame(this);selectedMeFrame303[0]=selected;

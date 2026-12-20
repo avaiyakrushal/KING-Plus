@@ -102,7 +102,7 @@ public class KingPublicProfileActivity extends Activity {
     }
 
     private void showProfile(DocumentSnapshot p){
-        body.removeAllViews();String n=p.exists()?safe(p.getString("displayName"),name):name;name=n;Long lv=p.getLong("level"),vip=0L,xp=p.getLong("xp"),vipPoints=0L;String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"Welcome Sparkle"),badge=safe(p.getString("nameBadge"),"None"),bubble=safe(p.getString("chatBubble"),"Default Bubble"),bio=safe(p.getString("bio"),"KING Plus member"),tags=safe(p.getString("tags"),"");String photo=safe(p.getString("photoUrl"),"");
+        body.removeAllViews();String n=p.exists()?safe(p.getString("displayName"),name):name;name=n;Long lv=p.getLong("level"),vip=0L,xp=p.getLong("xp"),vipPoints=0L;String frame=safe(KingPublicStyle323.read(p,"equippedFrame"),"Minimal Frame"),effect=safe(KingPublicStyle323.read(p,"entranceEffect"),"Welcome Sparkle"),badge=safe(p.getString("nameBadge"),"None"),bubble=safe(KingPublicStyle323.read(p,"chatBubble"),"Default Bubble"),bio=safe(p.getString("bio"),"KING Plus member"),tags=safe(p.getString("tags"),"");String photo=safe(p.getString("photoUrl"),"");
         LinearLayout profileHead=new LinearLayout(this);profileHead.setGravity(Gravity.CENTER_VERTICAL);profileHead.setPadding(dp(12),dp(10),dp(12),dp(10));profileHead.setBackground(bg(Color.WHITE,18));
         android.graphics.drawable.GradientDrawable card=KingCosmetics.profileCard(this,p.getString("profileCard"));if(card!=null)profileHead.setBackground(card);
         KingProfileAvatar avatar=new KingProfileAvatar(this,n,28);
@@ -306,7 +306,7 @@ public class KingPublicProfileActivity extends Activity {
     }
 
     private void showPublicCollection953(DocumentSnapshot p){
-        String frame=safe(p.getString("equippedFrame"),"Minimal Frame"),effect=safe(p.getString("entranceEffect"),"None"),bubble=safe(p.getString("chatBubble"),"Classic Purple"),badge=safe(p.getString("nameBadge"),"None");
+        String frame=safe(KingPublicStyle323.read(p,"equippedFrame"),"Minimal Frame"),effect=safe(KingPublicStyle323.read(p,"entranceEffect"),"None"),bubble=safe(KingPublicStyle323.read(p,"chatBubble"),"Classic Purple"),badge=safe(p.getString("nameBadge"),"None");
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));
         TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title);
         TextView progress=tv("Checking verified prestige…",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));root.addView(progress,new LinearLayout.LayoutParams(-1,-2));

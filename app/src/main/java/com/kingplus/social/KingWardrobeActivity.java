@@ -64,49 +64,58 @@ public class KingWardrobeActivity extends Activity {
 
     @Override protected void onStart(){
         super.onStart();
-        if(saving)saving=false;
+        if(saving)return;
         loadCollection();
     }
     private boolean activeAccount(){
         FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-        return !isFinishing()&&!isDestroyed()&&me!=null&&current!=null&&!current.isAnonymous()&&me.getUid().equals(current.getUid());
+        return !isFinishing()&&!isDestroyed()&&me!=null&&current!=null&&me.getUid().equals(current.getUid());
     }
 
     private void loadCollection(){
-        if(db==null||!activeAccount()){loading=false;status="Sign in to a permanent KING account to manage cosmetics.";render();return;}
+        if(db==null||!activeAccount()){loading=false;status="Sign in to a KING account to manage cosmetics.";render();return;}
+        final int loadedAt=++saveRevision323;
         loading=true;profileLoaded=false;ownerCatalog=false;verifiedCollection=false;gifts=java.util.Collections.emptyMap();progress=new LevelSystem.Snapshot(1,0,0,0);status="Loading verified account collection…";render();
         db.collection("public_profiles").document(me.getUid()).get(Source.SERVER).addOnSuccessListener(doc->{
-            if(!activeAccount())return;
-            equippedFrame=known(doc.getString("equippedFrame"),KingCosmetics.FRAMES,"Minimal Frame");
-            equippedEffect=known(doc.getString("entranceEffect"),KingCosmetics.EFFECTS,"Welcome Sparkle");
-            equippedBubble=known(doc.getString("chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
+            if(!activeAccount()||loadedAt!=saveRevision323)return;
+            equippedFrame=known(KingPublicStyle323.read(doc,"equippedFrame"),KingCosmetics.FRAMES,"Minimal Frame");
+            equippedEffect=known(KingPublicStyle323.read(doc,"entranceEffect"),KingCosmetics.EFFECTS,"Welcome Sparkle");
+            equippedBubble=known(KingPublicStyle323.read(doc,"chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
             equippedBadge=known(doc.getString("nameBadge"),KingCosmetics.BADGES,"None");
             for(String field:new String[]{"ride","micWave","giftBanner","profileCard","roomFrameReward"}){String val=doc.getString(field);extraEquipped.put(field,val==null?"None":val);}
             profileLoaded=true;
+            KingPublicStyle323.restore(this,doc);
+            if(doc.exists()){
+                equippedFrame=KingCosmetics.frame(this);
+                equippedEffect=KingCosmetics.effect(this);
+                equippedBubble=KingCosmetics.bubble(this);
+            }
+            loading=false;status="Frames, chat bubbles and entrances are free for everyone";render();
+            if(me.isAnonymous())return;
             String uid=me.getUid();
             me.getIdToken(true).continueWithTask(token->{
                 if(!token.isSuccessful())throw token.getException();
                 return FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call();
             }).addOnSuccessListener(this,result->{
-                if(!activeAccount()||!uid.equals(me.getUid()))return;
+                if(!activeAccount()||!uid.equals(me.getUid())||loadedAt!=saveRevision323)return;
                 if(!(result.getData() instanceof Map)){loadFailed();return;}
                 Map<?,?> data=(Map<?,?>)result.getData();
                 if(!Boolean.TRUE.equals(data.get("ok"))){loadFailed();return;}
                 verifiedCollection=true;ownerCatalog=Boolean.TRUE.equals(data.get("ownerCatalog"));
-                if(!ownerCatalog)KingCosmetics.clear316(this);
+                
                 Object items=data.get("ownedCosmetics");
                 gifts=items instanceof Map?(Map<?,?>)items:java.util.Collections.emptyMap();
                 Object x=data.get("activityXp"),r=data.get("rechargeDiamondsTotal");
                 long xp=x instanceof Number?Math.max(0L,((Number)x).longValue()):0L,points=r instanceof Number?Math.max(0L,((Number)r).longValue()):0L;
                 progress=new LevelSystem.Snapshot(ownerCatalog?60:number(data.get("activityLevel"),1),xp,ownerCatalog?30:number(data.get("vipLevel"),0),points);
-                KingCosmetics.setFrame(this,equippedFrame);KingCosmetics.setEffect(this,equippedEffect);KingCosmetics.setBubble(this,equippedBubble);
+
                 loading=false;
                 if(ownerCatalog){
                     for(String key:new String[]{"equippedFrame","entranceEffect","chatBubble"}){
                         String pending=KingCosmetics.pendingValue316(this,key);
                         if(pending!=null){
                             String current="equippedFrame".equals(key)?equippedFrame:"entranceEffect".equals(key)?equippedEffect:equippedBubble;
-                            if(pending.equals(current)){KingCosmetics.pending316(this,key,null);continue;}
+                            if(pending.equals(current))continue;
                             status="Device selection • tap Use this item to sync "+KingCosmetics.displayName(pending);
                             render();return;
                         }
@@ -114,29 +123,23 @@ public class KingWardrobeActivity extends Activity {
                 }
                 status=ownerCatalog?"Owner 000001 • Lv.60 • All styles free":"User "+progress.level+" • VIP "+progress.vipLevel+" • SVIP "+LevelSystem.svipFor(progress.vipLevel);
                 render();
-            }).addOnFailureListener(this,this::unavailable316);
-        }).addOnFailureListener(e->loadFailed());
+            }).addOnFailureListener(this,e->{if(loadedAt==saveRevision323)unavailable316(e);});
+        }).addOnFailureListener(e->{if(loadedAt==saveRevision323)loadFailed();});
     }
     private void unavailable316(Exception error){
         if(!activeAccount())return;
         if(!profileLoaded||!KingWear316.transientFailure(error)){loadFailed();return;}
+        final int checkAt=saveRevision323;
         KingWear316.verify(me).addOnCompleteListener(this,t->{
-            if(!activeAccount())return;
+            if(!activeAccount()||checkAt!=saveRevision323)return;
             if(!t.isSuccessful()||!Boolean.TRUE.equals(t.getResult())){loadFailed();return;}
             ownerCatalog=true;loading=false;progress=new LevelSystem.Snapshot(60,0,30,0);
-            KingCosmetics.setFrame(this,equippedFrame);KingCosmetics.setEffect(this,equippedEffect);KingCosmetics.setBubble(this,equippedBubble);
+
             equippedFrame=KingCosmetics.frame(this);equippedEffect=KingCosmetics.effect(this);equippedBubble=KingCosmetics.bubble(this);
-            status="Owner • Device only. Retry when rewards reconnect.";render();
+            status="Frames, chat bubbles and entrances are free for everyone";render();
         });
     }
-    private void local316(String field,String name){
-        KingCosmetics.pending316(this,field,name);
-        if(field.equals("equippedFrame"))equippedFrame=name;
-        else if(field.equals("entranceEffect"))equippedEffect=name;
-        else equippedBubble=name;
-        saving=false;status="Applied on this phone only • retry to sync";render();
-    }
-    private void loadFailed(){if(!activeAccount())return;loading=false;verifiedCollection=false;ownerCatalog=false;gifts=java.util.Collections.emptyMap();progress=new LevelSystem.Snapshot(1,0,0,0);status="Reward service unavailable. Free items are visible; premium permissions require verification. Tap to retry.";render();}
+    private void loadFailed(){if(!activeAccount())return;loading=false;verifiedCollection=false;ownerCatalog=false;gifts=java.util.Collections.emptyMap();progress=new LevelSystem.Snapshot(1,0,0,0);status="Reward service unavailable. Free items are visible. Frames, bubbles and entrances are free for everyone.";render();}
     private int number(Object value,int fallback){return value instanceof Number?Math.max(0,((Number)value).intValue()):fallback;}
     private String known(String value,String[] options,String fallback){for(String option:options)if(option.equals(value))return option;return fallback;}
 
@@ -222,7 +225,8 @@ public class KingWardrobeActivity extends Activity {
         return list instanceof java.util.List&&((java.util.List<?>)list).contains(name);
     }
     private void addItem(String field,String name,String icon,String requirement,boolean earned,boolean equipped){
-        final boolean unlocked=earned||(verifiedCollection&&gifted(field,name));
+        if(me!=null&&me.isAnonymous()&&!KingPublicStyle323.allowed(field,name))return;
+        final boolean unlocked=KingPublicStyle323.allowed(field,name)||earned||(verifiedCollection&&gifted(field,name));
         if(!activeAccount()||loading||(!unlocked&&(!ownerCatalog||obtainedOnly)))return;
         int index=catalogSeen++;if(index/PAGE_SIZE!=pageIndex)return;
         if(pendingSection!=null){TextView heading=tv(pendingSection,18,INK,true);body.addView(heading,new LinearLayout.LayoutParams(-1,dp(48)));pendingSection=null;}
@@ -238,7 +242,7 @@ public class KingWardrobeActivity extends Activity {
         if(!extraKind(field).isEmpty()){art.setBackground(KingCosmetics.idFrame(this,name));art.setTextColor(Color.WHITE);}
         row.addView(art,new LinearLayout.LayoutParams(dp(88),dp(76)));
         String shownName299="entranceEffect".equals(field)?KingEntranceView.entryLabel299(name):KingCosmetics.displayName(name);
-        TextView label=tv(shownName299+"\n"+(equipped?"Wearing":gifted(field,name)?"Gifted":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
+        TextView label=tv(shownName299+"\n"+(equipped?"Wearing":KingPublicStyle323.allowed(field,name)?"Free for everyone":gifted(field,name)?"Gifted":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);
         row.addView(label,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams((getResources().getDisplayMetrics().widthPixels-dp(44))/2,dp(164));p.setMargins(dp(4),dp(4),dp(4),dp(4));itemRow.addView(row,p);itemCount++;
         row.setOnClickListener(v->{
@@ -255,6 +259,8 @@ public class KingWardrobeActivity extends Activity {
             else dialog.setView(preview);
             if(unlocked&&!equipped&&!loading&&!saving)dialog.setPositiveButton("Use this item",(di,which)->saveItem(field,name));
             if(equipped&&unlocked&&profileLoaded&&!loading&&!saving){
+                if(KingPublicStyle323.allowed(field,name)&&KingCosmetics.pendingValue316(this,field)!=null)
+                    dialog.setPositiveButton("Sync this item",(di,which)->saveItem(field,name));
                 String fallback="equippedFrame".equals(field)?"Minimal Frame":"entranceEffect".equals(field)?"None":"chatBubble".equals(field)?"Classic Purple":"None";
                 if(!fallback.equals(name))dialog.setNeutralButton("Remove",(di,which)->saveItem(field,fallback));
             }
@@ -262,29 +268,46 @@ public class KingWardrobeActivity extends Activity {
         });
     }
 
+    private int saveRevision323;
+    private void saveDisplay323(String field,String name){
+        final String uid=me.getUid();
+        final int revision=++saveRevision323;
+        saving=true;status="Saving to your public profile…";render();
+        KingPublicStyle323.save(db,uid,field,name).addOnCompleteListener(task->{
+            if(!activeAccount()||revision!=saveRevision323)return;
+            saving=false;
+            if(!task.isSuccessful()){
+                status="Could not sync. Check your connection and tap Use this item again.";
+                toast(status);render();return;
+            }
+            profileLoaded=true;
+            KingPublicStyle323.cache(this,field,name);
+            if("equippedFrame".equals(field))equippedFrame=name;
+            else if("entranceEffect".equals(field))equippedEffect=name;
+            else equippedBubble=name;
+            status=KingCosmetics.displayName(name)+" • saved for everyone to see";
+            setResult(RESULT_OK);toast(status);render();
+        });
+    }
     private void saveItem(String field,String name){
         if(!activeAccount()||loading||saving)return;
 
-        boolean allowed="equippedFrame".equals(field)?KingCosmetics.unlockedFrame(name,progress):
-            "entranceEffect".equals(field)?KingCosmetics.unlockedEffect(name,progress):
-            "chatBubble".equals(field)?KingCosmetics.unlockedBubble(name,progress):
-            "nameBadge".equals(field)?KingCosmetics.unlockedBadge(name,progress):!extraKind(field).isEmpty()&&KingCosmetics.extraUnlocked(name,extraKind(field),progress);
+        if(KingPublicStyle323.allowed(field,name)){
+            saveDisplay323(field,name);return;
+        }
+        if(me.isAnonymous())return;
+        boolean allowed="nameBadge".equals(field)?KingCosmetics.unlockedBadge(name,progress):
+            !extraKind(field).isEmpty()&&KingCosmetics.extraUnlocked(name,extraKind(field),progress);
         if(!allowed&&!gifted(field,name))return;
-        boolean style316="equippedFrame".equals(field)||"entranceEffect".equals(field)||"chatBubble".equals(field);
-        if(ownerCatalog&&!verifiedCollection&&style316){local316(field,name);return;}
         saving=true;status="Saving "+KingCosmetics.displayName(name)+"…";render();
         Map<String,Object> m=new HashMap<>();m.put("action","equipSingle");m.put("field",field);m.put("name",name);
         FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(m).addOnSuccessListener(this,v->{
             if(!activeAccount())return;
             if(!(v.getData() instanceof Map)||!Boolean.TRUE.equals(((Map<?,?>)v.getData()).get("ok"))||!Boolean.FALSE.equals(((Map<?,?>)v.getData()).get("matchingSets"))){saving=false;loadCollection();return;}
-            KingCosmetics.pending316(this,field,null);
-            if("equippedFrame".equals(field)){equippedFrame=name;KingCosmetics.setFrame(this,name);}
-            else if("entranceEffect".equals(field)){equippedEffect=name;KingCosmetics.setEffect(this,name);}
-            else if("chatBubble".equals(field)){equippedBubble=name;KingCosmetics.setBubble(this,name);}
-            else if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
+            if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
             else if(!extraKind(field).isEmpty())extraEquipped.put(field,name);
 
             saving=false;status=KingCosmetics.displayName(name)+" • synced to your account"+("roomFrameReward".equals(field)?" • apply from your Party room controls":"");render();
-        }).addOnFailureListener(this,e->{if(!activeAccount())return;if(ownerCatalog&&style316&&KingWear316.transientFailure(e)){local316(field,name);return;}saving=false;status=e instanceof com.google.firebase.functions.FirebaseFunctionsException&&((com.google.firebase.functions.FirebaseFunctionsException)e).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED?"Server denied this reward. Refresh account permissions.":"Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
+        }).addOnFailureListener(this,e->{if(!activeAccount())return;saving=false;status=e instanceof com.google.firebase.functions.FirebaseFunctionsException&&((com.google.firebase.functions.FirebaseFunctionsException)e).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED?"Server denied this reward. Refresh account permissions.":"Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
     }
 }
