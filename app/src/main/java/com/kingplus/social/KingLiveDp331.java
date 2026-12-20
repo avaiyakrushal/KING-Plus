@@ -46,23 +46,41 @@ final class KingLiveDp331 extends ImageView {
     }
     static boolean valid(String key){return key!=null&&key.matches("dp_[a-f0-9-]{36}[.]mp4");}
     static void note(Activity a,String msg){a.runOnUiThread(()->Toast.makeText(a,msg,Toast.LENGTH_LONG).show());}
-    static void manage(Activity a){
+    static DocumentReference grant(String uid){return FirebaseFirestore.getInstance().document("king_vip_identity_grants/"+uid);}
+    private static String synced337="";
+    private static long last337;
+    static void sync337(String uid,long amount){
+        if(uid==null||!uid.equals(current())||amount==0)return;
+        String key=uid+"/"+amount;
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(key.equals(synced337)&&now-last337<60000)return;
+        synced337=key;last337=now;
+        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("syncMyVip337").call()
+            .addOnFailureListener(e->{if(key.equals(synced337))synced337="";});
+    }
+    static void choose(Activity a,Runnable photo){
         String id=current();if(id.isEmpty()){note(a,"Sign in first");return;}
-        new AlertDialog.Builder(a).setTitle("Live DP  •  VIP 20+")
-            .setMessage("Your first 5 seconds will loop silently for other members. Your photo stays saved.")
-            .setPositiveButton("Choose video",(d,w)->{
-                com.google.android.gms.tasks.Task<DocumentSnapshot> rank=tier(id).get(Source.SERVER),reg=registry().get(Source.SERVER);
-                Tasks.whenAllComplete(rank,reg).addOnCompleteListener(a,t->{
+        com.google.android.gms.tasks.Task<DocumentSnapshot> rank=tier(id).get(Source.SERVER),reg=registry().get(Source.SERVER),g=grant(id).get(Source.SERVER);
+        Tasks.whenAllComplete(rank,reg,g).addOnCompleteListener(a,t->{
+            if(!id.equals(current())||a.isFinishing()||a.isDestroyed())return;
+            if(!(rank.isSuccessful()&&vip(rank.getResult())>=20)&&!(reg.isSuccessful()&&owner(reg.getResult(),id))&&!(g.isSuccessful()&&KingWear316.owner(g.getResult(),id))){
+                photo.run();return;
+            }
+            new AlertDialog.Builder(a).setTitle("Change profile photo")
+                .setItems(new String[]{"Photo from gallery","GIF from gallery","Video from gallery · first 8 seconds, muted","Restore previous photo"},(dialog,which)->{
                     if(!id.equals(current()))return;
-                    if(!(reg.isSuccessful()&&owner(reg.getResult(),id))&&!(rank.isSuccessful()&&vip(rank.getResult())>=20)){
-                        note(a,reg.isSuccessful()&&rank.isSuccessful()?"Live DP unlocks at VIP 20":"Cannot verify VIP. Check connection.");return;
-                    }
+                    if(which==0){photo.run();return;}
+                    if(which==3){worker.execute(()->publish(a,id,null));return;}
+                    String type=which==1?"image/gif":"video/*";
                     picking=id;
-                    try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"),PICK);}
-                    catch(Exception ex){picking=null;note(a,"Video picker unavailable");}
-                });
-            }).setNeutralButton("Use photo",(d,w)->worker.execute(()->publish(a,id,null)))
-            .setNegativeButton("Cancel",null).show();
+                    for(String action:new String[]{android.os.Build.VERSION.SDK_INT>=33?android.provider.MediaStore.ACTION_PICK_IMAGES:Intent.ACTION_GET_CONTENT,Intent.ACTION_OPEN_DOCUMENT}){
+                        try{
+                            a.startActivityForResult(new Intent(action).setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),PICK);return;
+                        }catch(ActivityNotFoundException|SecurityException|IllegalArgumentException ignored){}
+                    }
+                    picking=null;note(a,"Gallery unavailable");
+                }).setNegativeButton("Cancel",null).show();
+        });
     }
     static boolean result(Activity a,int req,int code,Intent data){
         if(req!=PICK)return false;
@@ -70,7 +88,7 @@ final class KingLiveDp331 extends ImageView {
         if(code==Activity.RESULT_OK&&data!=null&&data.getData()!=null){
             Uri u=data.getData();
             if(!current().equals(id)||!"content".equals(u.getScheme())){note(a,"Please select the video again.");return true;}
-            note(a,"Preparing Live DP…");worker.execute(()->publish(a,id,u));
+            note(a,"Preparing profile photo…");worker.execute(()->publish(a,id,u));
         }
         return true;
     }
@@ -82,35 +100,67 @@ final class KingLiveDp331 extends ImageView {
             String old=Tasks.await(FirebaseFirestore.getInstance().runTransaction(tx->{
                 DocumentSnapshot p=tx.get(profile(id));
                 if(!id.equals(current()))throw new IllegalStateException();
-                if(data!=null&&!owner(tx.get(registry()),id)&&vip(tx.get(tier(id)))<20)throw new IllegalStateException();
+                if(data!=null&&vip(tx.get(tier(id)))<20&&!owner(tx.get(registry()),id)&&!KingWear316.owner(tx.get(grant(id)),id))throw new IllegalStateException();
                 Map<String,Object> fields=new HashMap<>();
                 fields.put("uid",id);fields.put(FIELD,"");fields.put(VERSION,revision);
                 fields.put(DATA,data==null?FieldValue.delete():data);
                 tx.set(profile(id),fields,SetOptions.merge());
                 return p.get(FIELD) instanceof String?p.getString(FIELD):"";
             }));
-            note(a,data==null?"Photo restored":"Live DP saved");
+            note(a,data==null?"Photo restored":"Profile photo saved");
             if(valid(old)){cache.remove(id+"/"+old);file(id,old).delete();}
         }catch(Exception e){
-            note(a,e instanceof java.util.concurrent.ExecutionException?"Profile could not sync. Check connection and VIP status.":"Cannot read this video. Try another local clip.");
+            note(a,e instanceof java.util.concurrent.ExecutionException?"Profile could not sync. Check connection and VIP status.":"Cannot read this file. Try a smaller GIF or video.");
         }
     }
     // Compact silent loop, independent of Storage upload permissions or device MP4 codecs on playback.
     static Blob encode(Context c,Uri uri)throws Exception{
-        MediaMetadataRetriever m=new MediaMetadataRetriever();
-        try{
-            m.setDataSource(c,uri);
-            int duration=(int)Math.min(5000L,Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)));
-            if(duration<100)throw new IOException();
-            int n=Math.max(2,duration/125);
-            List<Bitmap> images=new ArrayList<>();
-            for(int i=0;i<n;i++){
-                long us=duration*1000L*i/n;
-                Bitmap b=android.os.Build.VERSION.SDK_INT>=27?m.getScaledFrameAtTime(us,MediaMetadataRetriever.OPTION_CLOSEST,384,384):m.getFrameAtTime(us,MediaMetadataRetriever.OPTION_CLOSEST);
-                if(b==null)throw new IOException();
-                images.add(android.media.ThumbnailUtils.extractThumbnail(b,144,144,android.media.ThumbnailUtils.OPTIONS_RECYCLE_INPUT));
+        List<Bitmap> images=new ArrayList<>();
+        try(InputStream raw=c.getContentResolver().openInputStream(uri)){
+            if(raw==null)throw new IOException();
+            DataInputStream input=new DataInputStream(raw);
+            byte[] header=new byte[10];input.readFully(header);
+            if(header[0]=='G'&&header[1]=='I'&&header[2]=='F'){
+                int w=(header[6]&255)+256*(header[7]&255),h=(header[8]&255)+256*(header[9]&255);
+                if(w<1||h<1||w>2048||h>2048)throw new IOException();
+                ByteArrayOutputStream buf=new ByteArrayOutputStream();buf.write(header);
+                byte[] chunk=new byte[16384];
+                for(int len;(len=input.read(chunk))!=-1;){
+                    if(buf.size()+len>16*1024*1024)throw new IOException();
+                    buf.write(chunk,0,len);
+                }
+                byte[] gif=buf.toByteArray();
+                Movie movie=Movie.decodeByteArray(gif,0,gif.length);
+                if(movie==null||movie.duration()<=0)throw new IOException();
+                float scale=144f/Math.min(w,h);
+                int count=Math.max(2,Math.min(64,Math.round(movie.duration()/125f)));
+                for(int i=0;i<count;i++){
+                    Bitmap b=Bitmap.createBitmap(144,144,Bitmap.Config.ARGB_8888);
+                    Canvas canvas=new Canvas(b);canvas.drawColor(0xff231b36);
+                    canvas.translate(72f,72f);canvas.scale(scale,scale);
+                    movie.setTime(i*125%movie.duration());movie.draw(canvas,-w/2f,-h/2f);
+                    images.add(b);
+                }
             }
-            for(int quality:new int[]{78,58,38,20}){
+        }
+        if(images.isEmpty()){
+            MediaMetadataRetriever m=new MediaMetadataRetriever();
+            try{
+                m.setDataSource(c,uri);
+                int duration=(int)Math.min(8000L,Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)));
+                if(duration<100)throw new IOException();
+                int count=Math.max(2,Math.round(duration/125f));
+                for(int i=0;i<count;i++){
+                    long us=duration*1000L*i/count;
+                    Bitmap b=android.os.Build.VERSION.SDK_INT>=27?m.getScaledFrameAtTime(us,MediaMetadataRetriever.OPTION_CLOSEST,384,384):m.getFrameAtTime(us,MediaMetadataRetriever.OPTION_CLOSEST);
+                    if(b==null)throw new IOException();
+                    images.add(android.media.ThumbnailUtils.extractThumbnail(b,144,144,android.media.ThumbnailUtils.OPTIONS_RECYCLE_INPUT));
+                }
+            }finally{m.release();}
+        }
+        int n=images.size();
+        try{
+            for(int quality:new int[]{78,58,38,20,10,4}){
                 ByteArrayOutputStream buf=new ByteArrayOutputStream();
                 DataOutputStream out=new DataOutputStream(buf);out.writeInt(n);
                 for(Bitmap b:images){
@@ -121,12 +171,12 @@ final class KingLiveDp331 extends ImageView {
                 if(buf.size()<=280000)return Blob.fromBytes(buf.toByteArray());
             }
             throw new IOException();
-        }finally{m.release();}
+        }finally{for(Bitmap b:images)b.recycle();}
     }
     static Bitmap[] decode(Blob data)throws IOException{
         byte[] bytes=data.toBytes();if(bytes.length>280000)throw new IOException();
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(bytes));
-        int n=in.readInt();if(n<2||n>40)throw new IOException();
+        int n=in.readInt();if(n<2||n>64)throw new IOException();
         Bitmap[] result=new Bitmap[n];
         for(int i=0;i<n;i++){
             int len=in.readInt();if(len<1||len>in.available())throw new IOException();
@@ -158,7 +208,7 @@ final class KingLiveDp331 extends ImageView {
             key=p!=null&&p.get(field) instanceof String?p.getString(field):"";
             refresh();
         });
-        KingLive247.watch(this,"king_vip_number_registry/000001",d->{reserved=owner(d,uid);refresh();});
+        KingOwner335.watch(this,uid,yes->{reserved=yes;refresh();});
         KingLive247.watch(this,"king_public_prestige/"+uid,d->{allowed=vip(d)>=20;refresh();});
     }
     private void refresh(){
@@ -166,7 +216,7 @@ final class KingLiveDp331 extends ImageView {
         String path=(allowed||reserved)&&(local!=null?key.matches("[a-f0-9-]{36}"):valid(key))?uid+"/"+key:"";
         interval=local==null?100:125;
         if(path.equals(active))return;
-        active=path;int token=++ticket;frames=null;setImageDrawable(null);
+        active=path;int token=++ticket;frames=null;setImageDrawable(null);invalidate();
         if(path.isEmpty())return;
         String clip=key;Context ctx=getContext().getApplicationContext();
         worker.execute(()->{

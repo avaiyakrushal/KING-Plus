@@ -1243,6 +1243,8 @@ public class MainActivity extends Activity {
         Map<String,Object> update=new HashMap<>();update.put("uid",owner10067.getUid());update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
         com.google.firebase.firestore.WriteBatch batch=firestore.batch();
         Map<String,Object> publicUpdate=new HashMap<>(update);
+        publicUpdate.put("liveDp331","");publicUpdate.put("liveRevision333","");
+        publicUpdate.put("liveFrames333",com.google.firebase.firestore.FieldValue.delete());
         if(KingProfileImages10068.isCloudPhoto195(url))publicUpdate.put("photoThumb195",com.google.firebase.firestore.Blob.fromBytes(jpeg));
         else publicUpdate.put("photoThumb195",com.google.firebase.firestore.FieldValue.delete());
         batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),publicUpdate,com.google.firebase.firestore.SetOptions.merge());
@@ -1723,6 +1725,10 @@ public class MainActivity extends Activity {
         FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
         if(owner==null){photoStatus10067("Sign in to change your profile photo");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
+        KingLiveDp331.choose(this,()->pickStill337(owner));
+    }
+    private void pickStill337(FirebaseUser owner){
+        if(firebaseAuth.getCurrentUser()==null||!owner.getUid().equals(firebaseAuth.getCurrentUser().getUid())||photoUploadPending10067)return;
         photoPickerOwner10042=owner.getUid();
         // Android 13+ system Photo Picker needs no broad storage permission.
         if(android.os.Build.VERSION.SDK_INT>=33){
@@ -1753,7 +1759,7 @@ public class MainActivity extends Activity {
         TextView warn=new TextView(this);warn.setText("Only publish photos you want others to see. Image privacy cannot prevent screenshots.");warn.setTextSize(11);warn.setTextColor(0xff725d00);warn.setGravity(Gravity.CENTER_VERTICAL);warn.setPadding(dp(12),dp(8),dp(12),dp(8));warn.setBackground(background(0xfffff3bf,8));body.addView(warn,new LinearLayout.LayoutParams(-1,dp(54)));
         String photo=profilePhoto10042();LinearLayout album=new LinearLayout(this);album.setGravity(Gravity.CENTER_VERTICAL);album.setPadding(dp(4),dp(10),dp(4),dp(10));TextView albLabel=new TextView(this);albLabel.setText("Album");albLabel.setTextSize(14);albLabel.setTextColor(0xff333333);album.addView(albLabel,new LinearLayout.LayoutParams(dp(88),dp(60)));View av=profileAvatarView931(photo,getPreferences(0).getString("profile_photo_cloud",""));
         av.setOnClickListener(v->chooseProfilePhoto10067());FrameLayout photoSlot10067=new FrameLayout(this);editPhotoSlot10067=photoSlot10067;photoSlot10067.setOnClickListener(v->chooseProfilePhoto10067());
-        photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
+        photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));if(firebaseAuth.getCurrentUser()!=null)KingLiveDp331.bind(photoSlot10067,firebaseAuth.getCurrentUser().getUid());album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
         TextView changePhoto=new TextView(this);changePhoto.setText("Change profile photo  ›");changePhoto.setTextSize(15);changePhoto.setTypeface(null,Typeface.BOLD);changePhoto.setTextColor(0xff654700);changePhoto.setGravity(Gravity.CENTER);changePhoto.setMinHeight(dp(48));changePhoto.setBackground(background(0xffffe57b,12));changePhoto.setOnClickListener(v->chooseProfilePhoto10067());body.addView(changePhoto,new LinearLayout.LayoutParams(-1,-2));
         photoStatus10067=new TextView(this);photoStatus10067.setText(photoIdleStatus10157("Choose a photo; it is saved online automatically."));photoStatus10067.setOnClickListener(v->retryProfilePhoto10157());
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
@@ -2198,10 +2204,6 @@ public class MainActivity extends Activity {
             if(verified335)vip.setText("VIP 30");
             else if(wasOwner){vip.setText("VIP …");refreshServerWallet();}
         });
-        android.widget.Button liveDp=new android.widget.Button(this);
-        liveDp.setAllCaps(false);liveDp.setText("▷  Live DP   ·   VIP 20+");liveDp.setTextColor(0xff633b07);
-        liveDp.setBackground(background(0xffffefbb,16));liveDp.setOnClickListener(v->KingLiveDp331.manage(this));
-        identityCard.addView(liveDp,new LinearLayout.LayoutParams(-1,dp(44)));
         content.addView(identityCard,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout profileActions=new LinearLayout(this);
@@ -2758,6 +2760,7 @@ public class MainActivity extends Activity {
                 if(profileTopBalance!=null)profileTopBalance.setText("💎 "+value);
 
                 Object recharged10064=confirmed&&!doc.contains("rechargeDiamondsTotal")?Long.valueOf(0):doc==null?null:doc.get("rechargeDiamondsTotal");
+                if(confirmed&&recharged10064 instanceof Long&&(Long)recharged10064>0)KingLiveDp331.sync337(account,(Long)recharged10064);
                 if(liveMeVip10064!=null)liveMeVip10064.setText(Boolean.TRUE.equals(liveMeVip10064.getTag())?"VIP 30":confirmed&&recharged10064 instanceof Long
                     &&((Long)recharged10064)>=0&&((Long)recharged10064)<=1000000000L
                     ?"VIP "+LevelSystem.vipFor((Long)recharged10064):"VIP —");
