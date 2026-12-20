@@ -20,6 +20,15 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private final float[] dx=new float[4],dy=new float[4];
     // Cuts through plain fill on the bundled 400:198 artwork, clear of crown and jewel.
     private static final float[] X={0,.345f,.79f,1}, Y={0,.45f,.75f,1};
+    private static final float[] CHAT_X={0,.25f,.75f,1},CHAT_Y={0,.429f,.571f,1};
+    private static final android.util.LruCache<String,Movie> CHAT_CACHE=new android.util.LruCache<>(8);
+    static int chatIndex(String name){
+        if(name==null)return 0;
+        int tier=KingCosmetics.rewardTier(name);
+        if(tier>0&&name.equals("VIP Bubble "+tier))return tier;
+        if(tier>0&&name.equals("SVIP Bubble "+tier))return tier+30;
+        return 0;
+    }
     static boolean applyChatStyle(android.widget.LinearLayout box,String name){
         Context context=box.getContext();
         float d=context.getResources().getDisplayMetrics().density;
@@ -27,8 +36,23 @@ final class KingWelcomeGif294 extends GradientDrawable {
         boolean royal=BUBBLE.equals(name);
         box.setLayerType(royal?android.view.View.LAYER_TYPE_SOFTWARE:android.view.View.LAYER_TYPE_NONE,null);
         box.setMinimumWidth(royal?Math.round(112*d):0);
+        int index=chatIndex(name);
+        if(index>0){
+            String asset=String.format(java.util.Locale.ROOT,"chat327/%02d",index);
+            box.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null);
+            if(!(box.getBackground() instanceof KingWelcomeGif294)
+                ||!asset.equals(((KingWelcomeGif294)box.getBackground()).kind)){
+                KingWelcomeGif294 art=new KingWelcomeGif294(context,asset);
+                art.chat=true;
+                box.setBackground(art);
+            }
+            box.setMinimumWidth(Math.round(112*d));
+            int side=Math.round(36*d),top=Math.round(22*d);
+            box.setPadding(side,top,side,top);
+            return true;
+        }
         if(royal){
-            if(box.getBackground() instanceof KingWelcomeGif294)return true;
+            if(box.getBackground() instanceof KingWelcomeGif294&&"bubble".equals(((KingWelcomeGif294)box.getBackground()).kind))return true;
             KingWelcomeGif294 art=new KingWelcomeGif294(context,"bubble");
             art.chat=true;
             box.setBackground(art);
@@ -47,13 +71,19 @@ final class KingWelcomeGif294 extends GradientDrawable {
     private void drawChat(Canvas c,Rect b){
         dx[0]=b.left;dx[1]=b.left+Math.round(40*density);dx[2]=b.right-Math.round(24*density);dx[3]=b.right;
         dy[0]=b.top;dy[1]=b.top+Math.round(26*density);dy[2]=b.bottom-Math.round(14*density);dy[3]=b.bottom;
+        boolean custom=kind.startsWith("chat327/");
+        float[] cutX=custom?CHAT_X:X,cutY=custom?CHAT_Y:Y;
+        if(custom){
+            int w=Math.min(b.width()/2,Math.round(35*density)),h=Math.min(b.height()/2,Math.round(21*density));
+            dx[1]=b.left+w;dx[2]=b.right-w;dy[1]=b.top+h;dy[2]=b.bottom-h;
+        }
         for(int i=0;i<3;i++)for(int j=0;j<3;j++){
             c.save();
             if(c.clipRect(dx[i],dy[j],dx[i+1],dy[j+1])){
                 c.translate(dx[i],dy[j]);
-                c.scale((dx[i+1]-dx[i])/(movie.width()*(X[i+1]-X[i])),
-                        (dy[j+1]-dy[j])/(movie.height()*(Y[j+1]-Y[j])));
-                movie.draw(c,-movie.width()*X[i],-movie.height()*Y[j]);
+                c.scale((dx[i+1]-dx[i])/(movie.width()*(cutX[i+1]-cutX[i])),
+                        (dy[j+1]-dy[j])/(movie.height()*(cutY[j+1]-cutY[j])));
+                movie.draw(c,-movie.width()*cutX[i],-movie.height()*cutY[j]);
             }
             c.restore();
         }
@@ -85,6 +115,14 @@ final class KingWelcomeGif294 extends GradientDrawable {
         this.kind=kind;density=c.getResources().getDisplayMetrics().density;
         Movie decoded=null;
         if(vipRank!=0){try{decoded=decodeVip(c,vipRank);}catch(java.io.IOException|RuntimeException ignored){}}
+        else if(kind.startsWith("chat327/")){
+            decoded=CHAT_CACHE.get(kind);
+            if(decoded==null)try(java.io.InputStream in=c.getAssets().open(kind+".gif.b64");
+                Base64InputStream bytes=new Base64InputStream(in,Base64.DEFAULT)){
+                decoded=decodeBytes(bytes);
+                if(decoded!=null)CHAT_CACHE.put(kind,decoded);
+            }catch(java.io.IOException|RuntimeException e){android.util.Log.w("ChatEffects",kind,e);}
+        }
         else try(java.io.InputStream in=c.getAssets().open("welcome294/"+kind+".gif.b64");
             Base64InputStream bytes=new Base64InputStream(in,Base64.DEFAULT)){
             decoded=decodeBytes(bytes);
@@ -114,7 +152,7 @@ final class KingWelcomeGif294 extends GradientDrawable {
         }
         Rect b=getBounds();if(b.isEmpty())return;
         if(!chat&&"bubble".equals(kind))super.draw(c);
-        long elapsed=SystemClock.uptimeMillis()-started;
+        long elapsed=SystemClock.uptimeMillis()-(kind.startsWith("chat327/")?0:started);
         movie.setTime((int)(elapsed%Math.max(1,movie.duration())));
         if(chat&&b.width()>65*density&&b.height()>41*density)drawChat(c,b);
         else {
