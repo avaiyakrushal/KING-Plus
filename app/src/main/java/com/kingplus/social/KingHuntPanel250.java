@@ -979,7 +979,15 @@ final class KingHuntPanel250 {
     FrameLayout art=new FrameLayout(a);art.addView(icons[i]==null?text(name(i),11,Color.WHITE):animalImage(i),-1,-1);
     TextView hot=text("",10,0xff592700);hot.setPadding(0,0,0,0);hot.setSingleLine(true);hot.setIncludeFontPadding(false);hot.setGravity(Gravity.CENTER);hot.setBackground(bg(0xffffdc65,0xffffa32e,0xffffedb4,5));hot.setVisibility(View.INVISIBLE);hotBadges286[i]=hot;card.addView(hot,-1,dp(15));
     card.addView(art,new LinearLayout.LayoutParams(-1,0,1));
-    labels[i]=text("",12,0xffffea96);labels[i].setPadding(dp(2),0,dp(2),0);labels[i].setSingleLine(true);labels[i].setBackground(bg(0xdd75411d,0xdd422341,0xfff7c966,9));labels[i].setVisibility(View.GONE);
+    labels[i]=text("",13,0xffffea96);
+    labels[i].setPadding(dp(4),0,dp(4),0);
+    labels[i].setMinWidth(dp(30));
+    labels[i].setMaxLines(1);
+    labels[i].setIncludeFontPadding(false);
+    labels[i].setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    labels[i].setAutoSizeTextTypeUniformWithConfiguration(6,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    labels[i].setBackground(bg(0xee75411d,0xee422341,0xfff7c966,9));
+    labels[i].setVisibility(View.GONE);
     art.addView(labels[i],new FrameLayout.LayoutParams(-2,dp(22),Gravity.CENTER));
     TextView multiplier=text(DUMMY_HUNT_ONLY292?name(i)+" ×"+KingHuntPlay314.multiplier(i):NAMES[i],13,0xffffe6ff);
     multiplier.setPadding(0,0,0,0);
@@ -1248,7 +1256,14 @@ final class KingHuntPanel250 {
   if(clear314!=null){clear314.setVisibility(practice?View.VISIBLE:View.GONE);clear314.setEnabled(practice&&open&&total>0&&serverNow()<deadline);clear314.setAlpha(clear314.isEnabled()?1f:.45f);}
   for(int j=0;j<chips.length;j++)if(chips[j]!=null){chips[j].setEnabled(open&&values[j]<=balance&&!busy&&serverNow()<deadline);chips[j].setAlpha(chips[j].isEnabled()?1f:.5f);}
   if(custom!=null){custom.setEnabled(open&&balance>0&&!busy&&serverNow()<deadline);custom.setAlpha(custom.isEnabled()?1f:.5f);}
-  for(int i=0;i<8;i++){labels[i].setText("");labels[i].setVisibility(View.GONE);
+  for(int i=0;i<8;i++){
+  // The center shows only the viewer's own selection. Pool totals are used for ranking only.
+  long mine=bets[i];
+  if(!Long.valueOf(mine).equals(labels[i].getTag())){
+   labels[i].setTag(mine);
+   labels[i].setText(mine>0?points311(mine):"");
+   labels[i].setVisibility(mine>0?View.VISIBLE:View.GONE);
+  }
   TextView badge=hotBadges286[i];
   if(practice&&ranks[i]>0&&(!Integer.valueOf(ranks[i]).equals(badge.getTag()))){
    badge.animate().cancel();badge.setAlpha(.45f);badge.setTranslationY(-dp(4));
@@ -1257,7 +1272,7 @@ final class KingHuntPanel250 {
   badge.setTag(ranks[i]);
   badge.setText(ranks[i]>0?"HOT "+ranks[i]:"");
   badge.setVisibility(ranks[i]>0?View.VISIBLE:View.INVISIBLE);
-  cards[i].setContentDescription(name(i)+", multiplier "+KingHuntPlay314.multiplier(i)+(bets[i]>0?", selected":"")+(ranks[i]>0?", Hot "+ranks[i]:""));
+  cards[i].setContentDescription(name(i)+", multiplier "+KingHuntPlay314.multiplier(i)+(mine>0?", your points "+labels[i].getText():"")+(ranks[i]>0?", Hot "+ranks[i]:""));
   boolean hot=spin>=0?spin==i:bets[i]>0;
   cards[i].setBackground(bg(spin==i?0xfff3b04e:hot?0xff426c75:0xff32425d,spin==i?0xff80501f:0xff1d2943,hot?0xffffdf66:0xff7791ac,12));
   // Preserve the exact board geometry: only the highlight drawable changes.
