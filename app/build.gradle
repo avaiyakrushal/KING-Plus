@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'com.kingplus.social'
-    compileSdk 35
+    compileSdk 36
 
     signingConfigs {
         debug {
@@ -17,9 +17,9 @@ android {
     testBuildType = (project.findProperty('profileTestBuild') ?: 'debug')
     buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
+        applicationId 'com.kingplus.social'; minSdk 26; targetSdk 36
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 618; versionName '10.0.339'
+        versionCode 619; versionName '10.0.340'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

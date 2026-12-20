@@ -242,12 +242,12 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install Android 35 SDK packages
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "platform-tools"
 
       - name: Install Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
 
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
@@ -287,6 +287,17 @@ jobs:
             adb pull /sdcard/Download/king-proposal.png king-proposal.png
             for sheet in 1; do adb pull /sdcard/Download/king-emoji-catalog-$sheet.png king-emoji-catalog-$sheet.png; done
 
+      - name: Report Android test failures
+        if: failure()
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for path in Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"):
+              for failure in ET.parse(path).iter("failure"):
+                  print((failure.text or "")[:1500])
+          PYTEST
+
       - name: Store Party screen previews
         uses: actions/upload-artifact@v4
         with:
@@ -306,19 +317,24 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.11.1'
       - run: python3 tools/production_smoke_check.py
       - run: gradle --no-daemon :app:assembleRelease :app:bundleRelease
       - run: |
           git archive --format=zip --output=KING-Plus-Source.zip HEAD
           mkdir offline
           cp app/build/outputs/apk/release/app-release-unsigned.apk offline/
-          cp app/build/outputs/bundle/release/app-release.aab offline/
           cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" offline/
       - uses: actions/upload-artifact@v4
         with:
           name: Offline-release
           path: offline/
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Unsigned-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           retention-days: 2
       - uses: actions/upload-artifact@v4
         with:

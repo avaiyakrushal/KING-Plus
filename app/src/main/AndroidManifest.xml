@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <application android:name=".KingApplication" tools:replace="android:label" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="KING Plus" android:icon="@drawable/king_logo_royal10021" android:usesCleartextTraffic="false">
+    <application android:enableOnBackInvokedCallback="false" android:name=".KingApplication" tools:replace="android:label" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="KING Plus" android:icon="@drawable/king_logo_royal10021" android:usesCleartextTraffic="false">
         <activity android:name=".PartyActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".KingPartyChannelActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".KingPartyBrowseActivity" android:exported="false" />
