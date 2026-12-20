@@ -480,7 +480,7 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->{
                 assertTrue(find("Emoji and reactions",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
-            scenario.onActivity(a->assertTrue(find("🎁 Gifts",View.FIND_VIEWS_WITH_TEXT).performClick()));
+            scenario.onActivity(a->assertTrue(find("Gifts",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
             capturePanel("gifts");
             scenario.onActivity(a->{
                 java.util.Set<String> gifts=new java.util.HashSet<>();
@@ -834,7 +834,10 @@ public class MeProfileNavigationTest {
                     View bubble=(View)message.getParent();
                     assertTrue("Bubble must be narrower than the conversation",bubble.getWidth()<a.getResources().getDisplayMetrics().widthPixels*.73f);
                     View avatar=match(a,"Chat profile photo",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
-                    assertNotNull(avatar);assertTrue(avatar.getClipToOutline());assertEquals(avatar.getWidth(),avatar.getHeight());
+                    assertTrue("Missing chat photo",avatar instanceof android.widget.ImageView);
+                    assertTrue("Photo must be cropped independently of the frame",avatar.getClipToOutline());
+                    assertEquals(android.widget.ImageView.ScaleType.CENTER_CROP,((android.widget.ImageView)avatar).getScaleType());
+                    assertEquals(avatar.getWidth(),avatar.getHeight());
                     assertNotNull(match(a,"Send Gift",View.FIND_VIEWS_WITH_TEXT));
                     assertFalse(KingGiftSound993.enabled(a));
                 });
@@ -878,7 +881,7 @@ public class MeProfileNavigationTest {
                     until(chat,"Media missing",a->match(a,pic?"Tap to view photo":"Tap to play voice",View.FIND_VIEWS_WITH_TEXT)!=null);
                     Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
                 }
-                chat.onActivity(a->assertTrue(a.sendDirectGift620("Rose","🌹",0,2,0)));
+                chat.onActivity(a->assertTrue("Free gift was not accepted",a.sendDirectGift620("Rose","🌹",0,2,0)));
                 until(chat,"Gift missing",a->match(a,"Rose ×2",View.FIND_VIEWS_WITH_TEXT)!=null);
                 Tasks.await(FirebaseFirestore.getInstance().waitForPendingWrites(),30,TimeUnit.SECONDS);
             }

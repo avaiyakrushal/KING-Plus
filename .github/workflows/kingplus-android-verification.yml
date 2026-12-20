@@ -308,11 +308,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: python3 tools/production_smoke_check.py
-      - run: gradle --no-daemon :app:assembleRelease
+      - run: gradle --no-daemon :app:assembleRelease :app:bundleRelease
       - run: |
           git archive --format=zip --output=KING-Plus-Source.zip HEAD
           mkdir offline
           cp app/build/outputs/apk/release/app-release-unsigned.apk offline/
+          cp app/build/outputs/bundle/release/app-release.aab offline/
           cp "$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)" offline/
       - uses: actions/upload-artifact@v4
         with:
@@ -327,7 +328,7 @@ jobs:
           retention-days: 2
 
   check-signing:
-    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[signed-apk]')
+    if: github.event_name == 'push' && (endsWith(github.event.head_commit.message, '[signed-apk]') || contains(github.event.head_commit.message, '[private-sign]'))
     runs-on: ubuntu-latest
     outputs:
       available: ${{ steps.check.outputs.available }}

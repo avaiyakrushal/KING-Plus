@@ -673,7 +673,7 @@ assert 'private void chooseDirectVoice278()' in party and 'chooseDirectVoice278(
 assert 'setPositiveButton("2-person Mic",(d,w)->chooseDirectVoice278())' in party
 assert 'Send Test Gift • Free • Real recipient' in gifting and 'i.putExtra("openTestGift278",true)' in gifting
 assert 'if(openTestGift278&&chatVisible10068)' in chat
-assert 'Test gift saved on server • check recipient chat' in chat
+assert 'Gift sent' in chat
 assert 'round<0&&!sending)startPractice276();' not in hunt275
 print('PASS actual test gift path, separate direct voice fallback and server-only Hunt startup')
 

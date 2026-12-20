@@ -140,7 +140,7 @@ public class ChatActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this); head.setGravity(Gravity.CENTER_VERTICAL); head.setPadding(dp(10), dp(10), dp(8), dp(8)); head.setBackgroundColor(Color.WHITE);
         TextView back = label("‹", 38, DARK, false); back.setContentDescription("Back to Messages"); back.setGravity(Gravity.CENTER); back.setOnClickListener(v -> finish()); head.addView(back, new LinearLayout.LayoutParams(dp(46), dp(56)));
-        android.widget.FrameLayout avatarBox940=new android.widget.FrameLayout(this);peerAvatarFallback940=label(peerName==null||peerName.trim().isEmpty()?"K":peerName.trim().substring(0,1).toUpperCase(Locale.US),20,Color.WHITE,true);peerAvatarFallback940.setGravity(Gravity.CENTER);peerAvatarFallback940.setBackground(bg(PURPLE,28));avatarBox940.addView(peerAvatarFallback940,new android.widget.FrameLayout.LayoutParams(-1,-1));peerAvatarImage940=new android.widget.ImageView(this);peerAvatarImage940.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);avatarBox940.addView(peerAvatarImage940,new android.widget.FrameLayout.LayoutParams(-1,-1));GradientDrawable circle273=new GradientDrawable();circle273.setShape(GradientDrawable.OVAL);circle273.setColor(PURPLE);avatarBox940.setBackground(circle273);avatarBox940.setClipToOutline(true);avatarBox940.setContentDescription("Chat profile photo");avatarBox940.setOnClickListener(v->openPeerProfile940());head.addView(avatarBox940,new LinearLayout.LayoutParams(dp(46),dp(46)));
+        android.widget.FrameLayout avatarBox940=new android.widget.FrameLayout(this);peerAvatarFallback940=label(peerName==null||peerName.trim().isEmpty()?"K":KingProfileAvatar.firstGrapheme(peerName.trim()).toUpperCase(Locale.US),20,Color.WHITE,true);peerAvatarFallback940.setGravity(Gravity.CENTER);peerAvatarFallback940.setBackground(bg(PURPLE,28));avatarBox940.addView(peerAvatarFallback940,new android.widget.FrameLayout.LayoutParams(-1,-1));peerAvatarImage940=new android.widget.ImageView(this);peerAvatarImage940.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);avatarBox940.addView(peerAvatarImage940,new android.widget.FrameLayout.LayoutParams(-1,-1));GradientDrawable circle273=new GradientDrawable();circle273.setShape(GradientDrawable.OVAL);circle273.setColor(PURPLE);avatarBox940.setBackground(circle273);avatarBox940.setClipToOutline(true);peerAvatarImage940.setContentDescription("Chat profile photo");KingCrop247.round(peerAvatarImage940);avatarBox940.setOnClickListener(v->openPeerProfile940());head.addView(avatarBox940,new LinearLayout.LayoutParams(dp(46),dp(46)));
         if(cloudMode)KingWear316.watch(avatarBox940,peerUid,peerAvatarImage940);
         LinearLayout info = new LinearLayout(this); info.setOrientation(LinearLayout.VERTICAL); info.setPadding(dp(10), 0, 0, 0);info.setOnClickListener(v->openPeerProfile940());
         peerNameView940 = label(peerName, 17, DARK, true); peerNameView940.setSingleLine(true);peerNameView940.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(peerNameView940); status = label(cloudMode ? "Connecting…" : "Local / test chat", 12, 0xff777186, false);status.setMaxLines(2);info.addView(status);
@@ -776,7 +776,7 @@ public class ChatActivity extends Activity {
             Toast.makeText(this,"Local FREE Gift preview",Toast.LENGTH_SHORT).show();
             return true;
         }
-        if(!chatSessionCurrent10040()||!cloudBlocksLoaded10082||!KingNetwork.online(this)){Toast.makeText(this,"Connect to chat before sending test gifts",Toast.LENGTH_SHORT).show();return false;}
+        if(!chatSessionCurrent10040()||!cloudBlocksLoaded10082||!KingNetwork.online(this)){Toast.makeText(this,"Connect to chat before sending gifts",Toast.LENGTH_SHORT).show();return false;}
         if(directGiftPending972){Toast.makeText(this,"Gift delivery pending…",Toast.LENGTH_SHORT).show();return false;}
         if(!KingFreeGift973.validDirect(sender973,peerUid,qty)||db==null||
            chatId==null||chatId.isEmpty()||isFinishing()||isDestroyed()){
@@ -821,7 +821,7 @@ public class ChatActivity extends Activity {
                     directGiftPending972=false;
                     if(!chatSessionCurrent10040())return;
                     
-                    Toast.makeText(this,"Test gift saved on server • check recipient chat",Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,"Gift sent",Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(err973->{
                     if(!chatSessionCurrent10040()){directGiftPending972=false;return;}
