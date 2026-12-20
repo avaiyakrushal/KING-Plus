@@ -41,6 +41,7 @@ final class KingEntryTile326 extends View {
         super.onDetachedFromWindow();
     }
     private static Movie decode(Context context,String key){
+        if(KingCosmetics.svipItem(key,"Ride")>0)return KingEntranceView.loadRide330(context,key);
         if(!KingWelcomeGif294.ENTRY.equals(key))return KingEntranceView.loadVipEntry299(context,key);
         try(java.io.InputStream in=context.getAssets().open("welcome294/entry.gif.b64");
             android.util.Base64InputStream raw=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){

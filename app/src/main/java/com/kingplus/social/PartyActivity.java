@@ -6617,13 +6617,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             new String[]{"Ludo","Carrom","Chess","Diamond Hunt"},
             label->runPlayCenter(label),dialog,openedRoom290,openedVisit290,false);
         addToolHeading290(root,"More");
-        addToolGrid290(root,new String[]{"💞","🏆","🛡","🎒","🎙","🔊","👥","💎","▾","ⓘ","✨","💬"},
-            new String[]{"Pick Me","Ranking","Manage","My Backpack","Voice","Room audio","Invite","Recharge","Minimize","Room info","Entrances","Chat Effects"},
+        addToolGrid290(root,new String[]{"💞","🏆","🛡","🎒","🎙","🔊","👥","💎","▾","ⓘ","✨","💬","🏎"},
+            new String[]{"Pick Me","Ranking","Manage","My Backpack","Voice","Room audio","Invite","Recharge","Minimize","Room info","Entrances","Chat Effects","Rides"},
             label->{
                 switch(label){
                     case "Pick Me":pickMePanel940();break;
                     case "Ranking":roomRankingDialog();break;
                     case "Manage":moderationPanel();break;
+                    case "Rides":startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","Ride"));break;
                     case "Chat Effects":startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","Bubbles"));break;
                     case "Entrances":startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","Entrances"));break;
                     case "My Backpack":startActivity(new Intent(this,KingWardrobeActivity.class));break;
@@ -7333,12 +7334,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showRankEntry229(String actor,String name,int level,String effect,String frame){
-        // Use the catalog selection captured at join, even if the actor switches outfits later.
-        if(KingEntryTile326.animated(effect)){
-            showEntranceEffect730(name,level,0,effect,frame,"None");
-            return;
-        }
-        if("None".equals(effect)&&cloudRoom&&user!=null&&!user.getUid().equals(actor))return;
+        // Keep the join's exact banner, and read the ride from its server-owned profile field.
+        // A missing banner does not imply the guest also removed their ride.
         if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)){showRankEntryWithRide239(actor,name,level,effect,frame,"None");return;}
         final String room=roomId,viewer=user.getUid();final int visit=presenceGeneration967,binding=roomListenerGeneration982;final boolean[] done={false};
         Runnable fallback=()->{
@@ -7346,7 +7343,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             done[0]=true;
             String selectedEffect=KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect)?effect:"Welcome Sparkle";
             String selectedFrame=KingPublicStyle323.allowed(KingPublicStyle323.FRAME,frame)?frame:"Minimal Frame";
-            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(entries323.getOrDefault(actor,selectedEffect)),
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect)?effect:entries323.getOrDefault(actor,selectedEffect)),
                     verifiedFrames241.getOrDefault(actor,selectedFrame),"None");
         };
         partyJoinHandler977.postDelayed(fallback,2000);
@@ -7358,11 +7355,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 KingPublicStyle323.restore(this,doc);
                 fx=currentEntranceEffect();fr=KingCosmetics.frame(this);
             }
+            if(KingPublicStyle323.allowed(KingPublicStyle323.ENTRY,effect))fx=effect;
             showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
-        if(!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
+        if(KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0||!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
             showEntranceEffect730(name,level,cloudRoom?roomTier235(actor,chatVerifiedVip199.getOrDefault(actor,0)):0,effect,frame,ride);
             return;
         }
@@ -7440,7 +7438,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
-        if(KingEntryTile326.animated(effect)){
+        if(KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
             queueArrival329(name,effect,frame,ride);return;
         }
         try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame,ride);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}

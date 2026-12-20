@@ -76,7 +76,10 @@ public final class KingCosmetics {
         "Heartlock",
         "Sapphire Compass",
         "Infinite Aurora"};
+    private static final String[] RIDES330={"Golden Gallop","Neon Thunder","Crimson GT","Solar Eagle","Aurora Unicorn","Pearl Voyager","Sky Monarch","Jade Dragon","Nova Rocket","Imperial Coach"};
     static String displayName(String name){
+        int rideRank=svipItem(name,"Ride");
+        if(rideRank>0)return "SVIP "+rideRank+" • "+RIDES330[rideRank-1];
         if(name==null)return "";
         if(KingWelcomeGif294.FRAME.equals(name))return "Royal Welcome Wings";
         if(KingWelcomeGif294.BUBBLE.equals(name))return "Royal Welcome Chat";
