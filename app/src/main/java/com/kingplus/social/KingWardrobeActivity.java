@@ -277,6 +277,14 @@ public class KingWardrobeActivity extends Activity {
         showItem326("entranceEffect",key,KingCosmetics.effectEmoji(key),"",activeAccount(),key.equals(equippedEffect),KingEntranceView.entryLabel299(key));
     }
 
+    private android.widget.ImageView ridePoster342(String clip){
+        android.widget.ImageView poster=new android.widget.ImageView(this);
+        poster.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        try(java.io.InputStream in=getAssets().open("ride342/"+KingWolf333.index(clip)+".webp")){
+            poster.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+        }catch(java.io.IOException e){android.util.Log.w("KingRide","Preview missing",e);}
+        return poster;
+    }
     private void render(){
         if("Entrances".equals(category)||"Bubbles".equals(category)){gallery326();return;}
         grid326=null;group326=0;
@@ -312,11 +320,7 @@ public class KingWardrobeActivity extends Activity {
                     LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);
                     row.setGravity(Gravity.CENTER);row.setPadding(dp(5),dp(5),dp(5),dp(9));
                     row.setBackground(bg(wearing?0xff643413:0xff211734,14));
-                    android.widget.ImageView poster=new android.widget.ImageView(this);
-                    poster.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-                    try(java.io.InputStream in=getAssets().open("ride342/"+KingWolf333.index(clip)+".webp")){
-                        poster.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
-                    }catch(java.io.IOException e){android.util.Log.w("KingRide","Preview missing",e);}
+                    android.widget.ImageView poster=ridePoster342(clip);
                     row.addView(poster,new LinearLayout.LayoutParams(-1,dp(110)));
                     TextView label=tv(title,14,0xffffdc97,true);label.setGravity(Gravity.CENTER);
                     row.addView(label,new LinearLayout.LayoutParams(-1,-2));
@@ -439,9 +443,7 @@ public class KingWardrobeActivity extends Activity {
         else if("chatBubble".equals(field)){if(KingWelcomeGif294.BUBBLE.equals(name))art.setLayerType(View.LAYER_TYPE_SOFTWARE,null);art.setBackground(KingWelcomeGif294.BUBBLE.equals(name)?new KingWelcomeGif294(this,"bubble"):KingCosmetics.rewardTier(name)>0?KingCosmetics.bubble247(name,getResources().getDisplayMetrics().density):bg(KingCosmetics.bubbleColor(name),16));art.setTextColor(Color.WHITE);}
         if(!extraKind(field).isEmpty()){art.setBackground(KingCosmetics.idFrame(this,name));art.setTextColor(Color.WHITE);}
         if("ride".equals(field)){
-            KingEntryTile326 tile=new KingEntryTile326(this);
-            tile.setBackground(bg(0xff14102a,12));tile.bind(name);
-            row.addView(tile,new LinearLayout.LayoutParams(-1,dp(76)));
+            row.addView(ridePoster342(name),new LinearLayout.LayoutParams(-1,dp(76)));
         }else row.addView(art,new LinearLayout.LayoutParams(dp(88),dp(76)));
         String shownName299="entranceEffect".equals(field)?KingEntranceView.entryLabel299(name):KingCosmetics.displayName(name);
         TextView label=tv(shownName299+"\n"+(equipped?"Wearing":KingPublicStyle323.allowed(field,name)?"Free for everyone":gifted(field,name)?"Gifted":unlocked?"Permanent":"Requires "+requirement),13,INK,true);label.setGravity(Gravity.CENTER);

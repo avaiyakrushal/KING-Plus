@@ -7500,7 +7500,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(skipEntranceVisuals)return;
         if(KingWolf333.KEY.equals(effect)){
             queueArrival329(name,"None",frame,KingWolf333.video(ride)?ride:KingWolf333.KEY);
-            if(KingCosmetics.svipItem(ride,"Ride")>0)queueArrival329(name,"None",frame,ride);
             return;
         }
         if(KingWolf333.video(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
