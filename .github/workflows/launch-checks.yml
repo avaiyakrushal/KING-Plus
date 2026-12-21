@@ -38,6 +38,14 @@ jobs:
               registered={x['shaHash'].replace(':','').lower() for x in data['certificates']}
               print('APK SHA1 registered:', '200e2f71517c5df4400a7fdfb35c59534e7e5fff' in registered)
               print('APK SHA256 registered:', '7252744096b3f13612e2f534c2989eec7d0690c234fd2de41faec9f409510c6e' in registered)
+          import base64
+          fresh=get('firebase','v1beta1/projects/'+project+'/androidApps/'+app+'/config')
+          if 'configFileContents' in fresh:
+              clients=json.loads(base64.b64decode(fresh['configFileContents']))['client']
+              oauth=next(c for c in clients if c['client_info']['mobilesdk_app_id']==app).get('oauth_client',[])
+              print('Matching Android OAuth registration:',any(o.get('android_info',{}).get('certificate_hash','').lower()=='200e2f71517c5df4400a7fdfb35c59534e7e5fff' for o in oauth))
+              bundled=next(c for c in cfg['client'] if c['client_info']['mobilesdk_app_id']==app).get('oauth_client',[])
+              print('Current web client bundled:',any(o.get('client_type')==3 and o in bundled for o in oauth))
           voice=get('cloudfunctions','v2/projects/'+project+'/locations/us-central1/functions/partyVoice')
           if voice:
               sc=voice.get('serviceConfig',{})
@@ -50,6 +58,65 @@ jobs:
       - name: Read physical device catalog without starting a paid run
         if: always()
         run: gcloud firebase test android models list --project king-plus-2f365 --filter="form=PHYSICAL" --limit=3 --quiet
+  voice-probe:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[voice-probe340]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check voice as one temporary user and remove that account
+        run: |
+          python3 -I - <<'PY'
+          import json, urllib.request, urllib.error, secrets, time
+          cfg=json.load(open("app/google-services.json"))
+          assert cfg["project_info"]["project_id"]=="king-plus-2f365"
+          client=next(c for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.kingplus.social')
+          key=client['api_key'][0]['current_key']
+          def call(url,data,auth=None):
+              headers={'Content-Type':'application/json'}
+              if auth: headers['Authorization']='Bearer '+auth
+              req=urllib.request.Request(url,data=json.dumps(data).encode(),headers=headers)
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as response: return json.load(response)
+              except urllib.error.HTTPError as e:
+                  try: reason=json.load(e)['error'].get('message','').split(' : ')[0]
+                  except Exception: reason=''
+                  allowed={'ADMIN_ONLY_OPERATION','OPERATION_NOT_ALLOWED','USER_NOT_FOUND','INVALID_ID_TOKEN','CONFIGURATION_NOT_FOUND','TOO_MANY_ATTEMPTS_TRY_LATER','EMAIL_NOT_FOUND','INVALID_LOGIN_CREDENTIALS'}
+                  raise RuntimeError(reason if reason in allowed else 'HTTP '+str(e.code)) from None
+          def account(action,data):
+              return call('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+key,data)
+          try:
+              user=account("signUp",{"returnSecureToken":True})
+          except RuntimeError as e:
+              if str(e) not in ('ADMIN_ONLY_OPERATION','OPERATION_NOT_ALLOWED'):raise
+              user=account("signUp",dict(returnSecureToken=True,email='qa-'+secrets.token_hex(14)+'@example.com',password=secrets.token_urlsafe(32)))
+          token=user['idToken']
+          print('Temporary sign-in succeeded')
+          try:
+              result=call('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{'data':{'action':'config'}},token)['result']
+              print('Signed-in voice response, enabled:',result.get('enabled'))
+              print('Cloudflare provider:',result.get('provider')=='cloudflare')
+              print('Provider flags pending:', 'not activated' in result.get('message',''))
+              print('Provider credentials missing:', 'credentials are missing' in result.get('message',''))
+              if result.get('enabled') is not True: raise SystemExit('Voice provider not ready')
+          finally:
+              for attempt in range(3):
+                  try:
+                      account('delete',{'idToken':token})
+                      print('Temporary account deleted')
+                      break
+                  except Exception as e:
+                      if str(e)=='USER_NOT_FOUND':break
+                      if attempt==2:raise
+                      time.sleep(1)
+              try: remaining=account('lookup',{'idToken':token}).get('users',[])
+              except RuntimeError as e:
+                  if str(e) not in ('USER_NOT_FOUND','INVALID_ID_TOKEN'):raise
+                  remaining=[]
+              if remaining: raise SystemExit('Deletion unconfirmed')
+              print('Account removal verified')
+          PY
   emulator:
     runs-on: ubuntu-24.04
     steps:
