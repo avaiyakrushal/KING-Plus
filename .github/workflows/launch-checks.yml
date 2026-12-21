@@ -53,7 +53,8 @@ jobs:
               for key in ['CLOUDFLARE_VOICE_ENABLED','CLOUDFLARE_ZERO_COST_VERIFIED']:
                   print(key,sc.get('environmentVariables',{}).get(key,'false').lower()=='true')
               print('Voice credentials bound:',{'CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET'} <= {x['key'] for x in sc.get('secretEnvironmentVariables',[])})
-          if 'certificates' not in data or not voice: raise SystemExit('Incomplete service verification')
+          if 'certificates' not in data or 'configFileContents' not in fresh: raise SystemExit('Incomplete Firebase verification')
+          if not voice: print('::warning::Cloud Functions metadata unavailable. Check the authenticated voice probe separately.')
           PY
       - name: Read physical device catalog without starting a paid run
         if: always()
@@ -90,7 +91,10 @@ jobs:
               const a=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,returnSecureToken:true}),signal:AbortSignal.timeout(20000)});
               console.log('Temporary sign-in HTTP',a.status);
               const user=await a.json();
-              if(!a.ok||user.localId!==uid||!user.idToken)throw Error();
+              if(!a.ok||!user.idToken)throw Error();
+              const verified=await auth.verifyIdToken(user.idToken);
+              if(verified.uid!==uid)throw Error();
+              console.log('Temporary user identity verified');
               const r=await fetch('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.idToken},body:JSON.stringify({data:{action:'config'}}),signal:AbortSignal.timeout(45000)});
               console.log('Voice HTTP',r.status);
               if(!r.ok)throw Error();
