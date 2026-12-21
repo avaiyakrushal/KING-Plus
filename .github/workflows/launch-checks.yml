@@ -1,0 +1,68 @@
+name: KING Plus launch checks
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: [.github/workflows/launch-checks.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  services:
+    if: github.ref == 'refs/heads/work/king-bolohi-parity-start'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Read only Firebase registration and voice availability
+        run: |
+          python3 -I - <<'PY'
+          import json, subprocess, urllib.request, urllib.error
+          token=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip()
+          project='king-plus-2f365'
+          def get(host,path):
+              req=urllib.request.Request('https://'+host+'.googleapis.com/'+path,headers={'Authorization':'Bearer '+token})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  print(host,'HTTP',e.code)
+                  return {}
+          cfg=json.load(open('app/google-services.json'))
+          info=next(c['client_info'] for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.kingplus.social')
+          app=info['mobilesdk_app_id']
+          data=get('firebase','v1beta1/projects/'+project+'/androidApps/'+app+'/sha')
+          if 'certificates' in data:
+              registered={x['shaHash'].replace(':','').lower() for x in data['certificates']}
+              print('APK SHA1 registered:', '200e2f71517c5df4400a7fdfb35c59534e7e5fff' in registered)
+              print('APK SHA256 registered:', '7252744096b3f13612e2f534c2989eec7d0690c234fd2de41faec9f409510c6e' in registered)
+          voice=get('cloudfunctions','v2/projects/'+project+'/locations/us-central1/functions/partyVoice')
+          if voice:
+              sc=voice.get('serviceConfig',{})
+              print('partyVoice active:',voice.get('state')=='ACTIVE')
+              for key in ['CLOUDFLARE_VOICE_ENABLED','CLOUDFLARE_ZERO_COST_VERIFIED']:
+                  print(key,sc.get('environmentVariables',{}).get(key,'false').lower()=='true')
+              print('Voice credentials bound:',{'CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET'} <= {x['key'] for x in sc.get('secretEnvironmentVariables',[])})
+          if 'certificates' not in data or not voice: raise SystemExit('Incomplete service verification')
+          PY
+      - name: Read physical device catalog without starting a paid run
+        if: always()
+        run: gcloud firebase test android models list --project king-plus-2f365 --filter="form=PHYSICAL" --limit=3 --quiet
+  emulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - run: |
+          for suite in cloudflare-voice-v10066 ludo-rules party-ludo-firestore carrom-party162 hunt312; do
+            tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/$suite.test.mjs"
+          done
