@@ -65,58 +65,52 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check voice as one temporary user and remove that account
+      - name: Install Firebase Admin
+        run: npm ci --ignore-scripts --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Verify voice with a temporary unprivileged account
+        working-directory: functions
         run: |
-          python3 -I - <<'PY'
-          import json, urllib.request, urllib.error, secrets, time
-          cfg=json.load(open("app/google-services.json"))
-          assert cfg["project_info"]["project_id"]=="king-plus-2f365"
-          client=next(c for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.kingplus.social')
-          key=client['api_key'][0]['current_key']
-          def call(url,data,auth=None):
-              headers={'Content-Type':'application/json'}
-              if auth: headers['Authorization']='Bearer '+auth
-              req=urllib.request.Request(url,data=json.dumps(data).encode(),headers=headers)
-              try:
-                  with urllib.request.urlopen(req,timeout=30) as response: return json.load(response)
-              except urllib.error.HTTPError as e:
-                  try: reason=json.load(e)['error'].get('message','').split(' : ')[0]
-                  except Exception: reason=''
-                  allowed={'ADMIN_ONLY_OPERATION','OPERATION_NOT_ALLOWED','USER_NOT_FOUND','INVALID_ID_TOKEN','CONFIGURATION_NOT_FOUND','TOO_MANY_ATTEMPTS_TRY_LATER','EMAIL_NOT_FOUND','INVALID_LOGIN_CREDENTIALS'}
-                  raise RuntimeError(reason if reason in allowed else 'HTTP '+str(e.code)) from None
-          def account(action,data):
-              return call('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+key,data)
-          try:
-              user=account("signUp",{"returnSecureToken":True})
-          except RuntimeError as e:
-              if str(e) not in ('ADMIN_ONLY_OPERATION','OPERATION_NOT_ALLOWED'):raise
-              user=account("signUp",dict(returnSecureToken=True,email='qa-'+secrets.token_hex(14)+'@example.com',password=secrets.token_urlsafe(32)))
-          token=user['idToken']
-          print('Temporary sign-in succeeded')
-          try:
-              result=call('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{'data':{'action':'config'}},token)['result']
-              print('Signed-in voice response, enabled:',result.get('enabled'))
-              print('Cloudflare provider:',result.get('provider')=='cloudflare')
-              print('Provider flags pending:', 'not activated' in result.get('message',''))
-              print('Provider credentials missing:', 'credentials are missing' in result.get('message',''))
-              if result.get('enabled') is not True: raise SystemExit('Voice provider not ready')
-          finally:
-              for attempt in range(3):
-                  try:
-                      account('delete',{'idToken':token})
-                      print('Temporary account deleted')
-                      break
-                  except Exception as e:
-                      if str(e)=='USER_NOT_FOUND':break
-                      if attempt==2:raise
-                      time.sleep(1)
-              try: remaining=account('lookup',{'idToken':token}).get('users',[])
-              except RuntimeError as e:
-                  if str(e) not in ('USER_NOT_FOUND','INVALID_ID_TOKEN'):raise
-                  remaining=[]
-              if remaining: raise SystemExit('Deletion unconfirmed')
-              print('Account removal verified')
-          PY
+          node <<'JS'
+          const {initializeApp,cert}=require("firebase-admin/app");
+          const {getAuth}=require("firebase-admin/auth");
+          const fs=require('node:fs');
+          const creds=JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS));
+          if(creds.project_id!=='king-plus-2f365')throw Error('Wrong project');
+          const auth=getAuth(initializeApp({credential:cert(creds)}));
+          const uid='voiceQA_'+require('node:crypto').randomUUID().replaceAll('-','');
+          const key=require('../app/google-services.json').client.find(c=>c.client_info.android_client_info.package_name==='com.kingplus.social').api_key[0].current_key;
+          async function test(){
+            await auth.createUser({uid});
+            console.log('Temporary account created');
+            try{
+              const t=await auth.createCustomToken(uid);
+              const a=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,returnSecureToken:true}),signal:AbortSignal.timeout(20000)});
+              console.log('Temporary sign-in HTTP',a.status);
+              const user=await a.json();
+              if(!a.ok||user.localId!==uid||!user.idToken)throw Error();
+              const r=await fetch('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.idToken},body:JSON.stringify({data:{action:'config'}}),signal:AbortSignal.timeout(45000)});
+              console.log('Voice HTTP',r.status);
+              if(!r.ok)throw Error();
+              const {result}=await r.json();
+              console.log('Voice enabled:',result.enabled===true);
+              console.log('Cloudflare provider:',result.provider==='cloudflare');
+              console.log('Provider flags pending:',String(result.message).includes('not activated'));
+              console.log('Provider credentials missing:',String(result.message).includes('credentials are missing'));
+              if(result.enabled!==true)process.exitCode=1;
+            }finally{
+              for(let n=0;n<3;n++){
+                try{await auth.deleteUser(uid);break}
+                catch(e){if(e.code==='auth/user-not-found')break;if(n===2)throw e}
+              }
+              await auth.getUser(uid).then(()=>{throw Error()},e=>{if(e.code!=='auth/user-not-found')throw e});
+              console.log('Account removal verified');
+            }
+          }
+          test().catch(e=>{console.error('Probe failed',String(e.code||'check failed').slice(0,55));process.exitCode=1});
+          JS
   emulator:
     runs-on: ubuntu-24.04
     steps:
