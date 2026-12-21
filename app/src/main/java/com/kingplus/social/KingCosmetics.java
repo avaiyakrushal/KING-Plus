@@ -76,7 +76,7 @@ public final class KingCosmetics {
         "Heartlock",
         "Sapphire Compass",
         "Infinite Aurora"};
-    private static final String[] RIDES330={"Golden Gallop","Neon Thunder","Crimson GT","Solar Eagle","Aurora Unicorn","Pearl Voyager","Sky Monarch","Jade Dragon","Nova Rocket","Imperial Coach"};
+    private static final String[] RIDES330={"Royal Stallion","Neon Thunder","Crimson GT","Sky Monarch","Jade Dragon"};
     static String displayName(String name){
         int rideRank=svipItem(name,"Ride");
         if(rideRank>0)return "SVIP "+rideRank+" • "+RIDES330[rideRank-1];
@@ -94,14 +94,14 @@ public final class KingCosmetics {
     }
     private static String royalKey(String name){return name==null?"":name.replace(" Arrival "," Royal ").replace(" Bubble "," Royal ").replace(" Ride "," Royal ").replace(" Wave "," Royal ").replace(" Banner "," Royal ").replace(" Card "," Royal ").replace(" Room "," Royal ");}
     public static String[] svipItems(String kind){
-        String[] out=new String[11];out[0]="None";for(int i=1;i<=10;i++)out[i]="SVIP "+kind+" "+i;return out;
+        String[] out=new String["Ride".equals(kind)?KingWolf333.COUNT+1:11];out[0]="None";for(int i=1;i<out.length;i++)out[i]="SVIP "+kind+" "+i;return out;
     }
     static int svipItem(String name,String kind){
         if(name==null||!name.startsWith("SVIP "+kind+" "))return 0;
-        int n=rewardTier(name);return n>=1&&n<=10&&name.equals("SVIP "+kind+" "+n)?n:0;
+        int n=rewardTier(name);return n>=1&&n<=("Ride".equals(kind)?KingWolf333.COUNT:10)&&name.equals("SVIP "+kind+" "+n)?n:0;
     }
     static boolean extraUnlocked(String name,String kind,LevelSystem.Snapshot s){return "None".equals(name)||(svipItem(name,kind)>0&&LevelSystem.svipFor(s.vipLevel)>=svipItem(name,kind));}
-    static String rideIcon(String name){int n=svipItem(name,"Ride");return n==0?"":new String[]{"🐎","🏍","🏎","🦅","🦄","🛥","✈","🐉","🚀","👑"}[n-1];}
+    static String rideIcon(String name){int n=svipItem(name,"Ride");return n==0?"":new String[]{"🐎","🏍","🏎","✈","🐉"}[n-1];}
     static int rewardTier(String name){return royalTier(royalKey(name));}
     static boolean rewardUnlocked(String name,LevelSystem.Snapshot s){return rewardTier(name)>0&&unlockedFrame(royalKey(name),s);}
     static int design(String name){

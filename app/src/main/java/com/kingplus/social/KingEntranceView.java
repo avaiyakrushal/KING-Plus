@@ -20,7 +20,7 @@ public class KingEntranceView extends android.widget.FrameLayout {
     private android.graphics.Movie vipEntry299,ride330;
     static android.graphics.Movie loadRide330(Context context,String key){
         int rank=KingCosmetics.svipItem(key,"Ride");
-        if(rank==0)return null;
+        if(rank==0||KingWolf333.video(key))return null;
         String path=String.format(java.util.Locale.ROOT,"ride330/%02d.gif.b64",rank);
         try(java.io.InputStream in=context.getAssets().open(path);
             android.util.Base64InputStream bytes=new android.util.Base64InputStream(in,android.util.Base64.DEFAULT)){

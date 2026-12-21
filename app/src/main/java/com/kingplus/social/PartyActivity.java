@@ -7406,7 +7406,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             // A stale local None must not mask a saved video on another device.
             if(!viewer.equals(actor))fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY);
-            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingWolf333.video(doc.get(KingWolf333.FIELD))?doc.getString(KingWolf333.FIELD):KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){

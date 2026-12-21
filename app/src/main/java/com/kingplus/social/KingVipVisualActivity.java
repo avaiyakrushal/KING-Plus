@@ -111,7 +111,7 @@ public class KingVipVisualActivity extends Activity {
         card.setPadding(dp(10),dp(14),dp(10),dp(14));
         GradientDrawable surface=grad(shade249(gem,.54f),0xff20132e,20);
         surface.setStroke(dp(1),gem);card.setBackground(surface);
-        TextView emblem=tv(svip249?KingCosmetics.rideIcon("SVIP Ride "+target/3):"♛",31,0xffffe9ac,true);
+        TextView emblem=tv(svip249&&target/3<=KingWolf333.COUNT?KingCosmetics.rideIcon("SVIP Ride "+target/3):"♛",31,0xffffe9ac,true);
         emblem.setGravity(Gravity.CENTER);
         if(target>0)emblem.setBackground(KingCosmetics.avatarFrame(this,frameKey,false));
         card.addView(emblem,new LinearLayout.LayoutParams(dp(100),dp(100)));
@@ -191,7 +191,8 @@ public class KingVipVisualActivity extends Activity {
             card.setBackground(KingCosmetics.profileCard(this,"SVIP Card "+sv));
             card.setOnClickListener(v->extra249("Card",sv,frame,entry));body.addView(card);
             for(String[] item:new String[][]{{"Ride","Ride"},{"Mic Wave","Wave"},{"Gift Banner","Banner"},{"Room Frame","Room"}}){
-                TextView line=tv(item[0]+"   •   SVIP "+item[1]+" "+sv+"   ›",14,Color.WHITE,false);
+                if("Ride".equals(item[1])&&sv>KingWolf333.COUNT)continue;
+                TextView line=tv(item[0]+"   •   "+KingCosmetics.displayName("SVIP "+item[1]+" "+sv)+"   ›",14,Color.WHITE,false);
                 line.setOnClickListener(v->extra249(item[1],sv,frame,entry));body.addView(line);
             }
         }else body.addView(tv("Profile cards, rides, waves, banners and room frames start at VIP 3.",13,Color.WHITE,false));
@@ -202,7 +203,7 @@ public class KingVipVisualActivity extends Activity {
             for(int n=1;n<=tier;n++){
                 list.append("\n\nVIP ").append(n).append(" • Bubble ").append(n);if(n%2==0)list.append(" • ").append(KingCosmetics.displayName("VIP Royal "+n)).append(" • ").append(KingEntranceView.entryLabel299("VIP Arrival "+n));
                 if(n<extras.length&&!extras[n].isEmpty())list.append("\n").append(extras[n]);
-                if(n%3==0)list.append("\nSVIP ").append(n/3).append(" • Frame, Bubble, Arrival, Ride, Card, Wave, Banner, Room Frame");
+                if(n%3==0)list.append("\nSVIP ").append(n/3).append(" • Frame, Bubble, Arrival"+(n/3<=KingWolf333.COUNT?", Ride":"")+", Card, Wave, Banner, Room Frame");
             }
             new android.app.AlertDialog.Builder(this).setTitle((svip249?"SVIP "+sv:"VIP "+tier)+" • Included styles").setMessage(list.toString()).setPositiveButton("Close",null).show();
         });body.addView(details);

@@ -8,7 +8,7 @@ test('server reward ownership and unknown fields',()=>{assert.equal(eligible('eq
 
 test('all earned frame, bubble and arrival rewards match levels',()=>{for(const [field,kind] of [['equippedFrame','Royal'],['chatBubble','Bubble'],['entranceEffect','Arrival']]){for(let i=1;i<=60;i++){assert.equal(eligible(field,`User ${kind} ${i}`,i,0),true);assert.equal(eligible(field,`User ${kind} ${i}`,i-1,0),false);}for(let i=1;i<=30;i++){assert.equal(eligible(field,`VIP ${kind} ${i}`,1,i),true);assert.equal(eligible(field,`VIP ${kind} ${i}`,1,i-1),false);}for(let i=1;i<=10;i++){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),true);assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3-1),false);}}assert.equal(eligible('chatBubble','VIP Royal 1',60,30),false);});
 
-test('SVIP extra rewards are independent and cannot be equipped early',()=>{for(const [field,kind] of [['ride','Ride'],['micWave','Wave'],['giftBanner','Banner']]){assert.equal(eligible(field,'None',1,0),true);for(let i=1;i<=10;i++){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),true);assert.equal(eligible(field,`SVIP ${kind} ${i}`,60,i*3-1),false);}assert.equal(eligible(field,`SVIP ${kind} 11`,60,30),false);}assert.equal(eligible('giftBanner','SVIP Ride 1',60,30),false);});
+test('SVIP extra rewards are independent and cannot be equipped early',()=>{for(const [field,kind] of [['ride','Ride'],['micWave','Wave'],['giftBanner','Banner']]){assert.equal(eligible(field,'None',1,0),true);for(let i=1;i<=10;i++){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),field!=='ride'||i<=5);assert.equal(eligible(field,`SVIP ${kind} ${i}`,60,i*3-1),false);}assert.equal(eligible(field,`SVIP ${kind} 11`,60,30),false);}assert.equal(eligible('giftBanner','SVIP Ride 1',60,30),false);});
 
 test('profile and room frames are SVIP-verified and separate',()=>{for(let i=1;i<=10;i++){for(const [field,kind] of [['profileCard','Card'],['roomFrameReward','Room']]){assert.equal(eligible(field,`SVIP ${kind} ${i}`,1,i*3),true);assert.equal(eligible(field,`SVIP ${kind} ${i}`,60,i*3-1),false);}}assert.equal(eligible('profileCard','SVIP Room 1',60,30),false);});
 
@@ -87,7 +87,7 @@ test('All 40 tier previews use unique names and valid reward sets at the exact t
    if(prefix==='SVIP')Object.assign(kinds,{ride:'Ride',profileCard:'Card',micWave:'Wave',giftBanner:'Banner',roomFrameReward:'Room'});
    for(const [field,kind] of Object.entries(kinds)){
     const name=prefix+' '+kind+' '+n;
-    assert.equal(eligible(field,name,1,vip),true);
+    assert.equal(eligible(field,name,1,vip),field!=='ride'||n<=5);
     assert.equal(eligible(field,name,60,vip-1),false);
    }
   }

@@ -36,7 +36,7 @@ final class KingPublicStyle323 {
             Object legacy=doc.get(field);
             if(ENTRY.equals(field)&&(legacy==null||"Welcome Sparkle".equals(legacy))){
                 // Do not add a second default animation to a configured ride.
-                if(doc.contains(KingWolf333.FIELD)||KingCosmetics.svipItem(doc.getString("ride"),"Ride")>0)return "None";
+                if(KingCosmetics.svipItem(doc.getString("ride"),"Ride")>0)return "None";
                 return KingWolf333.KEY;
             }
             // An explicit Minimal Frame selection above always wins, including Remove.
