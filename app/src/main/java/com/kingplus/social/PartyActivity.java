@@ -7406,7 +7406,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             // A stale local None must not mask a saved video on another device.
             if(!viewer.equals(actor))fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY);
-            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingWolf333.KEY.equals(doc.get(KingWolf333.FIELD))?KingWolf333.KEY:KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingWolf333.video(doc.get(KingWolf333.FIELD))?doc.getString(KingWolf333.FIELD):KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
@@ -7414,7 +7414,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             showEntranceEffect730(name,level,0,effect,frame,ride);
             return;
         }
-        if(KingWolf333.KEY.equals(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0||!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
+        if(KingWolf333.video(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0||!cloudRoom||user==null||db==null||!KingDocumentId10036.valid(actor)||chatVerifiedVip199.containsKey(actor)){
             showEntranceEffect730(name,level,cloudRoom?roomTier235(actor,chatVerifiedVip199.getOrDefault(actor,0)):0,effect,frame,ride);
             return;
         }
@@ -7492,18 +7492,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ride){
-        if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&!KingWolf333.KEY.equals(ride)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
+        if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&!KingWolf333.video(ride)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
         loadRoomPersonalSettings();
         if(!skipEntranceSound)KingSoundFx.join(this);
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
         if(KingWolf333.KEY.equals(effect)){
-            queueArrival329(name,"None",frame,KingWolf333.KEY);
+            queueArrival329(name,"None",frame,KingWolf333.video(ride)?ride:KingWolf333.KEY);
             if(KingCosmetics.svipItem(ride,"Ride")>0)queueArrival329(name,"None",frame,ride);
             return;
         }
-        if(KingWolf333.KEY.equals(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
+        if(KingWolf333.video(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
             queueArrival329(name,effect,frame,ride);return;
         }
         try{KingEntranceView fx=new KingEntranceView(this,name,effect,frame,ride);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);liveEmojiStageV530.addView(fx,lp);fx.start(()->{try{if(liveEmojiStageV530!=null&&fx.getParent()==liveEmojiStageV530)liveEmojiStageV530.removeView(fx);}catch(Exception ignored){}});}catch(Exception e){android.util.Log.e("KINGPlusParty","Entrance overlay failed",e);}

@@ -136,6 +136,7 @@ public final class LiveEmojiView extends View {
 
     // Deterministic frame rendering is also used by the real Android preview test.
     private KingGifArt left236,right236;
+    private KingPair341 pair341;
     void drawFrame(Canvas c,float t){
         if(!checked321){
             checked321=true;
@@ -152,6 +153,8 @@ public final class LiveEmojiView extends View {
             drawFace(c,t,kind);return;
         }
         if(expression>=202&&expression<=204){
+            if(pair341==null)pair341=new KingPair341(getContext());
+            if(pair341.draw(c,expression-202,getWidth(),getHeight(),t))return;
             if(left236==null)left236=KingGifArt.emoji(getContext(),expression==202?200:expression==203?7:40);
             if(right236==null)right236=KingGifArt.emoji(getContext(),expression==202?201:expression==203?2:41);
             float side=Math.min(getWidth(),getHeight()),x=getWidth()/2f,y=getHeight()/2f;

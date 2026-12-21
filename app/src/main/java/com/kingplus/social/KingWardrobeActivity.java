@@ -78,7 +78,7 @@ public class KingWardrobeActivity extends Activity {
         loading=true;profileLoaded=false;ownerCatalog=false;verifiedCollection=false;gifts=java.util.Collections.emptyMap();progress=new LevelSystem.Snapshot(1,0,0,0);status="Loading verified account collection…";render();
         db.collection("public_profiles").document(me.getUid()).get(Source.SERVER).addOnSuccessListener(doc->{
             if(!activeAccount()||loadedAt!=saveRevision323)return;
-            wolfEquipped=KingWolf333.KEY.equals(doc.get(KingWolf333.FIELD));
+            cinematicRide=KingWolf333.video(doc.get(KingWolf333.FIELD))?doc.getString(KingWolf333.FIELD):"";
             equippedFrame=known(KingPublicStyle323.read(doc,"equippedFrame"),KingCosmetics.FRAMES,"Minimal Frame");
             equippedEffect=known(KingPublicStyle323.read(doc,"entranceEffect"),KingCosmetics.EFFECTS,"None");
             equippedBubble=known(KingPublicStyle323.read(doc,"chatBubble"),KingCosmetics.BUBBLES,"Classic Purple");
@@ -293,24 +293,29 @@ public class KingWardrobeActivity extends Activity {
         chat.setGravity(Gravity.CENTER);chat.setBackground(bg(0xff30234c,14));
         chat.setOnClickListener(v->{category="Bubbles";render();});
         body.addView(chat,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView rides=tv("Riding Effects   •   10 animated + Desert Wolf   ›",15,0xffffd68e,true);
+        TextView rides=tv("Riding Effects   •   10 animated + 2 video rides   ›",15,0xffffd68e,true);
         rides.setGravity(Gravity.CENTER);rides.setBackground(bg(0xff402447,14));
         rides.setOnClickListener(v->{category="Ride";pageIndex=0;render();});
         if(!"Ride".equals(category))body.addView(rides,new LinearLayout.LayoutParams(-1,dp(50)));
         if(!loading&&activeAccount()){
             if("Ride".equals(category)){
-                TextView wolf=tv("Desert Wolf   •   "+(wolfEquipped?"Wearing":"Free video ride")+"   ›",16,0xffffd693,true);
-                wolf.setGravity(Gravity.CENTER);wolf.setBackground(bg(0xff321f16,14));
-                body.addView(wolf,new LinearLayout.LayoutParams(-1,dp(66)));
-                wolf.setOnClickListener(v->{
-                    android.widget.FrameLayout stage=new android.widget.FrameLayout(this);
-                    stage.setBackgroundColor(Color.BLACK);stage.setMinimumHeight(dp(300));
-                    KingEntranceView demo=new KingEntranceView(this,"Desert Wolf","None","Minimal Frame",KingWolf333.KEY);
-                    stage.addView(demo,new android.widget.FrameLayout.LayoutParams(-1,dp(340)));
-                    new AlertDialog.Builder(this).setView(stage).setNegativeButton("Close",null)
-                        .setPositiveButton(wolfEquipped?"Remove":"Use this item",(d,w)->setWolf333(!wolfEquipped)).show();
-                    demo.start(()->{});
-                });
+                for(String clip:new String[]{KingWolf333.HORSE,KingWolf333.KEY}){
+                    boolean wearing=clip.equals(cinematicRide);
+                    TextView row=tv(clip+"   •   "+(wearing?"Wearing":"Free video ride")+"   ›",16,0xffffd693,true);
+                    row.setGravity(Gravity.CENTER);row.setBackground(bg(0xff321f16,14));
+                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(60));
+                    lp.bottomMargin=dp(6);body.addView(row,lp);
+                    row.setOnClickListener(v->{
+                        if(loading||saving||!activeAccount())return;
+                        android.widget.FrameLayout stage=new android.widget.FrameLayout(this);
+                        stage.setBackgroundColor(0xff14102a);
+                        KingEntranceView demo=new KingEntranceView(this,KingEntranceView.previewName299(),"None","Minimal Frame",clip);
+                        stage.addView(demo,new android.widget.FrameLayout.LayoutParams(-1,dp(370)));
+                        new AlertDialog.Builder(this).setTitle(clip+" • Room entry").setView(stage).setNegativeButton("Close",null)
+                            .setPositiveButton(wearing?"Remove":"Use this item",(d,w)->setVideo341(wearing?"":clip)).show();
+                        stage.post(()->demo.start(null));
+                    });
+                }
             }else{
                 TextView free=tv("Royal Welcome Wings   •   Free forever   ›",15,0xff664115,true);
                 free.setGravity(Gravity.CENTER);free.setBackground(bg(0xffffedbf,14));
@@ -388,7 +393,7 @@ public class KingWardrobeActivity extends Activity {
         section(title);for(String name:KingCosmetics.svipItems(kind)){
             if("None".equals(name))continue;
             addItem(field,name,"Ride".equals(kind)?KingCosmetics.rideIcon(name):"Wave".equals(kind)?"∿":"✦",
-                "SVIP "+KingCosmetics.svipItem(name,kind),KingCosmetics.extraUnlocked(name,kind,progress),(!"ride".equals(field)||!wolfEquipped)&&name.equals(extraEquipped.get(field)));
+                "SVIP "+KingCosmetics.svipItem(name,kind),KingCosmetics.extraUnlocked(name,kind,progress),(!"ride".equals(field)||cinematicRide.isEmpty())&&name.equals(extraEquipped.get(field)));
         }
     }
     private boolean gifted(String field,String name){
@@ -454,19 +459,19 @@ public class KingWardrobeActivity extends Activity {
             dialog.show();
     }
 
-    private boolean wolfEquipped;
-    private void setWolf333(boolean on){
+    private String cinematicRide="";
+    private void setVideo341(String clip){
         if(saving||!activeAccount())return;
         saving=true;status="Saving riding effect…";render();
         Map<String,Object> patch=new HashMap<>();
-        patch.put("uid",me.getUid());patch.put(KingWolf333.FIELD,on?KingWolf333.KEY:"");
+        patch.put("uid",me.getUid());patch.put(KingWolf333.FIELD,clip);
         db.collection("public_profiles").document(me.getUid()).set(patch,com.google.firebase.firestore.SetOptions.merge())
             .addOnCompleteListener(t->{
                 if(!activeAccount())return;
                 saving=false;
                 if(t.isSuccessful()){
-                    wolfEquipped=on;setResult(RESULT_OK);
-                    status=on?"Desert Wolf • ready for your next room entry":"Previous ride restored";
+                    cinematicRide=clip;setResult(RESULT_OK);
+                    status=!clip.isEmpty()?clip+" • ready for your next room entry":"Previous ride restored";
                 }else status="Could not sync ride. Please retry.";
                 toast(status);render();
             });
@@ -510,7 +515,7 @@ public class KingWardrobeActivity extends Activity {
             if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
             else if(!extraKind(field).isEmpty())extraEquipped.put(field,name);
 
-            if("ride".equals(field)&&wolfEquipped){saving=false;setWolf333(false);return;}
+            if("ride".equals(field)&&!cinematicRide.isEmpty()){saving=false;setVideo341("");return;}
             saving=false;status=KingCosmetics.displayName(name)+" • synced to your account"+("roomFrameReward".equals(field)?" • apply from your Party room controls":"");render();
         }).addOnFailureListener(this,e->{if(!activeAccount())return;saving=false;status=e instanceof com.google.firebase.functions.FirebaseFunctionsException&&((com.google.firebase.functions.FirebaseFunctionsException)e).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED?"Server denied this reward. Refresh account permissions.":"Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
     }

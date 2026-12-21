@@ -83,8 +83,8 @@ public class KingEntranceView extends android.widget.FrameLayout {
     }
     public KingEntranceView(Context c,String name,String effect,String frame){this(c,name,effect,frame,"None");}
     public KingEntranceView(Context c,String name,String effect,String frame,String ride){super(c);setWillNotDraw(false);
-        if(KingWolf333.KEY.equals(ride)){
-            KingWolf333 wolf=new KingWolf333(c);
+        if(KingWolf333.video(ride)){
+            KingWolf333 wolf=new KingWolf333(c,ride);
             addView(wolf,new android.widget.FrameLayout.LayoutParams(1,1,android.view.Gravity.CENTER));
             if(KingEntryTile326.animated(effect)){
                 KingEntranceView companion=new KingEntranceView(c,name,effect,frame,"None");
@@ -92,9 +92,9 @@ public class KingEntranceView extends android.widget.FrameLayout {
                 companion.start(()->{});
             }
         }
-        this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);ride330=loadRide330(c,ride);if(!KingWolf333.KEY.equals(ride)&&(ride330!=null||vipEntry299!=null||welcomeGif!=null))setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
+        this.ride=ride;this.name=name==null?"Guest":name;this.effect=effect==null?"Welcome Sparkle":effect;this.frame=frame==null?"Minimal Frame":frame;if(KingWelcomeGif294.ENTRY.equals(this.effect))welcomeGif=new KingWelcomeGif294(c,"entry");vipEntry299=loadVipEntry299(c,this.effect);ride330=loadRide330(c,ride);if(!KingWolf333.video(ride)&&(ride330!=null||vipEntry299!=null||welcomeGif!=null))setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.DEFAULT_BOLD);for(int i=0;i<px.length;i++){px[i]=rnd.nextFloat();py[i]=rnd.nextFloat();speed[i]=.5f+rnd.nextFloat()*1.5f;}setClickable(false);}
     @Override protected void onMeasure(int widthSpec,int heightSpec){
-        if(KingWolf333.KEY.equals(ride)){
+        if(KingWolf333.video(ride)){
             int h=MeasureSpec.getSize(heightSpec),side=Math.min(MeasureSpec.getSize(widthSpec),Math.round(h*.72f));
             View video=getChildAt(0);
             video.getLayoutParams().width=video.getLayoutParams().height=side;
@@ -105,9 +105,10 @@ public class KingEntranceView extends android.widget.FrameLayout {
     }
     public void start(Runnable done){
         if(running!=null){running.removeAllListeners();running.cancel();running=null;}
+        if(KingWolf333.video(ride))((KingWolf333)getChildAt(0)).repeatPreview(done==null);
         if(done==null&&!ValueAnimator.areAnimatorsEnabled()){progress=.5f;invalidate();return;}
         ValueAnimator a=ValueAnimator.ofFloat(0f,1f);running=a;
-        a.setDuration(KingWolf333.KEY.equals(ride)?5400:ride330!=null?4000:vipEntry299!=null?Math.min(4800,Math.max(3200,vipEntry299.duration())):3400);
+        a.setDuration(KingWolf333.video(ride)?5400:ride330!=null?4000:vipEntry299!=null?Math.min(4800,Math.max(3200,vipEntry299.duration())):3400);
         a.setInterpolator(new android.view.animation.LinearInterpolator());
         // Dialog previews loop; real room entries play once and remove their overlay.
         if(done==null)a.setRepeatCount(ValueAnimator.INFINITE);
@@ -117,7 +118,7 @@ public class KingEntranceView extends android.widget.FrameLayout {
     }
     @Override protected void onDetachedFromWindow(){if(running!=null){running.removeAllListeners();running.cancel();running=null;}super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);int w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float alpha=progress<.15f?progress/.15f:progress>.78f?(1f-progress)/.22f:1f;alpha=Math.max(0,Math.min(1,alpha));
-        if(KingWolf333.KEY.equals(ride)){
+        if(KingWolf333.video(ride)){
             android.text.TextPaint caption=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
             caption.setTextSize(Math.min(w*.053f,h*.06f));caption.setTypeface(Typeface.DEFAULT_BOLD);
             caption.setTextAlign(Paint.Align.CENTER);caption.setShadowLayer(5,0,2,Color.BLACK);
