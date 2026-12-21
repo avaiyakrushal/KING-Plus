@@ -29,6 +29,10 @@ jobs:
                   with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
               except urllib.error.HTTPError as e:
                   print(host,'HTTP',e.code)
+                  problem=json.load(e).get('error',{})
+                  for info in problem.get('details',[]):
+                      if info.get('reason') in ('IAM_PERMISSION_DENIED','SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT'):
+                          print('Configuration check:',info['reason'],info.get('metadata',{}).get('permission',''))
                   return {}
           cfg=json.load(open('app/google-services.json'))
           info=next(c['client_info'] for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.kingplus.social')
@@ -47,6 +51,9 @@ jobs:
               bundled=next(c for c in cfg['client'] if c['client_info']['mobilesdk_app_id']==app).get('oauth_client',[])
               print('Current web client bundled:',any(o.get('client_type')==3 and o in bundled for o in oauth))
           voice=get('cloudfunctions','v2/projects/'+project+'/locations/us-central1/functions/partyVoice')
+          for key in ['CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET']:
+              meta=get('secretmanager','v1/projects/'+project+'/secrets/'+key)
+              print(key,'metadata visible:',bool(meta.get('name')))
           if voice:
               sc=voice.get('serviceConfig',{})
               print('partyVoice active:',voice.get('state')=='ACTIVE')
@@ -54,7 +61,7 @@ jobs:
                   print(key,sc.get('environmentVariables',{}).get(key,'false').lower()=='true')
               print('Voice credentials bound:',{'CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET'} <= {x['key'] for x in sc.get('secretEnvironmentVariables',[])})
           if 'certificates' not in data or 'configFileContents' not in fresh: raise SystemExit('Incomplete Firebase verification')
-          if not voice: print('::warning::Cloud Functions metadata unavailable. Check the authenticated voice probe separately.')
+          if not voice: raise SystemExit('Voice service deployment metadata unavailable')
           PY
       - name: Read physical device catalog without starting a paid run
         if: always()
@@ -97,6 +104,7 @@ jobs:
               console.log('Temporary user identity verified');
               const r=await fetch('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.idToken},body:JSON.stringify({data:{action:'config'}}),signal:AbortSignal.timeout(45000)});
               console.log('Voice HTTP',r.status);
+              if(r.status===404)console.error('::error::partyVoice unavailable at the Android client endpoint. Verify deployment in us-central1.');
               if(!r.ok)throw Error();
               const {result}=await r.json();
               console.log('Voice enabled:',result.enabled===true);
