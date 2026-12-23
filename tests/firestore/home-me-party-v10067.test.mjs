@@ -93,6 +93,34 @@ try{
  await env.withSecurityRulesDisabled(async context=>setDoc(doc(context.firestore(),'live_rooms','home_rt_latest'),
   {ownerUid:'alice',ownerName:'Alice',name:'Newest Home Room',category:'Music',closed:false,createdAt:Timestamp.fromMillis(1700000010000)}));
  await observedNewest;
+ // V345: the oldest room is absent from the 20 newest but becomes discoverable
+ // after a host joins. A second signed-in account verifies actual membership.
+ {
+  const old='home_rt_00',hostRoom=doc(A,'live_rooms',old);
+  const hostMember=doc(A,'live_rooms',old,'members','alice');
+  await assertSucceeds(updateDoc(hostRoom,{isPrivate:false,entranceMode:'free'}));
+  const newest=await assertSucceeds(getDocsFromServer(query(collection(B,'live_rooms'),
+    where('closed','==',false),orderBy('createdAt','desc'),limit(20))));
+  assert.equal(newest.size,20);assert(!newest.docs.some(d=>d.id===old));
+  await assertSucceeds(setDoc(hostMember,{uid:'alice',sessionId:'visit345',deviceId:'phone1',
+    joinedAt:serverTimestamp(),lastSeenAt:serverTimestamp()}));
+  await assertSucceeds(runTransaction(A,async tx=>{
+    const room=await tx.get(hostRoom),member=await tx.get(hostMember);
+    assert.equal(room.get('ownerUid'),'alice');assert.equal(member.get('sessionId'),'visit345');
+    tx.update(hostMember,{lastSeenAt:serverTimestamp()});
+    tx.update(hostRoom,{hostActiveAt345:serverTimestamp()});
+  }));
+  const cutoff=Timestamp.fromMillis(Date.now()-90000);
+  const recent=await assertSucceeds(getDocsFromServer(query(collection(B,'live_rooms'),
+    where('hostActiveAt345','>',cutoff),orderBy('hostActiveAt345','desc'),limit(60))));
+  assert(recent.docs.some(d=>d.id===old&&d.get('closed')===false));
+  const active=async()=> (await assertSucceeds(getAggregateFromServer(query(
+    collection(B,'live_rooms',old,'members'),where('lastSeenAt','>',cutoff)),{active:count()}))).data().active;
+  assert.equal(await active(),1);
+  await assertSucceeds(deleteDoc(hostMember));assert.equal(await active(),0);
+  console.log('PASS V345 old live room outside first 20, verified second viewer, empty after exit');
+ }
+
  const wallet=(await assertSucceeds(getDoc(doc(A,'wallets','alice')))).data();
  assert.equal(wallet.coins,73);assert.equal(wallet.giftScore,91);
  await assertFails(setDoc(doc(A,'wallets','alice'),{coins:91,giftScore:73}));
