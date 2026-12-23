@@ -17,8 +17,8 @@ sheet=p.split('private void toolsPanel()',1)[1].split('private void runPlayCente
 assert 'label->runRoomTool(label)' in sheet
 assert 'if("Events".equals(label))activityCenterPanel();' in sheet
 assert 'else if("Music".equals(label))musicPanel();' in sheet
-assert 'case "Pick Me":pickMePanel940();break;' in sheet
-assert 'case "Ranking":roomRankingDialog();break;' in sheet
+assert 'if("Pick Me!".equals(name)&&pickMode347()){pick347();return;}' in p
+assert 'roomLevelLabel=pill("Room",0x44000000,this::roomRankingDialog)' in p
 assert p.index('roomRoot.addView(badges') < p.index('stage251.addView(seatsBox') < p.index('roomRoot.addView(stage251')
 assert 'stageControls.addView(voiceStatus10065' in p and 'stageControls.addView(hostConsoleContainer' in p
 assert 'popup.showAsDropDown(anchor' in p and 'seatMenuCurrent182(room,actor,visit,no,null)' in p

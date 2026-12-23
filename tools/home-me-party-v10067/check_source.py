@@ -202,12 +202,21 @@ print("PASS compact Party emoji and gifting sheets, existing server send and loc
 assert 'if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab)' in party
 assert 'String[] names={"Ludo","Carrom","Chess","Diamond Hunt"};' in party
 assert 'String[] games={"ludo","carrom","chess"};' in main
-# V290 split Vote into Play Center and the four games into Room Games.
+# The plus menu keeps Vote. The grid opens templates, events and games.
 plus_sheet=party.split('private void toolsPanel()',1)[1].split('private void addToolHeading290(',1)[0]
-assert 'addToolHeading290(root,"Room Games");' in plus_sheet
-assert 'new String[]{"Ludo","Carrom","Chess","Diamond Hunt"}' in plus_sheet
+assert 'addToolHeading290(root,"Room Games");' not in plus_sheet
+templates347=party.split('private void activityCenterPanel(String selected)',1)[1].split('private void addActivityTiles',1)[0]
+assert '"Templates, events and games",this::activityCenterPanel' in party
+assert '"Chat room","Pick Me!","Coupling","Ceremony"' in templates347
+assert 'if(template)startRoomTemplate(name);else runRoomEvent(name);' in party
+assert 'room.collection("room_templates").document("current").addSnapshotListener' in party
+assert 'msg.put("type","room_invite");msg.put("roomId",room)' in party
+assert 'intent992.putExtra("directRoomId",fullRoomId992)' in chat
+assert 'bubble.setOnClickListener(v->joinParty992.performClick())' in chat
+assert 'R.drawable.r251_title' not in party
+assert 'new String[]{"Ludo","Carrom","Chess","Diamond Hunt"}' in templates347
 assert '"Room Battle","Vote"}' in plus_sheet
-assert plus_sheet.count('label->runPlayCenter(label)') >= 2
+assert plus_sheet.count('label->runPlayCenter(label)') == 1
 assert 'if("Vote".equals(label)){votePanel();return;}' in party
 assert 'if("Chess".equals(label)||"Ludo".equals(label)||"Carrom".equals(label)||"Diamond Hunt".equals(label)){openRoomGames740(label);return;}' in party
 assert 'new Intent(this,RoomGameActivity.class)' not in party
@@ -792,7 +801,7 @@ print('PASS distinct Royal Store and reward backpack with single-item server-aut
 # Reference-style Party composer plus sheet; no reparenting existing room views.
 plus290=party.split('private void tools251(',1)[1].split('private void moderatorEmptySeatMenu(',1)[0]
 assert 'toolsPanel();' in plus290 and 'removeView(item)' not in plus290
-assert 'new String[]{"Counter","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Party Wheel","Room Battle","Vote"}' in party
+assert 'new String[]{"Counter","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Room Battle","Vote"}' in party
 assert 'new String[]{"Events","Room seat","Enable queue","Private chat","Music","Atmosphere","Income","Share Family","Theme Room"}' in party
 assert 'new String[]{"Ludo","Carrom","Chess","Diamond Hunt"}' in party
 assert 'col<5' in party and 'w.setGravity(Gravity.BOTTOM)' in party
@@ -823,7 +832,7 @@ presence344=(java/'KingPresence344.java').read_text()
 for token in ['showOnlineStatus(profile)','showOnlineStatus(d)','FieldValue.serverTimestamp()', 'age<105000', 'token.equals(profile.get("onlineSession344"))']:
     assert token in presence344,token
 seat_ui291=party.split('private void rebuildSeats() {',1)[1].split('private int seatColor(',1)[0]
-for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)","emptySeat.setColor(0x30ffffff)","emptyMic344.setImageResource(R.drawable.royal_mic_on)","lab.setBackground(null)","lab.setTextColor(Color.WHITE)","seat.setOnClickListener(v->seatAction(seatNo))"]:
+for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)",'emptySeat.setColor(seatLocked||duplicate?0x20000000:0x50ffffff)','av.setText(seatLocked||duplicate?"🔒":"+")',"lab.setBackground(null)","lab.setTextColor(Color.WHITE)","seat.setOnClickListener(v->seatAction(seatNo))"]:
     assert token in seat_ui291, token
 assert 'R.drawable.r251_empty' not in seat_ui291
 print('PASS V344 four-column translucent mic seats, plain labels and existing seat actions')

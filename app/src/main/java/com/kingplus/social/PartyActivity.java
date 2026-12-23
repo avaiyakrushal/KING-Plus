@@ -2412,7 +2412,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int bottomIcon197=dp(getResources().getConfiguration().screenWidthDp<360?36:40);
         roomAudio198=partyIconAction(soundOn?"🔊":"🔇","Room audio",this::toggleSound);
         chatExtraControls265.clear();chatKeyboard265=false;
-        View more265=partyIconAction("＋","Play Center",this::toolsPanel);
+        View more265=partyIconAction("＋","Play Center",()->tools251(stageControls,coverFrame));
         chatExtraControls265.add(more265);composer.addView(more265,new LinearLayout.LayoutParams(bottomIcon197,bottomIcon197));
         composer.addView(composerBox,new LinearLayout.LayoutParams(0,iconTarget,1));
         composer.addView(partyIconAction("😊","Emoji and reactions",this::showLiveEmojiPanelV530),
