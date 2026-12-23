@@ -1645,8 +1645,8 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
-        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms"};
+        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰","👑","🧱","✉","♡","🕘","⭐"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
             ()->openDeepFlow810("coin_mall"),
@@ -1664,7 +1664,13 @@ public class MainActivity extends Activity {
             ()->openDeepFlow810("settings"),
             ()->openDeepFlow810("help"),
             ()->openDeepFlow810("rules"),
-            ()->openDeepFlow810("profile_menu")
+            ()->openDeepFlow810("profile_menu"),
+            ()->openDeepFlow810("privilege_pack"),
+            ()->openDeepFlow810("gift_wall"),
+            ()->openDeepFlow810("report_history"),
+            ()->new KingCP236(this,null).show(),
+            ()->showMeRoomHistory9981("recent"),
+            ()->showMeRoomHistory9981("favorites")
         };
         ScrollView scroll=new ScrollView(this);LinearLayout drawer=new LinearLayout(this);drawer.setOrientation(LinearLayout.VERTICAL);drawer.setPadding(dp(14),dp(20),dp(10),dp(20));drawer.setBackgroundColor(Color.WHITE);scroll.addView(drawer);
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
@@ -2020,6 +2026,8 @@ public class MainActivity extends Activity {
                 });
         }
         button("Open Gift Catalog",PURPLE,this::giftCatalogPage);
+        button("Transaction History",CARD,()->openDeepFlow810("wallet_history"));
+        button("My Gift Wall",CARD,()->openDeepFlow810("gift_wall"));
         button("💎 Recharge Diamonds",CARD,this::rechargeCenterPage);
         button("📜 Gift transaction history",CARD,()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
         button("Back",CARD,this::profile);
@@ -3450,7 +3458,8 @@ public class MainActivity extends Activity {
 
     private void helpCenterPage(){screen="help";base("Help & Feedback","KING Plus support center");button("Login & OTP help",CARD,this::authDiagnostics910);
         button("🔌 Test Firebase / Party Room connection",CARD,
-            ()->startActivity(new Intent(this,KingConnection983Activity.class)));button("Share crash diagnostics",CARD,this::shareDiagnostics910);button("Clear crash diagnostics",CARD,()->{KingStability.clear(this);Toast.makeText(this,"Diagnostics cleared",Toast.LENGTH_SHORT).show();});button("Voice room help",CARD,()->new AlertDialog.Builder(this).setTitle("Voice rooms").setMessage("Join a seat, allow microphone permission, then tap Mic. Live multi-user audio still requires a real-time voice service/backend.").setPositiveButton("OK",null).show());button("Send feedback",PURPLE,()->{final EditText e=new EditText(this);e.setHint("Describe the issue or suggestion");new AlertDialog.Builder(this).setTitle("Feedback").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{String m=e.getText().toString().trim();if(!m.isEmpty()){String old=getPreferences(0).getString("feedback","");getPreferences(0).edit().putString("feedback",m+"|||"+old).apply();Toast.makeText(this,"Feedback saved",Toast.LENGTH_SHORT).show();}}).show();});button("Back to Settings",CARD,this::settingsPage);}
+            ()->startActivity(new Intent(this,KingConnection983Activity.class)));button("Share crash diagnostics",CARD,this::shareDiagnostics910);button("Clear crash diagnostics",CARD,()->{KingStability.clear(this);Toast.makeText(this,"Diagnostics cleared",Toast.LENGTH_SHORT).show();});button("Voice room help",CARD,()->new AlertDialog.Builder(this).setTitle("Voice rooms").setMessage("Join a seat, allow microphone permission, then tap Mic. Live multi-user audio still requires a real-time voice service/backend.").setPositiveButton("OK",null).show());button("Contact support",PURPLE,()->KingMe346.support(this));
+        button("My requests",CARD,()->openDeepFlow810("report_history"));button("Back to Settings",CARD,this::settingsPage);}
 
     @Override public void onBackPressed() {
         if ("terms".equals(screen) || "login_help".equals(screen)) { login(); return; }

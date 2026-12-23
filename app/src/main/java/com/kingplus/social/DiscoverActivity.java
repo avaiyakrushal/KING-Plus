@@ -69,6 +69,10 @@ public class DiscoverActivity extends Activity {
             chatScore=Math.max(0,in.getIntExtra("chatScore",0));
             eventScore=Math.max(0,in.getIntExtra("eventScore",0));
         }
+        String rank346=in==null?null:in.getStringExtra("rank346");
+        if("game".equals(rank346)){showRankingPage("Game ranking","gameScore");return;}
+        if("chat".equals(rank346)){showRankingPage("Chat ranking","chatScore");return;}
+        if("event".equals(rank346)){showRankingPage("Event ranking","eventScore");return;}
         publishStats();
         renderDiscover();
         if(!statsExplicit10024)loadDiscoverStats10030(me==null?null:me.getUid());
@@ -460,7 +464,7 @@ public class DiscoverActivity extends Activity {
     private TextView emptyText(String s){TextView t=tv(s,13,MUTED,false);t.setGravity(Gravity.CENTER);return t;}
 
     private void addSmallRankingRow(){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);TextView a=smallRankCard("🏆 Contribution Ranking");TextView b=smallRankCard("⭐ Charisma Ranking");a.setOnClickListener(v->showRankingPage("Game Master","gameScore"));b.setOnClickListener(v->showRankingPage("Chat Talent","chatScore"));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(2),0,dp(5),0);row.addView(a,p);p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(5),0,dp(2),0);row.addView(b,p);content.addView(row,new LinearLayout.LayoutParams(-1,dp(84)));
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);TextView a=smallRankCard("🏆 Game ranking");TextView b=smallRankCard("⭐ Chat ranking");a.setOnClickListener(v->showRankingPage("Game Master","gameScore"));b.setOnClickListener(v->showRankingPage("Chat Talent","chatScore"));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(2),0,dp(5),0);row.addView(a,p);p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(5),0,dp(2),0);row.addView(b,p);content.addView(row,new LinearLayout.LayoutParams(-1,dp(84)));
     }
     private TextView smallRankCard(String s){TextView t=tv(s,13,DARK,true);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(14),0,dp(8),0);t.setBackground(KingRoyalTheme10021.card(this,14));return t;}
 
@@ -701,7 +705,7 @@ public class DiscoverActivity extends Activity {
     }
 
     private void showRankingPage(String title,String field){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfff7f7fa);LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);h.setPadding(dp(12),0,dp(12),0);TextView back=tv("‹",40,DARK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->renderDiscover());h.addView(back,new LinearLayout.LayoutParams(dp(52),dp(64)));h.addView(tv(title,27,DARK,true),new LinearLayout.LayoutParams(0,dp(64),1));root.addView(h);ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(8),dp(14),dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setSafe(root);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfff7f7fa);LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);h.setPadding(dp(12),0,dp(12),0);TextView back=tv("‹",40,DARK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->{if(getIntent()!=null&&getIntent().hasExtra("rank346"))finish();else renderDiscover();});h.addView(back,new LinearLayout.LayoutParams(dp(52),dp(64)));h.addView(tv(title,27,DARK,true),new LinearLayout.LayoutParams(0,dp(64),1));root.addView(h);ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(8),dp(14),dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setSafe(root);
         if(me==null||db==null){list.addView(emptyText("Sign in to view ranking"));return;}
         final String rankOwner10035=me.getUid();
         list.addView(emptyText("Loading verified KING rankings…"));

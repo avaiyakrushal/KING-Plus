@@ -15,7 +15,8 @@ public final class KingWalletVisualActivity extends Activity {
     private TextView tv(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(12),dp(7),dp(12),dp(7));return t;}
     @Override public void onCreate(Bundle b){super.onCreate(b);build();}
     private void build(){
-        SharedPreferences p=getSharedPreferences("MainActivity",MODE_PRIVATE);String name=p.getString("name","KING User");
+        com.google.firebase.auth.FirebaseUser owner=com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        String name=owner==null||owner.getDisplayName()==null?"KING User":owner.getDisplayName();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfffbfafc);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);TextView back=tv("‹",34,0xff222222,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(52),dp(56)));TextView title=tv("My Wallet",20,0xff181818,true);title.setGravity(Gravity.CENTER);head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));TextView openShop=tv("SHOP ›",13,0xff6f5400,true);
         openShop.setGravity(Gravity.CENTER);openShop.setBackground(bg(0xffffee84,12));
@@ -44,6 +45,10 @@ public final class KingWalletVisualActivity extends Activity {
         row(body,"🔐","Safety Center","Account and safety help","detail_help_safety");
         section(body,"Recharge");
         row(body,"💎","Diamond packs","9 packs from ₹10","coin_mall");
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
+            androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+        });
         setContentView(root);
     }
     private TextView amt,desc;

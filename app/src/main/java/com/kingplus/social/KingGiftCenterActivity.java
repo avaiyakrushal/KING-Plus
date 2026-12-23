@@ -40,6 +40,9 @@ public class KingGiftCenterActivity extends Activity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(12),0,dp(12),dp(32));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         body.addView(text(targetUid.isEmpty()?"Select the gift you want to send":"Send to "+targetName));
         body.addView(text("Diamond gifts spend your verified balance. Received gift credit is a recognition score. VIP comes from verified recharge."));
+        TextView wall346=text("My Gift Wall  •  Share a received gift  ›");
+        wall346.setOnClickListener(v->startActivity(new android.content.Intent(this,KingDeepFlowActivity.class).putExtra("route","gift_wall")));
+        body.addView(wall346);
         TextView testGift=text("🎁 Send Test Gift • Free • Real recipient");
         testGift.setOnClickListener(v->{if(targetUid.isEmpty())chooseRecipient277(-2);else openTestGift278();});body.addView(testGift);
         TextView catalogLink=text("🎁 All gift prices & availability  ›");

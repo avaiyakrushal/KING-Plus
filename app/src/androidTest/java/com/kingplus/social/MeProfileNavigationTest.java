@@ -275,6 +275,45 @@ public class MeProfileNavigationTest {
         }
     }
 
+    @Test public void giftWallCountsQuantityAndDeduplicatesPages346(){
+        KingMeGiftSummary9983.Gift roses=new KingMeGiftSummary9983.Gift("r","alice","me","Rose",50,1,5);
+        java.util.List<KingMeGiftSummary9983.Gift> gifts=java.util.Arrays.asList(roses,roses,
+            new KingMeGiftSummary9983.Gift("legacy","alice","me","Rose",10,2),
+            new KingMeGiftSummary9983.Gift("out","me","alice","Rose",10,3,8),
+            new KingMeGiftSummary9983.Gift("unrelated","bob","eve","Rose",10,4,7));
+        assertEquals(Integer.valueOf(6),KingMeGiftSummary9983.receivedWall(gifts,"me").get("Rose"));
+        assertTrue(KingMeGiftSummary9983.receivedWall(gifts,"other").isEmpty());
+    }
+
+    @Test public void meDestinations346(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                for(String label:new String[]{"Coin Mall","Help & Customer Support","Data Center","Family","Social Media",
+                        "Invite Friends","Privilege Pack","Style Center","Share Gift / Gift Center","User Level Center",
+                        "VIP Level","Wallet","Web Diamond","CP requests","Recent rooms","Favorite rooms"}){
+                    assertNotNull(label,row(root,label));
+                }
+                String[][] paths={
+                    {"Privilege Pack","My Backpack","Royal Store","Medal Wall","VIP Progress"},
+                    {"Data Center","Profile Center","Transaction History","Favorite rooms"},
+                    {"Help & Customer Support","Contact support","My requests","Messages"},
+                    {"Social Media","Friends","Following","Followers","Visitors","Invite Friends"},
+                    {"Rankings","Game ranking","Chat ranking","Event ranking"},
+                    {"Share Gift / Gift Center","Gift Wall","Gift History","Gift Wish"}
+                };
+                for(String[] path:paths){
+                    assertTrue(path[0],row(root,path[0]).performClick());
+                    for(int i=1;i<path.length;i++)assertNotNull(path[i],row(root,path[i]));
+                    a.onBackPressed();
+                    assertNotNull(row(root,"Settings"));
+                }
+            });
+        }
+    }
+
     @Test public void drawerSectionsOpenTheirNestedOptions(){
         String[][] paths={
             {"Data Center","Profile Center","Edit Profile"},

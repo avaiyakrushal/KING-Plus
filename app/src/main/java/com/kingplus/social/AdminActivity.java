@@ -285,6 +285,16 @@ public class AdminActivity extends Activity {
         String target=doc.getString("target"); String reason=doc.getString("reason"); String status=doc.getString("status");
         TextView info=new TextView(this); info.setText("Target: "+(target==null?"?":target)+"\nReason: "+(reason==null?"?":reason)+"\nStatus: "+(status==null?"new":status)); info.setTextColor(Color.WHITE); info.setTextSize(14); card.addView(info);
         LinearLayout actions=new LinearLayout(this); actions.setOrientation(LinearLayout.HORIZONTAL);
+        String requester=doc.getString("reporterUid");
+        if(target!=null&&target.startsWith("Support • ")&&KingDocumentId10036.valid(requester)){
+            Button reply=new Button(this);reply.setText("Open support chat");reply.setAllCaps(false);
+            reply.setOnClickListener(v->{
+                if(!sessionActive())return;
+                startActivity(new android.content.Intent(this,ChatActivity.class)
+                    .putExtra("peerUid",requester).putExtra("peerName","KING member"));
+            });
+            card.addView(reply);
+        }
         Button resolve=new Button(this); resolve.setText("Resolve"); resolve.setAllCaps(false); resolve.setOnClickListener(v->CloudBackend.moderateReport(doc.getId(),"resolved",(ok,m)->runOnUiThread(()->toast(m))));
         Button dismiss=new Button(this); dismiss.setText("Dismiss"); dismiss.setAllCaps(false); dismiss.setOnClickListener(v->CloudBackend.moderateReport(doc.getId(),"dismissed",(ok,m)->runOnUiThread(()->toast(m))));
         actions.addView(resolve,new LinearLayout.LayoutParams(0,dp(48),1)); actions.addView(dismiss,new LinearLayout.LayoutParams(0,dp(48),1)); card.addView(actions);

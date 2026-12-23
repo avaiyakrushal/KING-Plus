@@ -7,7 +7,12 @@ public final class KingMeGiftSummary9983 {
  public static final class Gift {
   public final String id, senderUid, targetUid, name;
   public final long amount, createdMs;
+  public final int quantity;
   public Gift(String id,String senderUid,String targetUid,String name,long amount,long createdMs){
+   this(id,senderUid,targetUid,name,amount,createdMs,1);
+  }
+  public Gift(String id,String senderUid,String targetUid,String name,long amount,long createdMs,long quantity){
+   this.quantity=(int)Math.max(1,Math.min(999999,quantity));
    this.id=id;this.senderUid=senderUid;this.targetUid=targetUid;this.name=name;
    this.amount=amount;this.createdMs=createdMs;
   }
@@ -27,7 +32,7 @@ public final class KingMeGiftSummary9983 {
  public static Map<String,Integer> receivedWall(List<Gift> records,String owner){
   Map<String,Integer> count=new LinkedHashMap<>();
   for(Gift g:forAccount(records,owner,true))count.put(g.name,Math.min(999999,
-     count.getOrDefault(g.name,0)+1));
+     count.getOrDefault(g.name,0)+g.quantity));
   return count;
  }
  public static boolean validWish(String value){

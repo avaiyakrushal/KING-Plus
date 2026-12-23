@@ -77,6 +77,13 @@ public class KingDeepFlowActivity extends Activity {
     private boolean dark(){return route.startsWith("party_")||route.startsWith("gift_")||route.startsWith("game_")||route.startsWith("vip")||route.startsWith("noble")||route.startsWith("music_")||route.startsWith("video_");}
     private int fg(){return dark()?Color.WHITE:INK;} private int bgc(){return dark()?0xff171420:0xfff8f7fb;} private int card(){return dark()?0xff292535:WHITE;} private int sub(){return dark()?0xffaaa2b5:MUTED;}
 
+    @Override protected void onResume(){
+        super.onResume();
+        if(db==null)return;
+        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+        if(me!=null&&(current==null||!me.getUid().equals(current.getUid()))){finish();return;}
+        if(current!=null&&me==null){me=current;render();}
+    }
     private void render(){
         boolean d=dark();LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(bgc());
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
@@ -162,6 +169,7 @@ public class KingDeepFlowActivity extends Activity {
             case "login_devices":loginDevices940();break;
             case "detail_bind_phone":startActivity(new Intent(this,KingBindPhoneActivity.class));break;
             case "detail_edit_profile":openMeAction9981("edit_profile");break;
+            case "detail_profile_visitors":openMeAction9981("profile_visitors");break;
             case "detail_profile_about":openMeAction9981("profile_about");break;
             case "detail_profile_gallery":openMeAction9981("profile_gallery");break;
             case "detail_profile_videos":openMeAction9981("profile_videos");break;
@@ -250,7 +258,7 @@ public class KingDeepFlowActivity extends Activity {
             case "gift_history":return "Gift History";
             case "help":return "Help Center";
             case "rules":return "Rules & Policies";
-            case "report_history":return "Report History";
+            case "report_history":return "My requests & reports";
         }
         if(r.equals("profile_menu"))return "KING Plus";if(r.equals("data_center"))return "Data Center";if(r.equals("coin_mall"))return "Coin Mall";if(r.equals("web_diamond"))return "Web Diamond";if(r.startsWith("vip"))return "VIP Center";if(r.startsWith("noble"))return "SVIP Level";if(r.startsWith("gift"))return "Gift Center";if(r.startsWith("game"))return "Game";if(r.startsWith("party"))return roomName; if(r.startsWith("music"))return "Music / KTV";if(r.startsWith("video"))return "Voice & Video";if(r.startsWith("settings"))return "Settings";if(r.startsWith("wallet"))return "Wallet";if(r.startsWith("profile"))return "Profile";if(r.startsWith("level"))return "Level & Achievements";if(r.startsWith("medal"))return "Medals & Influence";if(r.startsWith("task"))return "Tasks";if(r.startsWith("event"))return "Events";return "KING Plus";}
     private void go(String r){if("privilege_shop".equals(r)){startActivity(new Intent(this,KingVipIdentityShopActivity.class));return;}if(!route.equals(r)){
@@ -321,6 +329,7 @@ public class KingDeepFlowActivity extends Activity {
     "Activity level is based on server-confirmed Check-ins • VIP is read from verified Wallet");
         section("Account & status");
         row("📊","Data Center","Profile activity, social counts, gifts and rooms","data_center");
+        row("👑","Privilege Pack","Your backpack, medals, room tools and VIP progress","privilege_pack");
         KingAgencyAccess9982.check(this,allowed->{
             if(body==menu&&allowed&&!isFinishing()&&!isDestroyed())row("🏢","Agency & Agent Recharge","Approved Agency management and Agent requests","agency");
         });
@@ -348,9 +357,12 @@ public class KingDeepFlowActivity extends Activity {
         row("👥","Social Media","People search, friends, followers and messages","social_center");
         row("👤","Profile Center","Edit profile, Gallery, Level, Visitors, Gift Wall and Safety","profile_center");
         row("🖼","My Gallery","Your published photos and Moments","detail_profile_gallery");
-        row("👥","Followers & Friends","Open live people lists",()->startActivity(new Intent(this,SocialActivity.class)));
+        row("👥","Followers & Friends","Open mutual friends",()->openSocialTab10083("friends"));
+        row("♡","CP requests","Received, sent and active bonds",()->new KingCP236(this,null).show());
+        row("🕘","Recent rooms","Rooms you visited","detail_profile_recent");
+        row("⭐","Favorite rooms","Rooms you saved","detail_profile_favorites");
         row("👜","My Backpack","Equip earned and gifted frames, bubbles and entrances",()->openWardrobe("All",true));
-        row("🛍","Style Center","Browse cosmetic styles, VIP numbers and fancy names","privilege_shop");
+        row("🛍","Style Center","Privilege Mall • browse cosmetic styles, VIP numbers and fancy names","privilege_shop");
         row("🔔","Notifications","Open account notifications",this::openNotifications9981);
         row("👀","Visitors","Recent profile visitors",()->openMeAction9981("profile_visitors"));
         row("🏠","Family","Family square, members, tasks and party",()->openCommunity("Family"));
@@ -361,9 +373,9 @@ public class KingDeepFlowActivity extends Activity {
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
         row("🧱","My Gift Wall","Received gift collection","gift_wall");
-        row("🎨","Style Center","Preview and equip your earned frames, chat bubbles and entrance effects",()->openWardrobe("All",true));
+        row("🎨","My styles","Preview and equip your earned frames, chat bubbles and entrance effects",()->openWardrobe("All",true));
         row("🛍","Royal Store","Buy VIP numbers, paid frames and fancy names","privilege_shop");
-        row("🏆","Rankings","Contribution, charisma, games and events","discover_center");
+        row("🏆","Rankings","Games, chat and event leaderboards","discover_center");
         row("✅","Tasks / Check-in","Daily level and activity tasks","task_center");
         row("🎪","Events","Party, PK, gift and relationship events","event_center");
         section("Help & settings");
@@ -373,17 +385,23 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     private void dataCenter(){
-        hero("📊 Data Center","Open KING Plus account pages. Each page identifies whether its data is account-synced or a device-only TEST preview.");
+        hero("📊 Data Center","Select a count to open its account page. Refresh to check changes.");
+        if(me!=null&&db!=null){
+            KingMe346.dashboard(this,body,me.getUid(),db);
+            chip("↻  Refresh account data",this::render);
+        }else chip("Sign in to view account activity.",null);
         section("Profile & social data");
         row("👤","Profile Center","Edit profile, Gallery, Level, VIP, medals, visitors, Gift Wall and Safety","profile_center");
-        row("👥","Followers & Friends","Open live people and follower lists",()->startActivity(new Intent(this,SocialActivity.class)));
+        row("👥","Followers & Friends","Open mutual friends",()->openSocialTab10083("friends"));
         row("▣","Moments & Gallery","Open your posts and profile media",()->openCommunity("Moments"));
         section("Wallet & activity");
         row("🎁","Gift Records","Gift Wall, wish, lucky gift and gift history","gift_center");
         row("💳","Wallet & Recharge","Verified wallet and transaction history","wallet");
-        row("🏠","Party Rooms","Open room activity and saved room records",()->KingNav.openRoot(this,1));
+        row("🏠","Party Rooms","Review rooms you visited","detail_profile_recent");
+        row("⭐","Favorite rooms","Saved Party rooms","detail_profile_favorites");
+        row("💳","Transaction History","Review your wallet ledger","wallet_history");
         row("✅","Level & Achievements","Activity level, XP and medals","level_center");
-        row("🏆","Rankings","Contribution, charisma and activity rankings","discover_center");
+        row("🏆","Rankings","Games, chat and event leaderboards","discover_center");
     }
 
     private void openWardrobe(String category,boolean obtained){
@@ -417,7 +435,7 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     /** Me > Wallet now opens the verified recharge shop rather than the old TEST wallet mockup. */
-    private void wallet(){startActivity(new Intent(this,KingRecharge974Activity.class));back();}
+    private void wallet(){startActivity(new Intent(this,KingWalletVisualActivity.class));back();}
 
     private void walletHistory(){
         hero("🧾 Verified Wallet Ledger","Real Firebase transactions only. No phone-local TEST balance or imaginary paid credit.");
@@ -621,7 +639,10 @@ public class KingDeepFlowActivity extends Activity {
     private void toggle(String label,String key,boolean def){boolean on=prefs.getBoolean(key,def);row(on?"🟢":"⚪",label,on?"ON":"OFF",()->{prefs.edit().putBoolean(key,!prefs.getBoolean(key,def)).apply();render();});}
 
     private void help(){
-        hero("❓ Help Center","Quick guides for the main KING Plus flows");
+        hero("❓ Help Center","Send an issue to KING Plus admins or open a guide.");
+        row("✉","Contact support","Submit a request to the admin team",()->KingMe346.support(this));
+        row("📨","My requests","Support receipts and report history","report_history");
+        row("💬","Messages","Open private replies",()->startActivity(new Intent(this,InboxActivity.class)));
         section("Account");row("🔑","Login / OTP","Google login, mobile OTP and account setup","detail_help_login");
         section("Live Party");row("🎤","Party Room","Seats, mic, host, co-host and room controls","detail_help_party");row("🎁","Gifts","Recipients, quantity, history, wall and VIP unlocks","detail_help_gift");
         section("Games & Progress");row("🎮","Games","Offline Ludo and realtime room multiplayer","detail_help_games");row("💎","VIP / Levels","VIP 0–30, User Level 1–60 and SVIP tiers","vip_rules");
@@ -687,7 +708,7 @@ public class KingDeepFlowActivity extends Activity {
                 });
             return;
         }
-        hero("🧱 My Gift Wall","Gifts received by your signed-in account in the trusted Wallet Ledger. Free Party gifts are visible in the Party Room.");
+        hero("🧱 My Gift Wall","Counts reflect the incoming records loaded below. Tap a gift to share its name and count. Free Party gifts stay in the room.");
         fetchAccountLedger9983(true,true);
     }
 
@@ -720,90 +741,118 @@ public class KingDeepFlowActivity extends Activity {
         if(db==null||me==null){chip("Log in to view your actual account ledger",null);return;}
         final String owner=me.getUid(),expectedRoute=route;
         final java.util.ArrayList<DocumentSnapshot> records=new java.util.ArrayList<>();
-        final int[] pending={receivedOnly?1:2};
-        final boolean[] failed={false};
         final LinearLayout ledgerPage=body;
-        TextView loading=tv("Loading wallet entries…",14,sub(),false);
-        body.addView(loading);
-        java.util.function.Consumer<com.google.firebase.firestore.QuerySnapshot> onPage=q->{
-            if(q!=null)records.addAll(q.getDocuments());
-            pending[0]--;
-            if(pending[0]!=0)return;
-            if(isFinishing()||isDestroyed()||!expectedRoute.equals(route)||me==null||
-               !owner.equals(me.getUid()))return;
-            FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
-            if(body!=ledgerPage||active==null||!owner.equals(active.getUid()))return;
-            ledgerPage.removeView(loading);
-            if(failed[0])chip("Some transactions could not be retrieved. History may be incomplete.",null);
-            java.util.HashMap<String,DocumentSnapshot> unique=new java.util.HashMap<>();
-            for(DocumentSnapshot d:records) {
-                if(owner.equals(d.getString("senderUid"))||owner.equals(d.getString("targetUid")))
-                    unique.put(d.getId(),d);
+        final int start=ledgerPage.getChildCount();
+        class Pages {
+            final DocumentSnapshot[] cursor=new DocumentSnapshot[2];
+            final boolean[] more={true,!receivedOnly};
+            int pending;
+            boolean failed;
+            boolean valid(){
+                FirebaseUser active=FirebaseAuth.getInstance().getCurrentUser();
+                return body==ledgerPage&&expectedRoute.equals(route)&&!isFinishing()&&!isDestroyed()
+                    &&active!=null&&owner.equals(active.getUid());
             }
-            java.util.ArrayList<DocumentSnapshot> ordered=new java.util.ArrayList<>(unique.values());
-            ordered.sort((a,b)->{
-                com.google.firebase.Timestamp at=a.getTimestamp("createdAt");
-                com.google.firebase.Timestamp bt=b.getTimestamp("createdAt");
-                long x=at==null?0:at.toDate().getTime(),y=bt==null?0:bt.toDate().getTime();
-                return Long.compare(y,x);
-            });
-            java.util.ArrayList<KingMeGiftSummary9983.Gift> gifts=new java.util.ArrayList<>();
-            for(DocumentSnapshot d:ordered) {
-                com.google.firebase.Timestamp at=d.getTimestamp("createdAt");
-                Long cost=d.getLong("cost");
-                String name=d.getString("giftName");
-                gifts.add(new KingMeGiftSummary9983.Gift(d.getId(),
-                    d.getString("senderUid"),d.getString("targetUid"),
-                    name,cost==null?0:cost,at==null?0:at.toDate().getTime()));
-            }
-            java.util.List<KingMeGiftSummary9983.Gift> verified=
-                KingMeGiftSummary9983.forAccount(gifts,owner,receivedOnly);
-            if(receivedOnly){
-                Map<String,Integer> counts=KingMeGiftSummary9983.receivedWall(gifts,owner);
-                if(counts.isEmpty())chip("No verified received gifts in the Wallet Ledger yet.",null);
-                else for(Map.Entry<String,Integer> d:counts.entrySet())
-                    chip("🎁 "+d.getKey()+" ×"+d.getValue(),null);
-            }else if(giftsOnly){
-                if(verified.isEmpty())chip("No verified paid gifts recorded for your account.",null);
-                for(KingMeGiftSummary9983.Gift d:verified){
-                    boolean sent=owner.equals(d.senderUid);
-                    chip((sent?"↗ Sent ":"↙ Received ")+d.name+" • "+d.amount+" 💎",null);
-                }
-            }else{
-                int shown=0;
-                for(DocumentSnapshot d:ordered) {
-                    if(shown++>=60)break;
-                    boolean sent=owner.equals(d.getString("senderUid"));
-                    String name=safe(d.getString("giftName"),
-                        safe(d.getString("type"),"Verified transaction"));
-                    Long amount=d.getLong("cost");
-                    if(amount==null)amount=d.getLong("amount");
-                    if(amount==null)amount=d.getLong("coins");
-                    final String summary=(sent?"↗ ":"↙ ")+name+" • "+(amount==null?"—":amount)+" 💎";
-                    Long paise=d.getLong("amountPaise");
-                    String price=paise==null?"":String.format(java.util.Locale.US,"\nPaid ₹%,.2f",paise/100.0);
-                    String reference=safe(d.getString("orderId"),d.getId());
-                    com.google.firebase.Timestamp date=d.getTimestamp("createdAt");
-                    String time=date==null?"":"\n"+java.text.DateFormat.getDateTimeInstance().format(date.toDate());
-                    chip(summary+"  ›",()->{
-                        FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
-                        if(current==null||!owner.equals(current.getUid()))return;
-                        new AlertDialog.Builder(this).setTitle("Transaction details")
-                            .setMessage(summary+price+time+"\nReference "+reference)
-                            .setPositiveButton("Close",null).show();
+            void next(){
+                if(pending>0||!valid())return;
+                failed=false;
+                pending=(more[0]?1:0)+(more[1]?1:0);
+                if(pending==0)return;
+                TextView loading=tv("Loading transactions…",14,sub(),false);
+                ledgerPage.addView(loading);
+                for(int i=0;i<2;i++){
+                    if(!more[i])continue;
+                    int side=i;
+                    com.google.firebase.firestore.Query q=db.collection("wallet_ledger")
+                        .whereEqualTo(i==0?"targetUid":"senderUid",owner)
+                        .orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(60);
+                    if(cursor[i]!=null)q=q.startAfter(cursor[i]);
+                    q.get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+                        if(!valid())return;
+                        if(task.isSuccessful()&&!task.getResult().getMetadata().hasPendingWrites()){
+                            List<DocumentSnapshot> page=task.getResult().getDocuments();
+                            records.addAll(page);
+                            if(!page.isEmpty())cursor[side]=page.get(page.size()-1);
+                            more[side]=page.size()==60;
+                        }else failed=true;
+                        if(--pending==0)draw();
                     });
                 }
-                if(shown==0)chip("No server-verified wallet transactions yet.",null);
             }
-        };
-        db.collection("wallet_ledger").whereEqualTo("targetUid",owner).limit(60)
-            .get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(onPage::accept)
-            .addOnFailureListener(e->{failed[0]=true;onPage.accept(null);});
-        if(!receivedOnly)db.collection("wallet_ledger").whereEqualTo("senderUid",owner).limit(60)
-            .get(com.google.firebase.firestore.Source.SERVER)
-            .addOnSuccessListener(onPage::accept)
-            .addOnFailureListener(e->{failed[0]=true;onPage.accept(null);});
+            void draw(){
+                ledgerPage.removeViews(start,ledgerPage.getChildCount()-start);
+                if(failed)chip("Incomplete history. Tap to retry.",this::next);
+                if(records.isEmpty()&&failed)return;
+                if(more[0]||more[1])chip("Showing loaded records • Load older ↓",this::next);
+                else chip("All records loaded • Refresh",KingDeepFlowActivity.this::render);
+                java.util.HashMap<String,DocumentSnapshot> unique=new java.util.HashMap<>();
+                for(DocumentSnapshot d:records) {
+                    if(owner.equals(d.getString("senderUid"))||owner.equals(d.getString("targetUid")))
+                        unique.put(d.getId(),d);
+                }
+                java.util.ArrayList<DocumentSnapshot> ordered=new java.util.ArrayList<>(unique.values());
+                ordered.sort((a,b)->{
+                    com.google.firebase.Timestamp at=a.getTimestamp("createdAt");
+                    com.google.firebase.Timestamp bt=b.getTimestamp("createdAt");
+                    long x=at==null?0:at.toDate().getTime(),y=bt==null?0:bt.toDate().getTime();
+                    return Long.compare(y,x);
+                });
+                java.util.ArrayList<KingMeGiftSummary9983.Gift> gifts=new java.util.ArrayList<>();
+                for(DocumentSnapshot d:ordered) {
+                    if(!"gift".equals(d.get("type")))continue;
+                    com.google.firebase.Timestamp at=d.getTimestamp("createdAt");
+                    Long cost=d.getLong("cost");
+                    String name=d.getString("giftName");
+                    gifts.add(new KingMeGiftSummary9983.Gift(d.getId(),
+                        d.getString("senderUid"),d.getString("targetUid"),
+                        name,cost==null?0:cost,at==null?0:at.toDate().getTime(),d.get("quantity") instanceof Number?((Number)d.get("quantity")).longValue():1));
+                }
+                java.util.List<KingMeGiftSummary9983.Gift> verified=
+                    KingMeGiftSummary9983.forAccount(gifts,owner,receivedOnly);
+                if(receivedOnly){
+                    Map<String,Integer> counts=KingMeGiftSummary9983.receivedWall(gifts,owner);
+                    if(counts.isEmpty())chip("No received gifts in these records.",null);
+                    else for(Map.Entry<String,Integer> d:counts.entrySet())
+                        chip("🎁 "+d.getKey()+" ×"+d.getValue()+"    Share ↗",
+                            ()->KingMe346.shareGift(KingDeepFlowActivity.this,owner,d.getKey(),d.getValue()));
+                }else if(giftsOnly){
+                    if(verified.isEmpty())chip("No paid gifts in these records.",null);
+                    for(KingMeGiftSummary9983.Gift d:verified){
+                        boolean sent=owner.equals(d.senderUid);
+                        chip((sent?"↗ Sent ":"↙ Received ")+d.name+" ×"+d.quantity+" • "+d.amount+" 💎",null);
+                    }
+                }else{
+                    int shown=0;
+                    for(DocumentSnapshot d:ordered) {
+                        shown++;
+                        boolean sent=owner.equals(d.getString("senderUid"));
+                        String name=safe(d.getString("giftName"),
+                            safe(d.getString("type"),"Verified transaction"));
+                        Long amount=d.getLong("cost");
+                        if(amount==null)amount=d.getLong("amount");
+                        if(amount==null)amount=d.getLong("coins");
+                        if(amount==null&&sent)amount=d.getLong("delta");
+                        final String summary=(sent?"↗ ":"↙ ")+name+" • "+(amount==null?"—":amount)+" 💎";
+                        Long paise=d.getLong("amountPaise");
+                        String price=paise==null?"":String.format(java.util.Locale.US,"\nPaid ₹%,.2f",paise/100.0);
+                        String reference=safe(d.getString("orderId"),d.getId());
+                        com.google.firebase.Timestamp date=d.getTimestamp("createdAt");
+                        String time=date==null?"":"\n"+java.text.DateFormat.getDateTimeInstance().format(date.toDate());
+                        chip(summary+"  ›",()->{
+                            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+                            if(current==null||!owner.equals(current.getUid()))return;
+                            new AlertDialog.Builder(KingDeepFlowActivity.this).setTitle("Transaction details")
+                                .setMessage(summary+price+time+"\nReference "+reference)
+                                .setPositiveButton("Close",null).show();
+                        });
+                    }
+                    if(shown==0)chip("No server-verified wallet transactions yet.",null);
+                }
+
+                if((more[0]||more[1])&&!records.isEmpty())chip("Load older transactions ↓",this::next);
+            }
+        }
+        new Pages().next();
     }
 
     private boolean currentWishPage(String uid,TextView state){
@@ -1010,7 +1059,7 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void reportHistory9981(){
         String owner=me==null?"":me.getUid();
-        hero("⚑ My Report History",owner.isEmpty()?"Sign in to view report receipts":"Your own submitted-report receipts sync to this KING account across devices");
+        hero("My requests & reports",owner.isEmpty()?"Sign in to view report receipts":"Your own submitted-report receipts sync to this KING account across devices");
         if(owner.isEmpty()){chip("No signed-in account",null);return;}
         section("Account-synced submissions");
         LinearLayout cloudHost=new LinearLayout(this);cloudHost.setOrientation(LinearLayout.VERTICAL);
@@ -1054,8 +1103,8 @@ public class KingDeepFlowActivity extends Activity {
                             String when="Time unavailable";
                             com.google.firebase.Timestamp stamp=doc.getTimestamp("submittedAt");
                             if(stamp!=null)when=new java.text.SimpleDateFormat("dd MMM yyyy • HH:mm",java.util.Locale.US).format(stamp.toDate());
-                            TextView item=tv("⚑ "+target+"\n"+reason+" • "+when,13,fg(),false);item.setBackground(bg(card(),12));
-                            cloudHost.addView(item,new LinearLayout.LayoutParams(-1,dp(62)));
+                            TextView item=tv(target+"\n"+reason+"\n"+when+"  •  "+doc.getId(),13,fg(),false);item.setBackground(bg(card(),12));
+                            item.setTextIsSelectable(true);item.setMinHeight(dp(62));cloudHost.addView(item,new LinearLayout.LayoutParams(-1,-2));
                         }
                     }
                 }).addOnFailureListener(error->{
@@ -1211,8 +1260,23 @@ public class KingDeepFlowActivity extends Activity {
             });
     }
     private int number10095(Object value,int fallback){return value instanceof Number?Math.max(0,((Number)value).intValue()):fallback;}
-    private void socialCenter(){row("▣","Square / Moments","Posts and activity",()->openCommunity("Moments"));row("👤","People Search","KING ID and profiles",()->openCommunity("Search"));row("👥","Friends / Followers","Follow and private chat",()->{Intent i=new Intent(this,SocialActivity.class);startActivity(i);});row("🏠","Family","Family square and members",()->openCommunity("Family"));row("💞","Relationship / CP","Pairing and gifts",()->openCommunity("Relationship"));row("💬","Messages","Chats and notifications",()->KingNav.openRoot(this,4));}
-    private void discoverCenter(){row("🏆","Contribution Ranking","Discover room/user rankings",()->startActivity(new Intent(this,DiscoverActivity.class)));row("✨","Charisma Ranking","Profiles and contribution",()->startActivity(new Intent(this,DiscoverActivity.class)));row("🎪","Activity Recommendation","Rooms and events",()->startActivity(new Intent(this,DiscoverActivity.class)));row("🎮","Game Master","Game discovery","game_center");row("📍","Nearby / Recommended","People and rooms",()->openCommunity("Search"));}
+    private void socialCenter(){
+        row("👥","Followers","People following you",()->openSocialTab10083("followers"));
+        row("➕","Following","People you follow",()->openSocialTab10083("following"));
+        row("💜","Friends","Mutual connections",()->openSocialTab10083("friends"));
+        row("📨","Invite Friends","Share your verified KING ID",this::shareInvite);
+        row("👣","Visitors","Recent profile visits","detail_profile_visitors");
+        row("▣","Square / Moments","Posts and activity",()->openCommunity("Moments"));row("👤","People Search","KING ID and profiles",()->openCommunity("Search"));row("🏠","Family","Family square and members",()->openCommunity("Family"));row("💞","Relationship / CP","Requests, check-ins and bonds",()->new KingCP236(this,null).show());row("💬","Messages","Chats and notifications",()->KingNav.openRoot(this,4));}
+    private void ranking346(String kind){
+        startActivity(new Intent(this,DiscoverActivity.class).putExtra("rank346",kind));
+    }
+    private void discoverCenter(){
+        row("🏆","Game ranking","Top 50 game scores",()->ranking346("game"));
+        row("💬","Chat ranking","Top 50 chat scores",()->ranking346("chat"));
+        row("🎪","Event ranking","Top 50 event scores",()->ranking346("event"));
+        row("🎮","Game Master","Game discovery","game_center");
+        row("📍","Nearby / Recommended","People and rooms",()->openCommunity("Search"));
+    }
 
     private void openPartyPanel940(String panel){
         if(roomId==null||roomId.trim().isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}
