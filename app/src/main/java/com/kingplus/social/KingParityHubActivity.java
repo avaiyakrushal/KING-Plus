@@ -70,7 +70,9 @@ public class KingParityHubActivity extends Activity {
     private final Runnable homeRefresh=this::refreshHomeIfVisible;
     private void refreshHomeIfVisible(){if(homeForeground&&"home".equals(route)&&activeHomeRoomRows!=null)loadHomeLiveRooms(activeHomeRoomRows);}
     private int routeGeneration;
-    private ListenerRegistration homeRoomsListener;
+    private ListenerRegistration homeRoomsListener,homeActivity345;
+    private QuerySnapshot homePage345;
+    private final Map<String,DocumentSnapshot> liveCandidates345=new LinkedHashMap<>();
     private ListenerRegistration homeFavoritesListener;
     private final java.util.Set<String> homeFavorites=new java.util.HashSet<>();
     private final java.util.Set<String> homeFavoriteChanges=new java.util.HashSet<>();
@@ -580,6 +582,25 @@ public class KingParityHubActivity extends Activity {
         if(!aliases.isEmpty())query=query.whereIn("category",aliases);
         if(homeRoomSearch.isEmpty()&&!homeUnorderedRooms)query=query.orderBy("createdAt",Query.Direction.DESCENDING);
         if(homeRoomCursor!=null)query=query.startAfter(homeRoomCursor);
+        // Creation time and live activity are independent. Merge recent hosting sessions
+        // with legacy rooms, leaving the original cursor tied to its own query.
+        if(homeRoomCursor==null&&homeRoomSearch.isEmpty()){
+            Timestamp since345=new Timestamp(new Date(System.currentTimeMillis()-90_000L));
+            homeActivity345=db.collection("live_rooms")
+                .whereGreaterThan("hostActiveAt345",since345)
+                .orderBy("hostActiveAt345",Query.Direction.DESCENDING).limit(60)
+                .addSnapshotListener(MetadataChanges.INCLUDE,(recent,problem)->{
+                    if(!canShowHomeRooms(roomRows,request,uid))return;
+                    if(problem!=null||recent==null||recent.getMetadata().isFromCache()
+                        ||recent.getMetadata().hasPendingWrites())return;
+                    liveCandidates345.clear();
+                    for(DocumentSnapshot d:recent.getDocuments()){
+                        if(!aliases.isEmpty()&&!aliases.contains(roomText(d,"category","")))continue;
+                        if(matchesHomeRoom(d))liveCandidates345.put(d.getId(),d);
+                    }
+                    if(homePage345!=null)renderActiveHomeRoomSnapshot(roomRows,homePage345,request,uid);
+                });
+        }
         homeRoomsListener=query.limit(HOME_ROOM_PAGE_SIZE).addSnapshotListener(MetadataChanges.INCLUDE,(snapshot,error)->{
             if(!canShowHomeRooms(roomRows,request,uid))return;
             if(error!=null){
@@ -598,6 +619,7 @@ public class KingParityHubActivity extends Activity {
             if(snapshot==null)return;
             boolean cached=snapshot.getMetadata().isFromCache();
             if(cached){
+                homePage345=null;
                 ++homeSnapshotGeneration;
                 // Cache can contain rooms whose host has already gone offline. Never
                 // present cached documents as live, even briefly before the server reply.
@@ -606,12 +628,15 @@ public class KingParityHubActivity extends Activity {
                     ?"Checking current room activity…":"Offline • connect to see live rooms",13,MUTED,false));
                 return;
             }
+            homePage345=snapshot;
             renderActiveHomeRoomSnapshot(roomRows,snapshot,request,uid);
         });
     }
 
     private void renderActiveHomeRoomSnapshot(LinearLayout roomRows,QuerySnapshot snapshot,int request,String uid){
-        verifyHomeRooms(roomRows,snapshot.getDocuments(),request,uid,()->addHomeRoomPaging(roomRows,snapshot));
+        Map<String,DocumentSnapshot> merged=new LinkedHashMap<>(liveCandidates345);
+        for(DocumentSnapshot d:snapshot.getDocuments())merged.put(d.getId(),d);
+        verifyHomeRooms(roomRows,new ArrayList<>(merged.values()),request,uid,()->addHomeRoomPaging(roomRows,snapshot));
     }
 
     // All Home and search results must have a recent SERVER-confirmed member.
@@ -719,6 +744,8 @@ public class KingParityHubActivity extends Activity {
 
     private void stopHomeRoomListener(){
         homeRefreshHandler.removeCallbacksAndMessages(null);
+        if(homeActivity345!=null){homeActivity345.remove();homeActivity345=null;}
+        liveCandidates345.clear();homePage345=null;
         ++homeSnapshotGeneration;
         if(homeRoomsListener!=null){
             homeRoomsListener.remove();

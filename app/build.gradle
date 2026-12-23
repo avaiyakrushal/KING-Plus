@@ -23,7 +23,7 @@ android {
         if (project.hasProperty('kingPhone')) {
             ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         }
-        versionCode 623; versionName '10.0.344'
+        versionCode 624; versionName '10.0.345'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

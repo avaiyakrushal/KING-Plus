@@ -1814,6 +1814,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!current.exists()||!uid.equals(current.getString("uid")))return "missing";
             if(!session.equals(current.getString("sessionId")))return "replaced";
             tx.update(member,profile);
+            // A room may be months old. Publish activity only with a verified owner visit.
+            if(uid.equals(currentRoom.get("ownerUid"))){
+                Object pulse=currentRoom.get("hostActiveAt345");
+                Object previous=current.get("lastSeenAt");
+                if(!(pulse instanceof com.google.firebase.Timestamp)||
+                   !(previous instanceof com.google.firebase.Timestamp)||
+                   ((com.google.firebase.Timestamp)previous).getSeconds()-
+                       ((com.google.firebase.Timestamp)pulse).getSeconds()>=18L||
+                   (current.get("joinedAt") instanceof com.google.firebase.Timestamp&&
+                    ((com.google.firebase.Timestamp)current.get("joinedAt")).compareTo((com.google.firebase.Timestamp)pulse)>0)){
+                    tx.update(room,"hostActiveAt345",FieldValue.serverTimestamp());
+                }
+            }
             return "synced";
         }).addOnSuccessListener(status->{
             if(!heartbeatFlight184.finish(flight)||!isActivePresence967(expectedRoom,uid,generation))return;
