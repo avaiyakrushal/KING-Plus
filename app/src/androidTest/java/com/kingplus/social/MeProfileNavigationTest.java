@@ -725,7 +725,14 @@ public class MeProfileNavigationTest {
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new android.content.Intent(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext(),PartyActivity.class).putExtra("rehearsal",true))){
             scenario.onActivity(a->a.openLocalRoom("Solo rehearsal","Host"));
             scenario.onActivity(a->{
-                assertTrue(find("More room controls",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertTrue(find("Invite to join the channel",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(find("Room channel",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(find("Templates, events and games",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(find("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->{
+                assertTrue(find("Music",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(find("Room seat",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
                 assertTrue(find("Send a gift",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
             scenario.onActivity(a->{
