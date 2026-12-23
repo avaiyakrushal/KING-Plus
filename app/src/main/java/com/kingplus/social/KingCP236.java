@@ -46,11 +46,16 @@ final class KingCP236 {
         page.setBackground(tile(0xff451c40,0xff100f29,0xffbb838b,26));
         scroll.addView(page);
         page.addView(text(room==null?"♛   KING  •  CP":"✧   P I C K    M E   ✧",24,0xffffdc96));
-        page.addView(text("Girlfriend  ◆  5,000 diamonds\nFriend   ·   Sister   ·   Brother   —   Free",14,0xffffcde0));
-        lobby=stack();page.addView(lobby);
+        page.addView(text("Couple (Girlfriend)  ◆  5,000 diamonds\nFriend   ·   Sister   ·   Brother   —   Free",14,0xffffcde0));
+        if(room==null)page.addView(button("＋  Find a partner",()->{
+            if(!current())return;
+            sheet.dismiss();
+            a.startActivity(new android.content.Intent(a,CommunityHubActivity.class).putExtra("tab","Search"));
+        }));
+        lobby=stack();
         page.addView(text("♡   Requests & bonds",19,0xfffddf9e));
-        inbox=stack();page.addView(inbox);
-        page.addView(text("10 levels  ·  3 stages each\nCheck in together once a day. Every 3 days advances one stage.",13,0xffd5cce8));
+        inbox=stack();page.addView(inbox);page.addView(lobby);
+        page.addView(text("10 levels  ·  3 stages each\nEither partner can check in once per pair daily. Every 3 check-ins advance one stage.",13,0xffd5cce8));
         page.addView(button("Close",()->sheet.dismiss()));
         sheet=new AlertDialog.Builder(a).setView(scroll).create();
         sheet.setOnDismissListener(d->{for(ListenerRegistration watch:watches)watch.remove();watches.clear();});
@@ -80,29 +85,69 @@ final class KingCP236 {
             if(!current()||!sheet.isShowing())return;
             inbox.removeAllViews();
             if(e!=null||snap==null){inbox.addView(text("CP service unavailable. No diamonds charged here.",14,-1));return;}
-            if(snap.isEmpty())inbox.addView(text("No requests yet",14,-1));
-            for(DocumentSnapshot d:snap){
-                String peer=d.getString("peer"),offer=d.getString("offer"),kind=d.getString("type");
-                boolean active="active".equals(d.getString("status")),sent=uid.equals(d.getString("sender"));
-                String name=d.getString("name");
-                String status=active?"Lv."+d.getLong("level")+"  •  "+d.getLong("stage")+"/3  ·  "+d.getLong("days")+" days":sent?"Sent · Cancel":"Pick back or decline";
-                TextView card=button(kind+"   ♡   "+name+"\n"+status,()->{
-                    String[] labels=active?new String[]{"Daily check-in","End CP"}:sent?new String[]{"Cancel request"}:new String[]{"Pick back · Accept","Decline"};
-                    new AlertDialog.Builder(a).setTitle(kind+"  •  "+name).setItems(labels,(dialog,i)->{
-                        String action=active?(i==0?"daily":"end"):sent?"cancel":i==0?"accept":"decline";
-                        String message=action.equals("accept")&&"Girlfriend".equals(kind)?"The sender pays 5,000 diamonds when you accept. You pay 0.":
-                            action.equals("end")?"End this CP? Shared benefits stop. No refund.":labels[i]+"?";
-                        confirm(peer,kind,offer,action,message);
-                    }).setNegativeButton("Back",null).show();
-                });
-                if(active)card.setBackground(tile(0xff442441,0xff141430,android.graphics.Color.HSVToColor(new float[]{d.getLong("level")*32f,.55f,1}),16));
-                inbox.addView(card);
+            ArrayList<DocumentSnapshot> links=new ArrayList<>(snap.getDocuments());
+            links.sort((x,y)->Long.compare(number(y,"expires"),number(x,"expires")));
+            String[] sections={"Received","My bonds","Sent","Expired"};
+            for(int group=0;group<sections.length;group++){
+                int count=0;
+                for(DocumentSnapshot link:links)if(section(link)==group)count++;
+                if(count==0)continue;
+                inbox.addView(text(sections[group]+"  ·  "+count,15,0xffffdc96));
+                for(DocumentSnapshot link:links)if(section(link)==group)renderLink(link,group);
             }
+            if(links.isEmpty())inbox.addView(text(room==null?"Find someone, then choose Relationship / CP":"Pick a room member below",14,-1));
         }));
+    }
+    long number(DocumentSnapshot d,String field){
+        Object v=d.get(field);return v instanceof Number?((Number)v).longValue():0L;
+    }
+    int section(DocumentSnapshot d){
+        if("active".equals(d.getString("status")))return 1;
+        if(number(d,"expires")<=System.currentTimeMillis())return 3;
+        return uid.equals(d.getString("sender"))?2:0;
+    }
+    void renderLink(DocumentSnapshot d,int group){
+        String peer=d.getString("peer"),offer=d.getString("offer"),kind=d.getString("type");
+        if(peer==null||peer.equals(uid)||offer==null||kind==null)return;
+        String name=d.getString("name")==null?"KING member":d.getString("name");
+        boolean paid="Girlfriend".equals(kind),sent=uid.equals(d.getString("sender"));
+        LinearLayout card=stack();card.setPadding(dp(8),dp(6),dp(8),dp(8));
+        card.setBackground(tile(0xff522143,0xff201834,0xff976179,18));
+        card.addView(text((paid?"Couple":kind)+"  ♡  "+name,17,0xffffe6bb));
+        LinearLayout row=new LinearLayout(a);
+        if(group==1){
+            long days=number(d,"days"),level=number(d,"level"),stage=number(d,"stage");
+            boolean done=number(d,"day")==((System.currentTimeMillis()+19800000L)/86400000L);
+            card.addView(text("Lv. "+level+"   ·   Stage "+stage+"/3   ·   "+days+" check-ins",14,-1));
+            ProgressBar progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+            progress.setMax(87);progress.setProgress((int)Math.min(87,days));card.addView(progress);
+            card.addView(text(days>=87?"Highest stage reached":(3-days%3)+" check-in(s) to next stage",13,0xffffcde0));
+            TextView daily=button(done?"✓ Today":"Check in",()->confirm(peer,kind,offer,"daily","Check in for both of you today?"));
+            daily.setEnabled(!done);row.addView(daily,new LinearLayout.LayoutParams(0,-2,1));
+            action(row,"Chat",()->{
+                if(current())a.startActivity(new android.content.Intent(a,ChatActivity.class).putExtra("peerUid",peer).putExtra("peerName",name));
+            });
+            action(row,"End CP",()->confirm(peer,kind,offer,"end","End your bond with "+name+"? Shared progress will be lost."+(paid?" No refund.":"")));
+        }else if(group==3){
+            action(row,"Clear expired request",()->confirm(peer,kind,offer,sent?"cancel":"decline","Remove this expired request?"));
+        }else{
+            String expiry=java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new Date(number(d,"expires")));
+            card.addView(text((paid?(sent?"You pay 5,000 only on acceptance":"Sender pays 5,000 · You pay 0"):"Free")+"\nExpires "+expiry,13,-1));
+            if(sent)action(row,"Cancel request",()->confirm(peer,kind,offer,"cancel","Cancel request to "+name+"?"));
+            else{
+                action(row,"Accept",()->confirm(peer,kind,offer,"accept","Accept "+name+"? "+(paid?"The sender pays 5,000 diamonds. You pay 0.":"Free for both members.")));
+                action(row,"Decline",()->confirm(peer,kind,offer,"decline","Decline request from "+name+"?"));
+            }
+        }
+        card.addView(row);inbox.addView(card);
+    }
+    void action(LinearLayout row,String label,Runnable task){
+        row.addView(button(label,task),new LinearLayout.LayoutParams(0,-2,1));
     }
     void invite(String peer,String name){
         if(!current()){toast("Sign in first");return;}
-        new AlertDialog.Builder(a).setTitle("Pick "+name).setItems(new String[]{"Girlfriend  •  5,000 diamonds","Friend  •  Free","Sister  •  Free","Brother  •  Free"},(d,i)->
+        if(peer==null||peer.isEmpty()||peer.equals(uid)){toast("Choose another member");return;}
+        new AlertDialog.Builder(a).setTitle("Pick "+name).setItems(new String[]{"Couple (Girlfriend)  •  5,000 diamonds","Friend  •  Free","Sister  •  Free","Brother  •  Free"},(d,i)->
             confirm(peer,types[i],"","invite",types[i]+" CP with "+name+"?\n"+(i==0?"You authorize one debit of 5,000 diamonds only if accepted.":"Free for both members.")+"\nExpires in 24 hours. Cancel in CP before acceptance.")).setNegativeButton("Back",null).show();
     }
     void confirm(String peer,String type,String offer,String action,String message){
@@ -117,7 +162,9 @@ final class KingCP236 {
                 if(!task.isSuccessful()){toast("CP · "+task.getException().getMessage());return;}
                 Object value=task.getResult().getData();
                 String result=value instanceof Map?String.valueOf(((Map<?,?>)value).get("status")):"updated";
-                toast("already".equals(result)?"Already checked in today":"CP · "+result);
+                if("accept".equals(action)&&"active".equals(result)){
+                    new AlertDialog.Builder(a).setTitle("♡  You are connected").setMessage("Your new bond starts at Level 1. Check in daily to grow together.").setPositiveButton("Done",null).show();
+                }else toast("already".equals(result)?"Already checked in today":"daily".equals(action)?"Checked in for both of you":"pending".equals(result)?"Request sent · no charge yet":"CP · "+result);
             });
           }).show();
     }

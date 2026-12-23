@@ -472,7 +472,7 @@ public class KingPublicProfileActivity extends Activity {
         gift.putExtra("targetName",name);
         startActivity(gift);
     }
-    private void openCommunity(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);startActivity(i);}    
+    private void openCommunity(String tab){Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab",tab);if("Relationship".equals(tab)){i.putExtra("targetUid",uid);i.putExtra("targetName",name);}startActivity(i);}    
     private void openDeep(String route){Intent i=new Intent(this,KingDeepFlowActivity.class);i.putExtra("route",route);startActivity(i);}    
     private void share(){
         if(me==null||db==null||uid==null||uid.isEmpty()){toast("Sign in to share a KING profile");return;}

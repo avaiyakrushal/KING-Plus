@@ -2432,6 +2432,20 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         shell.addView(reactionBanner,bannerLp10006);
 
         musicStatusLabel=tv(currentSong.isEmpty()?"":"🎵 "+currentSong,11,Color.WHITE,true); musicStatusLabel.setVisibility(View.GONE);
+        musicStatusLabel.setSingleLine(true);
+        musicStatusLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        musicStatusLabel.setGravity(Gravity.CENTER);
+        musicStatusLabel.setBackground(bg(0xe02c193f,18));
+        musicStatusLabel.setPadding(dp(12),0,dp(12),0);
+        musicStatusLabel.setOnClickListener(v->{
+            if(cloudRoom&&roomMusicPlayer==null&&!sharedMusicUrl.isEmpty())
+                startSharedStream(sharedMusicUrl,currentSong,musicSync181.position(android.os.SystemClock.elapsedRealtime(),0),musicSync181.playing());
+            showRoomMusicPlayer();
+        });
+        FrameLayout.LayoutParams songBadge343=new FrameLayout.LayoutParams(dp(186),dp(40),Gravity.BOTTOM|Gravity.START);
+        songBadge343.bottomMargin=dp(composerHeight+5);songBadge343.leftMargin=dp(8);
+        shell.addView(musicStatusLabel,songBadge343);
+        updateMusicStatus();
 
         if(cloudRoom) attachCloudRoom();
         else { viewerLabel.setText("👥 —"); fillLocalSeats(); if(roomRoot!=null) roomRoot.postDelayed(()->showEntranceEffect(safeName()),250); }
@@ -4630,7 +4644,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         edit.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
         add.setVisibility(canControlRoomMusic()?View.VISIBLE:View.GONE);
 
-        Runnable refresh=()->{boolean control=canControlRoomMusic();edit.setVisibility(control?View.VISIBLE:View.GONE);add.setVisibility(control?View.VISIBLE:View.GONE);if(!control)editMode[0]=false;title.setText("Playlist ("+musicNames.size()+")"+(pendingMusicUploads>0?" · ↑"+pendingMusicUploads:""));renderMusicPlaylistRows(list,search.getText().toString(),editMode[0],holder[0]);};
+        TextView now343=pill("♫   Now playing",0xff603867,()->{
+            if(holder[0]!=null)holder[0].dismiss();
+            showRoomMusicPlayer();
+        });
+        root.addView(now343,1,new LinearLayout.LayoutParams(-1,dp(48)));
+        Runnable refresh=()->{now343.setVisibility(currentSong.isEmpty()?View.GONE:View.VISIBLE);boolean control=canControlRoomMusic();edit.setVisibility(control?View.VISIBLE:View.GONE);add.setVisibility(control?View.VISIBLE:View.GONE);if(!control)editMode[0]=false;title.setText("Playlist ("+musicNames.size()+")"+(pendingMusicUploads>0?" · ↑"+pendingMusicUploads:""));renderMusicPlaylistRows(list,search.getText().toString(),editMode[0],holder[0]);};
         go.setOnClickListener(v->refresh.run());
         edit.setOnClickListener(v->{if(!requireRoomMusicControl())return;editMode[0]=!editMode[0];edit.setText(editMode[0]?"Done":"Edit");refresh.run();});
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();holder[0]=dialog;back.setOnClickListener(v->dialog.dismiss());
@@ -4949,7 +4968,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!activeMusicPlayer181(player)||sharedMusicPreparing181)return;
         try{
             int target=musicSync181.position(android.os.SystemClock.elapsedRealtime(),player.getDuration());
-            if(Math.abs((long)player.getCurrentPosition()-target)>1800L)player.seekTo(target);
+            if(Math.abs((long)player.getCurrentPosition()-target)>(musicSync181.playing()?650L:60L))player.seekTo(target);
             if(musicSync181.playing()&&!player.isPlaying())player.start();
             else if(!musicSync181.playing()&&player.isPlaying())player.pause();
         }catch(IllegalStateException e){KingStability.nonFatal(this,"party-music-state",e);}
@@ -4970,7 +4989,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(advance)playNextSong();
             });
             p.setOnErrorListener((mp,what,extra)->{
-                if(activeMusicPlayer181(mp)){releaseMusicPlayer();updateMusicStatus();toast("Shared music could not play");}
+                if(activeMusicPlayer181(mp)){releaseMusicPlayer();updateMusicStatus();toast("Shared music could not play. Tap the song to retry.");}
                 return true;
             });p.prepareAsync();updateMusicStatus();
         }catch(Exception e){releaseMusicPlayer();updateMusicStatus();toast("Shared music failed: "+msg(e));}
@@ -4999,23 +5018,81 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         updateMusicStatus();
     }
 
+    private String songTime343(int ms){
+        int seconds=Math.max(0,ms/1000);
+        return String.format(java.util.Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
+    }
     private void showRoomMusicPlayer(){
         if(currentSongIndex<0&&musicUris.isEmpty()&&currentSong.isEmpty()){musicPanel();return;}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(14),dp(18),dp(18));root.setBackgroundColor(0xee202734);
         TextView title=tv(currentSongIndex>=0&&currentSongIndex<musicNames.size()?musicNames.get(currentSongIndex):(currentSong.isEmpty()?"Room Music":currentSong),19,Color.WHITE,true);title.setSingleLine(true);root.addView(title,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView clock=tv("",13,0xffffdc96,true);clock.setGravity(Gravity.CENTER);root.addView(clock);
+        SeekBar timeline=new SeekBar(this);timeline.setContentDescription("Song position");
+        root.addView(timeline,new LinearLayout.LayoutParams(-1,dp(46)));
+        timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            MediaPlayer dragging;
+            public void onStartTrackingTouch(SeekBar bar){dragging=roomMusicPlayer;}
+            public void onProgressChanged(SeekBar bar,int pos,boolean from){
+                if(from)clock.setText(songTime343(pos)+" / "+songTime343(bar.getMax()));
+            }
+            public void onStopTrackingTouch(SeekBar bar){
+                MediaPlayer player=dragging;dragging=null;
+                if(!activeMusicPlayer181(player)||sharedMusicPreparing181||!requireRoomMusicControl())return;
+                try{
+                    int pos=Math.min(bar.getProgress(),Math.max(0,player.getDuration()-1));
+                    boolean playing=player.isPlaying();
+                    player.seekTo(pos);
+                    if(cloudRoom){
+                        musicSync181.update(pos,playing,android.os.SystemClock.elapsedRealtime());
+                        publishMusicSync(sharedMusicUrl,currentSong,pos,playing);
+                    }
+                }catch(IllegalStateException ignored){toast("Song changed. Try again.");}
+            }
+        });
         LinearLayout vol=new LinearLayout(this);vol.setGravity(Gravity.CENTER_VERTICAL);TextView speaker=tv("🔊",24,Color.WHITE,true);vol.addView(speaker,new LinearLayout.LayoutParams(dp(48),dp(48)));SeekBar seek=new SeekBar(this);seek.setMax(100);seek.setProgress(Math.round(roomMusicVolume*100));vol.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));TextView pct=tv(Math.round(roomMusicVolume*100)+"%",13,Color.WHITE,true);pct.setGravity(Gravity.CENTER);vol.addView(pct,new LinearLayout.LayoutParams(dp(58),dp(48)));root.addView(vol,new LinearLayout.LayoutParams(-1,dp(56)));
         LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);TextView prev=pill("|◀",0x00302a3a,this::playPreviousSong);controls.addView(prev,new LinearLayout.LayoutParams(0,dp(62),1));TextView play=pill((sharedMusicPreparing181?musicSync181.playing():isRoomMusicPlaying181())?"Ⅱ":"▶",0xfff7f7f7,null);play.setTextColor(0xff202734);play.setTextSize(26);controls.addView(play,new LinearLayout.LayoutParams(dp(74),dp(66)));TextView next=pill("▶|",0x00302a3a,this::playNextSong);controls.addView(next,new LinearLayout.LayoutParams(0,dp(62),1));TextView list=pill("☷",0x00302a3a,this::musicPanel);list.setTextSize(26);controls.addView(list,new LinearLayout.LayoutParams(0,dp(62),1));root.addView(controls,new LinearLayout.LayoutParams(-1,dp(78)));
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();
-        play.setOnClickListener(v->{toggleRoomMusic();dialog.dismiss();showRoomMusicPlayer();});
+        TextView stop=pill("Stop music",0xff633149,()->{if(requireRoomMusicControl()){stopRoomMusic();dialog.dismiss();}});
+        root.addView(stop,new LinearLayout.LayoutParams(-1,dp(46)));
+        play.setOnClickListener(v->toggleRoomMusic());
+        list.setOnClickListener(v->{dialog.dismiss();musicPanel();});
+        prev.setContentDescription("Previous song");next.setContentDescription("Next song");
+        list.setContentDescription("Playlist");seek.setContentDescription("My volume");
+        final int playerVisit343=presenceGeneration967;
+        Runnable tick=new Runnable(){
+            public void run(){
+                if(!dialog.isShowing())return;
+                if(partyUiDead()||partyMinimized||playerVisit343!=presenceGeneration967){dialog.dismiss();return;}
+                boolean control=canControlRoomMusic();
+                int visible=control?View.VISIBLE:View.GONE;
+                prev.setVisibility(visible);next.setVisibility(visible);play.setVisibility(visible);stop.setVisibility(visible);
+                title.setText(currentSong.isEmpty()?"Room Music":currentSong);
+                boolean playing=sharedMusicPreparing181?musicSync181.playing():isRoomMusicPlaying181();
+                play.setText(playing?"Ⅱ":"▶");play.setContentDescription(playing?"Pause":"Play");
+                int duration=0,position=0;
+                MediaPlayer mp=roomMusicPlayer;
+                if(mp!=null&&!sharedMusicPreparing181)try{
+                    duration=Math.max(0,mp.getDuration());position=Math.max(0,mp.getCurrentPosition());
+                }catch(IllegalStateException ignored){}
+                timeline.setEnabled(control&&duration>0);
+                if(!timeline.isPressed()){
+                    timeline.setMax(Math.max(1,duration));timeline.setProgress(position);
+                    clock.setText(sharedMusicPreparing181?"Connecting…":mp==null?"No playback":songTime343(position)+" / "+songTime343(duration)+(control?"":"   ·   Listening"));
+                }
+                root.postDelayed(this,450);
+            }
+        };
+        dialog.setOnDismissListener(v->root.removeCallbacks(tick));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean from){roomMusicVolume=p/100f;pct.setText(p+"%");if(roomMusicPlayer!=null)try{roomMusicPlayer.setVolume(roomMusicVolume,roomMusicVolume);}catch(IllegalStateException ignored){}}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
-        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xee202734,22));}});dialog.show();
+        dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xee202734,22));}});dialog.show();tick.run();
     }
     private void stopRoomMusic(){
         if(cloudRoom&&!canControlRoomMusic()){releaseMusicPlayer();sharedMusicUrl="";currentSongIndex=-1;currentSong="";updateMusicStatus();return;}
         releaseMusicPlayer();currentSongIndex=-1;currentSong="";sharedMusicUrl="";updateMusicStatus();if(cloudRoom&&canControlRoomMusic())publishMusicSync("","",0,false);
     }
     private void updateMusicStatus(){
-        if(musicStatusLabel==null)return;String state=currentSong.isEmpty()?"":"🎵 "+currentSong+(sharedMusicPreparing181?" • Loading…":isRoomMusicPlaying181()?" • Playing":" • Paused")+(cloudRoom&&!canControlRoomMusic()?" • Room sync":"");
+        refreshOpenPlaylist();
+        if(musicStatusLabel==null)return;String state=currentSong.isEmpty()?"":"🎵 "+currentSong+(roomMusicPlayer==null?" • Retry":sharedMusicPreparing181?" • Loading…":isRoomMusicPlaying181()?" • Playing":" • Paused")+(cloudRoom&&!canControlRoomMusic()?" • Room sync":"");
         runOnUiThread(()->{musicStatusLabel.setText(state);musicStatusLabel.setVisibility(state.isEmpty()?View.GONE:View.VISIBLE);});
     }
 
