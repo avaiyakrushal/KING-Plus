@@ -145,6 +145,7 @@ public class ChatActivity extends Activity {
         LinearLayout info = new LinearLayout(this); info.setOrientation(LinearLayout.VERTICAL); info.setPadding(dp(10), 0, 0, 0);info.setOnClickListener(v->openPeerProfile940());
         peerNameView940 = label(peerName, 17, DARK, true); peerNameView940.setSingleLine(true);peerNameView940.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(peerNameView940); status = label(cloudMode ? "Connecting…" : "Local / test chat", 12, 0xff777186, false);status.setMaxLines(2);info.addView(status);
         head.addView(info, new LinearLayout.LayoutParams(0, dp(54), 1));
+        if(cloudMode){TextView online344=label("",11,DARK,true);head.addView(online344);KingPresence344.bind(online344,peerUid);}
         TextView more = label("⋮", 30, DARK, true); more.setContentDescription("Conversation options"); more.setGravity(Gravity.CENTER); more.setOnClickListener(v -> safetyMenu()); head.addView(more, new LinearLayout.LayoutParams(dp(48), dp(54)));
         root.addView(head);
         if(cloudMode){

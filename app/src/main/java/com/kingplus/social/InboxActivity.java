@@ -372,6 +372,7 @@ public class InboxActivity extends Activity {
         row.addView(info,new LinearLayout.LayoutParams(0,dp(54),1));
         LinearLayout meta=new LinearLayout(this);meta.setOrientation(LinearLayout.VERTICAL);meta.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         TextView tm=label(m.time,11,0xffa09aa5,false);tm.setGravity(Gravity.RIGHT);meta.addView(tm,new LinearLayout.LayoutParams(dp(72),dp(23)));
+        TextView online344=label("",11,MUTED,true);online344.setGravity(Gravity.END);meta.addView(online344);KingPresence344.bind(online344,m.peerUid);
         TextView dot=label(m.unread?"●":"",14,PURPLE,true);dot.setGravity(Gravity.RIGHT);meta.addView(dot,new LinearLayout.LayoutParams(dp(72),dp(25)));
         row.addView(meta,new LinearLayout.LayoutParams(dp(78),dp(52)));
         row.setOnClickListener(v->openChat(m.name,m.peerUid)); LinearLayout.LayoutParams rowLp=new LinearLayout.LayoutParams(-1,dp(68));rowLp.setMargins(dp(4),0,dp(4),0);list.addView(row,rowLp);

@@ -110,6 +110,7 @@ public class KingPublicProfileActivity extends Activity {
         KingWear316.watch(frameHolder,uid,avatar.photo);KingLiveDp331.bind(frameHolder,uid);
         if(!photo.isEmpty())loadProfilePhoto940(avatar.photo,avatar.initial,photo);
         LinearLayout idBlock=new LinearLayout(this);idBlock.setOrientation(LinearLayout.VERTICAL);idBlock.setPadding(dp(12),0,0,0);TextView nm=tv(n,20,INK,true);idBlock.addView(nm,new LinearLayout.LayoutParams(-1,dp(32)));String issued9998=KingPublicId9996.verified(p.getString("publicId"));
+        TextView online344=tv("",12,MUTED,true);idBlock.addView(online344);KingPresence344.bind(online344,uid);
         TextView pid=tv("◇ KING ID  "+(issued9998==null?"Not issued":issued9998)+" ◇",12,MUTED,true);pid.setBackground(bg(0xfff2eff6,14));idBlock.addView(pid,new LinearLayout.LayoutParams(-1,dp(32)));TextView lvLine=tv("VIP not verified  ·  Activity Lv."+(lv==null?1:lv),12,PURPLE,true);idBlock.addView(lvLine,new LinearLayout.LayoutParams(-1,dp(28)));profileHead.addView(idBlock,new LinearLayout.LayoutParams(0,dp(90),1));body.addView(profileHead,new LinearLayout.LayoutParams(-1,dp(108)));
         final boolean[] owner248={false};
         final String[] ordinary248={lvLine.getText().toString()};

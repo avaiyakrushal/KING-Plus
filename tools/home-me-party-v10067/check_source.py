@@ -811,12 +811,22 @@ assert 'oldConsoleOccupied' in party and 'seat!=oldConsole||!consoleEnabled' in 
 assert "cap in [8,10,12,16]" in (root/'firestore.rules').read_text()
 print('PASS sixteen-seat viewport, server capacity, console transition and occupied-seat safety')
 
-# V291 reference-style seat appearance regression.
+# V344 keeps the stage visible while typing and opens only a verified seat.
+assert 'seatsBox.setVisibility(View.VISIBLE)' in party and 'roomStageControls.setVisibility(View.VISIBLE)' in party
+assert 'chatSection.setBackgroundColor(0xc411051d)' not in party
+assert 'button344.setLayerSize(1,dp(24),dp(24))' in party
+auto344=party.split('private void maybeOpenSeat344(){')[1].split('private void chooseMic223()')[0]
+for token in ['isActivePresence967','KingPartySeatRoster190.unique','mutedKey344()','autoKey344()','startMic219()','partyMinimized']:
+    assert token in auto344,token
+assert 'micOn=true' not in auto344
+presence344=(java/'KingPresence344.java').read_text()
+for token in ['showOnlineStatus(profile)','showOnlineStatus(d)','FieldValue.serverTimestamp()', 'age<105000', 'token.equals(profile.get("onlineSession344"))']:
+    assert token in presence344,token
 seat_ui291=party.split('private void rebuildSeats() {',1)[1].split('private int seatColor(',1)[0]
-for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)","emptySeat.setColor(0xff56575e)","av.setText(seatLocked||duplicate?\"🔒\":\"+\")","lab.setBackground(null)","lab.setTextColor(Color.WHITE)","seat.setOnClickListener(v->seatAction(seatNo))"]:
+for token in ["final int columns=4;","emptySeat.setShape(GradientDrawable.OVAL)","emptySeat.setColor(0x30ffffff)","emptyMic344.setImageResource(R.drawable.royal_mic_on)","lab.setBackground(null)","lab.setTextColor(Color.WHITE)","seat.setOnClickListener(v->seatAction(seatNo))"]:
     assert token in seat_ui291, token
 assert 'R.drawable.r251_empty' not in seat_ui291
-print('PASS V291 four-column gray mic seats, plain labels and existing seat actions')
+print('PASS V344 four-column translucent mic seats, plain labels and existing seat actions')
 
 
 # V296: all 30 VIP designs are real bundled GIFs, not procedural recolors.

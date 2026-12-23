@@ -241,7 +241,7 @@ public final class KingRoomStageView extends View {
         }
         // The stage effects remain animated, while message text stays on a
         // quiet, dark surface with no moving hit targets or touch interception.
-        p.setShader(new LinearGradient(0,h*.48f,0,h,new int[]{0x00080e1b,0xd9080e1b,0xff080e1b},null,Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0,h*.48f,0,h,new int[]{0x00080e1b,0x21080e1b,0x48080e1b},null,Shader.TileMode.CLAMP));
         c.drawRect(0,h*.48f,w,h,p);p.setShader(null);p.setAlpha(255);
     }
     private Bitmap lake;

@@ -147,6 +147,7 @@ public final class KingMePrivacy9984Activity extends Activity {
     // Only change the selected visibility field; never reset VIP or Noble values.
     if(mirror){
       Map<String,Object> visible=new HashMap<>();visible.put(key,next);visible.put("uid",uid);
+      if("showOnlineStatus".equals(key)&&!next){visible.put("onlineAt344",FieldValue.delete());visible.put("onlineSession344",FieldValue.delete());visible.put("presenceKnown344",FieldValue.delete());}
       tx.set(profile,visible,com.google.firebase.firestore.SetOptions.merge());
     }
     return null;

@@ -12,6 +12,7 @@ public class KingApplication extends Application {
     @Override public void onCreate() {
         super.onCreate();
         KingCrashWatch958.install(this);
+        if(!com.google.firebase.FirebaseApp.getApps(this).isEmpty())KingPresence344.install(this);
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {

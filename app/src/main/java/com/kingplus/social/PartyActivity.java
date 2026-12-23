@@ -745,10 +745,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 int visibility10067=keyboard?View.GONE:View.VISIBLE;
                 for(View control265:chatExtraControls265)control265.setVisibility(visibility10067);
                 if(chatKeyboard265!=keyboard){chatKeyboard265=keyboard;if(keyboard)scrollRoomChatToEnd();}
-                if(seatsBox!=null)seatsBox.setVisibility(visibility10067);
+                if(seatsBox!=null)seatsBox.setVisibility(View.VISIBLE);
                 if(roomActions10067!=null)roomActions10067.setVisibility(visibility10067);
                 if(roomBadges10067!=null)roomBadges10067.setVisibility(visibility10067);
-                if(roomStageControls!=null)roomStageControls.setVisibility(visibility10067);
+                if(roomStageControls!=null)roomStageControls.setVisibility(View.VISIBLE);
+                if(roomStageArt!=null){
+                    // Keep the wallpaper at its original crop when IME resizes the chat.
+                    android.view.ViewGroup.LayoutParams art=roomStageArt.getLayoutParams();
+                    int target=keyboard?Math.max(v.getHeight(),getResources().getDisplayMetrics().heightPixels-bars.top-bars.bottom):-1;
+                    if(art.height!=target){art.height=target;roomStageArt.setLayoutParams(art);}
+                }
                 if(royalGiftRibbon!=null)royalGiftRibbon.setVisibility(visibility10067);
                 if(royalFooter!=null)royalFooter.setVisibility(visibility10067);
                 if(partyPromo198!=null)partyPromo198.setVisibility(visibility10067);
@@ -2180,7 +2186,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         shell.addView(roomStageArt,new FrameLayout.LayoutParams(-1,-1));
         roomStageArt.setRoyalStage(true);
 
-        LinearLayout roomRoot = new LinearLayout(this);
+        LinearLayout roomRoot = new LinearLayout(this){
+            @Override protected void onMeasure(int width,int height){
+                if(roomStageControls instanceof ScrollView && roomStageControls.getParent()==this && seatsBox!=null){
+                    int available=View.MeasureSpec.getSize(height);
+                    int fixed=0;
+                    for(int i=0;i<getChildCount();i++){
+                        View child=getChildAt(i);
+                        if(child==roomStageControls||child.getVisibility()==View.GONE)continue;
+                        LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)child.getLayoutParams();
+                        if(lp.weight==0)fixed+=(lp.height>=0?lp.height:dp(50))+lp.topMargin+lp.bottomMargin;
+                    }
+                    int full=seatsBox.getLayoutParams().height;
+                    if(full>0&&available>0){
+                        int cap=Math.max(dp(48),available-fixed-dp(chatKeyboard265?64:90));
+                        roomStageControls.getLayoutParams().height=Math.min(full,cap);
+                        roomStageControls.setVerticalScrollBarEnabled(full>cap);
+                    }
+                }
+                super.onMeasure(width,height);
+            }
+        };
         roomRoot.setOrientation(LinearLayout.VERTICAL);
         roomRoot.setPadding(0,0,0,0);
         FrameLayout.LayoutParams roomRootLp = new FrameLayout.LayoutParams(-1,-1);
@@ -2238,7 +2264,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         palace251.setScaleType(ImageView.ScaleType.FIT_XY);
         shell.addView(palace251,shell.indexOfChild(roomStageArt),new FrameLayout.LayoutParams(-1,dp(small251?275:335)));
         shell.setBackgroundColor(0xff160620);
-        roomStageArt.setAlpha(.10f);
+        palace251.setVisibility(View.GONE);roomStageArt.setAlpha(1f);
         logo251.setOnLongClickListener(v->{palace251.setVisibility(palace251.isShown()?View.GONE:View.VISIBLE);roomStageArt.setAlpha(palace251.isShown()?.14f:1f);return true;});
         // Rank / heart / edit bar.
         LinearLayout badges = new LinearLayout(this); badges.setGravity(Gravity.CENTER_VERTICAL); badges.setPadding(dp(14),dp(2),dp(14),dp(6));
@@ -2317,7 +2343,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         // Chat + safety section takes the remaining height.
         LinearLayout chatSection = new LinearLayout(this); chatSection.setOrientation(LinearLayout.VERTICAL); chatSection.setPadding(dp(9),dp(4),dp(9),0);
         chatSection.setBackgroundColor(Color.TRANSPARENT);
-        chatSection.setBackgroundColor(0xc411051d);
+        
         ScrollView chatScroll = new ScrollView(this); roomChatScroll=chatScroll; chatScroll.setFillViewport(true); chatScroll.setVerticalScrollBarEnabled(false); chatScroll.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout chatContent = new LinearLayout(this); chatContent.setOrientation(LinearLayout.VERTICAL); chatContent.setPadding(0,dp(2),0,dp(2));
         feedBox = new LinearLayout(this); feedBox.setOrientation(LinearLayout.VERTICAL); chatContent.addView(feedBox); seedLocalFeed();
@@ -2347,7 +2373,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout composer=new LinearLayout(this);
         composer.setGravity(Gravity.CENTER_VERTICAL);
         composer.setPadding(dp(4),0,dp(4),0);
-        composer.setBackground(royalNeon9924(0xff301542,0xff0d071a,0xffc643e7,20));
+        composer.setBackgroundColor(0x24110922);
         composerBox=new EditText(this);
         composerBox.setHint("Send a message...");
         composerBox.setContentDescription("Type a room message");
@@ -2364,7 +2390,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(v==composerBox)sendMessage(composerBox);
             return true;
         });
-        composerBox.setBackground(royalNeon9924(0xff381348,0xff190822,0xffffd491,24));
+        composerBox.setBackground(bg(0x59352945,24));
         composerBox.setPadding(dp(8),0,dp(8),0);
         composerBox.setOnFocusChangeListener((v,focused)->{
             if(!focused)return;
@@ -2670,7 +2696,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int heightDp9920=(int)(getResources().getDisplayMetrics().heightPixels/density9920);
         final int widthDp9920=(int)(getResources().getDisplayMetrics().widthPixels/density9920);
         final boolean compact9920=getResources().getConfiguration().screenHeightDp<690||getResources().getConfiguration().screenWidthDp<370;
-        final int avatarDp9920=Math.max(46,Math.min(74,Math.round(widthDp9920*0.174f))); // Reference-style four-column circular seats.
+        final int avatarDp9920=Math.max(46,Math.min(74,Math.round(widthDp9920*0.148f))); // Reference-style four-column circular seats.
         final int labelDp9920=22;
         final int rowDp9920=avatarDp9920+labelDp9920+8;
         final int rowGapDp9920=compact9920?8:14;
@@ -2734,8 +2760,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(hostVisualV532?0xff735524:0xff19394a,0xff101a2a,hostVisualV532?0xffffd981:0xff4daba8,10));
                 TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));if(n!=null)avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
                 if(n==null){
-                    av.setText(seatLocked||duplicate?"🔒":"+");av.setTextSize(seatLocked||duplicate?20:32);av.setTextColor(0xff9b9ca2);av.setTypeface(Typeface.DEFAULT_BOLD);av.setBackground(null);
-                    GradientDrawable emptySeat=new GradientDrawable();emptySeat.setShape(GradientDrawable.OVAL);emptySeat.setColor(0xff56575e);avatarFrame.setBackground(emptySeat);
+                    av.setText(seatLocked||duplicate?"🔒":"");
+                    if(!seatLocked&&!duplicate){
+                        ImageView emptyMic344=new ImageView(this);
+                        emptyMic344.setImageResource(R.drawable.royal_mic_on);
+                        emptyMic344.setColorFilter(0xdfffffff);
+                        int glyph344=dp(Math.round(avatarDp9920*.46f));
+                        avatarFrame.addView(emptyMic344,new FrameLayout.LayoutParams(glyph344,glyph344,Gravity.CENTER));
+                    }
+                    av.setTextSize(seatLocked||duplicate?20:32);av.setTextColor(0xff9b9ca2);av.setTypeface(Typeface.DEFAULT_BOLD);av.setBackground(null);
+                    GradientDrawable emptySeat=new GradientDrawable();emptySeat.setShape(GradientDrawable.OVAL);emptySeat.setColor(0x30ffffff);emptySeat.setStroke(dp(1),0x66ffffff);avatarFrame.setBackground(emptySeat);
                     avatarFrame.setPadding(0,0,0,0);
                     avatarFrame.setClipToOutline(false);
                 }
@@ -3103,6 +3137,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final int expectedGeneration9912=presenceGeneration967, oldSeat9912=mySeat;
         final String seatSession186=presenceSession967;
         final int seatTicket219=pendingTicket219;
+        final int change344=++seatChange344;
+        autoSeat344=-1;
+        final boolean auto344=!leave&&pendingSeat219<1&&(ownerEntry252||oldSeat9912!=no);
         final DocumentReference room9912=db.collection("live_rooms").document(expectedRoom9912);
         final DocumentReference target9912=room9912.collection("seats").document(String.valueOf(no));
         db.runTransaction(tx9912->{
@@ -3155,14 +3192,18 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             return leave?"leave":"take";
         }).addOnSuccessListener(action9912->{
             if(!isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912))return;
+            if(change344!=seatChange344)return;
             if(entryDone287!=null)entryDone287.accept(true);
             String seat=no==KingPartyLiveSeats9970.consoleSeat(maxSeats)?" the Host Console":" mic seat "+no;
             addEvent("seat",safeName()+("leave".equals(action9912)?" left":" took")+seat);
             if(!leave&&pendingSeat219==no&&seatTicket219==pendingTicket219){
                 confirmedSeat219=true;continueMic219();return;
             }
+            if(auto344&&seatTicket219==pendingTicket219){
+                autoSeat344=no;autoVisit344=expectedGeneration9912;maybeOpenSeat344();
+            }
             if(ownerEntry252)return;
-            toast("leave".equals(action9912)?"Mic seat released":"Seat taken • tap Mic to speak");
+            toast("leave".equals(action9912)?"Mic seat released":"Seat taken");
         }).addOnFailureListener(e->{
             if(isActivePresence967(expectedRoom9912,expectedUid9912,expectedGeneration9912)){
                 if(ownerEntry252){if(entryDone287!=null)entryDone287.accept(false);toast("Seat 1 unavailable • "+msg(e));return;}
@@ -4066,6 +4107,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private boolean permission219, confirmedSeat219;
     private int voiceRetry277;
     private void clearPending219(){
+        autoSeat344=-1;
         pendingSeat219=-1;permission219=false;confirmedSeat219=false;voiceRetry277=0;++pendingTicket219;
     }
     private void continueMic219(){
@@ -4260,6 +4302,34 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         KingSolo231 active=solo231;
         partyJoinHandler977.postDelayed(()->{if(active==solo231&&!soloLive231){endSolo231();toast("No mic input · retry");}},4000);
     }
+    private int autoSeat344=-1,autoVisit344,seatChange344;
+    private String mutedKey344(){return "seatMuted344_"+user.getUid()+"_"+roomId;}
+    private String autoKey344(){return "seatAuto344_"+user.getUid();}
+    private void maybeOpenSeat344(){
+        if(autoSeat344<1||autoVisit344!=presenceGeneration967||mySeat!=autoSeat344||
+           !memberSeen||user==null||!partyVisualForeground995||partyMinimized||
+           !KingPartySeatRoster190.unique(seatUids,user.getUid(),mySeat))return;
+        final int seat=mySeat,visit=autoVisit344,change=seatChange344;
+        final String uid=user.getUid(),room=roomId;
+        autoSeat344=-1;
+        if(micOn||micTogglePending968||pendingSeat219>0||solo231!=null||duoPeer223!=null||
+           (muteAll&&!isModerator())||prefs.getBoolean(mutedKey344(),false))return;
+        Runnable start=()->{
+            if(change!=seatChange344||!isActivePresence967(room,uid,visit)||mySeat!=seat||
+               !partyVisualForeground995||partyMinimized||micOn||micTogglePending968||pendingSeat219>0||
+               !KingPartySeatRoster190.unique(seatUids,uid,seat)||prefs.getBoolean(mutedKey344(),false))return;
+            prefs.edit().putBoolean(autoKey344(),true).apply();
+            startMic219();
+        };
+        if(prefs.getBoolean(autoKey344(),false)){start.run();return;}
+        new AlertDialog.Builder(this).setTitle("Join seats with mic on?")
+            .setMessage("Your voice will be heard in the room when you take a seat, including your host seat. Tap the microphone to mute. This room remembers your mute.")
+            .setPositiveButton("Allow on seats",(d,w)->start.run())
+            .setNegativeButton("Stay muted",(d,w)->{
+                if(change==seatChange344&&isActivePresence967(room,uid,visit))
+                    prefs.edit().putBoolean(mutedKey344(),true).apply();
+            }).show();
+    }
     private void chooseMic223(){toggleMic();}
     private void chooseDirectVoice278(){
         if(micOn||micTogglePending968||pendingSeat219>0||duoPeer223!=null||!publicDuo223()||user==null){
@@ -4294,6 +4364,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void toggleMic() {
         if(solo231!=null){endSolo231();return;}
         if(!partyVisualForeground995||partyMinimized)return;
+        if(cloudRoom&&user!=null&&roomId!=null){
+            boolean turnOff344=micOn||micTogglePending968||pendingSeat219>0;
+            prefs.edit().putBoolean(mutedKey344(),turnOff344).apply();
+            autoSeat344=-1;
+        }
         if(pendingSeat219>0){clearPending219();if(!inRoomVoiceJoined940)duoPeer223=null;refreshMicControl();toast("Mic OFF");return;}
         if(cloudRoom&&!micOn&&!micTogglePending968&&(mySeat<1||!canConnectPartyVoice()||
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)){
@@ -4496,6 +4571,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void suspendPartyMicrophone(){
+        autoSeat344=-1;
         stopSolo231();
         clearPending219();
         if(duoPeer223!=null){roomVoiceOptedIn957=false;soundOn=false;stopInRoomVoice940(true);}
@@ -4515,17 +4591,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(micLabel==null)return;
         boolean live10065=soloLive231||micOn&&voiceConferenceConnected10065;
         boolean waiting219=solo231!=null&&!soloLive231||pendingSeat219>0||micTogglePending968||micOn&&!voiceConferenceConnected10065;
-        micLabel.setText(waiting219?"WAIT":soloLive231?"SOLO":live10065?"ON":"OFF");
+        micLabel.setText("");
         android.graphics.drawable.Drawable micArt=getDrawable(waiting219?R.drawable.royal_mic_waiting:live10065?R.drawable.royal_mic_on:R.drawable.royal_mic_off).mutate();
         micArt.setTint(Color.WHITE);
-        micArt.setBounds(0,0,dp(13),dp(13));micLabel.setCompoundDrawables(null,micArt,null,null);
+        micArt.setBounds(0,0,dp(24),dp(24));micLabel.setCompoundDrawables(null,null,null,null);
         micLabel.setCompoundDrawablePadding(dp(0));micLabel.setIncludeFontPadding(false);
         micLabel.setSingleLine(true);
         micLabel.setTextSize(10);
         micLabel.setPadding(0,0,0,0);
         micLabel.setGravity(Gravity.CENTER);
         micLabel.setTextColor(live10065?0xff6ff2bc:0xfff0e9fb);
-        micLabel.setBackground(royalNeon9924(live10065?0xff135b50:0xff39273e,live10065?0xff12372f:0xff211a2a,live10065?0xff65e4bf:0xffad8790,14));
+        GradientDrawable disc344=new GradientDrawable();disc344.setShape(GradientDrawable.OVAL);
+        disc344.setColor(waiting219?0x886b512b:live10065?0x66407266:0x55474b55);
+        android.graphics.drawable.LayerDrawable button344=new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{disc344,micArt});
+        button344.setLayerSize(0,dp(36),dp(36));button344.setLayerGravity(0,Gravity.CENTER);
+        button344.setLayerSize(1,dp(24),dp(24));button344.setLayerGravity(1,Gravity.CENTER);
+        micLabel.setBackground(button344);
         micLabel.setContentDescription(soloLive231?"Solo mic on. Audio stays on this phone. Tap to stop":waiting219?"Microphone waiting for voice connection":live10065?"Mic is on in Party room. Tap to turn off":"Mic is off. Tap to turn on without leaving Party room");
     }
     private void toggleSound(){
@@ -11404,7 +11486,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
             micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
                 roomId,consentRoom9956,mySeat,consentSeat9956,expectedUid982,seatUids.get(mySeat),serverMic9956,muteAll,isModerator());
-            setInlineAudioMuted940(!canTransmitMic9956());pruneChatWatches199();rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();});
+            setInlineAudioMuted940(!canTransmitMic9956());pruneChatWatches199();rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();maybeOpenSeat344();});
         // Reuses seatLocksListener for both views; no duplicate Firestore subscription.
         membersListener=room.collection("members").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||snap==null||e!=null)return;
             // Report verified live population, not an offline cached headcount.

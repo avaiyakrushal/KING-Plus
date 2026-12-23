@@ -19,7 +19,11 @@ android {
     defaultConfig {
         applicationId 'com.kingplus.social'; minSdk 26; targetSdk 36
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 622; versionName '10.0.343'
+        // Optional phone build. Keep the normal CI and emulator APK universal.
+        if (project.hasProperty('kingPhone')) {
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        }
+        versionCode 623; versionName '10.0.344'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
