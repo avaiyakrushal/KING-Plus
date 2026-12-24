@@ -1037,7 +1037,10 @@ public class MeProfileNavigationTest {
                         scenario.onActivity(a->{
                             android.widget.Switch toggle=a.findViewById(android.R.id.content).findViewWithTag(key);
                             if(key.equals(keys[0]))toggle.setChecked(false);
-                            else assertTrue(toggle.performClick());
+                            else toggle.performClick();
+                            // A Switch toggles through its checked listener even when no separate click listener consumes the event.
+                            assertFalse("No state change for "+key,toggle.isChecked());
+                            assertFalse("Input should be locked until save completes",toggle.isEnabled());
                         });
                         until(scenario,"Save failed for "+key,a->setting349(a,key,false));
                     }
