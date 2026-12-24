@@ -145,7 +145,14 @@ public class SocialActivity extends Activity {
     }
 
     private void addQuick(LinearLayout row, String text, Runnable action) { TextView x=label(text,12,DARK,true); x.setGravity(Gravity.CENTER); x.setBackground(bg(Color.WHITE,16)); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1); p.setMargins(dp(3),0,dp(3),0); row.addView(x,p); x.setOnClickListener(v->KingSafe.run(this,"ui-action",action)); }
-    private void setLoading(String text) { list.removeAllViews(); TextView t=label(text,14,MUTED,false); t.setGravity(Gravity.CENTER); list.addView(t,new LinearLayout.LayoutParams(-1,dp(72))); }
+    private void setLoading(String text) { list.removeAllViews(); TextView t=label(text,14,MUTED,false); t.setGravity(Gravity.CENTER); list.addView(t,new LinearLayout.LayoutParams(-1,dp(72)));
+        if(text.toLowerCase(Locale.US).contains("unavailable")){
+            TextView retry=label("Try again",15,PURPLE,true);retry.setGravity(Gravity.CENTER);
+            retry.setBackground(KingMeIcon349.card(dp(14),false));
+            retry.setOnClickListener(v->{stopLiveRelations970();startLiveRelations970();refreshSocialView965();});
+            list.addView(retry,new LinearLayout.LayoutParams(-1,dp(50)));
+        }
+    }
 
     private boolean currentAccount970(){
         if(!cloudReady()||isFinishing()||isDestroyed())return false;
@@ -237,7 +244,7 @@ public class SocialActivity extends Activity {
         if(("following".equals(tab970)&&!followingLoaded970)
             ||("followers".equals(tab970)&&!followersLoaded970)
             ||("friends".equals(tab970)&&(!followingLoaded970||!followersLoaded970))){
-            setLoading("Syncing real KING Plus members…");
+            setLoading("Updating connections…");
             return;
         }
         java.util.Set<String> people970;
@@ -272,7 +279,7 @@ public class SocialActivity extends Activity {
         }
     }
 
-    private void joinFullRoom996    private void joinFullRoom996(String roomId){
+    private void joinFullRoom996(String roomId){
         if(!currentAccount970())return;
         db.collection("live_rooms").document(roomId)
           .get(com.google.firebase.firestore.Source.SERVER)
@@ -329,7 +336,7 @@ public class SocialActivity extends Activity {
     private void runSearch() {
         activeSocialScreen965="search";
         if (!cloudReady()) {
-            setLoading("Sign in with Google/Firebase to search real KING Plus accounts. Offline/demo users are hidden.");
+            setLoading("Sign in to search for people.");
             return;
         }
         String raw = KingSocialShare992.extractAccount(search.getText().toString().trim());
@@ -385,7 +392,7 @@ public class SocialActivity extends Activity {
     private void loadDiscover() {
         activeSocialScreen965="discover";
         if(!currentAccount970()){
-            setLoading("Sign in with your own Firebase account to see real friends. Demo profiles are disabled.");
+            setLoading("Sign in to view people you follow and your followers.");
             return;
         }
         final int generation970=++socialViewGeneration970;
@@ -416,7 +423,7 @@ public class SocialActivity extends Activity {
     private void loadFollowing() {
         activeSocialScreen965="following";
         if(!currentAccount970()){
-            setLoading("Sign in with your own Firebase account to see real friends. Demo profiles are disabled.");
+            setLoading("Sign in to view people you follow and your followers.");
             return;
         }
         startLiveRelations970();
@@ -425,7 +432,7 @@ public class SocialActivity extends Activity {
     private void loadFollowers() {
         activeSocialScreen965="followers";
         if(!currentAccount970()){
-            setLoading("Sign in with your own Firebase account to see real friends. Demo profiles are disabled.");
+            setLoading("Sign in to view people you follow and your followers.");
             return;
         }
         startLiveRelations970();
@@ -434,7 +441,7 @@ public class SocialActivity extends Activity {
     private void loadFriends() {
         activeSocialScreen965="friends";
         if(!currentAccount970()){
-            setLoading("Sign in with your own Firebase account to see real friends. Demo profiles are disabled.");
+            setLoading("Sign in to view people you follow and your followers.");
             return;
         }
         startLiveRelations970();
@@ -451,11 +458,16 @@ public class SocialActivity extends Activity {
                     rememberIssuedId10037(profile970);
                     addPerson(uid,nameOf(profile970),clean(profile970.getString("bio")),
                         clean(profile970.getString("photoUrl")),profile970.getLong("level"),profile970.getLong("vipLevel"));}
-                else addPerson(uid,"KING "+shortUid(uid),"","",null,null);
+                else addPerson(uid,"Unavailable profile","","",null,null);
             }).addOnFailureListener(error->{
                 if(currentAccount970()&&KingSocialRealtime970.isCurrentView(
                     expectedScreen970,activeSocialScreen965,generation970,socialViewGeneration970,true))
-                    addPerson(uid,"KING "+shortUid(uid),"","",null,null);
+                {
+                    TextView retry=label("Couldn’t load profile  ·  Try again",14,PURPLE,true);
+                    retry.setGravity(Gravity.CENTER);
+                    retry.setOnClickListener(v->{list.removeView(v);loadProfileCard970(uid,generation970,expectedScreen970);});
+                    list.addView(retry,new LinearLayout.LayoutParams(-1,dp(56)));
+                }
             });
     }
 
