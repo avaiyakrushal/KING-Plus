@@ -1645,8 +1645,8 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms"};
-        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰","👑","🧱","✉","♡","🕘","⭐"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms","Gift Catalog","Gift History"};
+        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰","👑","🧱","✉","♡","🕘","⭐","🎁","🧾"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
             ()->openDeepFlow810("coin_mall"),
@@ -1670,7 +1670,9 @@ public class MainActivity extends Activity {
             ()->openDeepFlow810("report_history"),
             ()->new KingCP236(this,null).show(),
             ()->showMeRoomHistory9981("recent"),
-            ()->showMeRoomHistory9981("favorites")
+            ()->showMeRoomHistory9981("favorites"),
+            ()->startActivity(new Intent(this,KingGiftCenterActivity.class)),
+            ()->openDeepFlow810("gift_history")
         };
         ScrollView scroll=new ScrollView(this);LinearLayout drawer=new LinearLayout(this);drawer.setOrientation(LinearLayout.VERTICAL);drawer.setPadding(dp(14),dp(20),dp(10),dp(20));drawer.setBackgroundColor(Color.WHITE);scroll.addView(drawer);
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
