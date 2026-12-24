@@ -89,7 +89,7 @@ final class KingMe346 {
         String[] labels={"Followers","Following","Moments","Visitors","Active bonds","Pending requests"};
         Runnable[] actions={
             ()->social(a,"followers"),()->social(a,"following"),
-            ()->a.startActivity(new Intent(a,CommunityHubActivity.class).putExtra("tab","Moments")),
+            ()->KingNav.openMeAction(a,"profile_gallery"),
             ()->KingNav.openMeAction(a,"profile_visitors"),
             ()->new KingCP236(a,null).show(),()->new KingCP236(a,null).show()
         };

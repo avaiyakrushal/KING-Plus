@@ -1009,4 +1009,69 @@ public class MeProfileNavigationTest {
             });
         }
     }
+
+    private static boolean setting349(Activity a,String key,boolean expected){
+        View v=a.findViewById(android.R.id.content).findViewWithTag(key);
+        return v instanceof android.widget.Switch && v.isEnabled()
+            && ((android.widget.Switch)v).isChecked()==expected;
+    }
+
+    @Test public void mePreferencesSurviveReopenAndKeepOtherFields349() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        auth.signOut();
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            FirebaseFirestore db=FirebaseFirestore.getInstance();
+            DocumentReference prefs=db.collection("king_me_preferences").document(uid);
+            DocumentReference profile=db.collection("public_profiles").document(uid);
+            HashMap<String,Object> base=new HashMap<>();
+            base.put("uid",uid);base.put("displayName","Settings test");
+            Tasks.await(profile.set(base),30,TimeUnit.SECONDS);
+            for(String page:new String[]{"privacy","notifications"}){
+                String[] keys=page.equals("privacy")?KingMePrivacyPolicy9984.PRIVACY:KingMePrivacyPolicy9984.NOTIFY;
+                Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingMePrivacy9984Activity.class).putExtra("page",page);
+                try(ActivityScenario<KingMePrivacy9984Activity> scenario=ActivityScenario.launch(open)){
+                    for(String key:keys){
+                        until(scenario,"Missing "+key,a->setting349(a,key,true));
+                        scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag(key).performClick()));
+                        until(scenario,"Save failed for "+key,a->setting349(a,key,false));
+                    }
+                    scenario.recreate();
+                    until(scenario,"Page did not restore",a->setting349(a,keys[0],false));
+                    scenario.onActivity(a->{for(String key:keys)assertTrue(key,setting349(a,key,false));});
+                }
+            }
+            com.google.firebase.firestore.DocumentSnapshot saved=Tasks.await(prefs.get(Source.SERVER),30,TimeUnit.SECONDS);
+            for(String key:KingMePrivacyPolicy9984.PRIVACY)assertEquals(key,Boolean.FALSE,saved.getBoolean(key));
+            for(String key:KingMePrivacyPolicy9984.NOTIFY)assertEquals(key,Boolean.FALSE,saved.getBoolean(key));
+            com.google.firebase.firestore.DocumentSnapshot publicData=Tasks.await(profile.get(Source.SERVER),30,TimeUnit.SECONDS);
+            assertEquals("Settings test",publicData.getString("displayName"));
+            for(String key:new String[]{"findMe","showOnlineStatus","showEntranceEffects"})assertEquals(key,Boolean.FALSE,publicData.getBoolean(key));
+        }finally{auth.signOut();}
+    }
+
+    @Test public void meStyleCategoriesAndSettings349(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                assertTrue(row(root,"Settings").performClick());
+                assertNull(row(root,"KING Drawable Studio"));
+                assertNotNull(row(root,"Blocked accounts"));
+                assertTrue(row(root,"Style Center").performClick());
+                for(String label:new String[]{"Avatar Frames","Profile Card","Badges","Entrance Effects","Chat Bubbles","Rides","Mic Wave","Gift Banner","Room Frame","Royal Store"}){
+                    View item=row(root,label);
+                    assertNotNull(label,item);assertTrue(label,item.hasOnClickListeners());
+                }
+                a.onBackPressed();
+                assertTrue(row(root,"Network & Media").performClick());
+                assertTrue(row(root,"Voice diagnostics").performClick());
+                assertNotNull(row(root,"Microphone & voice"));
+                a.onBackPressed();
+                assertTrue(row(root,"Video diagnostics").performClick());
+                assertNull(row(root,"Microphone & voice"));
+            });
+        }
+    }
 }

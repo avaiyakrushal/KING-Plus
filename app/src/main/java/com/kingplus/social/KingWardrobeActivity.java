@@ -55,8 +55,8 @@ public class KingWardrobeActivity extends Activity {
         super.onCreate(b);
         progress=new LevelSystem.Snapshot(1,0,0,0);
         try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Throwable ignored){}
-        String requested=getIntent().getStringExtra("category");
-        if("Frames".equals(requested)||"Entrances".equals(requested)||"Bubbles".equals(requested)||"Badges".equals(requested)||"Ride".equals(requested)||"Mic Wave".equals(requested)||"Gift Banner".equals(requested)||"Profile Card".equals(requested)||"Room Frame".equals(requested))category=requested;
+        String requested=b==null?getIntent().getStringExtra("category"):b.getString("currentCategory");
+        if("All".equals(requested)||"Frames".equals(requested)||"Entrances".equals(requested)||"Bubbles".equals(requested)||"Badges".equals(requested)||"Ride".equals(requested)||"Mic Wave".equals(requested)||"Gift Banner".equals(requested)||"Profile Card".equals(requested)||"Room Frame".equals(requested))category=requested;
         // Backpack is private to the signed-in user; only verified owner can browse all.
         obtainedOnly=true;
         render();
@@ -145,6 +145,9 @@ public class KingWardrobeActivity extends Activity {
 
     private int group326;
     private android.widget.GridView grid326;
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);out.putString("currentCategory",category);
+    }
     private void exitGallery326(){
         if(category.equals(getIntent().getStringExtra("category"))){finish();return;}
         category="Frames";pageIndex=0;render();
@@ -377,6 +380,12 @@ public class KingWardrobeActivity extends Activity {
             if(("All".equals(category)||"Room Frame".equals(category)))addExtraSection("Room Frame","roomFrameReward","Room");
             if("All".equals(category)||"Badges".equals(category)){section("Name Badges");for(String x:KingCosmetics.BADGES)addBadge(x);}
         }
+        if(!loading&&activeAccount()&&catalogSeen==0&&!"Ride".equals(category)){
+            body.addView(tv("No items available in this category yet.",14,INK,true));
+            TextView refresh=tv("Refresh collection",15,PURPLE,true);
+            refresh.setOnClickListener(v->{if(!saving&&!loading)loadCollection();});
+            body.addView(refresh,new LinearLayout.LayoutParams(-1,dp(52)));
+        }
         if(!loading&&activeAccount()&&catalogSeen>0){
             int pages=(catalogSeen+PAGE_SIZE-1)/PAGE_SIZE;
             if(pageIndex>=pages){pageIndex=pages-1;render();return;}
@@ -508,13 +517,13 @@ public class KingWardrobeActivity extends Activity {
         if(KingPublicStyle323.allowed(field,name)){
             saveDisplay323(field,name);return;
         }
-        if(me.isAnonymous())return;
+        if(me.isAnonymous()){toast("Sign in to equip account rewards.");return;}
         boolean allowed="nameBadge".equals(field)?KingCosmetics.unlockedBadge(name,progress):
             !extraKind(field).isEmpty()&&KingCosmetics.extraUnlocked(name,extraKind(field),progress);
-        if(!allowed&&!gifted(field,name))return;
+        if(!allowed&&!gifted(field,name)){toast("Unlock this item before equipping it.");return;}
         saving=true;status="Saving "+KingCosmetics.displayName(name)+"…";render();
         Map<String,Object> m=new HashMap<>();m.put("action","equipSingle");m.put("field",field);m.put("name",name);
-        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(m).addOnSuccessListener(this,v->{
+        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(m).addOnSuccessListener(v->{
             if(!activeAccount())return;
             if(!(v.getData() instanceof Map)||!Boolean.TRUE.equals(((Map<?,?>)v.getData()).get("ok"))||!Boolean.FALSE.equals(((Map<?,?>)v.getData()).get("matchingSets"))){saving=false;loadCollection();return;}
             if("nameBadge".equals(field)){equippedBadge=name;KingCosmetics.setBadge(this,name);}
@@ -522,6 +531,6 @@ public class KingWardrobeActivity extends Activity {
             if("ride".equals(field))setResult(RESULT_OK);
 
             saving=false;status=KingCosmetics.displayName(name)+" • synced to your account"+("roomFrameReward".equals(field)?" • apply from your Party room controls":"");render();
-        }).addOnFailureListener(this,e->{if(!activeAccount())return;saving=false;status=e instanceof com.google.firebase.functions.FirebaseFunctionsException&&((com.google.firebase.functions.FirebaseFunctionsException)e).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED?"Server denied this reward. Refresh account permissions.":"Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
+        }).addOnFailureListener(e->{if(!activeAccount())return;saving=false;status=e instanceof com.google.firebase.functions.FirebaseFunctionsException&&((com.google.firebase.functions.FirebaseFunctionsException)e).getCode()==com.google.firebase.functions.FirebaseFunctionsException.Code.PERMISSION_DENIED?"Server denied this reward. Refresh account permissions.":"Cloud sync failed. Previous equipped item retained. Tap to retry.";render();});
     }
 }

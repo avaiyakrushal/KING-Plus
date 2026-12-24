@@ -1,0 +1,67 @@
+package com.kingplus.social;
+
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
+import android.widget.TextView;
+import java.util.Locale;
+
+/** Monochrome, density-independent artwork for account actions. */
+final class KingMeIcon349 extends Drawable {
+    private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path;
+    private final int size;
+    private static String art(String label){
+        String n=label.toLowerCase(Locale.ROOT);
+        if(n.contains("wallet")||n.contains("coin")||n.contains("income"))return "M20 8V6H5C2 6 2 3 5 3H17V6M3 5V18Q3 21 6 21H20V16M21 10H16Q12 13 16 16H21Z";
+        if(n.contains("diamond")||n.contains("recharge"))return "M2 9L7 4H17L22 9L12 21ZM2 9H22M8 9L12 4L16 9L12 21Z";
+        if(n.contains("history")||n.contains("recent"))return "M3 10A9 9 0 1 1 4 17M3 5V10H8M12 7V13L16 15";
+        if(n.contains("gift")||n.contains("reward"))return "M3 8H21V12H3ZM5 12V21H19V12M12 8V21M12 8C1 8 8 -4 12 8C16 -4 23 8 12 8";
+        if(n.contains("vip")||n.contains("royal")||n.contains("owner"))return "M4 17L2 6L8 11L12 4L16 11L22 6L20 17ZM5 21H19";
+        if(n.contains("level")||n.contains("data")||n.contains("ranking"))return "M3 20H21M5 16V12H8V16M11 16V4H14V16M17 16V8H20V16";
+        if(n.contains("privacy")||n.contains("safety")||n.contains("security")||n.contains("block"))return "M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9";
+        if(n.contains("settings")||n.contains("control"))return "M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4H12V8H8ZM14 10H18V14H14ZM6 16H10V20H6Z";
+        if(n.contains("message")||n.contains("chat")||n.contains("feedback"))return "M6 4H18Q21 4 21 7V15Q21 18 18 18H10L4 22V18Q2 18 2 15V8Q2 4 6 4ZM7 9H16M7 13H13";
+        if(n.contains("backpack")||n.contains("collection")||n.contains("store"))return "M5 7H19L21 21H3ZM9 10V6Q9 0 15 4V10";
+        if(n.contains("help")||n.contains("support"))return "M3 14V11A9 9 0 0 1 21 11V16Q21 21 14 21H12M3 11H7V17H3ZM17 11H21V17H17Z";
+        if(n.contains("check")||n.contains("event")||n.contains("task"))return "M3 5H21V21H3ZM3 10H21M7 3V7M17 3V7M9 15L11 17L15 13";
+        if(n.contains("medal")||n.contains("award"))return "M6 9A6 6 0 1 1 18 9A6 6 0 1 1 6 9M8 14L6 22L12 19L18 22L16 14";
+        if(n.contains("cp")||n.contains("liked")||n.contains("relationship"))return "M12 21L4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z";
+        if(n.contains("visitor"))return "M2 12Q12 -3 22 12Q12 27 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12";
+        if(n.contains("photo")||n.contains("gallery")||n.contains("moment")||n.contains("background"))return "M3 4H21V20H3ZM3 17L9 11L15 17M13 15L17 11L21 15M14 8H15";
+        if(n.contains("music")||n.contains("song")||n.contains("ktv"))return "M8 18V6L20 3V15M8 18A3 3 0 1 1 2 18A3 3 0 1 1 8 18M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15";
+        if(n.contains("room")||n.contains("party"))return "M3 10L12 3L21 10V21H15V14H9V21H3Z";
+        if(n.contains("invite")||n.contains("share"))return "M3 10L21 3L14 21L11 13ZM11 13L21 3";
+        if(n.contains("alert")||n.contains("notification"))return "M4 17H20Q18 15 18 9A6 6 0 0 0 6 9Q6 15 4 17M10 20Q12 23 14 20";
+        if(n.contains("profile")||n.contains("friend")||n.contains("follow")||n.contains("family")||n.contains("social"))return "M5 8A4 4 0 1 1 13 8A4 4 0 1 1 5 8M2 20Q2 14 9 14Q16 14 16 20M17 5Q22 8 17 11M18 15Q22 16 22 20";
+        return "M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z";
+    }
+    KingMeIcon349(String label,int color,int pixels){
+        path=androidx.core.graphics.PathParser.createPathFromPathData(art(label));
+        size=pixels;pen.setColor(color);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.7f);
+        pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
+        setBounds(0,0,size,size);
+    }
+    static void set(TextView view,String label,boolean dark){
+        int size=Math.round(view.getResources().getDisplayMetrics().density*23);
+        view.setText("");view.setGravity(android.view.Gravity.CENTER);
+        view.setBackground(new KingMeIcon349(label,dark?0xffffd98c:0xff835318,size));
+        view.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+    static RippleDrawable card(int radius,boolean dark){
+        GradientDrawable panel=new GradientDrawable();
+        panel.setColor(dark?0xff282634:0xffffffff);panel.setCornerRadius(radius);
+        panel.setStroke(1,dark?0xff423e50:0xffe8e5e0);
+        return new RippleDrawable(ColorStateList.valueOf(0x38c69b53),panel,null);
+    }
+    @Override public void draw(Canvas c){
+        Rect b=getBounds();float scale=Math.min(size,Math.min(b.width(),b.height()))/24f;
+        int saved=c.save();c.translate(b.exactCenterX()-12*scale,b.exactCenterY()-12*scale);
+        c.scale(scale,scale);c.drawPath(path,pen);c.restoreToCount(saved);
+    }
+    @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    @Override public void setAlpha(int alpha){pen.setAlpha(alpha);invalidateSelf();}
+    @Override public void setColorFilter(ColorFilter f){pen.setColorFilter(f);invalidateSelf();}
+}
