@@ -4706,13 +4706,23 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("billboard".equals(panel))roomBillboardDialog();
         else if("admins".equals(panel))administratorDialog();
         else if("banned".equals(panel))banListDialog();
-        else if("rename".equals(panel))renameRoomDialog();
-        else if("category".equals(panel))changeCategoryDialog();
+        else if("invite348".equals(panel))inviteDialog();
+        else if("rename".equals(panel)){if(isOwner())renameRoomDialog();else toast("Only the room owner can rename this room");}
+        else if("category".equals(panel)){if(isOwner())changeCategoryDialog();else toast("Only the room owner can change the category");}
         else if("privacy".equals(panel))roomSettingsPanel();
         else if("entrance_settings".equals(panel)){if(isOwner())channelEntranceSettings9931();else toast("Only the room owner changes entrance privacy");}
         else if("room_password".equals(panel)){if(isOwner())setRoomPasswordDialog();else toast("Only the room owner changes passwords");}
         else if("moderation".equals(panel)){if(isModerator())moderationPanel();else toast("Host or administrator permission required");}
-        else if("close_room".equals(panel)){if(isOwner())closeRoom();else toast("Only the room owner can close the room");}
+        else if("close_room".equals(panel)){
+            if(!isOwner()){toast("Only the room owner can close the room");return;}
+            final KingPartyActionVisit187 visit348=captureActionVisit187();
+            new AlertDialog.Builder(this).setTitle("Close this Party room?")
+                .setMessage(roomName+" will close for everyone.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Close room",(dialog,button)->{
+                    if(activeActionVisit187(visit348)&&isOwner())closeRoom();
+                    else toast("Room changed. Please try again.");
+                }).show();
+        }
         else if("seat_requests".equals(panel)){if(isModerator())allSeatRequestsDialog();else requestMicSeat940();}
         else if("announcement".equals(panel)){if(isModerator())editAnnouncement();else roomBillboardDialog();}
         else if("voice_connection".equals(panel))showVoiceConnection10065();
@@ -12283,9 +12293,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         setIntent(intent);
         if(intent.getBooleanExtra("openCreateRoom",false)&&intent.getStringExtra("directRoomId")==null){
             intent.removeExtra("openCreateRoom");
-            if(roomId==null)createRoomDialog();
+            final String afterCreation348=safe(intent.getStringExtra("requestedPanel"),"");
+            intent.removeExtra("requestedPanel");
+            if(roomId==null){requestedPanel940=afterCreation348;createRoomDialog();}
             else new AlertDialog.Builder(this).setTitle("Leave this Party and create a room?")
-                .setPositiveButton("Create room",(d,w)->{clearRoomForTransition();createRoomDialog();})
+                .setPositiveButton("Create room",(d,w)->{clearRoomForTransition();requestedPanel940=afterCreation348;createRoomDialog();})
                 .setNegativeButton("Stay in Party",null).show();
             return;
         }

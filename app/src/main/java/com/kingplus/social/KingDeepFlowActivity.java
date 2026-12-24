@@ -374,6 +374,8 @@ public class KingDeepFlowActivity extends Activity {
         row("📍","Room Match","Find people and active rooms",()->openCommunity("Search"));
         row("👥","Invite Friends","Share your issued KING ID",this::shareInvite);
         row("📣","Friend Broadcast","Party / game / KTV broadcast tools","detail_friend_broadcast");
+        row("🎙","Party tools","Music, seats, privacy and invitations","privilege_pack");
+        row("🎮","Game Center","Local games and live Party games","game_center");
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
         row("🧱","My Gift Wall","Received gift collection","gift_wall");
@@ -419,7 +421,8 @@ public class KingDeepFlowActivity extends Activity {
         section("Room tools");
         row("🎵","Music & KTV","Music library, requests and queues","music_center");
         row("🎁","Use Backpack","Select a room and review gifts","detail_backpack348");
-        row("📢","Friend Broadcast","Invite friends to a room","detail_friend_broadcast");
+        row("📨","Invite to Party","Send a room card to a friend",()->openPartyPanel940("invite348"));
+        row("📢","Friend Broadcast","Share a Party on Square or outside the app","detail_friend_broadcast");
         row("⚙","Room settings","Announcements, seats and management","party_settings");
         row("🎨","Room Background","Change a joined room's theme with permission","detail_room_theme");
         row("🪑","Seat Layout","Manage seats in a joined room","detail_vip_seat");
@@ -690,7 +693,7 @@ public class KingDeepFlowActivity extends Activity {
     private void partyAdmin(){row("👑","Host","Owner room permissions","detail_host_role");row("🛡","Co-hosts","Administrator permissions","detail_cohosts");row("📥","Seat requests","Approve / reject mic requests","detail_seat_requests");row("🚫","Banned users","Kick / ban management","detail_banned");row("🔇","Mute controls","Mute all / individual seat","detail_mute");}
 
 
-    private void giftCenter(){hero("🎁 Gift Center","Recipients, quantity, VIP unlocks, wall, wish, lucky gift and history.");row("🎁","Gift catalog & prices","Browse every gift; choose a real recipient to send",this::openGiftCenter);row("🧱","Gift Wall","Received gift collection","gift_wall");row("💫","Gift Wish","Wish progress and thanks","gift_wish");row("🍀","Lucky Gift","Lucky reward / gift event","gift_lucky");row("👜","Gift Bag / Backpack","Free gifts and inventory",()->openCommunity("Collection"));row("🏆","Contribution Ranking","Room gift contribution","detail_gift_ranking");row("🕘","Gift History","Secure sent/received wallet ledger","gift_history");row("💎","VIP Gifts","VIP-gated catalog","vip");}
+    private void giftCenter(){hero("🎁 Gift Center","Recipients, quantity, VIP unlocks, wall, wish, lucky gift and history.");row("🎁","Gift catalog & prices","Browse every gift; choose a real recipient to send",this::openGiftCenter);row("🧱","Gift Wall","Received gift collection","gift_wall");row("💫","Gift Wish","Wish progress and thanks","gift_wish");row("🍀","Lucky Gift","Lucky reward / gift event","gift_lucky");row("👜","Gift Bag / Backpack","Free gifts and inventory",()->openCommunity("Collection"));row("🏆","Contribution Ranking","Room gift contribution","detail_gift_ranking");row("🕘","Gift History","Secure sent/received wallet ledger","gift_history");row("💎","VIP Gifts","Browse VIP Night availability",()->startActivity(new Intent(this,KingGiftCenterActivity.class).putExtra("vipCatalog348",true)));}
 
     private void giftWall(){
         if(!roomId.isEmpty()){
@@ -1334,7 +1337,7 @@ public class KingDeepFlowActivity extends Activity {
                 View more=page.getChildAt(page.getChildCount()-1);
                 more.setOnClickListener(v->{page.removeView(v);listRooms348(own,docs.get(39),uid);});
             }
-            if(own){
+            if(own&&cursor==null){
                 row("🔎","Browse public rooms","Choose another open room",()->listRooms348(false,null,uid));
                 View browse=page.getChildAt(page.getChildCount()-1);
                 browse.setOnClickListener(v->{page.removeView(v);listRooms348(false,null,uid);});
@@ -1434,7 +1437,7 @@ public class KingDeepFlowActivity extends Activity {
             case "party":
                 hero("🎤 Party Help","Join a live room, sit on a Mic seat and approve microphone permission.");
                 row("🎤","Open live Party","Real host, cohost and mic options",
-                    ()->KingNav.openRoot(this,1));break;
+                    ()->openPartyPanel940("room348"));break;
             case "gift":
                 hero("🎁 Gift Help","Free Gift catalog and receiver ACK need connected accounts.");
                 row("🎁","Gift Center","Open functional catalog",this::openGiftCenter);break;

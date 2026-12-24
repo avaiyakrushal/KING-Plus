@@ -962,13 +962,22 @@ public class MeProfileNavigationTest {
         try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
             scenario.onActivity(a->{
                 View root=a.findViewById(android.R.id.content);
-                for(String label:new String[]{"Room Background","Seat Layout","Friend Broadcast","Use Backpack"}){
+                for(String label:new String[]{"Room Background","Seat Layout","Friend Broadcast","Use Backpack","Invite to Party"}){
                     assertNotNull(label,row(root,label));
                     assertTrue(row(root,label).performClick());
                     assertNotNull(row(root,"Join by room ID or invite"));
                     a.onBackPressed();
                     assertNotNull(row(root,label));
                 }
+                row(root,"Room settings").performClick();
+                row(root,"Room Management").performClick();
+                for(String label:new String[]{"Room name","Category","Theme","Mic seats","Privacy","Announcement","Close room"}){
+                    assertTrue(label,row(root,label).performClick());
+                    assertNotNull(row(root,"Refresh rooms"));
+                    a.onBackPressed();
+                }
+                a.onBackPressed();
+                a.onBackPressed();
                 row(root,"Music & KTV").performClick();
                 row(root,"Song Request").performClick();
                 assertNotNull(row(root,"Refresh rooms"));
