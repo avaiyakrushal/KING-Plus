@@ -4692,11 +4692,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         else if("pk348".equals(panel))pkBattle();
         else if("backpack348".equals(panel))backpackGiftDialog700();
-        else if(panel.startsWith("team348:")){
-            startActivity(new Intent(this,RoomGameActivity.class).putExtra("roomId",roomId)
-                .putExtra("roomName",roomName).putExtra("displayName",safeName())
-                .putExtra("requestedGame",panel.substring(8)));
-        }
+        else if(panel.startsWith("team348:"))openRoomGames740(panel.substring(8));
         else if("music".equals(panel))musicPanel();
         else if("song".equals(panel))karaokeDialog();
         else if("ktv".equals(panel))ktvQueuePanel();

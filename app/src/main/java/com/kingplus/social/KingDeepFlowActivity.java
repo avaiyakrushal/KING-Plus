@@ -926,11 +926,7 @@ public class KingDeepFlowActivity extends Activity {
     private void gameTeam(){
         hero("👥 Realtime Room Games","Choose a game for your current Party room.");
         String[][] games = {
-            {"🎲","Ludo"}, {"🎯","Carrom"}, {"🀄","Domino"}, {"⭕","Tic Tac Toe"},
-            {"✊","Rock Paper Scissors"}, {"🎲","Dice Duel"}, {"🪙","Coin Toss"}, {"🔢","Number Guess"},
-            {"🧠","Memory"}, {"⚡","Reaction Tap"}, {"🃏","High/Low"}, {"🎡","Lucky Wheel"},
-            {"🎰","Lucky Slot"}, {"🐑","Sheep Fight"}, {"🐺","Werewolf"}, {"🕵","Spy Game"},
-            {"🎨","Draw & Guess"}, {"🎱","Bingo"}, {"🦁","Crazy Zoo"}, {"💎","Treasure Hunt"}
+            {"🎲","Ludo"}, {"🎯","Carrom"}, {"♟","Chess"}, {"💎","Diamond Hunt"}
         };
         for(String[] game : games){
             String title = game[1];
@@ -945,13 +941,7 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void openRoomGame(){openRoomGame("");}
     private void openRoomGame(String game){
-        if(roomId.isEmpty()){openPartyPanel940(game.isEmpty()?"games":"team348:"+game);return;}
-        Intent intent = new Intent(this,RoomGameActivity.class);
-        intent.putExtra("roomId",roomId);
-        intent.putExtra("roomName",roomName);
-        intent.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));
-        intent.putExtra("requestedGame",game);
-        startActivity(intent);
+        openPartyPanel940(game.isEmpty()?"games":"team348:"+game);
     }
 
     private void musicCenter(){row("🎵","Music Library","Browse room music and songs","detail_music_library");row("🎤","Song Request","KTV request queue","detail_song_request");row("📋","KTV Queue","Requested / playing / completed","detail_ktv_queue");row("📻","Radio Mic Queue","Loop mic and radio queue","detail_radio_queue");row("🎚","Audio Settings","Mic, music and room audio","detail_audio_settings");}
