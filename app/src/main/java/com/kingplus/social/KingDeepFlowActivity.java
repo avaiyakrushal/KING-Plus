@@ -147,9 +147,9 @@ public class KingDeepFlowActivity extends Activity {
             case "gift_center":giftCenter();break;case "gift_wall":giftWall();break;case "gift_history":giftHistory();break;case "gift_wish":giftWish();break;case "gift_lucky":giftLucky();break;
             case "game_center":gameCenter();break;case "game_hot":gameHot();break;case "game_party":gameParty();break;case "game_team":gameTeam();break;
             case "music_center":musicCenter();break;case "video_center":videoCenter();break;case "task_center":taskCenter();break;case "event_center":eventCenter();break;case "profile_center":profileCenter();break;case "level_center":levelCenter();break;case "medal_center":medalCenter();break;case "social_center":socialCenter();break;case "discover_center":discoverCenter();break;case "report_history":reportHistory9981();break;
-            case "detail_frames": openWardrobe("Frames",true);break;
-            case "detail_entrance": openWardrobe("Entrances",true);break;
-            case "detail_chat_bubble": openWardrobe("Bubbles",true);break;
+            case "detail_frames": body.addView(new KingStyleShelf351(this,"Frames",null),-1,dp(530));break;
+            case "detail_entrance": body.addView(new KingStyleShelf351(this,"Entrances",null),-1,dp(530));break;
+            case "detail_chat_bubble": body.addView(new KingStyleShelf351(this,"Bubbles",null),-1,dp(530));break;
             case "detail_name_badge": openWardrobe("Badges",true);break;
             case "detail_music_library": openPartyPanel940("music");break;
             case "detail_song_request": openPartyPanel940("song");break;
@@ -496,14 +496,30 @@ public class KingDeepFlowActivity extends Activity {
     private void openWardrobe(String category,boolean obtained){
         Intent i=new Intent(this,KingWardrobeActivity.class);i.putExtra("category",category);i.putExtra("obtained",obtained);startActivity(i);
     }
+    private void styleRow351(String name,String hint,String category){
+        LinearLayout slot=new LinearLayout(this);
+        row("",name,hint,()->{
+            View old=body.findViewWithTag("inline351");
+            if(old!=null){
+                LinearLayout previous=(LinearLayout)old.getParent();
+                previous.removeView(old);
+                if(previous==slot)return;
+            }
+            KingStyleShelf351 shelf=new KingStyleShelf351(this,category,null);
+            shelf.setTag("inline351");
+            slot.addView(shelf,-1,Math.max(dp(340),Math.min(dp(550),pageScroll.getHeight()-dp(12))));
+            slot.post(()->{if(slot.getParent()==body)pageScroll.smoothScrollTo(0,slot.getTop());});
+        });
+        body.addView(slot,-1,-2);
+    }
     private void styles349(){
         section("Profile");
-        row("","Avatar Frames","Choose a frame for your photo","detail_frames");
+        styleRow351("Avatar Frames","Choose a frame for your photo","Frames");
         row("","Profile Card","Customize your public profile",()->openWardrobe("Profile Card",true));
         row("","Badges","Manage your name badge",()->openWardrobe("Badges",true));
         section("Rooms and messages");
-        row("","Entrance Effects","Choose your Party entrance","detail_entrance");
-        row("","Chat Bubbles","Set a message style","detail_chat_bubble");
+        styleRow351("Entrance Effects","Choose your Party entrance","Entrances");
+        styleRow351("Chat Bubbles","Set a message style","Bubbles");
         row("","Rides","Preview and equip eligible rides",()->openWardrobe("Ride",true));
         row("","Mic Wave","Voice activity effects",()->openWardrobe("Mic Wave",true));
         row("","Gift Banner","Your gift announcements",()->openWardrobe("Gift Banner",true));

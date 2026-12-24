@@ -1155,4 +1155,67 @@ public class MeProfileNavigationTest {
             }
         }finally{runner.removeMonitor(monitor);auth.signOut();}
     }
+
+    @Test public void frameLightingAndOddLevels351(){
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            android.content.Context context=ApplicationProvider.getApplicationContext();
+            android.widget.LinearLayout sample=new android.widget.LinearLayout(context);
+            Bitmap a=Bitmap.createBitmap(700,220,Bitmap.Config.ARGB_8888);
+            Bitmap b=Bitmap.createBitmap(700,220,Bitmap.Config.ARGB_8888);
+            java.util.HashSet<Integer> signatures=new java.util.HashSet<>();
+            for(int n=1;n<=40;n++){
+                String prefix=n>30?"SVIP ":"VIP ";
+                int tier=n>30?n-30:n;
+                String key=prefix+"Bubble "+tier;
+                assertEquals(tier%2==1,KingCosmetics.inCurrentCatalog(prefix+"Royal "+tier));
+                assertEquals(tier%2==1,KingCosmetics.inCurrentCatalog(prefix+"Arrival "+tier));
+                assertEquals(prefix+(tier%2==1?tier:tier-1),KingCosmetics.requirementBubble(key));
+                assertTrue(KingWelcomeGif294.applyChatStyle(sample,key));
+                KingFrameChat351 art=(KingFrameChat351)sample.getBackground();
+                assertEquals(n,art.index);art.setBounds(0,0,700,220);
+                a.eraseColor(0);b.eraseColor(0);
+                art.drawAt(new Canvas(a),0);art.drawAt(new Canvas(b),790);
+                assertFalse(key,a.sameAs(b));
+                int hash=1;
+                for(int y=0;y<220;y+=3)for(int x=0;x<700;x+=3)hash=31*hash+a.getPixel(x,y);
+                assertTrue(key,signatures.add(hash));
+            }
+            assertEquals(40,signatures.size());
+        });
+    }
+    @Test public void inlineStyleSaveAndRemove351() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            DocumentReference ref=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
+            Tasks.await(ref.set(java.util.Collections.singletonMap("uid",uid)),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+            try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    assertTrue(row(root,"Style Center").performClick());
+                    assertTrue(row(root,"Entrance Effects").performClick());
+                    KingStyleShelf351 shelf=root.findViewWithTag("inline351");
+                    assertEquals("Entrances",shelf.category());
+                    assertTrue(shelf.findViewWithTag("Bubbles").performClick());
+                    assertSame(shelf,root.findViewWithTag("inline351"));
+                    android.widget.GridView grid=shelf.findViewWithTag("styles351");
+                    assertEquals(40,grid.getCount());
+                    assertTrue(grid.performItemClick(null,39,39));
+                    assertEquals("SVIP Bubble 10",shelf.selected());
+                });
+                for(String expected:new String[]{"SVIP Bubble 10","Classic Purple"}){
+                    String action=expected.startsWith("SVIP")?"Use this item":"Remove";
+                    until(scenario,action,a->{
+                        TextView button=a.findViewById(android.R.id.content).findViewWithTag("wear351");
+                        return button.isEnabled()&&action.contentEquals(button.getText());
+                    });
+                    scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag("wear351").performClick()));
+                    until(scenario,"Sync style",a->a.findViewById(android.R.id.content).findViewWithTag("wear351").isEnabled());
+                    assertEquals(expected,Tasks.await(ref.get(Source.SERVER),30,TimeUnit.SECONDS).getString("displayBubble323"));
+                }
+            }
+        }finally{auth.signOut();}
+    }
 }

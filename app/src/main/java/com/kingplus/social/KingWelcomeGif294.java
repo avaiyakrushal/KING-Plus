@@ -37,18 +37,13 @@ final class KingWelcomeGif294 extends GradientDrawable {
         box.setLayerType(royal?android.view.View.LAYER_TYPE_SOFTWARE:android.view.View.LAYER_TYPE_NONE,null);
         box.setMinimumWidth(royal?Math.round(112*d):0);
         int index=chatIndex(name);
+        box.setMinimumHeight(index>0?Math.round(52*d):0);
         if(index>0){
-            String asset=String.format(java.util.Locale.ROOT,"chat327/%02d",index);
-            box.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null);
-            if(!(box.getBackground() instanceof KingWelcomeGif294)
-                ||!asset.equals(((KingWelcomeGif294)box.getBackground()).kind)){
-                KingWelcomeGif294 art=new KingWelcomeGif294(context,asset);
-                art.chat=true;
-                box.setBackground(art);
-            }
-            box.setMinimumWidth(Math.round(112*d));
-            int side=Math.round(40*d),top=Math.round(29*d);
-            box.setPadding(side,top,side,Math.round(21*d));
+            if(!(box.getBackground() instanceof KingFrameChat351)||((KingFrameChat351)box.getBackground()).index!=index)
+                box.setBackground(new KingFrameChat351(context,index));
+            box.setMinimumWidth(Math.round(94*d));
+            int side=Math.round(26*d),top=Math.round(12*d);
+            box.setPadding(side,top,side,top);
             return true;
         }
         if(royal){

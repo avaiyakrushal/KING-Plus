@@ -114,7 +114,7 @@ public class KingVipVisualActivity extends Activity {
         surface.setStroke(dp(1),gem);card.setBackground(surface);
         TextView emblem=tv(svip249&&target/3<=KingWolf333.COUNT?KingCosmetics.rideIcon("SVIP Ride "+target/3):"♛",31,0xffffe9ac,true);
         emblem.setGravity(Gravity.CENTER);
-        if(target>0)emblem.setBackground(KingCosmetics.avatarFrame(this,frameKey,false));
+        if((svip249?target/3:target)%2==1)emblem.setBackground(KingCosmetics.avatarFrame(this,frameKey,false));
         card.addView(emblem,new LinearLayout.LayoutParams(dp(100),dp(100)));
         TextView level=tv(tierName+"  •  "+KingTier249.title(svip249,target),20,Color.WHITE,true);
         level.setGravity(Gravity.CENTER);card.addView(level);
@@ -141,44 +141,18 @@ public class KingVipVisualActivity extends Activity {
         return Color.rgb((int)(Color.red(color)*scale),(int)(Color.green(color)*scale),(int)(Color.blue(color)*scale));
     }
     private void tierStyles(LinearLayout body,int tier){
-        int pair=svip249?tier:tier-tier%2;
-        String frame=pair==0?"Minimal Frame":KingTier249.key(svip249,"Royal",pair);
-        String bubble=tier==0?"Classic Purple":KingTier249.key(svip249,"Bubble",tier);
-        String entry=pair==0?"Welcome Sparkle":KingTier249.key(svip249,"Arrival",pair);
-        LinearLayout strip=new LinearLayout(this);
-        String[] keys={frame,bubble,entry};
-        for(int i=0;i<3;i++){
-            final int index=i;
-            LinearLayout cell=new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);
-            TextView sample=tv(i==0?"♛":i==1?"Hello":"▶",19,Color.WHITE,true);
-            sample.setGravity(Gravity.CENTER);
-            if(i==0)sample.setBackground(KingCosmetics.avatarFrame(this,frame,false));
-            else if(i==1)sample.setBackground(tier==0?grad(0xff7135ac,0xff411764,14):KingCosmetics.bubble247(bubble,getResources().getDisplayMetrics().density));
-            else sample.setBackground(grad(0xff643770,0xffb02d6d,36));
-            cell.addView(sample,new LinearLayout.LayoutParams(dp(76),dp(76)));
-            TextView label=tv(i==2?KingEntranceView.entryLabel299(entry):keys[i],12,Color.WHITE,true);label.setGravity(Gravity.CENTER);
-            cell.addView(label);
-            cell.setOnClickListener(v->{
-                if(index==2){
-                    KingEntranceView fx=new KingEntranceView(this,KingEntranceView.previewName299(),entry,frame,"None");
-                    android.widget.FrameLayout stage=new android.widget.FrameLayout(this);
-                    stage.addView(fx,new android.widget.FrameLayout.LayoutParams(-1,dp(260)));
-                    new android.app.AlertDialog.Builder(this).setTitle(KingEntranceView.entryLabel299(entry)).setView(stage).setPositiveButton("Close",null).show();
-                    stage.post(()->fx.start(null));
-                }else{
-                    TextView demo=tv(index==0?"♛":"Hello KING Plus",22,Color.WHITE,true);
-                    demo.setGravity(Gravity.CENTER);
-                    demo.setBackground(index==0?KingCosmetics.avatarFrame(this,frame,false):tier==0?grad(0xff7135ac,0xff411764,14):KingCosmetics.bubble247(bubble,getResources().getDisplayMetrics().density));
-                    FrameLayout stage=new FrameLayout(this);stage.setMinimumHeight(dp(210));
-                    stage.setBackgroundColor(0xff281126);
-                    stage.addView(demo,new FrameLayout.LayoutParams(dp(180),dp(index==0?180:80),Gravity.CENTER));
-                    new android.app.AlertDialog.Builder(this).setTitle(keys[index]).setView(stage).setPositiveButton("Close",null).show();
-                }
-            });
-            strip.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
+        int level=svip249?tier/3:tier;
+        boolean offer=level%2==1;
+        String frame=offer?KingTier249.key(svip249,"Royal",tier):"Minimal Frame";
+        String entry=offer?KingTier249.key(svip249,"Arrival",tier):"None";
+        if(offer){
+            body.addView(tv("Frame  •  Entry effect  •  Two message styles",13,0xffffdf95,true));
+            body.addView(new KingStyleShelf351(this,"Frames",frame,true),-1,dp(385));
+        }else if(level>0){
+            TextView previous=tv("View "+(svip249?"SVIP ":"VIP ")+(level-1)+" styles  ›",15,0xffffdf95,true);
+            previous.setOnClickListener(v->{selectedTier9930=tier-(svip249?3:1);build();});
+            body.addView(previous);
         }
-        body.addView(strip);
         String[] additions={"","","","Crown Drop","Royal Frame • Royal Gold","Rose Shower","Royal Crown","Galaxy Frame • Galaxy Portal • Galaxy Bubble","","Galaxy Elite","Crown Frame • Royal Arrival"};
         if(!svip249&&tier<additions.length&&!additions[tier].isEmpty())
             body.addView(tv("Also new • "+additions[tier],14,0xffffdf75,true));
@@ -202,9 +176,9 @@ public class KingVipVisualActivity extends Activity {
             StringBuilder list=new StringBuilder("Minimal Frame • Classic Purple • Welcome Sparkle");
             String[] extras=additions;
             for(int n=1;n<=tier;n++){
-                list.append("\n\nVIP ").append(n).append(" • Bubble ").append(n);if(n%2==0)list.append(" • ").append(KingCosmetics.displayName("VIP Royal "+n)).append(" • ").append(KingEntranceView.entryLabel299("VIP Arrival "+n));
+                if(n%2==1)list.append("\n\n").append(KingCosmetics.displayName("VIP Royal "+n)).append(" • Entry • Two message styles");
                 if(n<extras.length&&!extras[n].isEmpty())list.append("\n").append(extras[n]);
-                if(n%3==0)list.append("\nSVIP ").append(n/3).append(" • Frame, Bubble, Arrival"+(n/3<=KingWolf333.COUNT?", Ride":"")+", Card, Wave, Banner, Room Frame");
+                if(n%3==0)list.append("\nSVIP ").append(n/3).append(((n/3)%2==1?" • Frame, two message styles, entry":" • Extras")+(n/3<=KingWolf333.COUNT?", Ride":"")+", Card, Wave, Banner, Room Frame");
             }
             new android.app.AlertDialog.Builder(this).setTitle((svip249?"SVIP "+sv:"VIP "+tier)+" • Included styles").setMessage(list.toString()).setPositiveButton("Close",null).show();
         });body.addView(details);
