@@ -976,10 +976,10 @@ public class MainActivity extends Activity {
     // v9.9.91: Me's composer publishes to the SAME shared Moments stream as Home/Community.
     // Pre-9.9.91 device-only posts remain in the legacy Gallery below, never silently deleted.
     private void composePost() {
-        screen = "compose"; selectedPhoto = null; base("નવી પોસ્ટ", "બંને ફોનમાં દેખાય તેવી પોસ્ટ શેર કરો");
+        screen = "compose"; selectedPhoto = null; base("New post", "બંને ફોનમાં દેખાય તેવી પોસ્ટ શેર કરો");
         EditText caption = input("શું ચાલી રહ્યું છે?", "");
         caption.setSingleLine(false); caption.setMinLines(3);
-        button("ગેલેરીમાંથી ફોટો પસંદ કરો", CARD, () -> {
+        button("Choose a photo", CARD, () -> {
             if(!KingGalleryPicker190.open(this,PHOTO_REQUEST))
                 Toast.makeText(this,"Photo picker unavailable. Try a local image.",Toast.LENGTH_LONG).show();
         });
@@ -988,7 +988,7 @@ public class MainActivity extends Activity {
         photoPreview.setMaxHeight(dp(260));
         page.addView(photoPreview, new LinearLayout.LayoutParams(-1, -2));
         TextView status=text("આ પોસ્ટ તમારા KING Plus એકાઉન્ટમાં સેવ થશે.",13,MUTED,false);
-        Button publish=button("પોસ્ટ શેર કરો", PURPLE, () -> {});
+        Button publish=button("Publish post", PURPLE, () -> {});
         publish.setOnClickListener(v -> {
             String body=caption.getText().toString().trim();
             if(body.length()>1000){caption.setError("1000 અક્ષરથી ઓછી પોસ્ટ લખો");return;}
@@ -1692,8 +1692,8 @@ public class MainActivity extends Activity {
         switch(action){
             case "edit_profile":editProfile();return true;
             case "profile_visitors":profile();showProfileVisitors940();return true;
-            case "profile_about":profile();profileAboutPage();return true;
-            case "profile_gallery":profile();galleryPage();return true;
+            case "profile_about":if(!returnToOptions350())profile();profileAboutPage();return true;
+            case "profile_gallery":if(!returnToOptions350())profile();galleryPage();return true;
             case "profile_videos":profile();videoPage();return true;
             case "share_profile":shareMyIssuedKingId9998();return true;
             case "notifications":Intent inbox10084=new Intent(this,InboxActivity.class);inbox10084.putExtra("openNotifications10010",true);startActivity(inbox10084);return true;
@@ -2126,7 +2126,13 @@ public class MainActivity extends Activity {
 
     private TextView liveMeName10064, liveMeGift10064, liveMeVip10064, liveMeLevel10095;
     private com.google.firebase.firestore.ListenerRegistration meIdentityListener10064;
-    private void profile() { profileV600(); }
+    private boolean returnToOptions350(){
+        return this instanceof KingPartyBrowseActivity&&getIntent()!=null&&getIntent().getBooleanExtra("returnToOptions350",false);
+    }
+    private void profile() {
+        if(returnToOptions350()){finish();return;}
+        profileV600();
+    }
 
     private void profileV600(){
         leaveProfileEditor=null;
@@ -2238,6 +2244,16 @@ public class MainActivity extends Activity {
         mePhotoStatus10156.setTextSize(12);mePhotoStatus10156.setTextColor(0xff725d00);mePhotoStatus10156.setPadding(dp(6),dp(4),dp(6),dp(6));
         identityCard.addView(mePhotoStatus10156,new LinearLayout.LayoutParams(-1,-2));
 
+        TextView options350=new TextView(this);
+        options350.setText("Search all Me options");options350.setTextSize(15);
+        options350.setTextColor(0xff504b59);options350.setGravity(Gravity.CENTER_VERTICAL);
+        options350.setCompoundDrawables(new KingMeIcon349("Search",0xff855411,dp(22)),null,null,null);
+        options350.setCompoundDrawablePadding(dp(12));options350.setPadding(dp(16),dp(12),dp(16),dp(12));
+        options350.setBackground(KingMeIcon349.card(dp(18),false));options350.setMinimumHeight(dp(52));
+        options350.setOnClickListener(v->startActivity(new Intent(this,KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu").putExtra("focusSearch350",true)));
+        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,-2);
+        searchLp.setMargins(0,dp(12),0,dp(6));content.addView(options350,searchLp);
         LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->new KingCP236(this,null).show());loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
         addMeSectionHeader100155(content,"Account & benefits");
         // The entry is visible only after a fresh Firebase admin claim for this account.
@@ -2272,8 +2288,8 @@ public class MainActivity extends Activity {
 
         addMeSectionHeader100155(content,"Activity & rewards");
         addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","SVIP","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),()->openDeepFlow810("discover_center")});
-        addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Visitors","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::showProfileVisitors940,()->openCommunityHub700("Moments")});
-        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","Style Center","Notifications","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("style_center"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("privilege_pack")});
+        addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Invite friends","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::shareMyIssuedKingId9998,()->openCommunityHub700("Moments")});
+        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","Style Center","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("style_center"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("privilege_pack")});
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingMeIcon349.card(dp(14),false));TextView fi=new TextView(this);KingMeIcon349.set(fi,"Family",false);fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         LinearLayout activityLinks=new LinearLayout(this);activityLinks.setBaselineAligned(false);
         profileVisitorsChip940=activityLink349(activityLinks,"Visitors",this::showProfileVisitors940);

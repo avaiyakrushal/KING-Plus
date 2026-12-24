@@ -262,6 +262,13 @@ public final class KingNav {
     }
 
     public static void openMeAction(Activity activity,String action){
+        // A singleTask launcher would clear the originating account stack.
+        if(activity instanceof KingDeepFlowActivity &&
+                ("edit_profile".equals(action)||"profile_about".equals(action)||"profile_gallery".equals(action))){
+            activity.startActivity(new Intent(activity,KingPartyBrowseActivity.class)
+                .putExtra("meAction9981",action).putExtra("returnToOptions350",true).putExtra("openTab",4));
+            return;
+        }
         boolean partyKept=PartyActivity.activeMinimizedParty(activity)!=null;
         Intent intent=new Intent(activity,partyKept?KingPartyBrowseActivity.class:MainActivity.class);
         intent.putExtra("openTab",4);

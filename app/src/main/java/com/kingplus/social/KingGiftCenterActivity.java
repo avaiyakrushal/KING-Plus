@@ -154,7 +154,9 @@ public class KingGiftCenterActivity extends Activity {
             Object quantity=d.get("quantity"),cost=d.get("cost");
             line.setText((uid.equals(sender)?"↗ Sent ":"↙ Received ")+d.getString("giftName")+
                 (quantity instanceof Long?" x"+quantity:"")+" • 💎 "+(cost instanceof Long?cost:"—"));
-            line.setTextSize(14);line.setTextColor(Color.WHITE);line.setMinHeight(dp(52));history.addView(line);count++;
+            line.setTextSize(14);line.setTextColor(Color.WHITE);line.setMinHeight(dp(52));final String account350=uid;
+            line.setOnClickListener(v->KingGiftReceipt350.show(this,account350,d));
+            line.append("   ›");history.addView(line);count++;
         }
         if(count==0)history.addView(text("No confirmed gifts loaded."));
         for(int side=0;side<2;side++){

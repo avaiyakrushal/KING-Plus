@@ -134,7 +134,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         crystalSelected=getIntent()!=null&&getIntent().getBooleanExtra("KING_RECHARGE_CRYSTAL",false);
         if(state!=null){
             crystalSelected=state.getBoolean("recharge_crystal",crystalSelected);
-            showDemo192=BuildConfig.DEBUG&&state.getBoolean("recharge_show_demo",false);
+            showDemo192="profileQa".equals(BuildConfig.BUILD_TYPE)&&state.getBoolean("recharge_show_demo",false);
             agreementAccepted=state.getBoolean("recharge_agreement",false);
             selectedMethod=state.getString("recharge_method","UPI");
             enteredPhone=state.getString("recharge_phone","");
@@ -276,7 +276,7 @@ public final class KingRecharge974Activity extends Activity implements Purchases
         rechargeBody.addView(status);
         TextView demoToggle192=item(showDemo192?"Hide test tools  ▴":"Open test / practice tools  ▾",14,0xff5941a0,true);
         demoToggle192.setOnClickListener(v->{rememberShopForm();showDemo192=!showDemo192;renderRechargeShop();});
-        if(BuildConfig.DEBUG)rechargeBody.addView(demoToggle192);
+        if("profileQa".equals(BuildConfig.BUILD_TYPE))rechargeBody.addView(demoToggle192);
         demoSelectionView=item(selectedDemoSummary(),14,0xff5941a0,true);
         demoSelectionView.setBackground(bg(0xfff2efff));
         LinearLayout.LayoutParams selectedParams=new LinearLayout.LayoutParams(-1,-2);

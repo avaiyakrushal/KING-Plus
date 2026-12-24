@@ -34,7 +34,10 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  }
  private void button(String name,Runnable action){
   Button btn=new Button(this);btn.setAllCaps(false);btn.setText(name);
-  body.addView(btn,new LinearLayout.LayoutParams(-1,dp(55)));
+  btn.setMinHeight(dp(60));btn.setBackground(KingMeIcon349.card(dp(14),true));btn.setTextColor(Color.WHITE);
+  btn.setPadding(dp(12),dp(10),dp(12),dp(10));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+  lp.setMargins(0,dp(4),0,dp(4));body.addView(btn,lp);
   btn.setOnClickListener(v->action.run());
  }
  @Override public void onCreate(Bundle b){
@@ -68,14 +71,18 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  private void render(){
   ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff1d1731);
   body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-  body.setPadding(dp(14),dp(14),dp(14),dp(34));sc.addView(body);setContentView(sc);
-  TextView title=text("‹   KING Plus • Verified Prestige",23,0xffffdc80);
+  body.setPadding(dp(14),dp(14),dp(14),dp(34));sc.addView(body);
+  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sc,(view,insets)->{
+    androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()|androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+    view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+  });setContentView(sc);
+  TextView title=text("‹   SVIP Center",23,0xffffdc80);
   title.setOnClickListener(v->finish());body.addView(title);
   body.addView(text(ownerBadge335?KingOwner335.LABEL:message,14,0xffe0d7eb));
   String vip=ownerBadge335?"VIP 30":KingPrestigeIdentity9988.vipLabel(walletReady,verifiedVip);
   body.addView(text("💎  "+vip,20,Color.WHITE));
   if(walletReady)body.addView(text("Verified recharge total: "+rechargePoints+" points",14,0xffe5d8f2));
-  else if(!ownerBadge335)body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
+  else if(!ownerBadge335)body.addView(text("Only verified recharges count toward VIP progress.",13,0xffffbb94));
   int preview=ownerBadge335?10:walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
   body.addView(text("♛  SVIP progression",19,0xffffdc80));
   body.addView(text(ownerBadge335?"✦ SVIP 10 / 10  •  Owner":"Verified recharge-based SVIP tier: "+preview+"/10"+
@@ -89,12 +96,12 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
            .putExtra("previewTier214",target).putExtra("svip249",true)));
   }
   body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
-  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and SVIP special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
+  body.addView(text("Open Style Center to see the items available on your account.",
     13,Color.WHITE));
   button("↻ Refresh verified Wallet",this::refresh);
-  button("💎 Open original verified VIP tiers",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
-  button("💳 Verified Wallet Status",()->startActivity(new Intent(this,KingWallet976Activity.class)));
+  button("View VIP levels",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
+  button("My Wallet",()->startActivity(new Intent(this,KingWalletVisualActivity.class)));
   button("⭐ Activity level & check-in",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","level_center")));
-  button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));
+  button("Style Center",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","style_center")));
  }
 }

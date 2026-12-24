@@ -45,6 +45,8 @@ public class KingDeepFlowActivity extends Activity {
     private LinearLayout body;
     private final Bundle menuQueries=new Bundle();
     private String requested348="";
+    private int historyDirection350;
+    private final java.util.Set<View> searchOnly350=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View,Boolean>());
     private final Bundle menuOffsets=new Bundle();
     private ScrollView pageScroll;
     private void rememberPage(){
@@ -54,7 +56,7 @@ public class KingDeepFlowActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         rememberPage();
-        out.putString("page",route);
+        out.putString("page",route);out.putInt("giftDirection",historyDirection350);
         out.putStringArrayList("parents",new ArrayList<>(stack));
         out.putBundle("queries",menuQueries);
         out.putBundle("offsets",menuOffsets);out.putString("panel348",requested348);
@@ -65,7 +67,7 @@ public class KingDeepFlowActivity extends Activity {
 
     @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("king_deep_flow",MODE_PRIVATE);mainPrefs=getSharedPreferences("MainActivity",MODE_PRIVATE);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}String r=getIntent().getStringExtra("route");if(r!=null&&!r.isEmpty())route=r;roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Room");
         if(b!=null && b.containsKey("page")){
-            route=b.getString("page",route);
+            route=b.getString("page",route);historyDirection350=b.getInt("giftDirection",0);
             stack.addAll(b.getStringArrayList("parents"));
             requested348=b.getString("panel348","");menuQueries.putAll(b.getBundle("queries"));menuOffsets.putAll(b.getBundle("offsets"));
         }
@@ -86,6 +88,7 @@ public class KingDeepFlowActivity extends Activity {
         if(current!=null&&me==null){me=current;render();}
     }
     private void render(){
+        searchOnly350.clear();
         boolean d=dark();LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(bgc());
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
             androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
@@ -108,7 +111,7 @@ public class KingDeepFlowActivity extends Activity {
         android.widget.SearchView search=searchable?new android.widget.SearchView(this):null;
         if(search!=null){
             search.setIconifiedByDefault(false);
-            search.setQueryHint("Search these options");
+            search.setQueryHint("profile_menu".equals(route)?"Search all Me options":"Search these options");
             root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
         }
         ScrollView sc=new ScrollView(this);pageScroll=sc;body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(8),dp(12),dp(30));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
@@ -223,6 +226,15 @@ public class KingDeepFlowActivity extends Activity {
             body.addView(empty);
             search.setQuery(menuQueries.getString(route,""),false);
             search.clearFocus();
+            if("profile_menu".equals(route)&&getIntent().getBooleanExtra("focusSearch350",false)){
+                getIntent().removeExtra("focusSearch350");
+                search.post(()->{
+                    if(!search.isAttachedToWindow())return;
+                    search.requestFocus();
+                    android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+                    if(keyboard!=null)keyboard.showSoftInput(search.findFocus()==null?search:search.findFocus(),0);
+                });
+            }
         }
         int offset=menuOffsets.getInt(route);
         if(offset>0)sc.post(()->sc.scrollTo(0,offset));
@@ -240,7 +252,9 @@ public class KingDeepFlowActivity extends Activity {
                 sectionTitle.setVisibility(query.isEmpty()?View.VISIBLE:View.GONE);
                 hasMatch=false;
             }else if(item.getContentDescription()!=null){
-                boolean visible=item.getContentDescription().toString().toLowerCase(java.util.Locale.ROOT).contains(query);
+                String words=item.getContentDescription().toString().toLowerCase(java.util.Locale.ROOT);
+                boolean visible=!query.isEmpty()||!searchOnly350.contains(item);
+                for(String term:query.split("\\s+"))if(!words.contains(term)){visible=false;break;}
                 item.setVisibility(visible?View.VISIBLE:View.GONE);
                 if(visible){
                     matches++;
@@ -342,6 +356,59 @@ public class KingDeepFlowActivity extends Activity {
         b.setText(desc);b.setTextSize(13);b.setTextColor(0xffece9f3);b.setMaxLines(Integer.MAX_VALUE);
         h.setMinimumHeight(dp(88));body.addView(h,new LinearLayout.LayoutParams(-1,-2));
     }
+    private void nestedOptions350(){
+        String[][] links={
+            {"Edit Profile","Profile Center • name, birthday, bio and photo","detail_edit_profile"},
+            {"About Me","Profile Center • personal details","detail_profile_about"},
+            {"My Videos","Profile Center • upload and watch videos","detail_profile_videos"},
+            {"Liked Moments","Profile Center • posts you liked","detail_profile_liked"},
+            {"Share Profile","Profile Center • share KING ID","detail_profile_share"},
+            {"Friends","Social Media • mutual friends","social_center"},
+            {"Messages","Social Media • private chat inbox","messages350"},
+            {"Gift History","Gift Center • sent and received gifts","gift_history"},
+            {"Gift Wish","Gift Center • choose a wish","gift_wish"},
+            {"Transaction History","Wallet • diamonds and recharge activity","wallet_history"},
+            {"Medal Wall","Level Center • achievements","medal_center"},
+            {"Daily Check-in","Tasks • activity XP","task_center"},
+            {"Account & Security","Settings • sign in, log out and switch account","settings_account"},
+            {"Login devices & history","Account • sign in history","login_devices"},
+            {"Change / bind phone","Account • mobile number and OTP","detail_bind_phone"},
+            {"Account deletion","Account & Security • review deletion options","settings_account"},
+            {"Privacy","Settings • online status, messages and room invitations","settings_privacy"},
+            {"Blocked accounts","Settings • block or unblock a KING ID","detail_blocked"},
+            {"Notification preferences","Settings • alerts and push notifications","settings_notifications"},
+            {"Network & Media","Settings • voice and video connection","settings_network"},
+            {"Storage","Settings • cache and app data","detail_storage"},
+            {"Language","Settings • Android language","detail_language"},
+            {"About KING Plus","Settings • version and rules","detail_about"},
+            {"My requests","Help • support and report history","report_history"},
+            {"Contact support","Help • send feedback","support350"},
+            {"Avatar Frames","Style Center • profile photo frames","detail_frames"},
+            {"Entrance Effects","Style Center • Party room entry","detail_entrance"},
+            {"Chat Bubbles","Style Center • message effects","detail_chat_bubble"},
+            {"Rides","Style Center • riding effects","ride350"},
+            {"Room settings","Party tools • room management","party_settings"},
+            {"Seat Layout","Party tools • microphone seats","detail_room_seats"},
+            {"Room Background","Party tools • theme","detail_room_theme"},
+            {"Music & KTV","Party tools • playlist, song requests and radio","music_center"},
+            {"Room Management","Party tools • name, privacy and announcement","party_management"},
+            {"Invite to Party","Party tools • invite friends to a room","invite350"}
+        };
+        for(String[] info:links){
+            row("",info[0],info[1],()->{
+                switch(info[2]){
+                    case "messages350":startActivity(new Intent(this,InboxActivity.class));break;
+                    case "support350":KingMe346.support(this);break;
+                    case "ride350":openWardrobe("Ride",true);break;
+                    case "invite350":openPartyPanel940("invite348");break;
+                    case "social_center":openSocialTab10083("friends");break;
+                    default:go(info[2]);break;
+                }
+            });
+            View item=body.getChildAt(body.getChildCount()-1);
+            searchOnly350.add(item);item.setVisibility(View.GONE);
+        }
+    }
     private void profileMenu(){
         final LinearLayout menu=body;
         hero("👤  "+safe(me==null?null:me.getDisplayName(),"KING User"),
@@ -403,6 +470,7 @@ public class KingDeepFlowActivity extends Activity {
         row("⚙","Settings","Account, privacy, notifications and network","settings");
         row("❓","Help & Customer Support","Login, room, gift and game help","help");
         row("📜","Rules and Policies","Safety, privacy and community rules","rules");
+        nestedOptions350();
     }
 
     private void dataCenter(){
@@ -774,6 +842,17 @@ public class KingDeepFlowActivity extends Activity {
             return;
         }
         hero("🕘 My Gift History","Server-recorded paid gifts sent or received by your account only. Free Party gift receipts are in the original rooms.");
+        LinearLayout filters350=new LinearLayout(this);
+        for(int i=0;i<3;i++){
+            final int selection=i;
+            TextView filter=tv(new String[]{"All","Sent","Received"}[i],14,i==historyDirection350?INK:Color.WHITE,true);
+            filter.setGravity(Gravity.CENTER);filter.setSelected(i==historyDirection350);
+            filter.setBackground(bg(i==historyDirection350?0xffffdf9a:0xff363346,14));
+            filter.setOnClickListener(v->{historyDirection350=selection;menuOffsets.remove(route);render();});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(50),1);
+            lp.setMargins(dp(2),dp(3),dp(2),dp(6));filters350.addView(filter,lp);
+        }
+        body.addView(filters350);
         fetchAccountLedger9983(true,false);
     }
 
@@ -786,7 +865,7 @@ public class KingDeepFlowActivity extends Activity {
         final int start=ledgerPage.getChildCount();
         class Pages {
             final DocumentSnapshot[] cursor=new DocumentSnapshot[2];
-            final boolean[] more={true,!receivedOnly};
+            final boolean[] more={!giftsOnly||receivedOnly||historyDirection350!=1,!receivedOnly&&(!giftsOnly||historyDirection350!=2)};
             int pending;
             boolean failed;
             boolean valid(){
@@ -860,7 +939,11 @@ public class KingDeepFlowActivity extends Activity {
                     if(verified.isEmpty())chip("No paid gifts in these records.",null);
                     for(KingMeGiftSummary9983.Gift d:verified){
                         boolean sent=owner.equals(d.senderUid);
-                        chip((sent?"↗ Sent ":"↙ Received ")+d.name+" ×"+d.quantity+" • "+d.amount+" 💎",null);
+                        DocumentSnapshot source=unique.get(d.id);
+                        String when=d.createdMs>0?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(new java.util.Date(d.createdMs)):"";
+                        row("",(sent?"Sent · ":"Received · ")+d.name+" ×"+d.quantity,
+                            (source.get("cost") instanceof Number?d.amount+" diamonds":"Amount unavailable")+"   "+when,
+                            ()->KingGiftReceipt350.show(KingDeepFlowActivity.this,owner,source));
                     }
                 }else{
                     int shown=0;

@@ -42,6 +42,7 @@ public class KingVipVisualActivity extends Activity {
     }
     @Override protected void onStart(){
         super.onStart();
+        owner316=false;verifiedWallet972=false;verifiedLevel972=0;verifiedPoints972=0;
         com.google.firebase.auth.FirebaseUser signed976=
             com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if(signed976==null){
@@ -57,7 +58,7 @@ public class KingVipVisualActivity extends Activity {
         TextView waiting976=tv("Checking verified Diamond Recharge VIP…",17,Color.WHITE,true);
         waiting976.setBackgroundColor(0xff081d2d);
         waiting976.setGravity(Gravity.CENTER);
-        if(owner316)build();else setContentView(waiting976);
+        build();
         if(walletLive247!=null)walletLive247.remove();
         walletLive247=KingBackend976.watchWallet(this,(wallet976,error976)->{
             if(isFinishing()||isDestroyed())return;
@@ -223,7 +224,9 @@ public class KingVipVisualActivity extends Activity {
             card.setGravity(Gravity.CENTER);card.setBackground(KingCosmetics.profileCard(this,name));sample=card;
         }else sample=new KingRewardPreview239(this,kind.equals("Wave")?"micWave":"giftBanner",name);
         stage.addView(sample,new FrameLayout.LayoutParams(-1,dp(kind.equals("Card")?145:260)));
-        new android.app.AlertDialog.Builder(this).setTitle(name+" • "+KingTier249.royal[sv]).setView(stage).setPositiveButton("Close",null).show();
+        String category="Ride".equals(kind)?"Ride":"Room".equals(kind)?"Room Frame":"Card".equals(kind)?"Profile Card":"Wave".equals(kind)?"Mic Wave":"Gift Banner";
+        new android.app.AlertDialog.Builder(this).setTitle(name+" • "+KingTier249.royal[sv]).setView(stage)
+            .setNegativeButton("Close",null).setPositiveButton("Open "+category,(d,w)->openStyle(category)).show();
     }
     private void openStyle(String category){
         startActivity(new android.content.Intent(this,KingWardrobeActivity.class).putExtra("category",category));

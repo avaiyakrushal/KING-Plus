@@ -1074,4 +1074,85 @@ public class MeProfileNavigationTest {
             });
         }
     }
+
+    private static View exact350(Activity a,String label){
+        ArrayList<View> matches=new ArrayList<>();
+        a.findViewById(android.R.id.content).findViewsWithText(matches,label,View.FIND_VIEWS_WITH_TEXT);
+        for(View v:matches)if(v instanceof TextView&&label.contentEquals(((TextView)v).getText())&&v.isClickable())return v;
+        return null;
+    }
+
+    @Test public void nestedSearchOpensChildAndRestoresFilters350(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                assertEquals(View.GONE,row(root,"Gift History").getVisibility());
+                search(root).setQuery("history gift",false);
+                View result=row(root,"Gift History");
+                assertTrue(result.isShown());
+                assertTrue(result.performClick());
+                assertNotNull(exact350(a,"All"));
+                assertTrue(exact350(a,"Sent").performClick());
+                assertTrue(exact350(a,"Sent").isSelected());
+                assertTrue(exact350(a,"Received").performClick());
+                assertTrue(exact350(a,"Received").isSelected());
+            });
+            scenario.recreate();
+            scenario.onActivity(a->{
+                assertTrue(exact350(a,"Received").isSelected());
+                a.onBackPressed();
+                View root=a.findViewById(android.R.id.content);
+                assertEquals("history gift",search(root).getQuery().toString());
+                assertTrue(row(root,"Gift History").isShown());
+                search(root).setQuery("song requests",false);
+                assertTrue(row(root,"Music & KTV").isShown());
+                row(root,"Music & KTV").performClick();
+                assertTrue(row(root,"Song Request").performClick());
+                assertNotNull(row(root,"Join by room ID or invite"));
+            });
+        }
+    }
+
+    @Test public void profileEditorReturnsToOriginalSearch350() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        auth.signOut();
+        android.app.Instrumentation runner=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
+        android.app.Instrumentation.ActivityMonitor monitor=runner.addMonitor(KingPartyBrowseActivity.class.getName(),null,false);
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            HashMap<String,Object> data=new HashMap<>();
+            data.put("uid",uid);data.put("displayName","Me Navigation");data.put("bio","Before");
+            DocumentReference ref=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
+            Tasks.await(ref.set(data),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+            try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    search(root).setQuery("edit profile",false);
+                    assertTrue(row(root,"Edit Profile").performClick());
+                });
+                Activity editor=runner.waitForMonitorWithTimeout(monitor,15000);
+                assertNotNull(editor);
+                boolean[] submitted={false};
+                long until350=SystemClock.elapsedRealtime()+25000;
+                while(!submitted[0]&&SystemClock.elapsedRealtime()<until350){
+                    runner.runOnMainSync(()->{
+                        View bio=match(editor,"Bio",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                        if(!(bio instanceof EditText)||!bio.isEnabled()||!"Before".contentEquals(((EditText)bio).getText()))return;
+                        ((EditText)bio).setText("Saved from menu");
+                        submitted[0]=match(editor,"Save Profile",View.FIND_VIEWS_WITH_TEXT).performClick();
+                    });
+                    SystemClock.sleep(120);
+                }
+                assertTrue(submitted[0]);
+                until(scenario,"Did not restore the account menu",a->{
+                    View root=a.findViewById(android.R.id.content);
+                    return a.hasWindowFocus()&&search(root)!=null&&"edit profile".contentEquals(search(root).getQuery());
+                });
+                assertEquals("Saved from menu",Tasks.await(ref.get(Source.SERVER),30,TimeUnit.SECONDS).getString("bio"));
+            }
+        }finally{runner.removeMonitor(monitor);auth.signOut();}
+    }
 }

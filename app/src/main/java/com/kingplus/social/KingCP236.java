@@ -39,7 +39,8 @@ final class KingCP236 {
         TextView b=text(label,15,0xffffedc5);b.setMinHeight(dp(48));
         b.setBackground(tile(0xff612650,0xff302052,0xffd49b93,18));b.setOnClickListener(v->r.run());return b;
     }
-    void show(){
+    void show(){show("all");}
+    void show(String filter){
         if(!current()){toast("Sign in to open CP");return;}
         ScrollView scroll=new ScrollView(a);
         LinearLayout page=stack();page.setPadding(dp(14),dp(18),dp(14),dp(20));
@@ -53,7 +54,10 @@ final class KingCP236 {
             a.startActivity(new android.content.Intent(a,CommunityHubActivity.class).putExtra("tab","Search"));
         }));
         lobby=stack();
-        page.addView(text("♡   Requests & bonds",19,0xfffddf9e));
+        page.addView(text("active".equals(filter)?"Active bonds":"pending".equals(filter)?"Pending requests":"Requests & bonds",19,0xfffddf9e));
+        if(!"all".equals(filter))page.addView(button("View all requests and bonds",()->{
+            sheet.dismiss();new KingCP236(a,room).show();
+        }));
         inbox=stack();page.addView(inbox);page.addView(lobby);
         page.addView(text("10 levels  ·  3 stages each\nEither partner can check in once per pair daily. Every 3 check-ins advance one stage.",13,0xffd5cce8));
         page.addView(button("Close",()->sheet.dismiss()));
@@ -88,14 +92,19 @@ final class KingCP236 {
             ArrayList<DocumentSnapshot> links=new ArrayList<>(snap.getDocuments());
             links.sort((x,y)->Long.compare(number(y,"expires"),number(x,"expires")));
             String[] sections={"Received","My bonds","Sent","Expired"};
+            int visible350=0;
             for(int group=0;group<sections.length;group++){
+                if("active".equals(filter)&&group!=1)continue;
+                if("pending".equals(filter)&&group!=0&&group!=2)continue;
                 int count=0;
                 for(DocumentSnapshot link:links)if(section(link)==group)count++;
-                if(count==0)continue;
+                if(count==0)continue;visible350+=count;
                 inbox.addView(text(sections[group]+"  ·  "+count,15,0xffffdc96));
                 for(DocumentSnapshot link:links)if(section(link)==group)renderLink(link,group);
             }
-            if(links.isEmpty())inbox.addView(text(room==null?"Find someone, then choose Relationship / CP":"Pick a room member below",14,-1));
+            if(visible350==0&&!"all".equals(filter))
+                inbox.addView(text("active".equals(filter)?"No active bonds":"No pending requests",15,-1));
+            else if(links.isEmpty())inbox.addView(text(room==null?"Find someone, then choose Relationship / CP":"Pick a room member below",14,-1));
         }));
     }
     long number(DocumentSnapshot d,String field){
@@ -113,7 +122,12 @@ final class KingCP236 {
         boolean paid="Girlfriend".equals(kind),sent=uid.equals(d.getString("sender"));
         LinearLayout card=stack();card.setPadding(dp(8),dp(6),dp(8),dp(8));
         card.setBackground(tile(0xff522143,0xff201834,0xff976179,18));
-        card.addView(text((paid?"Couple":kind)+"  ♡  "+name,17,0xffffe6bb));
+        TextView contact350=text((paid?"Couple":kind)+"  ·  "+name+"   ›",17,0xffffe6bb);
+        contact350.setOnClickListener(v->{
+            if(current()&&KingDocumentId10036.valid(peer))a.startActivity(new android.content.Intent(a,KingPublicProfileActivity.class)
+                .putExtra("uid",peer).putExtra("name",name));
+        });
+        card.addView(contact350);
         LinearLayout row=new LinearLayout(a);
         if(group==1){
             long days=number(d,"days"),level=number(d,"level"),stage=number(d,"stage");

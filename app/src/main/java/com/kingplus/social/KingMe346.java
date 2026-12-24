@@ -91,7 +91,7 @@ final class KingMe346 {
             ()->social(a,"followers"),()->social(a,"following"),
             ()->KingNav.openMeAction(a,"profile_gallery"),
             ()->KingNav.openMeAction(a,"profile_visitors"),
-            ()->new KingCP236(a,null).show(),()->new KingCP236(a,null).show()
+            ()->new KingCP236(a,null).show("active"),()->new KingCP236(a,null).show("pending")
         };
         LinearLayout line=null;
         for(int i=0;i<labels.length;i++){

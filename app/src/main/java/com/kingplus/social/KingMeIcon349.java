@@ -15,6 +15,12 @@ final class KingMeIcon349 extends Drawable {
     private final int size;
     private static String art(String label){
         String n=label.toLowerCase(Locale.ROOT);
+        if(n.contains("search"))return "M3 10A7 7 0 1 1 17 10A7 7 0 1 1 3 10M15 15L21 21";
+        if(n.contains("frame")||n.contains("style"))return "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12";
+        if(n.contains("video"))return "M3 6H15V18H3ZM15 10L21 7V17L15 14Z";
+        if(n.contains("microphone")||n.contains("voice")||n.contains("mic "))return "M9 5A3 3 0 0 1 15 5V11A3 3 0 0 1 9 11ZM5 11A7 7 0 0 0 19 11M12 18V22M9 22H15";
+        if(n.contains("game"))return "M3 10Q4 5 8 6L12 7L16 6Q20 5 21 10L22 17Q21 21 17 17L15 15H9L7 17Q3 21 2 17ZM6 11H10M8 9V13M16 10H16.5M18 12H18.5";
+        if(n.contains("account")||n.contains("sign"))return "M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17";
         if(n.contains("wallet")||n.contains("coin")||n.contains("income"))return "M20 8V6H5C2 6 2 3 5 3H17V6M3 5V18Q3 21 6 21H20V16M21 10H16Q12 13 16 16H21Z";
         if(n.contains("diamond")||n.contains("recharge"))return "M2 9L7 4H17L22 9L12 21ZM2 9H22M8 9L12 4L16 9L12 21Z";
         if(n.contains("history")||n.contains("recent"))return "M3 10A9 9 0 1 1 4 17M3 5V10H8M12 7V13L16 15";
