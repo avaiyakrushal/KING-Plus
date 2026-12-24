@@ -4685,7 +4685,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void openRequestedPanel940(){
         if(!memberSeen||!cloudRoom||roomId==null||requestedPanel940==null||requestedPanel940.trim().isEmpty()||isFinishing()||isDestroyed())return;
         String panel=requestedPanel940;requestedPanel940="";
-        if("music".equals(panel))musicPanel();
+        if("room348".equals(panel))return;
+        if("chat348".equals(panel)){
+            EditText input=composerBox;
+            if(input!=null){input.requestFocus();keepRoomKeyboard881(input);}
+        }
+        else if("pk348".equals(panel))pkBattle();
+        else if("backpack348".equals(panel))backpackGiftDialog700();
+        else if(panel.startsWith("team348:")){
+            startActivity(new Intent(this,RoomGameActivity.class).putExtra("roomId",roomId)
+                .putExtra("roomName",roomName).putExtra("displayName",safeName())
+                .putExtra("requestedGame",panel.substring(8)));
+        }
+        else if("music".equals(panel))musicPanel();
         else if("song".equals(panel))karaokeDialog();
         else if("ktv".equals(panel))ktvQueuePanel();
         else if("parity-ktv".equals(panel))openParity870("ktv");

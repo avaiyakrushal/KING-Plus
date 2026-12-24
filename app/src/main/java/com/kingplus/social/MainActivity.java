@@ -1658,7 +1658,7 @@ public class MainActivity extends Activity {
             ()->openDeepFlow810("level_center"),
             ()->openDeepFlow810("wallet"),
             ()->openDeepFlow810("web_diamond"),
-            ()->startActivity(new Intent(this,KingGiftCenterActivity.class)),
+            ()->openDeepFlow810("gift_center"),
             ()->openDeepFlow810("social_center"),
             ()->shareMyIssuedKingId9998(),
             ()->openDeepFlow810("settings"),
@@ -2226,7 +2226,7 @@ public class MainActivity extends Activity {
         LinearLayout mediaActions=new LinearLayout(this);
         addMeTab(mediaActions,"Change photo",this::chooseProfilePhoto10067);
         addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
-        addMeTab(mediaActions,"Gift history",()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
+        addMeTab(mediaActions,"Gift history",()->openDeepFlow810("gift_history"));
         identityCard.addView(mediaActions,new LinearLayout.LayoutParams(-1,-2));
         mePhotoStatus10156=new TextView(this);mePhotoStatus10156.setText(photoIdleStatus10157("Tap Change photo to update your public photo"));mePhotoStatus10156.setOnClickListener(v->retryProfilePhoto10157());
         mePhotoStatus10156.setTextSize(12);mePhotoStatus10156.setTextColor(0xff725d00);mePhotoStatus10156.setPadding(dp(6),dp(4),dp(6),dp(6));
@@ -2260,7 +2260,7 @@ public class MainActivity extends Activity {
             });
         }
         addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{this::walletPage,()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
-        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Royal Store","Settings","Privacy & Safety"},new Runnable[]{()->startActivity(new Intent(this,KingGiftCenterActivity.class)),()->startActivity(new Intent(this,KingVipIdentityShopActivity.class)),()->openDeepFlow810("settings"),this::privacySafetyPage});
+        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Royal Store","Settings","Privacy & Safety"},new Runnable[]{()->openDeepFlow810("gift_history"),()->startActivity(new Intent(this,KingVipIdentityShopActivity.class)),()->openDeepFlow810("settings"),this::privacySafetyPage});
         addMeSectionHeader100155(content,"Social & profile");
         addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Backpack","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),this::backpackPage,()->openDeepFlow810("data_center"),this::helpCenterPage});
 
@@ -3447,7 +3447,7 @@ public class MainActivity extends Activity {
                     ||!account.equals(firebaseAuth.getCurrentUser().getUid()))return;
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){Toast.makeText(this,"Your KING ID is not issued yet",Toast.LENGTH_SHORT).show();return;}
-                shareText("Join me on KING Plus • KING ID "+id);
+                shareText("Join me on KING Plus • KING ID "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
             }).addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed())
                 Toast.makeText(this,"Cannot verify your KING ID now. Retry online.",Toast.LENGTH_LONG).show();});
     }

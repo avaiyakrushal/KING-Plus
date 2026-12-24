@@ -955,4 +955,49 @@ public class MeProfileNavigationTest {
             }
         } finally {auth.signOut();}
     }
+
+    @Test public void roomToolsKeepTheRequestedActionAndBackStack348(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","privilege_pack");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                for(String label:new String[]{"Room Background","Seat Layout","Friend Broadcast","Use Backpack"}){
+                    assertNotNull(label,row(root,label));
+                    assertTrue(row(root,label).performClick());
+                    assertNotNull(row(root,"Join by room ID or invite"));
+                    a.onBackPressed();
+                    assertNotNull(row(root,label));
+                }
+                row(root,"Music & KTV").performClick();
+                row(root,"Song Request").performClick();
+                assertNotNull(row(root,"Refresh rooms"));
+            });
+            scenario.recreate();
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                assertNotNull(row(root,"Join by room ID or invite"));
+                a.onBackPressed();
+                assertNotNull(row(root,"Song Request"));
+                a.onBackPressed();
+                assertNotNull(row(root,"Music & KTV"));
+            });
+        }
+    }
+
+    @Test public void roomTasksStayInThePartyFlow348(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class)
+            .putExtra("route","task_center");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                for(String label:new String[]{"Join a Party room","Send a room message"}){
+                    row(root,label).performClick();
+                    assertNotNull(row(root,"Join by room ID or invite"));
+                    a.onBackPressed();
+                    assertNotNull(row(root,label));
+                }
+            });
+        }
+    }
 }

@@ -44,6 +44,7 @@ public class KingDeepFlowActivity extends Activity {
     private String route="profile_menu", roomId="", roomName="KING Room";
     private LinearLayout body;
     private final Bundle menuQueries=new Bundle();
+    private String requested348="";
     private final Bundle menuOffsets=new Bundle();
     private ScrollView pageScroll;
     private void rememberPage(){
@@ -56,7 +57,7 @@ public class KingDeepFlowActivity extends Activity {
         out.putString("page",route);
         out.putStringArrayList("parents",new ArrayList<>(stack));
         out.putBundle("queries",menuQueries);
-        out.putBundle("offsets",menuOffsets);
+        out.putBundle("offsets",menuOffsets);out.putString("panel348",requested348);
     }
     private boolean showLockedMedals;
     private SharedPreferences prefs, mainPrefs;
@@ -66,7 +67,7 @@ public class KingDeepFlowActivity extends Activity {
         if(b!=null && b.containsKey("page")){
             route=b.getString("page",route);
             stack.addAll(b.getStringArrayList("parents"));
-            menuQueries.putAll(b.getBundle("queries"));menuOffsets.putAll(b.getBundle("offsets"));
+            requested348=b.getString("panel348","");menuQueries.putAll(b.getBundle("queries"));menuOffsets.putAll(b.getBundle("offsets"));
         }
         render();}
     private int dp(int n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -123,6 +124,8 @@ public class KingDeepFlowActivity extends Activity {
         }
         String rendered=route;
         switch(route){
+            case "room_picker":roomPicker348();break;
+            case "detail_backpack348":openPartyPanel940("backpack348");break;
             case "agency": KingAgencyAccess9982.check(this,allowed->{
                 if(isFinishing()||isDestroyed()||!"agency".equals(route))return;
                 if(allowed){startActivity(new Intent(this,KingAgency9982Activity.class));back();}
@@ -176,8 +179,8 @@ public class KingDeepFlowActivity extends Activity {
             case "detail_profile_liked":openCommunity("Liked");break;
             case "detail_profile_share":openMeAction9981("share_profile");break;
             case "detail_profile_notifications":openMeAction9981("notifications");break;
-            case "detail_profile_favorites":openMeAction9981("favorites");break;
-            case "detail_profile_recent":openMeAction9981("recent_rooms");break;
+            case "detail_profile_favorites":startActivity(new Intent(this,KingSavedRooms9990Activity.class).putExtra("tab","favorites"));break;
+            case "detail_profile_recent":startActivity(new Intent(this,KingSavedRooms9990Activity.class).putExtra("tab","recent"));break;
             case "detail_delete_account":openMeAction9981("account_delete");break;
             case "detail_profile_safety":openMeCloud9984("privacy");break;
             case "detail_help_safety":safetyHelp9981();break;
@@ -250,6 +253,7 @@ public class KingDeepFlowActivity extends Activity {
 
     private String titleFor(String r){
         switch(r){
+            case "room_picker":return "Choose a Party room";
             case "login_devices":return "Login devices & history";
             case "settings_account":return "Account & Security";
             case "settings_network":return "Network & Media";
@@ -413,6 +417,10 @@ public class KingDeepFlowActivity extends Activity {
         row("🛍","Royal Store","VIP numbers, paid frames and fancy names","privilege_shop");
         row("🏅","Medal Wall","Server-confirmed check-in achievements","medal_center");
         section("Room tools");
+        row("🎵","Music & KTV","Music library, requests and queues","music_center");
+        row("🎁","Use Backpack","Select a room and review gifts","detail_backpack348");
+        row("📢","Friend Broadcast","Invite friends to a room","detail_friend_broadcast");
+        row("⚙","Room settings","Announcements, seats and management","party_settings");
         row("🎨","Room Background","Change a joined room's theme with permission","detail_room_theme");
         row("🪑","Seat Layout","Manage seats in a joined room","detail_vip_seat");
         row("💎","VIP Progress","Review VIP tiers and privileges","vip");
@@ -928,7 +936,7 @@ public class KingDeepFlowActivity extends Activity {
             String title = game[1];
             row(game[0],title,"Play in this room",()->openRoomGame(title));
         }
-        row("🎤","Return to Party","Invite more players",()->KingNav.openRoot(this,1));
+        row("🎤","Return to Party","Invite more players",()->openPartyPanel940("room348"));
     }
     private void openGame(String code){
         String local=KingGameRoutes980.localGame(code);
@@ -937,7 +945,7 @@ public class KingDeepFlowActivity extends Activity {
     }
     private void openRoomGame(){openRoomGame("");}
     private void openRoomGame(String game){
-        if(roomId.isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}
+        if(roomId.isEmpty()){openPartyPanel940(game.isEmpty()?"games":"team348:"+game);return;}
         Intent intent = new Intent(this,RoomGameActivity.class);
         intent.putExtra("roomId",roomId);
         intent.putExtra("roomName",roomName);
@@ -1023,8 +1031,8 @@ public class KingDeepFlowActivity extends Activity {
             })
             .addOnFailureListener(error->{if(currentCheckinPage(state)){state.setText("Check-in was not confirmed. No Activity XP was added.");claim.setText("Try again");claim.setEnabled(true);}});
     }
-    private void dailyTask(String name,String key){row("›",name,"Open activity • no task reward is claimed yet",()->{if("task_party".equals(key)){KingNav.openRoot(this,1);}else if("task_game".equals(key)){KingNav.openRoot(this,2);}else if("task_chat".equals(key)){KingNav.openRoot(this,4);}else if("task_gift".equals(key)){openGiftCenter();}else if("task_social".equals(key)){openCommunity("Moments");}});}
-    private void eventCenter(){row("🎪","Room Activity","Templates and live room events","party_events");row("⚔","Audio PK","Party PK / score flow",()->KingNav.openRoot(this,1));row("🏆","Ranking Events","Discover rankings","discover_center");row("🎁","Gift Events","Lucky Gift, Wish and Wall","gift_center");row("💞","Relationship Events","CP and Family activities",()->openCommunity("Relationship"));}
+    private void dailyTask(String name,String key){row("›",name,"Open activity • no task reward is claimed yet",()->{if("task_party".equals(key)){openPartyPanel940("room348");}else if("task_game".equals(key)){go("game_center");}else if("task_chat".equals(key)){openPartyPanel940("chat348");}else if("task_gift".equals(key)){openGiftCenter();}else if("task_social".equals(key)){openCommunity("Moments");}});}
+    private void eventCenter(){row("🎪","Room Activity","Templates and live room events","party_events");row("⚔","Audio PK","Party PK / score flow",()->openPartyPanel940("pk348"));row("🏆","Ranking Events","Discover rankings","discover_center");row("🎁","Gift Events","Lucky Gift, Wish and Wall","gift_center");row("💞","Relationship Events","CP and Family activities",()->openCommunity("Relationship"));}
     private void profileCenter(){
         hero("👤 My Profile","Open your real KING account profile, media, social lists and saved activity.");
         section("Profile & media");
@@ -1132,7 +1140,7 @@ public class KingDeepFlowActivity extends Activity {
         row("✅","Daily Check-in","Claim once per Kolkata day and build account XP","task_center");
         row("🏅","Check-in Medals","Milestones earned only from server-confirmed check-ins","medal_center");
         row("🎮","Game Master","Game results do not grant verified Activity XP yet","game_center");
-        row("🎤","Voice Explorer","Party and voice participation do not grant verified Activity XP yet",()->KingNav.openRoot(this,1));
+        row("🎤","Voice Explorer","Party and voice participation do not grant verified Activity XP yet",()->openPartyPanel940("voice_connection"));
     }
     private void medalCenter(){
         TextView title=tv("Medal Wall",23,INK,true);
@@ -1261,6 +1269,8 @@ public class KingDeepFlowActivity extends Activity {
     }
     private int number10095(Object value,int fallback){return value instanceof Number?Math.max(0,((Number)value).intValue()):fallback;}
     private void socialCenter(){
+        row("💬","Messages","Open your inbox",()->startActivity(new Intent(this,InboxActivity.class)));
+        row("♡","CP requests","Received, sent and active bonds",()->new KingCP236(this,null).show());
         row("👥","Followers","People following you",()->openSocialTab10083("followers"));
         row("➕","Following","People you follow",()->openSocialTab10083("following"));
         row("💜","Friends","Mutual connections",()->openSocialTab10083("friends"));
@@ -1279,7 +1289,69 @@ public class KingDeepFlowActivity extends Activity {
     }
 
     private void openPartyPanel940(String panel){
-        if(roomId==null||roomId.trim().isEmpty()){toast("Join a live Party room first");KingNav.openRoot(this,1);return;}
+        if(roomId==null||roomId.trim().isEmpty()){
+            requested348=panel;
+            if(route.startsWith("detail_")){route="room_picker";render();}
+            else go("room_picker");
+            return;
+        }
+        joinForAction348(roomId,roomName,panel);
+    }
+    private void roomPicker348(){
+        hero("Choose a Party room","Join a room to continue. Owner and admin permissions still apply.");
+        row("↗","Join by room ID or invite","Enter a room ID or paste an invitation",()->{
+            EditText field=new EditText(this);field.setSingleLine(true);
+            AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Room ID or invite").setView(field)
+                .setNegativeButton("Cancel",null).setPositiveButton("Join",null).create();
+            dialog.show();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                String id=KingRoomInvite959.parse(field.getText().toString().trim());
+                if(id.isEmpty()){field.setError("Enter a valid room ID or invite");return;}
+                dialog.dismiss();joinForAction348(id,"Party room",requested348);
+            });
+        });
+        row("＋","Create a room","Start a new Party room",()->startActivity(new Intent(this,PartyActivity.class)
+            .putExtra("openCreateRoom",true).putExtra("requestedPanel",requested348)));
+        row("↻","Refresh rooms","Reload available rooms",this::render);
+        if(me==null||db==null){section("Sign in to list rooms");return;}
+        listRooms348(true,null,me.getUid());
+    }
+    private void listRooms348(boolean own,DocumentSnapshot cursor,String uid){
+        LinearLayout page=body;
+        if(cursor==null)section(own?"My open rooms":"Other public rooms");
+        TextView state=tv("Loading rooms…",14,sub(),false);page.addView(state);
+        com.google.firebase.firestore.Query query=db.collection("live_rooms");
+        query=own?query.whereEqualTo("ownerUid",uid):query.whereEqualTo("closed",false);
+        if(cursor!=null)query=query.startAfter(cursor);
+        query.limit(40).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+            if(isFinishing()||isDestroyed()||page!=body||!"room_picker".equals(route))return;
+            FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
+            if(current==null||!uid.equals(current.getUid())){state.setText("Account changed. Reopen this page.");return;}
+            if(!task.isSuccessful()){state.setText("Unable to load rooms. Tap Refresh rooms to retry.");return;}
+            List<DocumentSnapshot> docs=task.getResult().getDocuments();
+            int count=0;
+            for(DocumentSnapshot doc:docs){
+                if(Boolean.TRUE.equals(doc.get("closed"))||own!=uid.equals(doc.get("ownerUid")))continue;
+                if(!own&&(Boolean.TRUE.equals(doc.get("isPrivate"))||Boolean.TRUE.equals(doc.get("hasPassword"))))continue;
+                String id=doc.getId();
+                if(!id.equals(KingRoomInvite959.parse(id)))continue;
+                String name=doc.get("name") instanceof String?safe(doc.getString("name"),"Party room"):"Party room";
+                row("🎤",name,"Room ID "+id,()->joinForAction348(id,name,requested348));count++;
+            }
+            if(count==0)state.setText("No available rooms on this page.");else page.removeView(state);
+            if(docs.size()==40){
+                row("↓","More rooms","Load the next page",()->listRooms348(own,docs.get(39),uid));
+                View more=page.getChildAt(page.getChildCount()-1);
+                more.setOnClickListener(v->{page.removeView(v);listRooms348(own,docs.get(39),uid);});
+            }
+            if(own){
+                row("🔎","Browse public rooms","Choose another open room",()->listRooms348(false,null,uid));
+                View browse=page.getChildAt(page.getChildCount()-1);
+                browse.setOnClickListener(v->{page.removeView(v);listRooms348(false,null,uid);});
+            }
+        });
+    }
+    private void joinForAction348(String roomId,String roomName,String panel){
         Intent i=new Intent(this,PartyActivity.class);i.putExtra("directRoomId",roomId);i.putExtra("directRoomName",roomName);i.putExtra("displayName",safe(mainPrefs.getString("name","KING User"),"KING User"));i.putExtra("requestedPanel",panel);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);
     }
     private void openGiftCenter(){Intent i=new Intent(this,KingGiftCenterActivity.class);startActivity(i);}
@@ -1297,7 +1369,7 @@ public class KingDeepFlowActivity extends Activity {
                 String id=KingPublicId9996.verified(doc.getString("publicId"));
                 if(id==null){toast("Your KING ID is not issued yet");return;}
                 Intent invite=new Intent(Intent.ACTION_SEND).setType("text/plain");
-                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID "+id);
+                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
                 startActivity(Intent.createChooser(invite,"Invite Friends"));
             }).addOnFailureListener(this,error->toast("Cannot verify your KING ID. Retry online."));
     }

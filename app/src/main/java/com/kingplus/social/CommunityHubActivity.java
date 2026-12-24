@@ -1477,29 +1477,30 @@ public class CommunityHubActivity extends Activity {
           });
     }
 
+    private void openCollection348(String route){startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route",route));}
     private void collection(){
         LevelSystem.Snapshot s=LevelSystem.read(this);
         body.addView(tv("Collection Center",21,DARK,true));
         TextView subtitle952=tv("Wardrobe, medals, backpack and progression in one place",12,MUTED,false);body.addView(subtitle952,new LinearLayout.LayoutParams(-1,dp(36)));
 
-        LinearLayout hero952=new LinearLayout(this);hero952.setOrientation(LinearLayout.VERTICAL);hero952.setPadding(dp(14),dp(10),dp(14),dp(10));hero952.setBackground(bg(0xffffefd0,18));
+        LinearLayout hero952=new LinearLayout(this);hero952.setOnClickListener(v->openCollection348("level_center"));hero952.setOrientation(LinearLayout.VERTICAL);hero952.setPadding(dp(14),dp(10),dp(14),dp(10));hero952.setBackground(bg(0xffffefd0,18));
         TextView tier952=tv("👑 "+LevelSystem.levelTier(s.level)+"   •   VIP "+s.vipLevel,17,DARK,true);tier952.setGravity(Gravity.CENTER);hero952.addView(tier952,new LinearLayout.LayoutParams(-1,dp(36)));
         TextView prog952=tv("Lv."+s.level+" / "+LevelSystem.MAX_LEVEL+"   •   XP "+s.xp+" / "+s.nextLevelXp(),12,MUTED,true);prog952.setGravity(Gravity.CENTER);hero952.addView(prog952,new LinearLayout.LayoutParams(-1,dp(28)));
         android.widget.ProgressBar levelBar952=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);long nextXp952=Math.max(1,s.nextLevelXp());levelBar952.setMax((int)Math.min(Integer.MAX_VALUE,nextXp952));levelBar952.setProgress((int)Math.min(Integer.MAX_VALUE,Math.max(0,s.xp)));hero952.addView(levelBar952,new LinearLayout.LayoutParams(-1,dp(10)));
         LinearLayout.LayoutParams hp952=new LinearLayout.LayoutParams(-1,dp(92));hp952.setMargins(0,dp(6),0,dp(8));body.addView(hero952,hp952);
 
         TextView wardrobe=button("🎭 Style Center",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView equipped952=tv( "✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
+        TextView equipped952=tv( "✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setOnClickListener(v->openCollection348("privilege_pack"));equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
 
         body.addView(tv("Medals & Achievements",16,DARK,true));
         LinearLayout medals952=new LinearLayout(this);medals952.setOrientation(LinearLayout.VERTICAL);
         String[][] medalData952={{"🏅","Rising Star",s.level>=10?"Unlocked":"Lv.10"},{"🎖","Elite Voice",s.level>=30?"Unlocked":"Lv.30"},{"💎","VIP Supporter",s.vipLevel>=3?"Unlocked":"VIP 3"},{"👑","Royal Patron",s.vipLevel>=8?"Unlocked":"VIP 8"}};
-        for(String[] m952:medalData952){TextView row952=tv(m952[0]+"  "+m952[1]+"     •     "+m952[2],13,DARK,true);row952.setBackground(bg(CARD,13));LinearLayout.LayoutParams mlp952=new LinearLayout.LayoutParams(-1,dp(46));mlp952.setMargins(0,dp(2),0,dp(2));medals952.addView(row952,mlp952);}body.addView(medals952,new LinearLayout.LayoutParams(-1,-2));
+        for(String[] m952:medalData952){TextView row952=tv(m952[0]+"  "+m952[1]+"     •     "+m952[2],13,DARK,true);row952.setOnClickListener(v->openCollection348("medal_center"));row952.setBackground(bg(CARD,13));LinearLayout.LayoutParams mlp952=new LinearLayout.LayoutParams(-1,dp(46));mlp952.setMargins(0,dp(2),0,dp(2));medals952.addView(row952,mlp952);}body.addView(medals952,new LinearLayout.LayoutParams(-1,-2));
 
         body.addView(tv("Backpack",16,DARK,true));SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);String[] keys={"rose","heart","star","firework"},names={"Rose","Heart","Star","Firework"},icons={"🌹","💗","⭐","🎆"};
-        LinearLayout bag952=new LinearLayout(this);bag952.setGravity(Gravity.CENTER);for(int i=0;i<keys.length;i++){TextView item952=tv(icons[i]+"\n"+names[i]+"\n×"+bp.getInt(keys[i],0),11,DARK,true);item952.setGravity(Gravity.CENTER);item952.setBackground(bg(CARD,13));LinearLayout.LayoutParams ilp952=new LinearLayout.LayoutParams(0,dp(78),1);ilp952.setMargins(dp(2),dp(3),dp(2),dp(3));bag952.addView(item952,ilp952);}body.addView(bag952,new LinearLayout.LayoutParams(-1,dp(84)));
+        LinearLayout bag952=new LinearLayout(this);bag952.setGravity(Gravity.CENTER);for(int i=0;i<keys.length;i++){TextView item952=tv(icons[i]+"\n"+names[i]+"\n×"+bp.getInt(keys[i],0),11,DARK,true);item952.setOnClickListener(v->openCollection348("detail_backpack348"));item952.setGravity(Gravity.CENTER);item952.setBackground(bg(CARD,13));LinearLayout.LayoutParams ilp952=new LinearLayout.LayoutParams(0,dp(78),1);ilp952.setMargins(dp(2),dp(3),dp(2),dp(3));bag952.addView(item952,ilp952);}body.addView(bag952,new LinearLayout.LayoutParams(-1,dp(84)));
 
-        TextView vip952=button("💎 Open VIP Center",()->startActivity(new Intent(this,KingVipVisualActivity.class)));TextView claim=button("🎁 Claim Daily Free Gift",()->claimDaily(bp));TextView party=button("🎤 Open Party • Use Backpack",()->KingNav.openRoot(this,1));LinearLayout.LayoutParams blp952=new LinearLayout.LayoutParams(-1,dp(48));blp952.setMargins(0,dp(6),0,0);body.addView(vip952,blp952);body.addView(claim,new LinearLayout.LayoutParams(blp952));body.addView(party,new LinearLayout.LayoutParams(blp952));
+        TextView vip952=button("💎 Open VIP Center",()->startActivity(new Intent(this,KingVipVisualActivity.class)));TextView claim=button("🎁 Claim Daily Free Gift",()->claimDaily(bp));TextView party=button("🎤 Open Party • Use Backpack",()->openCollection348("detail_backpack348"));LinearLayout.LayoutParams blp952=new LinearLayout.LayoutParams(-1,dp(48));blp952.setMargins(0,dp(6),0,0);body.addView(vip952,blp952);body.addView(claim,new LinearLayout.LayoutParams(blp952));body.addView(party,new LinearLayout.LayoutParams(blp952));
     }
     private void claimDaily(SharedPreferences bp){long day=System.currentTimeMillis()/86400000L,last=bp.getLong("claim_day",-1);if(day==last){toast("Daily gift already claimed");return;}String[] keys={"rose","heart","star","firework"};String key=keys[(int)(day%keys.length)];bp.edit().putLong("claim_day",day).putInt(key,bp.getInt(key,0)+1).apply();toast("Daily gift added to Backpack");render("Collection");}
 }
