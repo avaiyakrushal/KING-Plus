@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 public final class KingSocialShare992 {
     private KingSocialShare992(){}
     public static final String APP_APK_URL=
-        "https://github.com/avaiyakrushal/KING-Plus/releases/download/v9.9.2/KING-Plus-v9.9.2-Follow-Message-Party.apk";
+        "https://kingplus.swiftnote9.chatgpt.site";
     private static final Pattern ID=Pattern.compile(
         "(?:KING\\s*ID\\s*[:：]\\s*)([0-9]{6})(?![0-9])",
         Pattern.CASE_INSENSITIVE);

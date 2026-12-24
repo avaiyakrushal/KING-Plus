@@ -238,7 +238,8 @@ public class CommunityHubActivity extends Activity {
             && body==host && !isFinishing() && !isDestroyed()
             && account!=null && KingSavedRoomsCloud9990.account(account);
     }
-    private void searchPeople(String raw){
+    private void searchPeople(String input354){
+        final String raw=KingSocialShare992.extractAccount(input354);
         if(!cloud()||!KingSavedRoomsCloud9990.account(me.getUid())){toast("Sign in required");return;}
         final int token=++searchGeneration9994;
         final LinearLayout host=body;final String account=me.getUid();
@@ -259,9 +260,20 @@ public class CommunityHubActivity extends Activity {
             });
     }
     private void renderUsers(List<DocumentSnapshot> docs,LinearLayout host){
-        int n=0;for(DocumentSnapshot d:docs){String uid=d.getId();if(!KingDocumentId10036.valid(uid)||me!=null&&uid.equals(me.getUid()))continue;String name=safe(d.getString("displayName"),"KING User");Long lv=d.getLong("level"),vv=d.getLong("vipLevel");String issuedId9996=KingPublicId9996.verified(d.getString("publicId"));TextView r=tv("👤  "+name+"   • ID "+(issuedId9996==null?"Not issued":issuedId9996)+"\n     Lv."+(lv==null?1:lv)+"  VIP "+(vv==null?0:vv),14,DARK,true);r.setBackground(bg(CARD,14));r.setOnClickListener(v->userActions(uid,name,issuedId9996));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(66));lp.setMargins(0,dp(5),0,dp(5));host.addView(r,lp);n++;}if(n==0)host.addView(tv("No matching people.",14,MUTED,false));
+        int n=0;for(DocumentSnapshot d:docs){String uid=d.getId();if(!KingDocumentId10036.valid(uid)||me!=null&&uid.equals(me.getUid()))continue;if(!KingPublicMeVisibility9984.discoverable(d))continue;String name=safe(d.getString("displayName"),"KING User");Long lv=d.getLong("level"),vv=d.getLong("vipLevel");String issuedId9996=KingPublicId9996.verified(d.getString("publicId"));TextView r=tv("👤  "+name+"   • ID "+(issuedId9996==null?"Not issued":issuedId9996)+"\n     Lv."+(lv==null?1:lv)+"  VIP "+(vv==null?0:vv),14,DARK,true);r.setBackground(bg(CARD,14));r.setOnClickListener(v->userActions(uid,name,issuedId9996));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(66));lp.setMargins(0,dp(5),0,dp(5));host.addView(r,lp);n++;}if(n==0)host.addView(tv("No matching people.",14,MUTED,false));
     }
-    private void userActions(String uid,String name,String issuedId9996){String[] a={"Follow / Unfollow","Private Chat","Relationship / CP","Gift in Chat","Share KING ID"};new AlertDialog.Builder(this).setTitle(name).setItems(a,(d,w)->{if(w==0)toggleFollow(uid,name);else if(w==1||w==3)openChat(uid,name);else if(w==2){targetUid=uid;targetName=name;render("Relationship");}else shareId(uid,name,issuedId9996);}).show();}
+    private void userActions(String uid,String name,String issuedId9996){
+        String[] a={"View profile","Follow / Unfollow","Private Chat","Relationship / CP","Send gift","Share KING ID"};
+        new AlertDialog.Builder(this).setTitle(name).setItems(a,(d,w)->{
+            if(w==0)startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",uid));
+            else if(w==1)toggleFollow(uid,name);
+            else if(w==2)openChat(uid,name);
+            else if(w==3){targetUid=uid;targetName=name;tab353("Relationship");}
+            else if(w==4)startActivity(new Intent(this,KingGiftCenterActivity.class)
+                .putExtra("targetUid",uid).putExtra("targetName",name));
+            else shareId(uid,name,issuedId9996);
+        }).show();
+    }
     private void toggleFollow(String uid,String name){
         if(!cloud()||!KingSavedRoomsCloud9990.account(me.getUid())){toast("Sign in required");return;}
         if(uid==null||uid.trim().isEmpty()||uid.equals(me.getUid()))return;
@@ -283,7 +295,7 @@ public class CommunityHubActivity extends Activity {
         String id=KingPublicId9996.verified(issuedId9996);
         if(id==null){toast("This profile has no verified KING ID yet");return;}
         Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID "+id);
+        i.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID: "+id+"\n"+KingSocialShare992.APP_APK_URL);
         startActivity(Intent.createChooser(i,"Share KING ID"));
     }
     private void searchRooms(String raw){

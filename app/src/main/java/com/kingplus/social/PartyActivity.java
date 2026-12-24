@@ -659,6 +659,16 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
     }
 
+    private android.widget.ScrollView menuHeader354(String title,String description){
+        android.widget.ScrollView header=new android.widget.ScrollView(this){
+            @Override protected void onMeasure(int w,int h){
+                super.onMeasure(w,MeasureSpec.makeMeasureSpec(Math.min(dp(136),MeasureSpec.getSize(h)),MeasureSpec.AT_MOST));
+            }
+        };
+        TextView label=new TextView(this);label.setTextSize(16);label.setPadding(dp(22),dp(18),dp(22),dp(8));
+        label.setText(title+"\\n"+description);header.addView(label);return header;
+    }
+
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
     private String safe(String s,String fallback){ return s==null||s.trim().isEmpty()?fallback:s.trim(); }
     private GradientDrawable bg(int color, int radius) {
@@ -6793,9 +6803,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     choices964[k964]=str(d964,"name","Live Party")+" • "+str(d964,"ownerName","Host")
                         +" • "+d964.getId().substring(0,Math.min(8,d964.getId().length()));
                 }
-                new AlertDialog.Builder(this).setTitle("Multiple Party rooms use this short code")
-                    .setMessage("Choose the host and Party name, or ask for the exact invitation link.")
-                    .setItems(choices964,(dialog,index)->openRoomDoc891(live964.get(index)))
+                new AlertDialog.Builder(this).setCustomTitle(menuHeader354("Multiple Party rooms use this short code","Choose the host and Party name, or ask for the exact invitation link.")).setItems(choices964,(dialog,index)->openRoomDoc891(live964.get(index)))
                     .setNegativeButton("Cancel",null).show();
             })
             .addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed())toast("Room lookup failed: "+msg(e));});
@@ -9515,7 +9523,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void giftWishPanel(){
         String[] wishes={"🌹 Gold Rose","💗 Love Heart","👑 Flying Crown","🎆 Firework","🐠 Lucky Fish","🏰 Royal Castle"};
-        new AlertDialog.Builder(this).setTitle("💫 Gift Wish").setMessage("Choose a gift you wish to receive in this room").setItems(wishes,(d,w)->{String wish=wishes[w];addEvent("gift_wish",safeName()+" wishes for "+wish);toast("Gift wish posted: "+wish);}).setNeutralButton("Gift Shop",(d,w)->giftShopPanel()).setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setCustomTitle(menuHeader354("💫 Gift Wish","Choose a gift you wish to receive in this room")).setItems(wishes,(d,w)->{String wish=wishes[w];addEvent("gift_wish",safeName()+" wishes for "+wish);toast("Gift wish posted: "+wish);}).setNeutralButton("Gift Shop",(d,w)->giftShopPanel()).setNegativeButton("Close",null).show();
     }
 
     private void findRoomUserPanel(){
@@ -9617,10 +9625,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                                 }
                                 String[] actions={(joined?"💔 Leave Fan Club":"💜 Join Fan Club"),
                                     "👥 View fans ("+total+")", "🎁 Open Gift Center"};
-                                new AlertDialog.Builder(this).setTitle("💜 "+(ownerName==null?"KING Host":ownerName)+" Fan Club")
-                                    .setMessage("Fans: "+total+"\n"+(joined?"You follow this host.":"Follow the host to join.")
-                                        +(total>100?"\nShowing first 100 members in the preview.":""))
-                                    .setItems(actions,(dialog,which)->{
+                                new AlertDialog.Builder(this).setCustomTitle(menuHeader354("💜 "+(ownerName==null?"KING Host":ownerName)+" Fan Club","Fans: "+total+"\n"+(joined?"You follow this host.":"Follow the host to join.")
+                                        +(total>100?"\nShowing first 100 members in the preview.":""))).setItems(actions,(dialog,which)->{
                                         if(which==0)toggleFanClub940(joined);
                                         else if(which==1){
                                             if(names.isEmpty())new AlertDialog.Builder(this).setTitle("Fan members").setMessage("No fans yet.").setPositiveButton("OK",null).show();
@@ -10542,8 +10548,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         String[] reasons={"Room rule violation","Spam / flooding","Abusive behavior","Mic disruption","Other"};
         final String menuRoom=roomId,menuActor=user==null?null:user.getUid();
         final int menuVisit=presenceGeneration967;
-        new AlertDialog.Builder(this).setTitle("🚪 Kick • "+name).setMessage("Choose a reason")
-            .setItems(reasons,(d,w)->{
+        new AlertDialog.Builder(this).setCustomTitle(menuHeader354("🚪 Kick • "+name,"Choose a reason")).setItems(reasons,(d,w)->{
                 if(isActivePresence967(menuRoom,menuActor,menuVisit)&&memberSeen)
                     performKick940(uid,name,reasons[w]);
                 else toast("Room changed. Reopen the menu.");
@@ -10616,9 +10621,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         String[] reasons={"Repeated rule violation","Spam / scam","Abusive behavior","Harassment","Other"};
         final String menuRoom=roomId,menuActor=user==null?null:user.getUid();
         final int menuVisit=presenceGeneration967;
-        new AlertDialog.Builder(this).setTitle("🚫 Ban • "+name)
-            .setMessage("Remove from the live room and prevent re-entry until unbanned.")
-            .setItems(reasons,(d,w)->{
+        new AlertDialog.Builder(this).setCustomTitle(menuHeader354("🚫 Ban • "+name,"Remove from the live room and prevent re-entry until unbanned.")).setItems(reasons,(d,w)->{
                 if(isActivePresence967(menuRoom,menuActor,menuVisit)&&memberSeen)
                     moderateMember10011(uid,name,reasons[w],true);
                 else toast("Room changed. Reopen the menu.");
@@ -10766,7 +10769,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(ownerUid!=null&&!ownerUid.isEmpty()&&!isOwner()){showRichProfile(ownerUid,ownerName,true);return;}
         String details="Host: "+ownerName+"\nRoom: "+roomName+"\nRoom ID: "+shortId();
         List<String> items=new ArrayList<>();items.add("🔗 Share room");items.add("🏆 Room ranking");items.add("🎁 Gift history");String[] a=items.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("👑 Host profile").setMessage(details).setItems(a,(d,w)->{String x=a[w];if(x.contains("Share"))shareRoom();else if(x.contains("ranking"))roomRankingDialog();else giftHistoryDialog();}).setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setCustomTitle(menuHeader354("👑 Host profile",details)).setItems(a,(d,w)->{String x=a[w];if(x.contains("Share"))shareRoom();else if(x.contains("ranking"))roomRankingDialog();else giftHistoryDialog();}).setNegativeButton("Close",null).show();
     }
     private void roomInfoDialog(){
         String privacy=roomPrivate?(roomHasPassword?"Private • password":"Private • invite only"):"Public";
@@ -11094,8 +11097,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private void karaokeDialog(){
         String[] songs={"🔎 Search room song library","🎵 Romantic Hits","🎤 Bollywood Mix","🎶 Party Beats","💜 Love Songs","🔥 Trending Music","＋ Custom song title"};
-        new AlertDialog.Builder(this).setTitle("Sing / Song request").setMessage(musicNames.isEmpty()?"Room playlist is empty • presets and custom requests are available.":"Room playlist: "+musicNames.size()+" song"+(musicNames.size()==1?"":"s"))
-            .setItems(songs,(d,w)->{
+        new AlertDialog.Builder(this).setCustomTitle(menuHeader354("Sing / Song request",musicNames.isEmpty()?"Room playlist is empty • presets and custom requests are available.":"Room playlist: "+musicNames.size()+" song"+(musicNames.size()==1?"":"s"))).setItems(songs,(d,w)->{
                 if(w==0){searchKtvSongs940();return;}
                 if(w==songs.length-1){final EditText e=new EditText(this);e.setHint("Song title");new AlertDialog.Builder(this).setTitle("Request a song").setView(e).setPositiveButton("Request",(x,y)->requestSong(e.getText().toString().trim())).setNegativeButton("Cancel",null).show();}
                 else requestSong(songs[w].substring(songs[w].indexOf(' ')+1));

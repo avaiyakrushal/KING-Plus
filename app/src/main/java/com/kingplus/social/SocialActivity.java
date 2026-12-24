@@ -71,17 +71,22 @@ public class SocialActivity extends Activity {
             verifyOwnProfile996();
             String initial10018=getIntent()==null?"discover":getIntent().getStringExtra("initialSocialTab10018");
             String fromHome283=getIntent()==null?null:getIntent().getStringExtra("initialSearch283");
+            if(state!=null){initial10018=state.getString("tab354");fromHome283=state.getString("query354");}
             if(fromHome283!=null&&!fromHome283.trim().isEmpty()){search.setText(fromHome283.trim());runSearch();}
             else if("followers".equals(initial10018))loadFollowers();
             else if("following".equals(initial10018))loadFollowing();
             else if("friends".equals(initial10018))loadFriends();
             else loadDiscover();
         } else {
-            status.setText("Local/test mode • sign in with Firebase for live people search");
+            status.setText("Sign in to find people");
             showLocalDemo();
         }
     }
 
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);state.putString("tab354",activeSocialScreen965);
+        if("search".equals(activeSocialScreen965))state.putString("query354",search.getText().toString());
+    }
     private boolean cloudReady() { return me != null && db != null; }
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
     private GradientDrawable bg(int color, int radius) { GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d; }
@@ -99,78 +104,47 @@ public class SocialActivity extends Activity {
         TextView go = label("Search", 14, Color.WHITE, true); go.setGravity(Gravity.CENTER); go.setBackground(bg(PURPLE, 18)); LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(dp(82), dp(52)); gp.setMargins(dp(8),0,0,0); find.addView(go,gp); go.setOnClickListener(v -> runSearch()); root.addView(find);
 
         LinearLayout quick = new LinearLayout(this); quick.setPadding(dp(12),0,dp(12),dp(8));
-        addQuick(quick,"✨\nDiscover",this::loadDiscover); addQuick(quick,"＋\nFollowing",this::loadFollowing); addQuick(quick,"👥\nFollowers",this::loadFollowers); addQuick(quick,"💜\nFriends",this::loadFriends); root.addView(quick,new LinearLayout.LayoutParams(-1,dp(70)));
+        addQuick(quick,"Discover",this::loadDiscover); addQuick(quick,"Following",this::loadFollowing); addQuick(quick,"Followers",this::loadFollowers); addQuick(quick,"Friends",this::loadFriends); root.addView(quick,new LinearLayout.LayoutParams(-1,dp(54)));
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;
+            runSearch();return true;
+        });
         if(me!=null){
-            final String ownerSocialUid992=me.getUid();
-            final String[] serverKingId10038={null};
-            LinearLayout connectBar992=new LinearLayout(this);
-            connectBar992.setOrientation(LinearLayout.VERTICAL);
-            connectBar992.setPadding(dp(14),dp(10),dp(14),dp(12));
-            connectBar992.setBackground(bg(0xffeae4ff,18));
-            TextView kingIdText992=label("👑  My KING ID: verifying…",19,PURPLE,true);
-            if(cloudReady())db.collection("public_profiles").document(ownerSocialUid992)
-                .get(com.google.firebase.firestore.Source.SERVER)
-                .addOnSuccessListener(doc10038->{
-                    if(!currentAccount970()||!kingIdText992.isAttachedToWindow())return;
-                    String found10038=doc10038.exists()?KingPublicId9996.verified(doc10038.getString("publicId")):null;
-                    serverKingId10038[0]=found10038;
-                    kingIdText992.setText("👑  My KING ID: "+(found10038==null?"Not issued (Test Connection)":found10038));
-                }).addOnFailureListener(error10038->{
-                    if(currentAccount970()&&kingIdText992.isAttachedToWindow())
-                        kingIdText992.setText("👑  My KING ID: unavailable • retry online");
-                });
-            kingIdText992.setOnClickListener(v->{
-                if(!currentAccount970()||serverKingId10038[0]==null){
-                    toast("Confirm your KING ID on the server using Test Connection");return;
-                }
-                android.content.ClipboardManager cb=(android.content.ClipboardManager)getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                if(cb!=null)cb.setPrimaryClip(android.content.ClipData.newPlainText("My KING ID",serverKingId10038[0]));
-                toast("Verified KING ID copied");
+            LinearLayout tools=new LinearLayout(this);
+            tools.setPadding(dp(14),0,dp(14),0);
+            id354=label("Checking KING ID…",14,DARK,true);
+            id354.setGravity(Gravity.CENTER_VERTICAL);
+            id354.setOnClickListener(v->{
+                String id=issuedPublicIds10037.get(me.getUid());
+                if(id==null){verifyOwnProfile996();return;}
+                ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("KING ID",id));
+                toast("KING ID copied");
             });
-            connectBar992.addView(kingIdText992,new LinearLayout.LayoutParams(-1,dp(36)));
-            TextView help992=label("Ask friends to download KING Plus, sign in with another Google account, search this ID, then Follow and Message.",12,DARK,false);
-            help992.setVisibility(android.view.View.GONE);
-            connectBar992.addView(help992);
-            LinearLayout socialActions992=new LinearLayout(this);
-            socialActions992.setGravity(Gravity.CENTER);
-            addQuick(socialActions992,"↗  Share\nKING ID",()->{
-                if(!currentAccount970()||serverKingId10038[0]==null){
-                    toast("Your KING ID is not confirmed on Firebase; run Test Connection");return;
-                }
-                Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");
-                share.putExtra(Intent.EXTRA_TEXT,KingSocialShare992.shareKingId(
-                  serverKingId10038[0],ownerSocialUid992,KingSocialShare992.APP_APK_URL));
-                startActivity(Intent.createChooser(share,"Invite friends to KING Plus"));
-            });
-            addQuick(socialActions992,"⬇  Share\nApp APK",()->{
-                Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");
-                share.putExtra(Intent.EXTRA_TEXT,
-                    "Download KING Plus APK and sign in with your own Google account: "+
-                    KingSocialShare992.APP_APK_URL);
-                startActivity(Intent.createChooser(share,"Share KING Plus APK"));
-            });
-            addQuick(socialActions992,"🎉  Join\nParty ID",this::socialJoinParty992);
-            addQuick(socialActions992,"🛠 Test Connection",this::connectionTest996);
-            connectBar992.addView(socialActions992,new LinearLayout.LayoutParams(-1,dp(70)));
-            root.addView(connectBar992);
-            TextView trueUid964=label("My verified account UID: "+me.getUid()+"  •  Tap to copy",11,MUTED,false);
-            trueUid964.setVisibility(android.view.View.GONE);
-            trueUid964.setMaxLines(2);
-            trueUid964.setOnClickListener(v->{
-                android.content.ClipboardManager clipboard964=
-                    (android.content.ClipboardManager)getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                if(clipboard964!=null)clipboard964.setPrimaryClip(
-                    android.content.ClipData.newPlainText("KING verified UID",me.getUid()));
-                toast("Verified Firebase UID copied");
-            });
-            root.addView(trueUid964,new LinearLayout.LayoutParams(-1,dp(58)));
+            tools.addView(id354,new LinearLayout.LayoutParams(0,dp(48),1));
+            TextView more=label("Connect  ›",15,PURPLE,true);more.setGravity(Gravity.CENTER);
+            more.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Connect")
+                .setItems(new String[]{"Share my KING ID","Join by Party ID","Share KING Plus","Check connection"},(d,w)->{
+                    if(!currentAccount970())return;
+                    if(w==0)shareKingId(me.getUid(),"me");
+                    if(w==1)socialJoinParty992();
+                    if(w==2)startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                        .setType("text/plain").putExtra(Intent.EXTRA_TEXT,KingSocialShare992.APP_APK_URL),"Share KING Plus"));
+                    if(w==3)startActivity(new Intent(this,KingConnection983Activity.class));
+                }).show());
+            tools.addView(more,new LinearLayout.LayoutParams(dp(106),dp(48)));root.addView(tools);
         }
-
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                |androidx.core.view.WindowInsetsCompat.Type.displayCutout()|androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;
+        });
         ScrollView sv = new ScrollView(this); list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); list.setPadding(dp(12),dp(4),dp(12),dp(24)); sv.addView(list); root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
     }
 
-    private void addQuick(LinearLayout row, String text, Runnable action) { TextView x=label(text,12,DARK,true); x.setGravity(Gravity.CENTER); x.setBackground(bg(Color.WHITE,16)); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(62),1); p.setMargins(dp(3),0,dp(3),0); row.addView(x,p); x.setOnClickListener(v->KingSafe.run(this,"ui-action",action)); }
+    private void addQuick(LinearLayout row, String text, Runnable action) { TextView x=label(text,12,DARK,true); x.setGravity(Gravity.CENTER); x.setBackground(bg(Color.WHITE,16)); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1); p.setMargins(dp(3),0,dp(3),0); row.addView(x,p); x.setOnClickListener(v->KingSafe.run(this,"ui-action",action)); }
     private void setLoading(String text) { list.removeAllViews(); TextView t=label(text,14,MUTED,false); t.setGravity(Gravity.CENTER); list.addView(t,new LinearLayout.LayoutParams(-1,dp(72))); }
 
     private boolean currentAccount970(){
@@ -189,119 +163,18 @@ public class SocialActivity extends Activity {
             && KingSocialRealtime970.sameQuery(query970,search.getText().toString());
     }
 
+    private TextView id354;
     private void verifyOwnProfile996(){
         if(!currentAccount970())return;
-        final String uid=me.getUid();
-        final String pid=publicId(uid);
-        Map<String,Object> info=new HashMap<>();
-        info.put("uid",uid);info.put("publicId",pid);
-        // Merge-only. Do not overwrite existing name/photo or private info.
-        db.collection("public_profiles").document(uid)
-            .set(info,com.google.firebase.firestore.SetOptions.merge())
-            .addOnSuccessListener(v->
-                db.collection("public_profiles").document(uid)
-                    .get(com.google.firebase.firestore.Source.SERVER)
-                    .addOnSuccessListener(doc->{
-                        if(!currentAccount970())return;
-                        if(doc.exists()&&uid.equals(doc.getString("uid"))
-                            &&pid.equals(doc.getString("publicId")))
-                            status.setText("✅ KING ID "+pid+" confirmed on Firebase SERVER");
-                        else status.setText("⚠ Profile not confirmed on SERVER");
-                    })
-                    .addOnFailureListener(e->{
-                        if(currentAccount970())status.setText(
-                            "⚠ Profile server check failed: "+safe(e.getLocalizedMessage()));
-                    })
-            ).addOnFailureListener(e->{
-                if(currentAccount970())status.setText(
-                    "⚠ Cannot register KING ID: "+safe(e.getLocalizedMessage()));
-            });
-    }
-    private void connectionTest996(){
-        if(!cloudReady()){toast("Sign in to Firebase first");return;}
-        final String uid=me.getUid();
-        String project="unknown";
-        try{project=FirebaseAuth.getInstance().getApp().getOptions().getProjectId();}
-        catch(Exception ignored){}
-        final String projectId=project;
-        db.collection("public_profiles").document(uid)
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnCompleteListener(done->{
-              boolean found=done.isSuccessful()&&done.getResult()!=null&&done.getResult().exists();
-              String detail=found?"Profile FOUND on SERVER":"Profile MISSING or denied on SERVER";
-              if(!done.isSuccessful()&&done.getException()!=null)
-                  detail+="\n"+safe(done.getException().getLocalizedMessage());
-              String message="Firebase project: "+projectId+
-                  "\nKING ID: "+publicId(uid)+"\nAccount UID: "+uid+
-                  "\n"+detail+
-                  "\n\nOn both phones check SAME project and DIFFERENT UIDs. "+
-                  "If PERMISSION_DENIED, secure Firestore Rules need publishing in Firebase Console.";
-              if(isFinishing()||isDestroyed())return;
-              new AlertDialog.Builder(this).setTitle("KING Plus connection test")
-                  .setMessage(message)
-                  .setPositiveButton("Retry profile registration",(d,w)->verifyOwnProfile996())
-                  .setNegativeButton("Close",null).show();
-          });
-    }
-
-    private void publishOwnProfile() {
-        if(!currentAccount970())return;
-        final String ownUid970=me.getUid();
-        final SharedPreferences prefs970=getSharedPreferences("MainActivity",MODE_PRIVATE);
-        final com.google.firebase.firestore.DocumentReference profile970=
-            db.collection("public_profiles").document(ownUid970);
-        profile970.get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(existing970->{
+        String uid=me.getUid();
+        id354.setText("Checking KING ID…");
+        db.collection("public_profiles").document(uid).get(com.google.firebase.firestore.Source.SERVER)
+          .addOnCompleteListener(task->{
             if(!currentAccount970())return;
-            Map<String,Object> patch970=new HashMap<>();
-            patch970.put("uid",ownUid970);
-            // A server-issued ID is permanent. Never replace it with an
-            // unsigned UID-hash approximation on a subsequent profile refresh.
-            final String issued10044=existing970.exists()
-                ?KingPublicId9996.verified(existing970.getString("publicId")):null;
-            if(issued10044==null && (!existing970.exists()
-                 ||existing970.getString("publicId")==null)){
-                // Legacy accounts need server allocation, not a locally invented ID.
-                // Preserve other profile fields, leave publicId untouched.
-            }
-            String existingName970=existing970.exists()?existing970.getString("displayName"):null;
-            String existingSearch970=existing970.exists()?existing970.getString("searchName"):null;
-            if(existingName970==null||existingName970.trim().isEmpty()){
-                String name970=prefs970.getString("name","");
-                if(name970==null||name970.trim().isEmpty())name970=me.getDisplayName();
-                if(name970==null||name970.trim().isEmpty())name970="KING "+shortUid(ownUid970);
-                existingName970=clean(name970);
-                patch970.put("displayName",existingName970);
-            }
-            if(existingSearch970==null||existingSearch970.trim().isEmpty())
-                patch970.put("searchName",existingName970.toLowerCase(Locale.US));
-            if(!existing970.exists()||existing970.getString("bio")==null)
-                patch970.put("bio",clean(prefs970.getString("bio","Love music, games and new friends ✨")));
-            if(!existing970.exists()||existing970.getString("tags")==null)
-                patch970.put("tags",clean(prefs970.getString("tags","Music, Games")));
-            if(!existing970.exists()){
-                LevelSystem.Snapshot levels970=LevelSystem.read(this);
-                patch970.put("level",levels970.level);
-                patch970.put("xp",levels970.xp);
-                patch970.put("vipLevel",0);
-                patch970.put("vipPoints",0L);
-                patch970.put("levelTier",LevelSystem.levelTier(levels970.level));
-            }
-            // Merge ONLY missing/default identity fields, preserving edits saved
-            // by another device (name/photo/bio/level) and the immutable Firebase UID.
-            profile970.set(patch970,com.google.firebase.firestore.SetOptions.merge())
-                .addOnSuccessListener(v->{
-                    if(currentAccount970()&&status!=null)
-                        status.setText(issued10044==null
-                            ?"Connected • KING ID awaiting server issuance"
-                            :"Connected • KING ID "+issued10044);
-                }).addOnFailureListener(e->{
-                    if(currentAccount970()&&status!=null)
-                        status.setText("Profile directory unavailable");
-                });
-        }).addOnFailureListener(e->{
-            if(currentAccount970()&&status!=null)
-                status.setText("Profile sync temporarily unavailable");
-        });
+            if(task.isSuccessful())rememberIssuedId10037(task.getResult());
+            String id=issuedPublicIds10037.get(uid);
+            id354.setText(id!=null?"ID "+id+"   ·   Copy":task.isSuccessful()?"ID not issued  ·  Refresh":"Check ID again");
+          });
     }
 
     private void startLiveRelations970(){
@@ -382,14 +255,24 @@ public class SocialActivity extends Activity {
         final int generation970=++socialViewGeneration970;
         list.removeAllViews();
         if(people970.isEmpty()){setLoading(empty970);return;}
-        int shown970=0;
-        for(String person970:new java.util.TreeSet<>(people970)){
-            if(shown970++>=60)break; // prevent decoding/rendering hundreds of images at once.
-            loadProfileCard970(person970,generation970,tab970);
+        page354(new java.util.ArrayList<>(new java.util.TreeSet<>(people970)),0,generation970,tab970);
+    }
+
+    private void page354(List<String> ids,int start,int gen,String tab){
+        int end=Math.min(ids.size(),start+30);
+        for(int i=start;i<end;i++)loadProfileCard970(ids.get(i),gen,tab);
+        if(end<ids.size()){
+            TextView more=label("Load more  ·  "+(ids.size()-end)+" remaining",14,PURPLE,true);
+            more.setGravity(Gravity.CENTER);more.setTag("more354");
+            list.addView(more,new LinearLayout.LayoutParams(-1,dp(52)));
+            more.setOnClickListener(v->{
+                if(gen!=socialViewGeneration970||!currentAccount970())return;
+                list.removeView(v);page354(ids,end,gen,tab);
+            });
         }
     }
 
-    private void joinFullRoom996(String roomId){
+    private void joinFullRoom996    private void joinFullRoom996(String roomId){
         if(!currentAccount970())return;
         db.collection("live_rooms").document(roomId)
           .get(com.google.firebase.firestore.Source.SERVER)
@@ -480,7 +363,7 @@ public class SocialActivity extends Activity {
                     List<DocumentSnapshot> matches=new ArrayList<>();
                     for(DocumentSnapshot d:result.getDocuments())
                         if(raw.equals(KingPublicId9996.verified(d.getString("publicId"))))matches.add(d);
-                    renderProfiles(matches, "No synced user found. Ask friend to update KING Plus and open People > Test Connection");
+                    renderProfiles(matches, "No visible profile with this KING ID");
                 })
                 .addOnFailureListener(e->{if(!currentSearch970(generation970,raw))return;setLoading("ID lookup unavailable");toast(safe(e.getLocalizedMessage()));});
         } else if (KingIdentity964.firebaseUid(raw)) {
@@ -588,7 +471,9 @@ public class SocialActivity extends Activity {
         TextView b=label(bio.isEmpty()?"KING Plus member":bio,11,MUTED,false); b.setMaxLines(1); info.addView(b,new LinearLayout.LayoutParams(-1,dp(18)));
         card.addView(info,new LinearLayout.LayoutParams(0,dp(60),1));
         TextView arrow=label("›",28,0xff9993a6,false); card.addView(arrow);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(84)); lp.setMargins(0,dp(5),0,dp(5)); list.addView(card,lp); card.setOnClickListener(v->openProfile(uid,name,bio));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(84)); lp.setMargins(0,dp(5),0,dp(5)); View more=list.findViewWithTag("more354");
+        list.addView(card,more==null?-1:list.indexOfChild(more),lp);
+        card.setTag("person354:"+uid);card.setOnClickListener(v->openProfile(uid,name,bio));
     }
     private void loadSocialPhoto940(android.widget.ImageView image,TextView fallback,String url){
         if(url==null||url.trim().isEmpty())return;
@@ -639,40 +524,47 @@ public class SocialActivity extends Activity {
         }catch(java.util.concurrent.RejectedExecutionException ignored){}
     }
 
+    AlertDialog person354;
+    private TextView action354(LinearLayout host,String title,Runnable action){
+        TextView row=label(title,15,DARK,true);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16),dp(12),dp(16),dp(12));row.setMinHeight(dp(54));
+        row.setBackground(KingMeIcon349.card(dp(14),false));
+        row.setCompoundDrawablesRelative(new KingMeIcon349(title,PURPLE,dp(22)),null,null,null);row.setCompoundDrawablePadding(dp(14));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(6);
+        host.addView(row,lp);
+        row.setOnClickListener(v->{if(!currentAccount970())return;person354.dismiss();action.run();});
+        return row;
+    }
     private void openProfile(String uid,String name,String bio){
         if(!currentAccount970()||uid==null||uid.equals(me.getUid()))return;
-        final String mine=me.getUid();
-        db.collection("follows").document(followId(mine,uid))
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnCompleteListener(own->{
-              if(!currentAccount970())return;
-              final boolean following=own.isSuccessful()
-                  &&own.getResult()!=null&&own.getResult().exists();
-              db.collection("follows").document(followId(uid,mine))
-                .get(com.google.firebase.firestore.Source.SERVER)
-                .addOnCompleteListener(reverse->{
-                    if(!currentAccount970())return;
-                    boolean follower=reverse.isSuccessful()
-                        &&reverse.getResult()!=null&&reverse.getResult().exists();
-                    boolean readsOk=own.isSuccessful()&&reverse.isSuccessful();
-                    String relationship=following&&follower?"💜 Mutual friends":
-                        following?"You follow this person":
-                        follower?"Follows you • Follow Back to become friends":"Not following";
-                    if(!readsOk)relationship+="\n⚠ Server follow status unavailable. "+
-                        "You can still attempt Follow; the error will be shown.";
-                    String[] actions={following?"✓ Unfollow":
-                        follower?"💜 Follow Back":"＋ Follow",
-                        "✉ Message","↗ Share KING ID","⚑ Report"};
-                    new AlertDialog.Builder(this).setTitle(name)
-                        .setMessage((bio.isEmpty()?"KING Plus member":bio)+
-                            "\n\n"+relationship+"\nKING ID: "+displayedId10037(uid))
-                        .setItems(actions,(d,w)->{
-                            if(w==0)toggleFollow(uid,name,following);
-                            else if(w==1)openChat(uid,name);
-                            else if(w==2)shareKingId(uid,name);
-                            else report(uid,name);
-                        }).setNegativeButton("Close",null).show();
-                });
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout host=new LinearLayout(this);host.setOrientation(LinearLayout.VERTICAL);
+        host.setPadding(dp(18),dp(20),dp(18),dp(8));scroll.addView(host);
+        host.addView(label(name,21,DARK,true));
+        TextView info=label("KING ID  "+displayedId10037(uid)+(bio.isEmpty()?"":"\\n"+bio),13,MUTED,false);
+        info.setMaxLines(3);info.setPadding(0,dp(4),0,dp(10));host.addView(info);
+        TextView follow=action354(host,"Checking follow status…",()->openProfile(uid,name,bio));
+        follow.setTag("follow354");follow.setEnabled(false);
+        action354(host,"View profile",()->startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",uid)));
+        action354(host,"Message",()->openChat(uid,name));
+        action354(host,"Send gift",()->startActivity(new Intent(this,KingGiftCenterActivity.class)
+            .putExtra("targetUid",uid).putExtra("targetName",name)));
+        action354(host,"Invite to CP",()->new KingCP236(this,null).invite(uid,name));
+        action354(host,"Share KING ID",()->shareKingId(uid,name));
+        action354(host,"Report",()->report(uid,name));
+        AlertDialog sheet=new AlertDialog.Builder(this).setView(scroll).setNegativeButton("Close",null).show();
+        person354=sheet;
+        sheet.setOnDismissListener(d->{if(person354==sheet)person354=null;});
+        db.collection("follows").document(followId(me.getUid(),uid))
+          .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+            if(!currentAccount970()||!sheet.isShowing())return;
+            follow.setEnabled(true);
+            if(!task.isSuccessful()){follow.setText("Retry follow status");return;}
+            boolean active=task.getResult().exists();
+            follow.setText(active?"Unfollow":followers970.contains(uid)?"Follow back":"Follow");
+            follow.setTextColor(PURPLE);
+            follow.setOnClickListener(v->{sheet.dismiss();toggleFollow(uid,name,active);});
           });
     }
 
@@ -681,7 +573,7 @@ public class SocialActivity extends Activity {
         if(!pendingFollows970.add(uid)){toast("Follow update in progress");return;}
         final String myUid970=me.getUid();
         SharedPreferences ownPrefs970=getSharedPreferences("MainActivity",MODE_PRIVATE);
-        String followerName970=ownPrefs970.getString("name","");
+        String followerName970=myUid970.equals(ownPrefs970.getString("firebase_uid",""))?ownPrefs970.getString("name",""):"";
         if(followerName970==null||followerName970.trim().isEmpty())followerName970=me.getDisplayName();
         if(followerName970==null||followerName970.trim().isEmpty())followerName970="KING "+shortUid(myUid970);
         followerName970=clean(followerName970);
@@ -691,6 +583,7 @@ public class SocialActivity extends Activity {
             db.collection("follows").document(followId(myUid970,uid));
         db.runTransaction(tx970->{
             DocumentSnapshot existing970=tx970.get(edge970);
+            if(existing970.exists()!=following)return existing970.exists();
             if(existing970.exists()){
                 if(!myUid970.equals(existing970.getString("followerUid"))||
                    !uid.equals(existing970.getString("targetUid")))
@@ -730,7 +623,7 @@ public class SocialActivity extends Activity {
         Intent send=new Intent(Intent.ACTION_SEND); send.setType("text/plain");
         String issued10037=issuedPublicIds10037.get(uid);
         if(issued10037==null){toast("KING ID not verified on server. Open the profile again when online.");return;}
-        send.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID: "+issued10037+"\nVerified Firebase UID: "+uid);
+        send.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID: "+issued10037+"\n"+KingSocialShare992.APP_APK_URL);
         startActivity(Intent.createChooser(send,"Share KING ID"));
     }
 
@@ -757,6 +650,7 @@ public class SocialActivity extends Activity {
     }
     @Override protected void onDestroy(){
         stopLiveRelations970();
+        if(person354!=null)person354.dismiss();
         socialPhotoWorker970.shutdownNow();
         socialPhotoCache970.evictAll();
         super.onDestroy();
@@ -772,7 +666,6 @@ public class SocialActivity extends Activity {
     }
 
     private void showLocalDemo() { list.removeAllViews(); setLoading("Sign in with Google / Gmail to connect with real KING Plus people"); }
-    private String publicId(String uid){return KingSocialIdentity965.publicId(uid);}
     private void rememberIssuedId10037(DocumentSnapshot doc){
         String id=KingPublicId9996.verified(doc.getString("publicId"));
         if(id==null)issuedPublicIds10037.remove(doc.getId());

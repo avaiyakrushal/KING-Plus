@@ -1351,4 +1351,50 @@ public class MeProfileNavigationTest {
             }
         }finally{auth.signOut();}
     }
+    @Test public void peopleActionsAndIssuedId354() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        FirebaseFirestore db=FirebaseFirestore.getInstance();
+        try{
+            auth.signOut();
+            String peer=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            HashMap<String,Object> data=new HashMap<>();
+            data.put("uid",peer);data.put("displayName","Peer");data.put("publicId","483258");
+            Tasks.await(db.collection("public_profiles").document(peer).set(data),30,TimeUnit.SECONDS);
+            auth.signOut();
+            String own=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            data.put("uid",own);data.put("displayName","Sender");data.put("publicId","874529");
+            DocumentReference profile=db.collection("public_profiles").document(own);
+            Tasks.await(profile.set(data),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),SocialActivity.class)
+                .putExtra("initialSearch283","Find Peer on KING Plus • KING ID: 483258");
+            DocumentReference edge=db.collection("follows").document(own+"__"+peer);
+            try(ActivityScenario<SocialActivity> scenario=ActivityScenario.launch(open)){
+                for(boolean add:new boolean[]{true,false}){
+                    until(scenario,"Profile card missing",a->a.findViewById(android.R.id.content).findViewWithTag("person354:"+peer)!=null);
+                    scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag("person354:"+peer).performClick()));
+                    until(scenario,"Follow action not ready",a->{
+                        if(a.person354==null)return false;
+                        TextView button=a.person354.findViewById(android.R.id.content).findViewWithTag("follow354");
+                        return button!=null&&button.isEnabled()&&(add?"Follow":"Unfollow").contentEquals(button.getText());
+                    });
+                    scenario.onActivity(a->{
+                        View content=a.person354.findViewById(android.R.id.content);
+                        for(String title:new String[]{"View profile","Message","Send gift","Invite to CP","Share KING ID","Report"}){
+                            java.util.ArrayList<View> rows=new java.util.ArrayList<>();
+                            content.findViewsWithText(rows,title,View.FIND_VIEWS_WITH_TEXT);
+                            assertTrue(title,!rows.isEmpty()&&rows.get(0).isClickable());
+                        }
+                        assertTrue(content.findViewWithTag("follow354").performClick());
+                    });
+                    long deadline=SystemClock.elapsedRealtime()+20000;
+                    while(Tasks.await(edge.get(Source.SERVER),15,TimeUnit.SECONDS).exists()!=add&&SystemClock.elapsedRealtime()<deadline)
+                        SystemClock.sleep(100);
+                    assertEquals(add,Tasks.await(edge.get(Source.SERVER),15,TimeUnit.SECONDS).exists());
+                    scenario.recreate();
+                }
+                assertEquals("874529",Tasks.await(profile.get(Source.SERVER),15,TimeUnit.SECONDS).getString("publicId"));
+            }
+        }finally{auth.signOut();}
+    }
 }
