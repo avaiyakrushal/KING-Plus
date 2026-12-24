@@ -15,6 +15,13 @@ final class KingMeIcon349 extends Drawable {
     private final int size;
     private static String art(String label){
         String n=label.toLowerCase(Locale.ROOT);
+        if(n.equals("next352"))return "M9 6L15 12L9 18";
+        if(n.contains("storage")||n.contains("cache"))return "M4 4H20V11H4ZM4 13H20V20H4ZM7 8H9M7 17H9";
+        if(n.contains("language")||n.contains("region"))return "M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12M3 12H21M12 3Q4 12 12 21Q20 12 12 3";
+        if(n.contains("gallery")||n.contains("photo"))return "M3 4H21V20H3ZM3 17L10 10L15 15L18 12L21 15M16 8H17";
+        if(n.contains("network")||n.contains("connection"))return "M3 9Q12 1 21 9M6 13Q12 7 18 13M9 16Q12 13 15 16M12 19V20";
+        if(n.contains("keyboard"))return "M2 6H22V18H2ZM6 10H7M11 10H12M16 10H17M8 14H16";
+        if(n.contains("chess")||n.contains("ludo")||n.contains("carrom"))return "M4 4H20V20H4ZM4 12H20M12 4V20M8 8H8.5M16 16H16.5";
         if(n.contains("search"))return "M3 10A7 7 0 1 1 17 10A7 7 0 1 1 3 10M15 15L21 21";
         if(n.contains("frame")||n.contains("style"))return "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12";
         if(n.contains("video"))return "M3 6H15V18H3ZM15 10L21 7V17L15 14Z";

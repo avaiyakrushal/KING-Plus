@@ -47,7 +47,9 @@ public class GamePlayActivity extends Activity {
             return;
         }
         if("chess".equalsIgnoreCase(game)){startActivity(new android.content.Intent(this,KingLiveChessActivity.class).putExtra("local253",true));finish();return;}
-        if(!"ludo".equals(KingGameRoutes980.localGame(game))&&!"carrom".equals(KingGameRoutes980.localGame(game))){KingNav.openMainTab(this,1);finish();return;}
+        boolean localMe=getIntent().getBooleanExtra("localMe352",false)
+            &&KingGameRoutes980.playableLocal(game)&&!"hunt".equals(KingGameRoutes980.localGame(game));
+        if(!localMe&&!"ludo".equals(KingGameRoutes980.localGame(game))&&!"carrom".equals(KingGameRoutes980.localGame(game))){KingNav.openMainTab(this,1);finish();return;}
         String canonical=KingGameRoutes980.localGame(game);if(canonical!=null)game=canonical;
         if("rps".equals(game))showRps();
         else if("dice".equals(game))showDice();
@@ -84,14 +86,14 @@ public class GamePlayActivity extends Activity {
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(18),dp(18),dp(18),dp(24));android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.setFillViewport(true);scroll.addView(page);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
         TextView back=label("‹",34,Color.WHITE,true);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(52),dp(52)));
-        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.addView(label(title,24,Color.WHITE,true));info.addView(label(sub,12,MUTED,false));head.addView(info,new LinearLayout.LayoutParams(0,dp(62),1));page.addView(head);
+        LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.addView(label(title,24,Color.WHITE,true));info.addView(label(sub,12,MUTED,false));head.addView(info,new LinearLayout.LayoutParams(0,-2,1));page.addView(head);
         setSafe(root);
     }
     private void setSafe(View root){setContentView(root);final int l=root.getPaddingLeft(),t=root.getPaddingTop(),r=root.getPaddingRight(),b=root.getPaddingBottom();ViewCompat.setOnApplyWindowInsetsListener(root,(v,in)->{Insets bars=in.getInsets(WindowInsetsCompat.Type.systemBars());v.setPadding(l,t+bars.top,r,b+bars.bottom);return in;});ViewCompat.requestApplyInsets(root);}
 
     private void showTicTacToe(){
         finished=false;
-        base("Tic Tac Toe","Real playable game • You are X");
+        base("Tic Tac Toe","You play X");
         for(int i=0;i<9;i++)board[i]=' ';
         status=label("Your turn",17,0xffffd768,true);status.setGravity(Gravity.CENTER);page.addView(status,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);grid.setPadding(dp(8),dp(8),dp(8),dp(8));grid.setBackground(bg(CARD,18));

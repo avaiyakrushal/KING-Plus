@@ -76,7 +76,7 @@ public final class KingMePrivacy9984Activity extends Activity {
   String requested=b==null?getIntent().getStringExtra("page"):b.getString("page");if(b!=null)scrollY=b.getInt("scroll");
   if("notifications".equals(requested)||"blocked".equals(requested))page=requested;
   if(!uid.isEmpty())prefDoc=db.collection("king_me_preferences").document(uid);
-  showLoading();if(correctAccount())refresh();
+  showLoading();if(correctAccount())refresh();else button("Return to Me",this::finish);
  }
  private void reset(){
   ScrollView scroll=new ScrollView(this);viewport=scroll;scroll.setBackgroundColor(0xff171620);
@@ -120,9 +120,9 @@ public final class KingMePrivacy9984Activity extends Activity {
   if(!correctAccount())return;
   reset();
   LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(LinearLayout.HORIZONTAL);
-  root.addView(tabs,new LinearLayout.LayoutParams(-1,dp(55)));
+  root.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
   for(String target:new String[]{"privacy","notifications","blocked"}){
-   Button b=new Button(this);b.setAllCaps(false);b.setText(target.equals("privacy")?"Privacy":
+   Button b=new Button(this);b.setAllCaps(false);b.setMinHeight(dp(54));b.setSelected(target.equals(page));b.setText(target.equals("privacy")?"Privacy":
            target.equals("notifications")?"Alerts":"Blocked");
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
    b.setTextColor(target.equals(page)?0xff221a14:Color.WHITE);b.setTextSize(14);
@@ -165,13 +165,13 @@ public final class KingMePrivacy9984Activity extends Activity {
   control.setBackground(surface(0xff262532));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(3),0,dp(3));
   root.addView(control,lp);
-  control.setOnClickListener(v->{
-    control.setChecked(current);
-    if(busy||!correctAccount())return;
+  control.setOnCheckedChangeListener((v,checked)->{
+    if(checked==current)return;
+    if(busy||!correctAccount()){control.setChecked(current);return;}
     scrollY=viewport.getScrollY();
     for(int i=0;i<root.getChildCount();i++)if(root.getChildAt(i) instanceof android.widget.Switch)root.getChildAt(i).setEnabled(false);
     control.setText(title+"   ·   Saving…");
-    saveOption(key,!current);
+    saveOption(key,checked);
   });
  }
  private void saveOption(String key,boolean next){

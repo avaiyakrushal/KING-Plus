@@ -1034,7 +1034,11 @@ public class MeProfileNavigationTest {
                 try(ActivityScenario<KingMePrivacy9984Activity> scenario=ActivityScenario.launch(open)){
                     for(String key:keys){
                         until(scenario,"Missing "+key,a->setting349(a,key,true));
-                        scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag(key).performClick()));
+                        scenario.onActivity(a->{
+                            android.widget.Switch toggle=a.findViewById(android.R.id.content).findViewWithTag(key);
+                            if(key.equals(keys[0]))toggle.setChecked(false);
+                            else assertTrue(toggle.performClick());
+                        });
                         until(scenario,"Save failed for "+key,a->setting349(a,key,false));
                     }
                     scenario.recreate();
@@ -1217,5 +1221,64 @@ public class MeProfileNavigationTest {
                 }
             }
         }finally{auth.signOut();}
+    }
+
+    @Test public void meGamesOpenNamedScreen352(){
+        String[][] games={
+            {"rps","Rock Paper Scissors"},{"dice","Dice Duel"},{"guess","Guess the Number"},
+            {"coin","Coin Toss"},{"memory","Memory Match"},{"reaction","Reaction Tap"},
+            {"highlow","High / Low"},{"wheel","Lucky Wheel"},{"sheep","Sheep Fight"},
+            {"werewolf","Werewolf"},{"spy","Spy Game"},{"draw","Draw & Guess"},
+            {"bingo","Bingo"},{"zoo","Crazy Zoo"},{"domino","Domino"},{"slot","Lucky Slot"},{"tic_tac_toe","Tic Tac Toe"}};
+        for(String[] game:games){
+            Intent intent=new Intent(ApplicationProvider.getApplicationContext(),GamePlayActivity.class)
+                .putExtra("game",game[0]).putExtra("localMe352",true);
+            try(ActivityScenario<GamePlayActivity> scenario=ActivityScenario.launch(intent)){
+                scenario.onActivity(a->{
+                    assertFalse(game[0],a.isFinishing());
+                    assertNotNull(game[0],match(a,game[1],View.FIND_VIEWS_WITH_TEXT));
+                    if("dice".equals(game[0]))assertTrue(exact350(a,"🎲 Roll Dice").performClick());
+                });
+            }
+        }
+    }
+
+    @Test public void nestedMeActionsAndReturn352(){
+        Intent intent=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(intent)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                search(root).setQuery("ktv queue",false);
+                assertTrue(row(root,"KTV Queue").isShown());
+                row(root,"KTV Queue").performClick();
+                assertNotNull(row(root,"Refresh rooms"));
+                a.onBackPressed();
+                assertEquals("ktv queue",search(root).getQuery().toString());
+                search(root).setQuery("",false);
+                row(root,"Events").performClick();
+                row(root,"Room Activity").performClick();
+                row(root,"Room templates").performClick();
+                row(root,"Pick Me!").performClick();
+                assertNotNull(row(root,"Refresh rooms"));
+                for(int i=0;i<4;i++)a.onBackPressed();
+                row(root,"Settings").performClick();
+                row(root,"Storage").performClick();
+                row(root,"Refresh storage").performClick();
+            });
+            until(scenario,"Storage did not load",a->match(a,"Device space available",View.FIND_VIEWS_WITH_TEXT)!=null);
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                a.onBackPressed();
+                row(root,"Language").performClick();
+                assertNotNull(row(root,"Keyboard settings"));
+                a.onBackPressed();
+                row(root,"Style Center").performClick();
+                row(root,"Chat Bubbles").performClick();
+                assertNotNull(root.findViewWithTag("inline351"));
+                a.onBackPressed();
+                assertNull(root.findViewWithTag("inline351"));
+                assertNotNull(row(root,"Chat Bubbles"));
+            });
+        }
     }
 }
