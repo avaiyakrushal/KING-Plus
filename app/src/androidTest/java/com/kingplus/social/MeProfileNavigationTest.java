@@ -1284,4 +1284,71 @@ public class MeProfileNavigationTest {
             });
         }
     }
+
+    @Test public void composeFromMeSurvivesRecreationAndPublishes353() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            FirebaseFirestore db=FirebaseFirestore.getInstance();
+            HashMap<String,Object> profile=new HashMap<>();
+            profile.put("uid",uid);profile.put("displayName","Test writer");
+            Tasks.await(db.collection("public_profiles").document(uid).set(profile),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),MainActivity.class).putExtra("openTab",4);
+            String text="A saved Moment "+uid;
+            try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(open)){
+                scenario.onActivity(a->{
+                    assertTrue(exact350(a,"New post").performClick());
+                    EditText input=a.findViewById(android.R.id.content).findViewWithTag("caption353");
+                    input.setText(text);
+                });
+                scenario.recreate();
+                scenario.onActivity(a->{
+                    EditText input=a.findViewById(android.R.id.content).findViewWithTag("caption353");
+                    assertEquals(text,input.getText().toString());
+                    assertTrue(exact350(a,"Publish post").performClick());
+                });
+                until(scenario,"Published posts page did not open",a->exact350(a,"Profile photos")!=null);
+                com.google.firebase.firestore.QuerySnapshot docs=Tasks.await(db.collection("moments")
+                    .whereEqualTo("uid",uid).get(Source.SERVER),30,TimeUnit.SECONDS);
+                assertEquals(1,docs.size());
+                assertEquals(text,docs.getDocuments().get(0).getString("text"));
+                scenario.onActivity(a->{
+                    exact350(a,"New post").performClick();
+                    exact350(a,"Back").performClick();
+                    assertNotNull(exact350(a,"Profile photos"));
+                });
+            }
+        }finally{auth.signOut();}
+    }
+
+    @Test public void collectionControlsAndVisitorReturn353() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),CommunityHubActivity.class).putExtra("tab","Collection");
+            try(ActivityScenario<CommunityHubActivity> scenario=ActivityScenario.launch(open)){
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    for(String name:new String[]{"Avatar Frames","Entrance Effects","Chat Bubbles"}){
+                        assertTrue(root.findViewWithTag("collection353:"+name).performClick());
+                        android.widget.GridView grid=root.findViewWithTag("styles351");
+                        assertNotNull(grid);
+                        assertTrue(grid.getCount()>0);
+                        if("Chat Bubbles".equals(name))assertEquals(40,grid.getCount());
+                        a.onBackPressed();assertNull(root.findViewWithTag("styles351"));
+                    }
+                    assertTrue(root.findViewWithTag("tab353:Visitors").performClick());
+                    assertNotNull(match(a,"Profile Visitors",View.FIND_VIEWS_WITH_TEXT));
+                });
+                scenario.recreate();
+                scenario.onActivity(a->{
+                    assertNotNull(match(a,"Profile Visitors",View.FIND_VIEWS_WITH_TEXT));
+                    a.onBackPressed();
+                    assertNotNull(a.findViewById(android.R.id.content).findViewWithTag("collection353:Medal Wall"));
+                });
+            }
+        }finally{auth.signOut();}
+    }
 }

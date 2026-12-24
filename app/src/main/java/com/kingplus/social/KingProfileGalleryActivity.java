@@ -94,18 +94,31 @@ public final class KingProfileGalleryActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         if (slots == null || !currentAccount()) return;
+        observePhotos353();
+    }
+    private int photoGeneration353;
+    private void observePhotos353(){
+        if(!currentAccount())return;
+        int ticket=++photoGeneration353;
+        if(listener!=null)listener.remove();
+        status.setOnClickListener(null);status.setClickable(false);
         java.util.Arrays.fill(photos, null);
         gallery.removeAllViews();
         status.setText("Loading account photos…");
         Query request = owner ? slots : slots.whereEqualTo("visibility", "public");
         listener = request.addSnapshotListener(MetadataChanges.INCLUDE, (result, error) -> {
-            if (!currentAccount() || listener == null) return;
+            if (!currentAccount() || listener == null || ticket!=photoGeneration353) return;
             if (error != null || result == null) {
                 gallery.removeAllViews();
-                status.setText("Photos unavailable. Reopen the gallery to retry.");
+                status.setText("Photos unavailable. Tap to retry.");
+                status.setOnClickListener(v->observePhotos353());
                 return;
             }
-            if (result.getMetadata().isFromCache() || result.getMetadata().hasPendingWrites()) return;
+            if (result.getMetadata().isFromCache() || result.getMetadata().hasPendingWrites()){
+                status.setText("Waiting for sync. Tap to retry.");
+                status.setOnClickListener(v->observePhotos353());return;
+            }
+            status.setOnClickListener(null);status.setClickable(false);
             java.util.Arrays.fill(photos, null);
             for (DocumentSnapshot photo : result.getDocuments()) {
                 String id = photo.getId();

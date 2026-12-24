@@ -433,6 +433,8 @@ public class KingDeepFlowActivity extends Activity {
             {"Following","Social Media • accounts you follow","following352"},
             {"People Search","Social Media • find a KING ID","people352"},
             {"My Gallery","Profile Center • photos","detail_profile_gallery"},
+            {"My posts","Published Moments and photos","posts353"},
+            {"Collection","Backpack, styles, medals and daily gift","collection353"},
             {"Profile Card","Style Center • cards","extra352:Profile Card"},
             {"Badges","Style Center • name badges","extra352:Badges"},
             {"Mic Wave","Style Center • voice","extra352:Mic Wave"},
@@ -463,6 +465,8 @@ public class KingDeepFlowActivity extends Activity {
                 if(info[2].startsWith("rank352:")){ranking346(info[2].substring(8));return;}
                 if(info[2].startsWith("game352:")){openGame(info[2].substring(8));return;}
                 switch(info[2]){
+                    case "posts353":KingNav.openMeAction(this,"profile_gallery");break;
+                    case "collection353":openCommunity("Collection");break;
                     case "followers352":openSocialTab10083("followers");break;
                     case "following352":openSocialTab10083("following");break;
                     case "people352":openCommunity("Search");break;
@@ -1251,6 +1255,8 @@ public class KingDeepFlowActivity extends Activity {
         hero("👤 My Profile","Manage your identity, media, connections and saved activity.");
         section("Profile & media");
         row("✏","Edit Profile","Photo, nickname, bio, birthday, hometown and tags","detail_edit_profile");
+        row("","My posts","View and publish Moments",()->KingNav.openMeAction(this,"profile_gallery"));
+        row("","Collection","Your medals, styles and daily Party gift",()->openCommunity("Collection"));
         row("ℹ","About Me","View your saved profile details and issued KING ID","detail_profile_about");
         row("🖼","My Gallery","Manage photos on your public profile","detail_profile_gallery");
         row("🎬","My Videos","Upload, sync and manage your profile videos","detail_profile_videos");

@@ -179,7 +179,14 @@ public class MainActivity extends Activity {
             else{
                 String action9981=getIntent()==null?null:getIntent().getStringExtra("meAction9981");
                 int openTab=getIntent()==null?0:getIntent().getIntExtra("openTab",0);
-                if(action9981!=null&&routeMeAction9981(action9981)){}
+                if(state!=null&&firebaseAuth.getCurrentUser().getUid().equals(state.getString("author353"))){
+                    composePost();
+                    composingFromGallery353=state.getBoolean("fromGallery353");
+                    EditText draft=page.findViewWithTag("caption353");
+                    draft.setText(state.getString("text353",""));
+                    String uri=state.getString("photo353");
+                    if(uri!=null&&KingSafeImageUri10070.show(photoPreview,Uri.parse(uri))){selectedPhoto=Uri.parse(uri);page.findViewWithTag("remove353").setVisibility(View.VISIBLE);}
+                }else if(action9981!=null&&routeMeAction9981(action9981)){}
                 else if(openTab==1)games();
                 else if(openTab==2)discover();
                 else if(openTab==3)messages();
@@ -975,11 +982,24 @@ public class MainActivity extends Activity {
     private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("પાછા Party પર જાઓ",PURPLE,this::home); }
     // v9.9.91: Me's composer publishes to the SAME shared Moments stream as Home/Community.
     // Pre-9.9.91 device-only posts remain in the legacy Gallery below, never silently deleted.
+    private boolean composingFromGallery353;
+    private String postOwner353="";
+    private void leaveComposer353(){
+        selectedPhoto=null;
+        if(composingFromGallery353)galleryPage();else profile();
+    }
     private void composePost() {
-        screen = "compose"; selectedPhoto = null; base("New post", "બંને ફોનમાં દેખાય તેવી પોસ્ટ શેર કરો");
-        EditText caption = input("શું ચાલી રહ્યું છે?", "");
-        caption.setSingleLine(false); caption.setMinLines(3);
-        button("Choose a photo", CARD, () -> {
+        FirebaseUser author=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(author==null){login();return;}
+        composingFromGallery353="profile_gallery".equals(screen);
+        postOwner353=author.getUid();
+        screen = "compose"; selectedPhoto = null; base("New post", "Share a photo or write a Moment");
+        EditText caption = input("What’s on your mind?", "");
+        caption.setSingleLine(false); caption.setMinLines(4);
+        caption.getLayoutParams().height=LinearLayout.LayoutParams.WRAP_CONTENT;
+        caption.setGravity(Gravity.TOP|Gravity.START);caption.setPadding(dp(16),dp(14),dp(16),dp(14));
+        caption.setTag("caption353");caption.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+        Button choose353=button("Choose a photo", CARD, () -> {
             if(!KingGalleryPicker190.open(this,PHOTO_REQUEST))
                 Toast.makeText(this,"Photo picker unavailable. Try a local image.",Toast.LENGTH_LONG).show();
         });
@@ -987,7 +1007,9 @@ public class MainActivity extends Activity {
         photoPreview.setAdjustViewBounds(true);
         photoPreview.setMaxHeight(dp(260));
         page.addView(photoPreview, new LinearLayout.LayoutParams(-1, -2));
-        TextView status=text("આ પોસ્ટ તમારા KING Plus એકાઉન્ટમાં સેવ થશે.",13,MUTED,false);
+        Button remove353=button("Remove photo",CARD,()->{selectedPhoto=null;photoPreview.setImageDrawable(null);photoPreview.setVisibility(View.GONE);page.findViewWithTag("remove353").setVisibility(View.GONE);});
+        remove353.setTag("remove353");remove353.setVisibility(View.GONE);
+        TextView status=text("Up to 1,000 characters and one photo up to 10 MB.",13,MUTED,false);
         Button publish=button("Publish post", PURPLE, () -> {});
         publish.setOnClickListener(v -> {
             String body=caption.getText().toString().trim();
@@ -995,34 +1017,39 @@ public class MainActivity extends Activity {
             final Uri photo=selectedPhoto;
             if(body.isEmpty()&&photo==null){caption.setError("લખાણ અથવા ફોટો ઉમેરો");return;}
             FirebaseUser me=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-            if(me==null||firestore==null){status.setText("પોસ્ટ માટે ફરી લોગીન કરો.");return;}
+            if(me==null||firestore==null||!postOwner353.equals(me.getUid())){status.setText("Please sign in again.");return;}
+            if(!KingNetwork.online(this)&&!"demo-kingplus".equals(com.google.firebase.FirebaseApp.getInstance().getOptions().getProjectId())){
+                status.setText("You’re offline. Reconnect and publish again.");return;
+            }
             final String uid=me.getUid();
-            publish.setEnabled(false);status.setText("પોસ્ટ અપલોડ થઈ રહી છે…");
+            publish.setEnabled(false);choose353.setEnabled(false);remove353.setEnabled(false);caption.setEnabled(false);
+            status.setText("Publishing…");
             final String momentText=body.isEmpty()?"📷 Photo":body;
             java.util.function.Consumer<String> save=photoUrl->{
                 if(isFinishing()||isDestroyed())return;
                 FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);status.setText("એકાઉન્ટ બદલાયું. ફરી પ્રયાસ કરો.");return;}
+                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("એકાઉન્ટ બદલાયું. ફરી પ્રયાસ કરો.");return;}
                 Map<String,Object> moment=new HashMap<>();
                 moment.put("uid",uid);moment.put("name",displayName==null||displayName.trim().isEmpty()?"KING User":displayName);
                 moment.put("text",momentText);moment.put("topic","General");
                 moment.put("createdAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
                 if(photoUrl!=null&&!photoUrl.isEmpty())moment.put("photoUrl",photoUrl);
                 firestore.collection("moments").add(moment).addOnSuccessListener(doc->{
-                    if(isFinishing()||isDestroyed())return;
-                    Toast.makeText(this,"પોસ્ટ સફળતાપૂર્વક શેર થઈ",Toast.LENGTH_SHORT).show();
-                    momentsPage();
+                    if(isFinishing()||isDestroyed()||!publish.isAttachedToWindow()||firebaseAuth.getCurrentUser()==null||
+                        !uid.equals(firebaseAuth.getCurrentUser().getUid()))return;
+                    Toast.makeText(this,"Published to Moments",Toast.LENGTH_SHORT).show();
+                    selectedPhoto=null;galleryPage();
                 }).addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);status.setText("પોસ્ટ શેર થઈ નથી. ઈન્ટરનેટ ચકાસી ફરી પ્રયાસ કરો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("પોસ્ટ શેર થઈ નથી. ઈન્ટરનેટ ચકાસી ફરી પ્રયાસ કરો.");
                 });
             };
             if(photo==null){save.accept("");return;}
             try {
                 android.content.res.AssetFileDescriptor file=getContentResolver().openAssetFileDescriptor(photo,"r");
-                if(file==null){publish.setEnabled(true);status.setText("ફોટો વાંચી શકાયો નથી.");return;}
+                if(file==null){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો વાંચી શકાયો નથી.");return;}
                 long length=file.getLength();file.close();
-                if(length>10L*1024*1024){publish.setEnabled(true);status.setText("10 MBથી નાનો ફોટો પસંદ કરો.");return;}
+                if(length>10L*1024*1024){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("10 MBથી નાનો ફોટો પસંદ કરો.");return;}
                 StorageReference target=FirebaseStorage.getInstance().getReference().child(
                     "chat_media/"+uid+"/moments/"+java.util.UUID.randomUUID());
                 target.putFile(photo).continueWithTask(t->{
@@ -1031,11 +1058,11 @@ public class MainActivity extends Activity {
                 }).addOnSuccessListener(url->save.accept(url.toString()))
                   .addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);status.setText("ફોટો અપલોડ થયો નથી. Storage/ઇન્ટરનેટ ચકાસો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો અપલોડ થયો નથી. Storage/ઇન્ટરનેટ ચકાસો.");
                   });
-            } catch(Exception e){publish.setEnabled(true);status.setText("ફોટો ખોલવામાં સમસ્યા છે.");}
+            } catch(Exception e){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો ખોલવામાં સમસ્યા છે.");}
         });
-        button("પાછા જાઓ", CARD, this::home);
+        button("Back", CARD, this::leaveComposer353);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -1071,10 +1098,14 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == PHOTO_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            if(!"compose".equals(screen)||firebaseAuth==null||firebaseAuth.getCurrentUser()==null||
+                !postOwner353.equals(firebaseAuth.getCurrentUser().getUid()))return;
             selectedPhoto = data.getData();
             try {
-                getContentResolver().takePersistableUriPermission(selectedPhoto, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                // The photo is consumed in this session, including providers that grant temporary read access only.
+                if(photoPreview!=null)photoPreview.setVisibility(View.VISIBLE);
                 if (photoPreview != null && !KingSafeImageUri10070.show(photoPreview, selectedPhoto)) throw new SecurityException("Photo access unavailable");
+                page.findViewWithTag("remove353").setVisibility(View.VISIBLE);
             } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "ફોટો ખોલી શકાતો નથી", Toast.LENGTH_SHORT).show(); }
         }
 
@@ -1711,6 +1742,15 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle outState){
         super.onSaveInstanceState(outState);
         outState.putString("king.profile.photo.picker.owner",photoPickerOwner10042);
+        if("compose".equals(screen)&&page!=null){
+            EditText draft=page.findViewWithTag("caption353");
+            if(draft!=null&&draft.isEnabled()){
+                outState.putString("author353",postOwner353);
+                outState.putBoolean("fromGallery353",composingFromGallery353);
+                outState.putString("text353",draft.getText().toString());
+                if(selectedPhoto!=null)outState.putString("photo353",selectedPhoto.toString());
+            }
+        }
     }
     private String profilePhoto10042(){
         FirebaseUser u=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
@@ -2842,24 +2882,27 @@ public class MainActivity extends Activity {
     }
 
     private void addMeShortcutRow100155(LinearLayout host,String[] icons,String[] labels,Runnable[] actions){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setBaselineAligned(false);
+        LinearLayout row=null;
         for(int i=0;i<labels.length;i++){
+            if(i%2==0){
+                row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setBaselineAligned(false);
+                host.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            }
             final int index=i;
-            LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);cell.setPadding(dp(3),dp(8),dp(3),dp(8));
+            LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.HORIZONTAL);
+            cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(8),dp(6),dp(8));cell.setMinimumHeight(dp(64));
             cell.setBackground(KingMeIcon349.card(dp(14),false));
             cell.setContentDescription(labels[i]);cell.setFocusable(true);
             TextView icon=new TextView(this);KingMeIcon349.set(icon,labels[i],false);
             icon.setGravity(Gravity.CENTER);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            cell.addView(icon,new LinearLayout.LayoutParams(-1,dp(32)));
-            TextView label=new TextView(this);label.setText(labels[i]);label.setTextSize(12);
-            label.setTextColor(0xff282632);label.setGravity(Gravity.CENTER);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            cell.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
+            TextView label=new TextView(this);label.setText(labels[i]);label.setTextSize(14);label.setPadding(dp(6),0,0,0);
+            label.setTextColor(0xff282632);label.setGravity(Gravity.CENTER_VERTICAL);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             label.setMinHeight(dp(42));label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            cell.addView(label,new LinearLayout.LayoutParams(-1,-2));
+            cell.addView(label,new LinearLayout.LayoutParams(0,-2,1));
             cell.setOnClickListener(v->KingSafe.run(this,"me-shortcut:"+labels[index],actions[index]));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(cell,p);
         }
-        host.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void addMeQuick(LinearLayout row,String icon,String label,Runnable action){
@@ -2980,21 +3023,22 @@ public class MainActivity extends Activity {
     }
 
     private void galleryPage(){
-        screen="profile_gallery"; base("My Gallery","Photos and profile Moments");
+        screen="profile_gallery"; base("My posts","Photos and Moments shared from this account");
         String photo=profilePhoto10042();
         if(!photo.isEmpty()){
             ImageView img=new ImageView(this); img.setAdjustViewBounds(true); img.setMaxHeight(dp(320));
             if(KingSafeImageUri10070.show(img,Uri.parse(photo)))page.addView(img,new LinearLayout.LayoutParams(-1,-2));
         }
-        button("＋ Add Photo / Moment",PURPLE,this::composePost);
+        button("New post",PURPLE,this::composePost);
+        button("Profile photos",CARD,()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         button("Open Moments",PURPLE,this::momentsPage);
-        text("☁ My published Moments (બંને ફોન)",18,Color.WHITE,true);
+        text("Published Moments",18,Color.WHITE,true);
         LinearLayout myCloudGallery9992=new LinearLayout(this);
         myCloudGallery9992.setOrientation(LinearLayout.VERTICAL);
         page.addView(myCloudGallery9992,new LinearLayout.LayoutParams(-1,-2));
         meCloudGalleryHost9993=myCloudGallery9992;
         showMyCloudGallery9992(myCloudGallery9992);
-        text("આ ફોનની જૂની પોસ્ટ (Local Archive)",16,Color.WHITE,true); showPosts();
+        if(!getPreferences(0).getString("posts","").isEmpty()){text("On this device",16,Color.WHITE,true);showPosts();}
         button("Back to Me",CARD,this::profile);
     }
 
@@ -3505,7 +3549,8 @@ public class MainActivity extends Activity {
                 || "backpack".equals(screen) || "level".equals(screen) || "settings".equals(screen)
                 || "cloud_safety".equals(screen) || "moderation".equals(screen) || "recharge".equals(screen)
                 || "production_readiness".equals(screen) || "notifications".equals(screen)) { profile(); return; }
-        if ("sub".equals(screen) || "compose".equals(screen)) { profile(); return; }
+        if("compose".equals(screen)){leaveComposer353();return;}
+        if ("sub".equals(screen)) { profile(); return; }
         if ("room".equals(screen)) { home(); return; }
         if(this instanceof KingPartyBrowseActivity){finish();return;}
         KingNav.confirmExit(this);

@@ -90,7 +90,7 @@ final class KingMe346 {
         Runnable[] actions={
             ()->social(a,"followers"),()->social(a,"following"),
             ()->KingNav.openMeAction(a,"profile_gallery"),
-            ()->KingNav.openMeAction(a,"profile_visitors"),
+            ()->a.startActivity(new Intent(a,CommunityHubActivity.class).putExtra("tab","Visitors")),
             ()->new KingCP236(a,null).show("active"),()->new KingCP236(a,null).show("pending")
         };
         LinearLayout line=null;
@@ -98,12 +98,12 @@ final class KingMe346 {
             if(i%2==0){line=new LinearLayout(a);panel.addView(line);}
             final int k=i;
             TextView tile=new TextView(a);tile.setGravity(Gravity.CENTER);
-            tile.setTextColor(0xff422458);tile.setTextSize(15);tile.setTypeface(null,Typeface.BOLD);
-            GradientDrawable box=new GradientDrawable();box.setCornerRadius(dp(a,14));box.setColor(i%2==0?0xfffff0ca:0xffeee7fa);
+            tile.setTextColor(0xff30283a);tile.setTextSize(15);tile.setTypeface(null,Typeface.BOLD);
+            GradientDrawable box=new GradientDrawable();box.setCornerRadius(dp(a,14));box.setColor(0xffffffff);box.setStroke(dp(a,1),0xffe8e5e0);
             tile.setBackground(box);tile.setMinHeight(dp(a,78));tile.setPadding(4,10,4,10);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
             int m=dp(a,3);lp.setMargins(m,m,m,m);line.addView(tile,lp);
-            tile.setText("…\n"+labels[k]);
+            tile.setText("…\n"+labels[k]);tile.setContentDescription(labels[k]);
             tile.setOnClickListener(v->{if(valid(a,owner))actions[k].run();});
             sources[k].count().get(AggregateSource.SERVER).addOnCompleteListener(task->{
                 if(!valid(a,owner)||panel.getParent()!=host)return;
