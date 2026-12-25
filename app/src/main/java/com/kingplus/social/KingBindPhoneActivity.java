@@ -28,7 +28,7 @@ public class KingBindPhoneActivity extends Activity {
         form.setOrientation(LinearLayout.VERTICAL);
         int pad=Math.round(18*getResources().getDisplayMetrics().density);
         form.setPadding(pad,pad,pad,pad);
-        scroll.addView(form);
+        scroll.setFillViewport(true);scroll.setBackgroundColor(0xfff7f7fb);scroll.addView(form);
         scroll.setOnApplyWindowInsetsListener((view,insets)->{
             view.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());
             return insets;
@@ -37,18 +37,22 @@ public class KingBindPhoneActivity extends Activity {
         Button back=button(form,"Back");
         back.setOnClickListener(v->finish());
         TextView heading=new TextView(this);
-        heading.setText("Account phone number");heading.setTextSize(23);form.addView(heading);
-        status=new TextView(this);status.setTextSize(16);form.addView(status);
+        heading.setText("Account phone number");heading.setTextSize(23);heading.setTextColor(0xff211e32);heading.setTypeface(null,1);heading.setPadding(0,pad,0,pad);form.addView(heading);
+        status=new TextView(this);status.setTextSize(15);status.setTextColor(0xff524a61);status.setPadding(0,0,0,pad);form.addView(status);
         if(!sameOwner()){status.setText("Sign in to manage your phone number.");return;}
         status.setText(user.getPhoneNumber()==null?"Verify a number to link it to your KING account.":"Linked number: "+user.getPhoneNumber());
         number=new EditText(this);number.setSingleLine();number.setInputType(InputType.TYPE_CLASS_PHONE);
-        number.setHint("Phone number with country code");number.setContentDescription(number.getHint());form.addView(number);
+        number.setHint("Phone number with country code");number.setContentDescription(number.getHint());input356(number);form.addView(number);
         send=button(form,"Send verification code");
         code=new EditText(this);code.setSingleLine();code.setInputType(InputType.TYPE_CLASS_NUMBER);
-        code.setHint("6-digit SMS code");code.setContentDescription(code.getHint());form.addView(code);
+        code.setHint("6-digit SMS code");code.setContentDescription(code.getHint());input356(code);code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});form.addView(code);
         verify=button(form,"Verify number");
         change=button(form,"Change number");
         send.setOnClickListener(v->requestCode());
+        number.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        number.setOnEditorActionListener((view,id,event)->id==android.view.inputmethod.EditorInfo.IME_ACTION_NEXT&&send.isEnabled()&&send.performClick());
+        code.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        code.setOnEditorActionListener((view,id,event)->id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&verify.isEnabled()&&verify.performClick());
         verify.setOnClickListener(v->{
             String digits=code.getText().toString().trim();
             if(!digits.matches("[0-9]{6}")){code.setError("Enter the six-digit code");return;}
@@ -64,8 +68,19 @@ public class KingBindPhoneActivity extends Activity {
         super.onStart();
         if(awaitingSms && sameOwner() && verificationId==null && !verifying)requestCode();
     }
+    private int dp356(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private void input356(EditText field){
+        field.setMinHeight(dp356(58));field.setTextColor(0xff242033);field.setHintTextColor(0xff79748a);
+        field.setTextSize(16);field.setBackground(KingMeIcon349.card(dp356(14),false));
+        field.setPadding(dp356(15),dp356(10),dp356(12),dp356(10));
+    }
     private Button button(LinearLayout form,String label){
-        Button button=new Button(this);button.setText(label);button.setAllCaps(false);form.addView(button);return button;
+        Button button=new Button(this);button.setText(label);button.setAllCaps(false);
+        boolean secondary="Back".equals(label)||"Change number".equals(label);
+        button.setTextColor(secondary?0xff423358:0xffffdf9b);
+        button.setBackground(KingMeIcon349.card(dp356(14),!secondary));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams("Back".equals(label)?-2:-1,dp356(52));
+        lp.setMargins(0,dp356(10),0,dp356(10));form.addView(button,lp);return button;
     }
     private boolean sameOwner(){
         FirebaseUser user=auth.getCurrentUser();
@@ -125,6 +140,6 @@ public class KingBindPhoneActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         state.putBoolean("awaitingSms",awaitingSms);
-        state.putString("owner",owner);state.putString("verification",verificationId);state.putString("number",requestedNumber);
+        state.putString("owner",owner);state.putString("verification",verificationId);state.putString("number",number==null?requestedNumber:number.getText().toString());
     }
 }

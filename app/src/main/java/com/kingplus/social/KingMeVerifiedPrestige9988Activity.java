@@ -95,13 +95,9 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
        ()->startActivity(new Intent(this,KingVipVisualActivity.class)
            .putExtra("previewTier214",target).putExtra("svip249",true)));
   }
-  body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
-  body.addView(text("Open Style Center to see the items available on your account.",
-    13,Color.WHITE));
   button("↻ Refresh verified Wallet",this::refresh);
   button("View VIP levels",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
   button("My Wallet",()->startActivity(new Intent(this,KingWalletVisualActivity.class)));
   button("⭐ Activity level & check-in",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","level_center")));
-  button("Style Center",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","style_center")));
  }
 }

@@ -104,7 +104,6 @@ public class KingPublicProfileActivity extends Activity {
     private void showProfile(DocumentSnapshot p){
         body.removeAllViews();String n=p.exists()?safe(p.getString("displayName"),name):name;name=n;Long lv=p.getLong("level"),vip=0L,xp=p.getLong("xp"),vipPoints=0L;String frame=safe(KingPublicStyle323.read(p,"equippedFrame"),"Minimal Frame"),effect=safe(KingPublicStyle323.read(p,"entranceEffect"),"Welcome Sparkle"),badge=safe(p.getString("nameBadge"),"None"),bubble=safe(KingPublicStyle323.read(p,"chatBubble"),"Default Bubble"),bio=safe(p.getString("bio"),"KING Plus member"),tags=safe(p.getString("tags"),"");String photo=safe(p.getString("photoUrl"),"");
         LinearLayout profileHead=new LinearLayout(this);profileHead.setGravity(Gravity.CENTER_VERTICAL);profileHead.setPadding(dp(12),dp(10),dp(12),dp(10));profileHead.setBackground(bg(Color.WHITE,18));
-        android.graphics.drawable.GradientDrawable card=KingCosmetics.profileCard(this,p.getString("profileCard"));if(card!=null)profileHead.setBackground(card);
         KingProfileAvatar avatar=new KingProfileAvatar(this,n,28);
         FrameLayout frameHolder=new FrameLayout(this);frameHolder.setBackground(KingCosmetics.avatarFrame(this,frame,false));frameHolder.setPadding(dp(8),dp(8),dp(8),dp(8));frameHolder.addView(avatar,new FrameLayout.LayoutParams(-1,-1));if(KingWelcomeGif294.isAvatarGif(frame)){frameHolder.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE,null);frameHolder.setBackground(null);frameHolder.setForeground(KingCosmetics.avatarFrame(this,frame,false));frameHolder.setClipToOutline(false);frameHolder.setPadding(dp(16),dp(16),dp(16),dp(16));}profileHead.addView(frameHolder,new LinearLayout.LayoutParams(dp(86),dp(86)));
         KingWear316.watch(frameHolder,uid,avatar.photo);KingLiveDp331.bind(frameHolder,uid);
@@ -170,7 +169,6 @@ public class KingPublicProfileActivity extends Activity {
                 if(!isFinishing()&&!isDestroyed()&&wishUid9983.equals(uid))
                     wishBadge9983.setText("🎁 Gift Wish unavailable online");
             });
-        TextView cosmetics=tv( "✨ "+effect+(badge.equals("None")?"":"\n"+KingCosmetics.badgeEmoji(badge)+" "+badge+"     💬 "+bubble),12,PURPLE,true);cosmetics.setGravity(Gravity.CENTER_VERTICAL);cosmetics.setBackground(bg(0xfff7f3fb,13));LinearLayout.LayoutParams c953=new LinearLayout.LayoutParams(-1,dp(badge.equals("None")?48:62));c953.setMargins(0,dp(5),0,0);body.addView(cosmetics,c953);
         section("About me");
         StringBuilder aboutText=new StringBuilder(bio);
         String hometown=profileText(p,"hometown");
@@ -212,7 +210,6 @@ public class KingPublicProfileActivity extends Activity {
         });
         row("⭐ Levels & VIP","Only server-confirmed prestige is verified",()->showPublicCollection953(p));
         row("🎭 Collection & cosmetics","Entrance and chat bubble",()->showPublicCollection953(p));
-        if(!ownProfile)row("🎁 Send a gift","Open gifting for this profile",this::openGift);
         row("💞 Relationship","CP / relationship center",()->openCommunity("Relationship"));
         row("🏠 Family","Family square and party",()->openCommunity("Family"));
         section("Safety & Sharing");row("↗ Share KING ID","Share this profile",this::share);
@@ -316,9 +313,10 @@ public class KingPublicProfileActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(8),dp(14),dp(10));
         TextView title=tv("👑 "+name+" • Collection",17,INK,true);title.setGravity(Gravity.CENTER);root.addView(title);
         TextView progress=tv("Checking verified prestige…",13,INK,true);progress.setBackground(bg(0xfffff1bd,14));root.addView(progress,new LinearLayout.LayoutParams(-1,-2));
-        TextView cosmetic=tv( "✨ "+effect+"\n💬 "+bubble+"\n🏷 "+badge,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
-        root.addView(tv("Frame, entrance, badge and chat bubble reflect this member’s profile selections.",12,MUTED,false));
-        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Collection").setView(root).setPositiveButton("Send Gift",(di,which)->openGift()).setNegativeButton("Close",null);
+        TextView cosmetic=tv( "✨ "+effect+"\n💬 "+bubble,13,PURPLE,true);cosmetic.setBackground(bg(0xfff6f2fa,14));root.addView(cosmetic,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(tv("Frame, entrance and chat bubble reflect this member’s profile selections.",12,MUTED,false));
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle("Collection").setView(root).setNegativeButton("Close",null);
+        if(me!=null&&!uid.equals(me.getUid()))builder.setPositiveButton("Send Gift",(di,which)->openGift());
         FirebaseUser viewer=FirebaseAuth.getInstance().getCurrentUser();
         if(viewer!=null&&uid.equals(viewer.getUid()))builder.setNeutralButton("My Medals",(di,which)->openDeep("medal_center"));
         AlertDialog dialog=builder.show();
@@ -485,7 +483,7 @@ public class KingPublicProfileActivity extends Activity {
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){toast("This profile has no issued KING ID");return;}
                 Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_TEXT,"KING Plus • "+name+" • KING ID "+id);
+                send.putExtra(Intent.EXTRA_TEXT,"KING Plus • "+name+" • KING ID: "+id+"\n"+KingSocialShare992.APP_APK_URL);
                 startActivity(Intent.createChooser(send,"Share profile"));
             }).addOnFailureListener(error->{if(!isFinishing()&&!isDestroyed())toast("Could not verify KING ID • try again");});
     }
@@ -536,7 +534,9 @@ public class KingPublicProfileActivity extends Activity {
                     }).show();
             }).addOnFailureListener(this,error->{profileSafetyBusy=false;if(safetyAccount(owner,target))toast("Block status unavailable. Retry online.");});
     }
-    private String displayName(){String n=getSharedPreferences("MainActivity",MODE_PRIVATE).getString("name","KING User");return safe(n,"KING User");}
+    private String displayName(){android.content.SharedPreferences prefs=getSharedPreferences("MainActivity",MODE_PRIVATE);
+        String n=me!=null&&me.getUid().equals(prefs.getString("firebase_uid",""))?prefs.getString("name",""):me==null?null:me.getDisplayName();
+        return safe(n,"KING User");}
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();} private String safe(String s){return safe(s,"Unknown error");}
     private String publicId(String uid){return KingSocialIdentity965.publicId(uid);}
     @Override protected void onStart(){

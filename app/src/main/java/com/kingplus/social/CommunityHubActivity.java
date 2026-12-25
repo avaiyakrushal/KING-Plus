@@ -94,12 +94,13 @@ public class CommunityHubActivity extends Activity {
             relationshipRequestInFlight10012=false;
             followPending10033.clear();
             searchDraft10007="";momentsQueryLimit10000=80;momentsDisplayLimit10000=40;
-            targetUid="";targetName="";
+            visitorPages356=visitorScroll356=0;targetUid="";targetName="";
             displayName=safe(signed10031.getDisplayName(),"KING User");
             familyStopped956=false;render(selected);return;
         }
         if(familyStopped956){
             int offset=viewport353!=null?viewport353.getScrollY():0;
+            if("Visitors".equals(selected))visitorScroll356=offset;
             familyStopped956=false;render(selected);
             ScrollView showing=viewport353;
             if(offset>0)showing.post(()->showing.scrollTo(0,offset));
@@ -117,8 +118,8 @@ public class CommunityHubActivity extends Activity {
 
     private final java.util.ArrayDeque<String> trail353=new java.util.ArrayDeque<>();
     private ScrollView viewport353;
-    private LinearLayout styles353;
     private void tab353(String next){
+        if(!"Visitors".equals(next)){visitorPages356=0;visitorScroll356=0;}
         if(!selected.equals(next)){
             if(trail353.contains(next)){
                 while(!trail353.isEmpty()&&!next.equals(trail353.pop())){}
@@ -127,9 +128,6 @@ public class CommunityHubActivity extends Activity {
         render(next);
     }
     @Override public void onBackPressed(){
-        if("Collection".equals(selected)&&styles353!=null&&styles353.getChildCount()!=0){
-            styles353.removeAllViews();return;
-        }
         if(!trail353.isEmpty())render(trail353.pop());else finish();
     }
     @Override protected void onSaveInstanceState(Bundle out){
@@ -1475,9 +1473,11 @@ public class CommunityHubActivity extends Activity {
             &&account10012.equals(me.getUid())&&"Relationship".equals(selected))render("Relationship");
     }
 
+    private int visitorPages356,visitorScroll356;
     private void visitors750(){
         body.addView(tv("Profile Visitors",21,DARK,true));
-        body.addView(tv("Recent profile visits • load older visits below",12,MUTED,false));
+        TextView refresh=button("Refresh visits",()->{visitorPages356=0;visitorScroll356=0;render("Visitors");});
+        refresh.setTag("refreshVisits356");body.addView(refresh,-1,dp(48));
         if(!cloud()){body.addView(tv("Sign in to see profile visitors.",14,MUTED,false));return;}
         final LinearLayout host10005=body;
         final int token10005=searchGeneration9994;
@@ -1509,25 +1509,34 @@ public class CommunityHubActivity extends Activity {
               int shown=0;
               for(DocumentSnapshot d:records){
                   final String uid=safe(d.getString("uid"),d.getId());
-                  if(uid.equals(owner))continue;
+                  if(uid.equals(owner)||!KingDocumentId10036.valid(uid)||!uid.equals(d.getId()))continue;
                   final String name=safe(d.getString("name"),"KING User");
                   com.google.firebase.Timestamp timestamp=d.getTimestamp("visitedAt");
                   String when=timestamp==null?"Recently":new java.text.SimpleDateFormat(
                       "dd MMM • HH:mm",java.util.Locale.US).format(timestamp.toDate());
                   LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
                   row.setPadding(dp(12),dp(7),dp(10),dp(7));row.setBackground(bg(CARD,14));
-                  TextView avatar=tv("👁",20,PURPLE,false);avatar.setGravity(Gravity.CENTER);
-                  row.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(50)));
+                  row.setTag("visit356:"+uid);row.setBackground(KingMeIcon349.card(dp(16),false));
+                  KingProfileAvatar avatar=new KingProfileAvatar(this,name,17);
+                  row.addView(avatar,new LinearLayout.LayoutParams(dp(46),dp(46)));
                   LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);
-                  info.addView(tv(name,14,DARK,true),new LinearLayout.LayoutParams(-1,dp(27)));
-                  info.addView(tv(when,11,MUTED,false),new LinearLayout.LayoutParams(-1,dp(22)));
-                  row.addView(info,new LinearLayout.LayoutParams(0,dp(50),1));
-                  TextView open=tv("Profile ›",11,PURPLE,true);open.setGravity(Gravity.CENTER);
-                  row.addView(open,new LinearLayout.LayoutParams(dp(82),dp(50)));
+                  TextView display=tv(name,15,DARK,true);display.setSingleLine(true);display.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  display.setPadding(dp(12),0,dp(4),0);info.addView(display,-1,dp(26));
+                  TextView time=tv(when,12,MUTED,false);time.setPadding(dp(12),0,0,0);info.addView(time,-1,dp(23));
+                  row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+                  TextView open=tv("Profile  ›",12,PURPLE,true);open.setGravity(Gravity.CENTER);open.setPadding(0,0,0,0);
+                  row.addView(open,new LinearLayout.LayoutParams(dp(66),dp(50)));
+                  db.collection("public_profiles").document(uid).get().addOnSuccessListener(this,profile->{
+                      if(!currentSection10003("Visitors",token,host,owner)||!profile.exists())return;
+                      String latest=safe(profile.getString("displayName"),name);
+                      display.setText(latest);avatar.initial.setText(KingProfileAvatar.firstGrapheme(latest));
+                      String url=profile.getString("photoUrl");
+                      if(url!=null&&!url.isEmpty())KingProfileImages10068.load(this,avatar.photo,avatar.initial,url);
+                  });
                   row.setOnClickListener(v->{
                       if(!currentSection10003("Visitors",token,host,owner))return;
                       Intent intent=new Intent(this,KingPublicProfileActivity.class);
-                      intent.putExtra("uid",uid);intent.putExtra("name",name);startActivity(intent);
+                      intent.putExtra("uid",uid);intent.putExtra("name",display.getText().toString());startActivity(intent);
                   });
                   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(64));
                   lp.setMargins(0,dp(4),0,dp(4));host.addView(row,lp);shown++;
@@ -1535,14 +1544,21 @@ public class CommunityHubActivity extends Activity {
               if(shown==0)host.addView(tv("No additional visitor profiles on this page.",12,MUTED,false));
               if(records.size()==50){
                   final DocumentSnapshot next=records.get(records.size()-1);
-                  TextView more=button("↓ Load older visitors",()->{});
+                  if(page<visitorPages356){
+                      loadVisitorPage10005(host,token,owner,next,page+1);return;
+                  }
+                  TextView more=button("Load older visits",()->{});
                   more.setOnClickListener(v->{
                       if(!currentSection10003("Visitors",token,host,owner))return;
-                      host.removeView(more);
+                      visitorPages356=page+1;host.removeView(more);
                       loadVisitorPage10005(host,token,owner,next,page+1);
                   });
                   host.addView(more,new LinearLayout.LayoutParams(-1,dp(48)));
-              }else host.addView(tv("All older visitors loaded.",12,MUTED,false));
+              }
+              if(visitorScroll356>0){
+                  int offset=visitorScroll356;visitorScroll356=0;
+                  ScrollView scroll=viewport353;scroll.post(()->{if(scroll==viewport353)scroll.scrollTo(0,offset);});
+              }
           }).addOnFailureListener(error->{
               if(!currentSection10003("Visitors",token,host,owner))return;
               progress.setText("Visitors unavailable • tap to retry");
@@ -1593,20 +1609,6 @@ public class CommunityHubActivity extends Activity {
             progress.setText("Level "+LevelSystem.levelFor(xp)+"  ·  "+xp+" XP  ·  "+claims+" check-ins");
             medals.setText(unlocked+" of "+KingMedals.values().length+" earned  ·  Best streak "+streak+" days");
         });
-        body.addView(tv("Profile styles",17,DARK,true));
-        final LinearLayout slot=new LinearLayout(this);styles353=slot;slot.setOrientation(LinearLayout.VERTICAL);
-        for(String category:KingStyleShelf351.TYPES){
-            String label="Frames".equals(category)?"Avatar Frames":"Entrances".equals(category)?"Entrance Effects":"Chat Bubbles";
-            collectionRow353(label,"Preview, apply or remove",()->{
-                KingStyleShelf351 picker=(KingStyleShelf351)slot.getChildAt(0);
-                if(picker!=null&&category.equals(picker.category())){slot.removeAllViews();return;}
-                if(picker==null)slot.addView(new KingStyleShelf351(this,category,null),-1,dp(445));
-                else picker.switchTo(category);
-                slot.post(()->{if(slot.getParent()==body)viewport353.smoothScrollTo(0,slot.getTop());});
-            });
-        }
-        body.addView(slot,-1,-2);
-        collectionRow353("Style Center","Cards, rides, badges and room frames",()->openCollection348("style_center"));
         collectionRow353("VIP Center","View status and benefits",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
         body.addView(tv("Gifts on this device",17,DARK,true));
         SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);

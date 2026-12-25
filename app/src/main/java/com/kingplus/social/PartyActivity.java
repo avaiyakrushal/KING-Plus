@@ -7679,17 +7679,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         playNext329();
     }
 
-    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ride){
+    private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ignoredRide){
+        final String ride="None";
+        if(KingWolf333.KEY.equals(effect))return;
         if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&!KingWolf333.video(ride)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
         loadRoomPersonalSettings();
         if(!skipEntranceSound)KingSoundFx.join(this);
         if(!skipEntranceVibration)
             liveEmojiStageV530.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         if(skipEntranceVisuals)return;
-        if(KingWolf333.KEY.equals(effect)){
-            queueArrival329(name,"None",frame,KingWolf333.video(ride)?ride:KingWolf333.KEY);
-            return;
-        }
         if(KingWolf333.video(ride)||KingEntryTile326.animated(effect)||KingCosmetics.svipItem(ride,"Ride")>0){
             queueArrival329(name,effect,frame,ride);return;
         }
@@ -7819,7 +7817,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }else{
             addActivityTiles(body,new String[]{"💞","🍒","🏆"},new String[]{"Relationship","Crazy Fruits","Treasure Hunt"},false,sheet);
             body.addView(tv("PRIVILEGES",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(44)));
-            addActivityTiles(body,new String[]{"💗","🎁","🛍"},new String[]{"Couple","Gift Wall","Style Center"},false,sheet);
+            addActivityTiles(body,new String[]{"💗","🎁"},new String[]{"Couple","Gift Wall"},false,sheet);
         }
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();sheet[0]=dialog;
         dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.52f));w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);w.setGravity(Gravity.BOTTOM);w.setBackgroundDrawable(bg(0xff242333,24));}});
@@ -7961,7 +7959,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if("Couple".equals(name)){relationshipEvent();return;}
         if("Gift Wall".equals(name)){giftWall620();return;}
         if("My Privilege Pack".equals(name)){openDeepFlow810("privilege_pack");return;}
-        if("Style Center".equals(name)){startActivity(new Intent(this,KingWardrobeActivity.class));return;}
         toast(name);
     }
     private void relationshipEvent(){pickMePanel940();}
@@ -8304,7 +8301,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         labels.add("⚙ Room management");actions.add(this::moderationPanel);
         if(isOwner()){
             labels.add("▣ Change room cover");actions.add(this::pickLiveRoomCover);
-            labels.add("Style Center");actions.add(()->startActivityForResult(new Intent(this,KingWardrobeActivity.class).putExtra("manageRoom",true),1244));
             labels.add("Automatic seat invitations");actions.add(this::automaticSeatInvitations);
             labels.add("✎ Change room name");actions.add(this::renameRoomDialog);
             labels.add("🏷 Change room category");actions.add(this::changeCategoryDialog);
@@ -8517,12 +8513,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(roomId==null){toast("Join a room first");return;}
         String[] items={"Live Party members ("+liveMemberCount+")","Invite members","Channel Zone","Post permission",
             "Channel type","Channel theme","Channel profile","Channel management","Robot","Administrator",
-            "Billboard","Party data","Style Center","Report the channel"};
+            "Billboard","Party data","Report the channel"};
         Runnable[] actions={this::membersDialog,this::inviteDialog,this::openChannelZone,
             ()->channelPermission("postMode","Channel post permission"),this::channelEntranceSettings9931,
             this::themeRoomPanel,this::channelProfile940,this::channelManagement,this::roomRobotDialog,
             this::administratorDialog,this::roomBillboardDialog,this::partyDataPanel,
-            ()->startActivity(new Intent(this,KingWardrobeActivity.class)),
             this::reportHost};
         new AlertDialog.Builder(this).setTitle(roomName).setItems(items,(d,w)->actions[w].run())
             .setNegativeButton("Close",null).show();

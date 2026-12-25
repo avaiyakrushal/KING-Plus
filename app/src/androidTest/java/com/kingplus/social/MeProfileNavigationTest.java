@@ -297,7 +297,7 @@ public class MeProfileNavigationTest {
                     assertNotNull(label,row(root,label));
                 }
                 String[][] paths={
-                    {"Privilege Pack","My Backpack","Royal Store","Medal Wall","VIP Progress"},
+                    {"Privilege Pack","Room settings","Royal Store","Medal Wall","VIP Progress"},
                     {"Data Center","Profile Center","Transaction History","Favorite rooms"},
                     {"Help & Customer Support","Contact support","My requests","Messages"},
                     {"Social Media","Friends","Following","Followers","Visitors","Invite Friends"},
@@ -1066,13 +1066,15 @@ public class MeProfileNavigationTest {
                 assertTrue(row(root,"Settings").performClick());
                 assertNull(row(root,"KING Drawable Studio"));
                 assertNotNull(row(root,"Blocked accounts"));
+                assertNull(row(root,"Style Center"));a.onBackPressed();
                 assertTrue(row(root,"Style Center").performClick());
-                for(String label:new String[]{"Avatar Frames","Profile Card","Badges","Entrance Effects","Chat Bubbles","Rides","Mic Wave","Gift Banner","Room Frame","Royal Store"}){
+                for(String removed:new String[]{"Profile Card","Badges","Rides","Mic Wave","Gift Banner","Room Frame","Royal Store"})assertNull(row(root,removed));
+                for(String label:new String[]{"Avatar Frames","Entrance Effects","Chat Bubbles"}){
                     View item=row(root,label);
                     assertNotNull(label,item);assertTrue(label,item.hasOnClickListeners());
                 }
                 a.onBackPressed();
-                assertTrue(row(root,"Network & Media").performClick());
+                row(root,"Settings").performClick();assertTrue(row(root,"Network & Media").performClick());
                 assertTrue(row(root,"Voice diagnostics").performClick());
                 assertNotNull(row(root,"Microphone & voice"));
                 a.onBackPressed();
@@ -1275,7 +1277,7 @@ public class MeProfileNavigationTest {
                 row(root,"Language").performClick();
                 assertNotNull(row(root,"Keyboard settings"));
                 a.onBackPressed();
-                row(root,"Style Center").performClick();
+                a.onBackPressed();row(root,"Style Center").performClick();
                 row(root,"Chat Bubbles").performClick();
                 assertNotNull(root.findViewWithTag("inline351"));
                 a.onBackPressed();
@@ -1331,14 +1333,9 @@ public class MeProfileNavigationTest {
             try(ActivityScenario<CommunityHubActivity> scenario=ActivityScenario.launch(open)){
                 scenario.onActivity(a->{
                     View root=a.findViewById(android.R.id.content);
-                    for(String name:new String[]{"Avatar Frames","Entrance Effects","Chat Bubbles"}){
-                        assertTrue(root.findViewWithTag("collection353:"+name).performClick());
-                        android.widget.GridView grid=root.findViewWithTag("styles351");
-                        assertNotNull(grid);
-                        assertTrue(grid.getCount()>0);
-                        if("Chat Bubbles".equals(name))assertEquals(40,grid.getCount());
-                        a.onBackPressed();assertNull(root.findViewWithTag("styles351"));
-                    }
+                    for(String name:new String[]{"Avatar Frames","Entrance Effects","Chat Bubbles","Style Center"})
+                        assertNull(root.findViewWithTag("collection353:"+name));
+                    assertNotNull(root.findViewWithTag("collection353:Medal Wall"));
                     assertTrue(root.findViewWithTag("tab353:Visitors").performClick());
                     assertNotNull(match(a,"Profile Visitors",View.FIND_VIEWS_WITH_TEXT));
                 });
@@ -1452,25 +1449,76 @@ public class MeProfileNavigationTest {
             });
         }
     }
-    @Test public void backpackCategoryBack355(){
-        try(ActivityScenario<KingWardrobeActivity> scenario=ActivityScenario.launch(KingWardrobeActivity.class)){
-            scenario.onActivity(a->{
-                View root=a.findViewById(android.R.id.content);
-                root.findViewWithTag("Bubbles").performClick();
-                root.findViewWithTag("filter355:VIP").performClick();
-                root.findViewWithTag("extra355:Ride").performClick();
-                assertNull(root.findViewWithTag("styles351"));
-            });
+    @Test public void vipNumberCheck356() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            auth.signOut();Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS);
+            try(ActivityScenario<KingVipIdentityShopActivity> scenario=ActivityScenario.launch(KingVipIdentityShopActivity.class)){
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    EditText input=root.findViewWithTag("number356");
+                    input.setText("000001");assertFalse(root.findViewWithTag("check356").isEnabled());
+                    assertTrue(root.findViewWithTag("suggest356:192837").performClick());
+                    assertEquals("192837",input.getText().toString());
+                    assertTrue(root.findViewWithTag("check356").performClick());
+                });
+                until(scenario,"Server availability missing",a->{
+                    TextView result=a.findViewById(android.R.id.content).findViewWithTag("availability356");
+                    return result.getText().toString().startsWith("192837 · ");
+                });
+                scenario.recreate();
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    EditText input=root.findViewWithTag("number356");
+                    assertEquals("192837",input.getText().toString());
+                    assertNull(match(a,"Collectible frames",View.FIND_VIEWS_WITH_TEXT));
+                });
+            }
+        }finally{auth.signOut();}
+    }
+    @Test public void visitorListLoadsServerProfile356() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();FirebaseFirestore db=FirebaseFirestore.getInstance();
+        String login="owner"+java.util.UUID.randomUUID()+"@example.com",secret=java.util.UUID.randomUUID().toString();
+        try{
+            auth.signOut();
+            String owner=Tasks.await(auth.createUserWithEmailAndPassword(login,secret),30,TimeUnit.SECONDS).getUser().getUid();
+            HashMap<String,Object> profile=new HashMap<>();profile.put("uid",owner);profile.put("displayName","Host");
+            Tasks.await(db.collection("public_profiles").document(owner).set(profile),45,TimeUnit.SECONDS);
+            auth.signOut();
+            String peer=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            profile.put("uid",peer);profile.put("displayName","Visitor 356");
+            Tasks.await(db.collection("public_profiles").document(peer).set(profile),45,TimeUnit.SECONDS);
+            HashMap<String,Object> visit=new HashMap<>();visit.put("uid",peer);visit.put("name","Earlier name");
+            visit.put("visitedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+            Tasks.await(db.collection("public_profiles").document(owner).collection("visitors").document(peer).set(visit),45,TimeUnit.SECONDS);
+            auth.signOut();Tasks.await(auth.signInWithEmailAndPassword(login,secret),30,TimeUnit.SECONDS);
+            Intent page=new Intent(ApplicationProvider.getApplicationContext(),CommunityHubActivity.class).putExtra("tab","Visitors");
+            try(ActivityScenario<CommunityHubActivity> scenario=ActivityScenario.launch(page)){
+                until(scenario,"Current visitor name missing",a->match(a,"Visitor 356",View.FIND_VIEWS_WITH_TEXT)!=null);
+                scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag("refreshVisits356").performClick()));
+                until(scenario,"Refresh failed",a->a.findViewById(android.R.id.content).findViewWithTag("visit356:"+peer)!=null);
+                scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag("visit356:"+peer).isClickable()));
+            }
+        }finally{auth.signOut();}
+    }
+    @Test public void medalsReturn356(){
+        Intent page=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","medal_center");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(page)){
+            scenario.onActivity(a->assertTrue(a.findViewById(android.R.id.content).findViewWithTag("locked356").performClick()));
             scenario.recreate();
             scenario.onActivity(a->{
-                a.onBackPressed();
                 View root=a.findViewById(android.R.id.content);
-                assertTrue(root.findViewWithTag("Bubbles").isSelected());
-                assertTrue(root.findViewWithTag("filter355:VIP").isSelected());
-                android.widget.GridView grid=root.findViewWithTag("styles351");assertEquals(30,grid.getCount());
+                assertTrue(root.findViewWithTag("locked356").isSelected());
+                assertTrue(root.findViewWithTag("earned356").performClick());
+                assertTrue(root.findViewWithTag("earned356").isSelected());
+                assertTrue(row(root,"Daily Check-in").performClick());
+                a.onBackPressed();assertNotNull(root.findViewWithTag("earned356"));
             });
         }
     }
+
     @Test public void oldAndNewInviteText355(){
         for(String sep:new String[]{" ",": ","："}){
             String message="Join me on KING Plus • KING ID"+sep+"123456\n"+KingSocialShare992.APP_APK_URL;

@@ -27,15 +27,15 @@ import java.util.UUID;
  * precedes Diamond spending; only server transactions award these items.
  */
 public final class KingVipIdentityShopActivity extends Activity {
-    private final String[] colors={"gold","royal_blue","rose","emerald","violet","cyan"};
     private LinearLayout column;
     private EditText numberInput;
-    private TextView status,previewName,owned,priceNum,priceColor,balance;
-    private Button buyNumber,buyColor,claimOwnerNumber,cpAdmin236;
-    private String chosenColor="gold",uid="";
-    private boolean shopEnabled=false,requesting=false;
-    private long numberPrice=-1,colorPrice=-1;
-    private final int dark=0xff141126,gold=0xffffd54f;
+    private TextView status,owned,priceNum,balance,availability;
+    private Button buyNumber,claimOwnerNumber,cpAdmin236;
+    private String uid="";
+    private boolean shopEnabled,requesting,ownsId,verified,checking;
+    private int ticket;
+    private long coins=-1;
+    private final int dark=0xff141320,gold=0xffffda89;
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable card(){GradientDrawable d=new GradientDrawable();d.setColor(0xff282141);d.setCornerRadius(dp(14));return d;}
     private TextView label(String s,int size,int color,boolean strong){
@@ -46,118 +46,6 @@ public final class KingVipIdentityShopActivity extends Activity {
     private void row(TextView v){column.addView(v,new LinearLayout.LayoutParams(-1,-2));}
     private Button action(String s){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextColor(0xff231822);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));column.addView(b,new LinearLayout.LayoutParams(-1,dp(52)));return b;}
     private boolean accountOk(){FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();return u!=null&&uid.equals(u.getUid())&&!isFinishing()&&!isDestroyed();}
-    @Override public void onCreate(Bundle state){super.onCreate(state);
-        ScrollView scroll=new ScrollView(this);column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(14),dp(10),dp(14),dp(28));column.setBackgroundColor(dark);scroll.addView(column);setContentView(scroll);
-        TextView title=label("‹   👑 Royal Store",23,Color.WHITE,true);title.setOnClickListener(v->finish());row(title);
-        row(label("Unique VIP numbers and colored names. Ownership is permanent and tied to your KING account. Each purchase spends verified server Diamonds only.",13,0xffded5ec,false));
-        FirebaseUser signed=FirebaseAuth.getInstance().getCurrentUser();
-
-        if(signed!=null&&!signed.isAnonymous())uid=signed.getUid();
-        claimOwnerNumber=action("Claim owner VIP ID 000001");
-        claimOwnerNumber.setVisibility(android.view.View.GONE);
-        claimOwnerNumber.setOnClickListener(v->claimOwnerVipNumber());
-        cpAdmin236=action("Owner • Manage CP");
-        cpAdmin236.setVisibility(android.view.View.GONE);
-        cpAdmin236.setOnClickListener(v->manageCP236("settings"));
-        if(accountOk())refreshOwnerAccess(signed);
-        owned=label("My VIP identity: verifying server…",14,gold,true);row(owned);
-        balance=label("💎 Wallet: loading…",13,Color.WHITE,true);row(balance);
-        status=label("Checking store…",14,gold,false);row(status);
-        row(label("VIP ID • ₹2,500 onwards\nOne per account. 000001 reserved. ₹1 = 10 wallet Diamonds.",15,Color.WHITE,true));
-        numberInput=new EditText(this);numberInput.setHint("6 digits");numberInput.setHintTextColor(0xffabaaba);
-        numberInput.setTextColor(Color.WHITE);numberInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        numberInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});row(numberInput);
-        priceNum=label("Enter a number",15,gold,true);row(priceNum);
-        buyNumber=action("Check availability");
-        numberInput.addTextChangedListener(new android.text.TextWatcher(){
-            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-            public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(android.text.Editable s){
-                int n=KingShop247.number(s.toString());
-                priceNum.setText(n>0?KingShop247.price(n):s.length()==6?"Reserved":"Enter a number");updateButtons();
-            }
-        });
-        android.widget.HorizontalScrollView strip=new android.widget.HorizontalScrollView(this);
-        LinearLayout samples=new LinearLayout(this);strip.addView(samples);column.addView(strip);
-        for(String code:"111111 222222 333333 444444 555555 666666 777777 888888 999999 000002 000003 000011 000012 123456 121212 123123 112233 192837".split(" ")){
-            TextView chip=label(code+"\n₹"+KingShop247.number(code),15,gold,true);
-            chip.setBackground(card());chip.setOnClickListener(v->numberInput.setText(code));samples.addView(chip);
-        }
-        buyNumber.setOnClickListener(v->{
-            String code=numberInput.getText().toString();
-            if(!accountOk()||KingShop247.number(code)==0||requesting)return;
-            FirebaseFirestore.getInstance().collection("king_vip_number_registry").document(code).get(Source.SERVER)
-             .addOnSuccessListener(this,d->{
-                 if(!accountOk()||!code.equals(numberInput.getText().toString()))return;
-                 if(d.exists())numberInput.setError("Already taken");
-                 else buy("vip_number",code,code,KingShop247.number(code));
-             }).addOnFailureListener(this,e->numberInput.setError("Unable to check availability"));
-        });
-        row(label("Collectible frames",19,gold,true));
-        LinearLayout pair=null;
-        for(int i=0;i<KingShop247.frames.length;i++){
-            if(i%2==0){pair=new LinearLayout(this);column.addView(pair,new LinearLayout.LayoutParams(-1,-2));}
-            final int k=i;
-            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
-            tile.setBackground(card());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
-            lp.setMargins(dp(3),dp(4),dp(3),dp(4));pair.addView(tile,lp);
-            TextView face=label("♛",32,gold,true);face.setGravity(Gravity.CENTER);face.setForeground(new KingShop247.Ring(i));
-            tile.addView(face,new LinearLayout.LayoutParams(dp(106),dp(106)));
-            TextView caption=label("",13,Color.WHITE,true);caption.setGravity(Gravity.CENTER);tile.addView(caption);
-            chips.put(KingShop247.frames[k],caption);
-            tile.setOnClickListener(v->buy("paid_frame",KingShop247.frames[k],KingShop247.titles[k],KingShop247.amounts[k]));
-        }
-        row(label("Name colors & live effects",18,gold,true));
-        previewName=label("KING Plus",23,gold,true);previewName.setGravity(Gravity.CENTER);previewName.setBackground(card());row(previewName);
-        for(int i=0;i<KingShop247.names.length;i++){
-            final int k=i;String key=KingShop247.names[i];
-            TextView chip=label("",15,Color.WHITE,true);chip.setBackground(card());row(chip);chips.put(key,chip);
-            KingShop247.paint(chip,key);
-            chip.setOnClickListener(v->{KingShop247.paint(previewName,key);buy("name_color",key,KingShop247.labels[k],KingShop247.prices[k]);});
-        }
-        row(label("Fonts included with a name color",16,gold,true));
-        for(String f:new String[]{"Default","Serif","Script","Monospace","Condensed"}){
-            TextView sample=label("KING Plus   •   "+f,18,Color.WHITE,true);
-            sample.setTypeface(KingVipIdentityStyle.font(f));row(sample);
-            sample.setOnClickListener(v->{
-                previewName.setTypeface(KingVipIdentityStyle.font(f));
-                if(!accountOk()||!hasColor||requesting){toast("A verified name color is required");return;}
-                new android.app.AlertDialog.Builder(this).setTitle("Use "+f+"?").setNegativeButton("Cancel",null)
-                    .setPositiveButton("Save",(d,w)->{
-                        if(!accountOk())return;
-                        Map<String,Object> args=new HashMap<>();args.put("action","font");args.put("name",f);
-                        FirebaseFunctions.getInstance().getHttpsCallable("cosmeticRewards237").call(args)
-                          .addOnSuccessListener(this,r->toast("Font saved")).addOnFailureListener(this,e->toast("Font unavailable"));
-                    }).show();
-            });
-        }
-        updateButtons();
-        if(!accountOk()){owned.setText("Sign in to buy");balance.setText("");status.setText("Preview only");return;}
-        KingLive247.watch(status,"king_vip_style_catalog/current",d->{
-            shopEnabled=d!=null&&Boolean.TRUE.equals(d.get("enabled"))&&"verified_diamonds".equals(d.get("paymentMode"));
-            status.setText(shopEnabled?"Verified wallet • store open":"Preview only • payments unavailable");updateButtons();
-        });
-        KingLive247.watch(balance,"wallets/"+uid,d->balance.setText(d!=null&&d.get("coins") instanceof Long?"💎 "+d.getLong("coins"):"Wallet unavailable"));
-        KingLive247.watch(owned,"king_vip_identity_grants/"+uid,d->{
-            inventory.clear();hasColor=false;ownsId=false;
-            if(d==null){owned.setText("Verifying inventory…");updateButtons();return;}
-            for(String field:new String[]{"ownedColors","ownedFrames"})if(d.get(field) instanceof java.util.List)
-                for(Object k:(java.util.List<?>)d.get(field))if(k instanceof String)inventory.add((String)k);
-            String id=d.getString("vipNumber"),color=d.getString("nameColor");
-            if("000001".equals(id)&&uid.equals(d.get("uid"))){
-                java.util.Collections.addAll(inventory,KingShop247.frames);
-                java.util.Collections.addAll(inventory,KingShop247.names);
-                color="mixed";
-            }
-            ownsId=KingVipIdentityStyle.validNumber(id);hasColor=KingVipIdentityStyle.color(color)!=0;
-            owned.setText((ownsId?"VIP "+id+"  •  ":"")+KingVipIdentityStyle.colorLabel(color)+"  •  "+inventory.size()+" styles owned");
-            KingVipIdentityStyle.applyGrant(d,previewName,null);updateButtons();
-        });
-    }
-    private final Map<String,TextView> chips=new HashMap<>();
-    private final java.util.Set<String> inventory=new java.util.HashSet<>();
-    private boolean hasColor,ownsId;
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private void manageCP236(String action){
         if(!accountOk())return;
@@ -179,7 +67,7 @@ public final class KingVipIdentityShopActivity extends Activity {
             if(!accountOk()||claimOwnerNumber==null)return;
             boolean admin=Boolean.TRUE.equals(token.getClaims().get("admin"));
             cpAdmin236.setVisibility(admin?android.view.View.VISIBLE:android.view.View.GONE);
-            claimOwnerNumber.setVisibility(admin?android.view.View.VISIBLE:android.view.View.GONE);
+            claimOwnerNumber.setVisibility(admin&&!ownsId?android.view.View.VISIBLE:android.view.View.GONE);
         });
     }
     private void claimOwnerVipNumber(){
@@ -190,40 +78,119 @@ public final class KingVipIdentityShopActivity extends Activity {
             .addOnSuccessListener(result->{if(!accountOk())return;requesting=false;status.setText("Owner VIP ID 000001 confirmed by server");updateButtons();})
             .addOnFailureListener(error->{if(!accountOk())return;requesting=false;claimOwnerNumber.setEnabled(true);updateButtons();status.setText("Owner ID not granted: "+String.valueOf(error.getLocalizedMessage()));});
     }
-    private void updateButtons(){
-        buyNumber.setEnabled(accountOk()&&shopEnabled&&!requesting&&!ownsId&&KingShop247.number(numberInput.getText().toString())>0);
-        claimOwnerNumber.setEnabled(!requesting);
-        for(int j=0;j<2;j++){
-            String[] keys=j==0?KingShop247.names:KingShop247.frames;
-            for(int k=0;k<keys.length;k++){
-                TextView chip=chips.get(keys[k]);if(chip==null)continue;
-                chip.setText((j==0?KingShop247.labels[k]+"   ":KingShop247.titles[k]+"\n")+
-                    (inventory.contains(keys[k])?"Owned • Wear":KingShop247.price(j==0?KingShop247.prices[k]:KingShop247.amounts[k])));
-            }
-        }
-    }
-    private void buy(String product,String key,String title,int inr){
-        if(requesting||inr<=0)return;
-        boolean frame="paid_frame".equals(product),number="vip_number".equals(product),equip=inventory.contains(key);
-        android.app.AlertDialog.Builder confirm=new android.app.AlertDialog.Builder(this).setTitle(title)
-            .setMessage(equip?"Wear this owned style for free?":KingShop247.price(inr)+"\n\n"+(!accountOk()?"Sign in to purchase.":!shopEnabled?"Purchases unavailable.":"Pay "+(inr*10)+" verified wallet Diamonds?"))
-            .setNegativeButton("Cancel",null);
-        TextView sample=label(frame?"♛":"KING Plus",26,gold,true);sample.setGravity(Gravity.CENTER);
-        sample.setBackgroundColor(dark);sample.setMinHeight(dp(128));
-        if(frame)sample.setForeground(new KingShop247.Ring(java.util.Arrays.asList(KingShop247.frames).indexOf(key)));
-        else if(!number)KingShop247.paint(sample,key);
-        if(!number)confirm.setView(sample);
-        if(accountOk()&&(equip||shopEnabled))confirm.setPositiveButton(equip?"Wear":"Confirm",(dialog,which)->{
-            if(!accountOk()||requesting||(!shopEnabled&&!equip))return;
-            requesting=true;updateButtons();
-            Map<String,Object> payload=new HashMap<>();payload.put("product",product);
-            payload.put("action",equip?"equip":"buy");payload.put("expectedCost",inr*10);
-            payload.put(number?"number":frame?"frame":"color",key);
-            payload.put("requestId",UUID.randomUUID().toString().replace("-",""));
-            FirebaseFunctions.getInstance().getHttpsCallable("buyVipIdentity").call(payload)
-                .addOnCompleteListener(result->{if(!accountOk())return;requesting=false;updateButtons();
-                    toast(result.isSuccessful()?title+" • Applied":"Check wallet and inventory • "+result.getException().getLocalizedMessage());});
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(dark);
+        column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(18),dp(12),dp(18),dp(32));sc.addView(column);setContentView(sc);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sc,(v,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                |androidx.core.view.WindowInsetsCompat.Type.displayCutout()|androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setPadding(safe.left,safe.top,safe.right,safe.bottom);return insets;
         });
-        confirm.show();
+        TextView title=label("‹   VIP numbers",22,Color.WHITE,true);title.setOnClickListener(v->finish());row(title);
+        FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+        if(user!=null)uid=user.getUid();
+        boolean permanent=user!=null&&!user.isAnonymous();
+        owned=label("Checking your VIP number…",18,gold,true);owned.setBackground(card());row(owned);
+        balance=label("Checking wallet…",14,Color.WHITE,false);row(balance);
+        status=label("Checking store…",13,0xffcecadf,false);row(status);
+        numberInput=new EditText(this);numberInput.setTag("number356");numberInput.setHint("000000");
+        numberInput.setTextColor(Color.WHITE);numberInput.setTextSize(28);numberInput.setLetterSpacing(.18f);
+        numberInput.setGravity(Gravity.CENTER);numberInput.setBackground(card());numberInput.setMinHeight(dp(68));
+        numberInput.setSingleLine(true);numberInput.setHintTextColor(0xffaaa5ba);
+        numberInput.setInputType(InputType.TYPE_CLASS_NUMBER);numberInput.setContentDescription("Six-digit VIP number");
+        numberInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});row(numberInput);
+        priceNum=label("Enter six digits or choose a number below",14,gold,true);priceNum.setTag("quote356");row(priceNum);
+        availability=label("",14,Color.WHITE,false);availability.setTag("availability356");row(availability);
+        buyNumber=action("Check availability");buyNumber.setTag("check356");buyNumber.setOnClickListener(v->check356());
+        numberInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        numberInput.setOnEditorActionListener((v,action,event)->{if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)return false;check356();return true;});
+        numberInput.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                ticket++;checking=false;numberInput.setError(null);availability.setText("");
+                int n=KingShop247.number(s.toString());
+                priceNum.setText(n>0?KingShop247.price(n):s.length()==6?"Reserved number":"Enter six digits");
+                updateButtons();
+            }
+        });
+        row(label("One permanent number per account. Availability is confirmed again at purchase.",13,0xffcac7db,false));
+        row(label("Suggested numbers",17,Color.WHITE,true));
+        LinearLayout line=null;int index=0;
+        for(String code:"111111 222222 333333 444444 555555 666666 777777 888888 999999 000002 000003 000011 000012 123456 121212 123123 112233 192837".split(" ")){
+            if(index++%2==0){line=new LinearLayout(this);column.addView(line);}
+            TextView item=label(code+"\n"+String.format(java.util.Locale.US,"%,d diamonds",10*KingShop247.number(code)),14,gold,true);
+            item.setTag("suggest356:"+code);item.setBackground(card());item.setGravity(Gravity.CENTER);
+            item.setOnClickListener(v->{if(!requesting){numberInput.setText(code);numberInput.setSelection(6);sc.smoothScrollTo(0,0);}});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(4),dp(4),dp(4),dp(4));line.addView(item,lp);
+        }
+        claimOwnerNumber=action("Claim owner VIP ID 000001");claimOwnerNumber.setVisibility(android.view.View.GONE);
+        claimOwnerNumber.setOnClickListener(v->claimOwnerVipNumber());
+        cpAdmin236=action("Owner • Manage CP");cpAdmin236.setVisibility(android.view.View.GONE);
+        cpAdmin236.setOnClickListener(v->manageCP236("settings"));
+        if(state!=null)numberInput.setText(state.getString("number",""));
+        updateButtons();
+        if(!permanent){owned.setText("Sign in to buy a VIP number");balance.setText("");status.setText(accountOk()?"You can check availability.":"Sign in to check availability.");return;}
+        refreshOwnerAccess(user);
+        KingLive247.watch(status,"king_vip_style_catalog/current",d->{
+            shopEnabled=d!=null&&Boolean.TRUE.equals(d.get("enabled"))&&"verified_diamonds".equals(d.get("paymentMode"));
+            status.setText(shopEnabled?"Purchases use wallet diamonds":"Purchases unavailable · You can still check numbers");
+        });
+        KingLive247.watch(balance,"wallets/"+uid,d->{
+            coins=d!=null&&d.get("coins") instanceof Number?((Number)d.get("coins")).longValue():-1;
+            balance.setText(coins<0?"Wallet unavailable":String.format(java.util.Locale.US,"Wallet   %,d diamonds",coins));
+        });
+        KingLive247.watch(owned,"king_vip_identity_grants/"+uid,d->{
+            verified=d!=null;String id=verified?d.getString("vipNumber"):null;
+            ownsId=KingVipIdentityStyle.validNumber(id);
+            owned.setText(!verified?"Verifying account…":ownsId?"Your VIP ID    "+id:"Choose your VIP number");
+            if(ownsId)claimOwnerNumber.setVisibility(android.view.View.GONE);
+        });
+    }
+    @Override protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);state.putString("number",numberInput.getText().toString());
+    }
+    private void updateButtons(){
+        boolean enabled=accountOk()&&!checking&&!requesting&&KingShop247.number(numberInput.getText().toString())>0;
+        buyNumber.setText(requesting?"Confirming purchase…":checking?"Checking…":"Check availability");
+        buyNumber.setEnabled(enabled);buyNumber.setAlpha(enabled?1f:.55f);numberInput.setEnabled(!requesting);
+        claimOwnerNumber.setEnabled(!requesting);
+    }
+    private void check356(){
+        String code=numberInput.getText().toString();int price=KingShop247.number(code);
+        if(!accountOk()||price<=0||checking||requesting)return;
+        int token=++ticket;checking=true;availability.setText("Checking "+code+"…");updateButtons();
+        FirebaseFirestore.getInstance().collection("king_vip_number_registry").document(code).get(Source.SERVER)
+            .addOnCompleteListener(task->{
+                if(token!=ticket||!accountOk())return;
+                checking=false;updateButtons();
+                if(!task.isSuccessful()){availability.setText("Could not check · Retry online");return;}
+                if(task.getResult().exists()){availability.setText(code+" · Already taken");return;}
+                String reason=ownsId?"You already own a VIP ID.":!verified?"A verified account is required.":!shopEnabled?"Purchases are closed.":coins<0?"Check your wallet.":coins<price*10?"Insufficient diamonds.":"";
+                availability.setText(code+" · Available  "+reason);
+                if(!reason.isEmpty())return;
+                new android.app.AlertDialog.Builder(this).setTitle("Buy VIP ID "+code+"?")
+                    .setMessage("Permanent · One per account\n\nCost   "+price*10+" diamonds\nBalance after purchase   "+(coins-price*10))
+                    .setNegativeButton("Cancel",null).setPositiveButton("Confirm purchase",(d,w)->{
+                        if(token!=ticket||!accountOk()||ownsId||!verified||!shopEnabled||coins<price*10||requesting){
+                            availability.setText("Account or price changed · Check again");return;
+                        }
+                        requesting=true;updateButtons();
+                        Map<String,Object> payload=new HashMap<>();payload.put("product","vip_number");
+                        payload.put("action","buy");payload.put("expectedCost",price*10);payload.put("number",code);
+                        payload.put("requestId",UUID.randomUUID().toString().replace("-",""));
+                        FirebaseFunctions.getInstance().getHttpsCallable("buyVipIdentity").call(payload).addOnCompleteListener(result->{
+                            if(!accountOk())return;
+                            requesting=false;updateButtons();
+                            Object raw=result.isSuccessful()?result.getResult().getData():null;
+                            boolean ok=raw instanceof Map&&Boolean.TRUE.equals(((Map<?,?>)raw).get("ok"))&&code.equals(((Map<?,?>)raw).get("selection"));
+                            if(ok)ownsId=true;
+                            availability.setText(ok?"VIP ID "+code+" confirmed":"Purchase not confirmed. Check your VIP ID and wallet before retrying.");
+                        });
+                    }).show();
+            });
     }
 }

@@ -8,7 +8,7 @@ gradle = (root / "app/build.gradle").read_text()
 
 drawer = main[main.index("private void sideMenu()") : main.index("private void openDeepFlow810(")]
 for item in (
-    "Square / Moments", "Coin Mall", "Data Center", "Style Center",
+    "Square / Moments", "Coin Mall", "Data Center", "Medal Wall",
     "VIP Level", "SVIP Level", "Family",
     "User Level Center", "Wallet", "Web Diamond Recharge",
     "Gift Wall / Share Gift", "Social Media", "Invite Friends",

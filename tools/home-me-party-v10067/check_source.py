@@ -232,17 +232,17 @@ assert 'whereGreaterThanOrEqualTo("createdAt",since)' in party and 'Unique gift 
 assert 'Latest 200 events only' in party and 'Recorded paid gift value' in party
 wardrobe=(java/'KingWardrobeActivity.java').read_text()
 assert 'm.put("vipLevel"' not in wardrobe and 'm.put("vipPoints"' not in wardrobe
-assert 'Cloud sync failed. Previous equipped item retained.' in wardrobe
-print('PASS Party direct controls, bounded current-day room stats and entitlement-safe cosmetic sync')
-
-assert 'me.getIdToken(true).continueWithTask' in wardrobe
-assert 'getHttpsCallable("cosmeticRewards237").call()' in wardrobe
-assert 'Boolean.TRUE.equals(data.get("ownerCatalog"))' in wardrobe
-assert 'Boolean.TRUE.equals(data.get("ok"))' in wardrobe
-assert 'getHttpsCallable("cosmeticRewards237").call(m)' in wardrobe
-assert 'm.put("action","equipSingle")' in wardrobe and 'm.put("field",field)' in wardrobe
-assert '(!unlocked&&(!ownerCatalog||obtainedOnly))' in wardrobe
-assert 'number(data.get("activityLevel"),1)' in wardrobe and 'number(data.get("vipLevel"),0)' in wardrobe
+picker356=(java/'KingStyleShelf351.java').read_text()
+styles356=(java/'KingPublicStyle323.java').read_text()
+assert 'putExtra("route","style_center")' in wardrobe
+assert 'KingPublicStyle323.save(' in picker356 and 'if(task.isSuccessful())' in picker356
+assert 'if(!current(uid)||!allowed(field,name))' in styles356
+assert 'tx.set(ref,update,SetOptions.merge())' in styles356
+assert 'update.put(key(field),name)' in styles356 and 'update.put("vipLevel"' not in styles356
+assert 'if(!current(uid))throw' in styles356
+assert 'if(items.isEmpty())' in picker356 and 'grid.setAdapter(adapter)' in picker356
+assert 'TYPES={"Frames","Entrances","Bubbles"}' in picker356
+assert 'if(!current()||saving||!ready||selection==null)return;' in picker356
 reward=(root/'functions/cosmetic-rewards237.js').read_text()
 assert 'levelFromVerifiedSpend(raw)' in reward and 'levelFor(xp)' in reward
 assert 'if(!allowed(field,name))' in reward
@@ -567,7 +567,7 @@ assert 'finishRoomTemplate215(name);' in party and 'if(activeActionVisit187(visi
 assert 'saveRoomValue215("announcement",notice940,()->addEvent("notice"' in party
 assert 'tx.update(ref,"queueEnabled",next,"updatedAt",FieldValue.serverTimestamp());' in party
 _vip215=(java/'KingVipVisualActivity.java').read_text()
-assert 'openVipBenefit215(benefit)' in _vip215 and 'KingRecharge974Activity.class' in _vip215
+assert 'openVipBenefit215' not in _vip215 and 'KingRecharge974Activity.class' in _vip215
 assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowActivity.java').read_text()
 
 
@@ -575,13 +575,10 @@ assert 'toast("Local login history cleared");render();' in (java/'KingDeepFlowAc
 _deep_confirmed=(java/'KingDeepFlowActivity.java').read_text()
 _shop=_deep_confirmed.split('private void privilegeShop()',1)[1].split('private void vipCenter()',1)[0]
 assert 'KingVipIdentityShopActivity.class' in _shop
-assert 'if(!ownerCatalog&&("Frames".equals(c)||"Room Frame".equals(c)))continue' not in wardrobe
-assert 'if(("All".equals(category)||"Frames".equals(category)))' in wardrobe
 assert 'KingVipIdentityShopActivity.class' not in wardrobe
-assert 'earned||(verifiedCollection&&gifted(field,name))' in wardrobe and 'Boolean.TRUE.equals(data.get("ownerCatalog"))' in wardrobe
 assert "request.auth.token?.admin===true" in reward and "g.get('uid')===uid" in reward and "g.get('vipNumber')==='000001'" in reward
 assert "eligible(key,value,60,30)" in reward and "request.auth.token?.admin===true" in reward
-assert 'tierStyles(body,target)' in _vip215 and 'KingEntranceView' in _vip215
+assert 'tierStyles(body,target)' in _vip215 and 'KingStyleShelf351' not in _vip215 and 'extra249(' not in _vip215
 assert 'syncCosmetics()' not in _deep_confirmed
 _wish=_deep_confirmed.split('private void giftWish()',1)[1].split('private void giftLucky()',1)[0]
 assert 'db.runTransaction(tx->' in _wish and 'tx.get(wishRef);tx.set(wishRef,data)' in _wish
@@ -604,7 +601,6 @@ assert _privacy.count('db.runTransaction(tx->')>=2
 assert '.whereEqualTo("ownerUid",owner).whereEqualTo("targetUid",target)' in _privacy
 assert 'if(!uid.equals(existing.getString("ownerUid")))' in _privacy
 _wardrobe=(java/'KingWardrobeActivity.java').read_text()
-assert 'getHttpsCallable("cosmeticRewards237").call(m)' in _wardrobe
 assert 'db.runTransaction(tx->' not in _wardrobe
 assert 'db.runTransaction(async tx=>' in reward and 'tx.set(profile,updates,{merge:true})' in reward and 'if(action===\'equip\'&&set&&eligible(field,name,ownerCatalog?60:activityLevel,ownerCatalog?30:vipLevel))' in reward
 assert "if(!allowed(field,name))" in reward
@@ -785,17 +781,16 @@ assert 'if(publicDuo223())options287.setPositiveButton("2-person Mic"' in party
 print('PASS acknowledged owner entry seat, English arrival and consent-based voice recovery')
 
 # Separate the purchase catalog from earned/gifted rewards; independent selection.
-assert 'My Backpack' in wardrobe and 'Use this item' in wardrobe
+assert 'Use this item' in picker356 and 'Remove' in picker356 and 'openExtra355' not in wardrobe
 assert 'Apply matching set' not in wardrobe
 assert 'KingVipIdentityShopActivity.class' not in wardrobe
-assert 'm.put("action","equipSingle")' in wardrobe
 assert "action==='equip'||action==='equipSingle'" in reward
 assert "if(action==='equip'&&set&&eligible" in reward
 assert "matchingSets:action!=='equipSingle'" in reward
 assert "action==='equipSingle'&&field==='equippedFrame'" in reward
 assert "tx.update(grant,{paidFrame:'',updatedAt:stamp()})" in reward
 assert 'Royal Store' in (java/'MainActivity.java').read_text()
-assert 'My Backpack' in _deep_confirmed and 'KingVipIdentityShopActivity.class' in _shop
+assert 'My Backpack' not in _deep_confirmed and 'KingVipIdentityShopActivity.class' in _shop
 print('PASS distinct Royal Store and reward backpack with single-item server-authorized equipment')
 
 # Reference-style Party composer plus sheet; no reparenting existing room views.
@@ -908,9 +903,6 @@ assert 'svipRank(name)>0' in vip_decoder and 'svip298/pack' in vip_decoder
 print('PASS ten SVIP GIF assets with existing ownership IDs and distinct cache keys')
 
 # V310: keep free starter previews available on cloud failure without granting premium selections.
-assert 'verifiedCollection&&gifted(field,name)' in wardrobe
-assert 'Reward service unavailable. Free items are visible' in wardrobe
-assert 'PAGE_SIZE=12' in wardrobe
 assert 'row.avatar.setCosmeticFrame(roomFrame241(uid))' in party
 assert 'KingWelcomeGif294.decodeBytes(raw)' in (java/'KingEntranceView.java').read_text()
 print('PASS bounded cosmetic previews, fail-closed premium ownership and Party DP rendering')
@@ -932,3 +924,15 @@ assert 'KingHuntReview315.isCompleted(num(item,"round",-1),demoClock313())' in h
 assert 'KingHuntReview315.matches' in hunt275 and 'KingHuntReview315.netMatches' in hunt275
 assert 'latest-KingHuntDemo313.FIRST_ROUND+1' in review315
 print('PASS Hunt completed-only archive lookup, net filters and persistent draw lock')
+
+style_page356=_deep_confirmed.split('private void styles349()',1)[1].split('private void privilegePack()',1)[0]
+assert style_page356.count('styleRow351(')==3
+for tab in ('"Frames"','"Entrances"','"Bubbles"'): assert tab in style_page356
+for removed in ('"Mic Wave"','"Ride"','"Gift Banner"','"Room Frame"','"Profile Card"','"Badges"'):
+    assert removed not in style_page356 and removed not in wardrobe
+store356=(java/'KingVipIdentityShopActivity.java').read_text()
+assert 'collectible frames' not in store356.lower() and 'buyVipIdentity' in store356
+assert 'king_vip_number_registry' in store356 and 'Source.SERVER' in store356
+assert 'payload.put("expectedCost",price*10)' in store356 and 'Confirm purchase' in store356
+assert 'KingStyleShelf351' not in (java/'CommunityHubActivity.java').read_text()
+print('PASS single style picker, verified VIP number checkout, no secondary reward selectors')

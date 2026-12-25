@@ -1679,13 +1679,13 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Style Center","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms","Gift Catalog","Gift History"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Medal Wall","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms","Gift Catalog","Gift History"};
         String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰","👑","🧱","✉","♡","🕘","⭐","🎁","🧾"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
             ()->openDeepFlow810("coin_mall"),
             ()->openDeepFlow810("data_center"),
-            ()->openDeepFlow810("style_center"),
+            ()->openDeepFlow810("medal_center"),
             ()->startActivity(new Intent(this,KingVipVisualActivity.class)),
             ()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),
             ()->openCommunityHub700("Family"),
@@ -1710,8 +1710,17 @@ public class MainActivity extends Activity {
         };
         ScrollView scroll=new ScrollView(this);LinearLayout drawer=new LinearLayout(this);drawer.setOrientation(LinearLayout.VERTICAL);drawer.setPadding(dp(14),dp(20),dp(10),dp(20));drawer.setBackgroundColor(Color.WHITE);scroll.addView(drawer);
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
-        for(int i=0;i<items.length;i++){final int k=i;TextView row=new TextView(this);row.setText(items[i]);row.setCompoundDrawablePadding(dp(14));
-            row.setCompoundDrawables(new KingMeIcon349(items[i],0xff8d5c19,dp(22)),null,null,null);row.setTextSize(15);row.setTextColor(0xff222222);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),0,0,0);row.setOnClickListener(v->{dialog.dismiss();KingSafe.run(this,"drawer:"+items[k],actions[k]);});drawer.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));}
+        TextView heading= new TextView(this);heading.setText("My account");heading.setTextColor(0xff211d2e);
+        heading.setTextSize(22);heading.setTypeface(null,Typeface.BOLD);heading.setPadding(dp(8),dp(6),0,dp(14));drawer.addView(heading);
+        for(int i=0;i<items.length;i++){
+            String group=i==0?"PROFILE & PROGRESS":i==8?"WALLET & GIFTS":i==11?"CONNECTIONS":i==13?"SETTINGS & HELP":i==17?"MORE":null;
+            if(group!=null){
+                TextView section=new TextView(this);section.setText(group);section.setTextSize(11);section.setLetterSpacing(.09f);
+                section.setTextColor(0xff736a82);section.setPadding(dp(8),dp(14),0,dp(6));drawer.addView(section);
+            }
+            final int k=i;TextView row=new TextView(this);row.setText(items[i]);row.setBackground(KingMeIcon349.card(dp(12),false));row.setCompoundDrawablePadding(dp(14));
+            row.setCompoundDrawables(new KingMeIcon349(items[i],0xff8d5c19,dp(22)),null,null,null);row.setTextSize(15);row.setTextColor(0xff222222);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),0,0,0);row.setOnClickListener(v->{dialog.dismiss();KingSafe.run(this,"drawer:"+items[k],actions[k]);});row.setMinHeight(dp(54));row.setPadding(dp(12),dp(9),dp(8),dp(9));
+            LinearLayout.LayoutParams lp356=new LinearLayout.LayoutParams(-1,-2);lp356.bottomMargin=dp(4);drawer.addView(row,lp356);}
         dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.LEFT|Gravity.TOP);w.setLayout((int)(getResources().getDisplayMetrics().widthPixels*.82f),-1);}});dialog.show();
     }
 
@@ -1722,7 +1731,7 @@ public class MainActivity extends Activity {
         if(action==null||firebaseAuth==null||firebaseAuth.getCurrentUser()==null)return false;
         switch(action){
             case "edit_profile":editProfile();return true;
-            case "profile_visitors":profile();showProfileVisitors940();return true;
+            case "profile_visitors":profile();openCommunityHub700("Visitors");return true;
             case "profile_about":if(!returnToOptions350())profile();profileAboutPage();return true;
             case "profile_gallery":if(!returnToOptions350())profile();galleryPage();return true;
             case "profile_videos":profile();videoPage();return true;
@@ -2324,15 +2333,15 @@ public class MainActivity extends Activity {
         addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{()->openDeepFlow810("wallet"),()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
         addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Royal Store","Settings","Privacy & Safety"},new Runnable[]{()->openDeepFlow810("gift_history"),()->startActivity(new Intent(this,KingVipIdentityShopActivity.class)),()->openDeepFlow810("settings"),this::privacySafetyPage});
         addMeSectionHeader100155(content,"Social & profile");
-        addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Backpack","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),this::backpackPage,()->openDeepFlow810("data_center"),()->openDeepFlow810("help")});
+        addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Recent rooms","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),()->showMeRoomHistory9981("recent"),()->openDeepFlow810("data_center"),()->openDeepFlow810("help")});
 
         addMeSectionHeader100155(content,"Activity & rewards");
         addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","SVIP","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),()->openDeepFlow810("discover_center")});
         addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Invite friends","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::shareMyIssuedKingId9998,()->openCommunityHub700("Moments")});
-        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","Style Center","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("style_center"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("party_tools")});
+        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","My requests","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("report_history"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("party_tools")});
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingMeIcon349.card(dp(14),false));TextView fi=new TextView(this);KingMeIcon349.set(fi,"Family",false);fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         LinearLayout activityLinks=new LinearLayout(this);activityLinks.setBaselineAligned(false);
-        profileVisitorsChip940=activityLink349(activityLinks,"Visitors",this::showProfileVisitors940);
+        profileVisitorsChip940=activityLink349(activityLinks,"Visitors",()->openCommunityHub700("Visitors"));
         final String tab="Liked";profileLikesChip10088=activityLink349(activityLinks,"Liked",()->openCommunityHub700(tab));
         activityLink349(activityLinks,"Collection",()->openCommunityHub700("Collection"));
         content.addView(activityLinks,new LinearLayout.LayoutParams(-1,-2));

@@ -15,7 +15,7 @@ for item in (
     "Account & status", "Agency & Agent Recharge", "User Level Center", "VIP Level",
     "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
-    "Profile Center", "My Gallery", "Followers & Friends", "My Backpack", "Notifications",
+    "Profile Center", "My Gallery", "Followers & Friends", "Style Center", "Notifications",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
     "Royal Store", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
