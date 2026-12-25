@@ -60,7 +60,8 @@ public class KingWardrobeActivity extends Activity {
         // Backpack is private to the signed-in user; only verified owner can browse all.
         obtainedOnly=true;
         if("All".equals(category))category=getIntent().getBooleanExtra("manageRoom",false)?"Room Frame":"Frames";
-        if(b!=null)restoredStyle=b.getString("style351");
+        if(b!=null){restoredStyle=b.getString("style351");state355=b.getBundle("state355");
+            returnCategory355=b.getString("return355");pageIndex=b.getInt("page355",0);}
         render();
     }
 
@@ -153,7 +154,27 @@ public class KingWardrobeActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         out.putString("currentCategory",shelf==null?category:shelf.category());
-        if(shelf!=null)out.putString("style351",shelf.selected());
+        out.putString("style351",shelf==null?restoredStyle:shelf.selected());
+        out.putBundle("state355",shelf==null?state355:shelf.snapshot355());
+        out.putString("return355",returnCategory355);out.putInt("page355",pageIndex);
+    }
+    private Bundle state355;
+    private String returnCategory355;
+    private void openExtra355(String next){
+        if(saving){toast("Saving changes…");return;}
+        if(shelf!=null){
+            returnCategory355=shelf.category();restoredStyle=shelf.selected();state355=shelf.snapshot355();
+        }
+        shelf=null;category=next;pageIndex=0;
+        loading=true;status="Loading collection…";render();loadCollection();
+    }
+    @Override public void onBackPressed(){
+        if(returnCategory355!=null&&!styles()){
+            if(saving){toast("Saving changes…");return;}
+            ++saveRevision323;category=returnCategory355;returnCategory355=null;shelf=null;
+            render();return;
+        }
+        super.onBackPressed();
     }
     private void showShelf(){
         if(shelf!=null)return;
@@ -165,11 +186,12 @@ public class KingWardrobeActivity extends Activity {
         LinearLayout list=new LinearLayout(this);more.addView(list);
         for(String c:new String[]{"Ride","Profile Card","Mic Wave","Gift Banner","Room Frame","Badges"}){
             TextView action=tv(c+"  ›",13,0xffffda94,true);action.setGravity(Gravity.CENTER);
-            action.setOnClickListener(v->{category=c;shelf=null;pageIndex=0;loadCollection();});
+            action.setTag("extra355:"+c);action.setOnClickListener(v->openExtra355(c));
             list.addView(action,-2,dp(44));
         }
         page.addView(more);
         shelf=new KingStyleShelf351(this,category,restoredStyle);restoredStyle=null;
+        shelf.restore355(state355);state355=null;
         page.addView(shelf,new LinearLayout.LayoutParams(-1,0,1));setContentView(page);
         ViewCompat.setOnApplyWindowInsetsListener(page,(v,insets)->{Insets area=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());v.setPadding(area.left,area.top,area.right,area.bottom);return insets;});
         ViewCompat.requestApplyInsets(page);
@@ -198,7 +220,7 @@ public class KingWardrobeActivity extends Activity {
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(BG);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(12),dp(10),dp(12),dp(24));sc.addView(body);
         itemRow=null;itemCount=0;catalogSeen=0;pendingSection=null;
-        TextView back=tv("‹  My Backpack",22,INK,true);back.setGravity(Gravity.CENTER_VERTICAL);back.setOnClickListener(v->finish());body.addView(back,new LinearLayout.LayoutParams(-1,dp(52)));
+        TextView back=tv("‹  My Backpack",22,INK,true);back.setGravity(Gravity.CENTER_VERTICAL);back.setOnClickListener(v->onBackPressed());body.addView(back,new LinearLayout.LayoutParams(-1,dp(52)));
         if(!loading&&activeAccount()){
             if("Ride".equals(category)){
                 LinearLayout pair=null;
@@ -259,7 +281,12 @@ public class KingWardrobeActivity extends Activity {
         TextView note=tv(status,12,MUTED,false);note.setOnClickListener(v->{if(!loading&&!saving)loadCollection();});body.addView(note);
         if(profileLoaded&&!loading&&activeAccount()&&!"Ride".equals(category))addPreview();
         HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);
-        for(String c:new String[]{"Frames","Bubbles","Entrances","Ride","Profile Card","Mic Wave","Gift Banner","Room Frame","Badges"}){String tabName=c.equals("Frames")?"Avatar Frame":c.equals("Bubbles")?"Chat Bubble":c.equals("Entrances")?"Entrance Effects":c;TextView tab=tv(tabName,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{category=c;pageIndex=0;render();});}
+        for(String c:new String[]{"Frames","Bubbles","Entrances","Ride","Profile Card","Mic Wave","Gift Banner","Room Frame","Badges"}){String tabName=c.equals("Frames")?"Avatar Frame":c.equals("Bubbles")?"Chat Bubble":c.equals("Entrances")?"Entrance Effects":c;TextView tab=tv(tabName,13,c.equals(category)?Color.WHITE:INK,true);tab.setGravity(Gravity.CENTER);tab.setBackground(bg(c.equals(category)?PURPLE:Color.WHITE,12));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(3),0,dp(3),0);tabs.addView(tab,lp);tab.setOnClickListener(v->{
+                if(saving){toast("Saving changes…");return;}
+                category=c;pageIndex=0;
+                if(styles()){++saveRevision323;returnCategory355=null;state355=null;restoredStyle=null;shelf=null;}
+                render();
+            });}
         scroll.addView(tabs);body.addView(scroll);
         if(!loading&&activeAccount()){
             if(("All".equals(category)||"Frames".equals(category))){section("Avatar Frames");for(String f:KingCosmetics.FRAMES)if(KingCosmetics.inCurrentCatalog(f))addFrame(f);}

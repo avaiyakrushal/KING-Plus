@@ -65,6 +65,18 @@ final class KingStyleShelf351 extends LinearLayout {
         switchTo(category);
         load();
     }
+    android.os.Bundle snapshot355(){
+        android.os.Bundle state=new android.os.Bundle();
+        offsets[type]=Math.max(0,grid.getFirstVisiblePosition());
+        state.putInt("filter",filter);state.putIntArray("positions",offsets.clone());return state;
+    }
+    void restore355(android.os.Bundle state){
+        if(state==null)return;
+        filter=Math.max(0,Math.min(type==0?3:2,state.getInt("filter")));
+        int[] positions=state.getIntArray("positions");
+        if(positions!=null&&positions.length==offsets.length)System.arraycopy(positions,0,offsets,0,offsets.length);
+        rebuild();
+    }
     String category(){return TYPES[type];}
     String selected(){return selection;}
     void switchTo(String category){
@@ -87,7 +99,7 @@ final class KingStyleShelf351 extends LinearLayout {
         String[] groups={"All","VIP","SVIP","User"};
         for(int i=0;i<(type==0?4:3);i++){
             final int k=i;TextView t=label(groups[i],13,filter==i?GOLD:SOFT);
-            t.setSelected(filter==i);t.setOnClickListener(v->{filter=k;selection=null;java.util.Arrays.fill(offsets,0);rebuild();});
+            t.setTag("filter355:"+groups[i]);t.setSelected(filter==i);if(filter==i)t.setBackground(panel(0xff393045,false));t.setOnClickListener(v->{filter=k;selection=null;java.util.Arrays.fill(offsets,0);rebuild();});
             filters.addView(t,new LayoutParams(0,-1,1));
         }
         items.clear();
@@ -96,6 +108,9 @@ final class KingStyleShelf351 extends LinearLayout {
             if(level!=null&&(KingCosmetics.rewardTier(key)==0||!level.equals(KingCosmetics.styleLevel351(key))))continue;
             if(filter!=0&&!key.startsWith(groups[filter]+" "))continue;
             items.add(key);
+        }
+        if(items.isEmpty()){
+            selection=null;grid.setAdapter(adapter);stage();return;
         }
         if(!items.contains(selection))selection=items.contains(worn[type])?worn[type]:items.get(0);
         grid.setAdapter(adapter);grid.setSelection(offsets[type]);stage();
@@ -115,7 +130,7 @@ final class KingStyleShelf351 extends LinearLayout {
         });
     }
     private void save(){
-        if(!current()||saving||!ready)return;
+        if(!current()||saving||!ready||selection==null)return;
         final int k=type;
         String field=KingPublicStyle323.FIELDS[k],key=selection.equals(worn[k])?RESET[k]:selection;
         saving=true;stage();
@@ -133,6 +148,10 @@ final class KingStyleShelf351 extends LinearLayout {
         return type==1?KingEntranceView.entryLabel299(key):KingCosmetics.displayName(key);
     }
     private void stage(){
+        if(selection==null){
+            preview.removeAllViews();title.setText("No styles for this selection");
+            apply.setText("Choose another tab");apply.setEnabled(false);apply.setAlpha(.6f);return;
+        }
         sample(preview,selection,true);
         title.setText(failure!=null?failure:name(selection));
         apply.setText(uid==null?"Sign in required":failure!=null?"Retry":!ready?"Loading…":saving?"Saving…":selection.equals(worn[type])?"Remove":"Use this item");

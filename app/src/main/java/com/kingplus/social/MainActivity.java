@@ -2329,7 +2329,7 @@ public class MainActivity extends Activity {
         addMeSectionHeader100155(content,"Activity & rewards");
         addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","SVIP","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),()->openDeepFlow810("discover_center")});
         addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Invite friends","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::shareMyIssuedKingId9998,()->openCommunityHub700("Moments")});
-        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","Style Center","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("style_center"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("privilege_pack")});
+        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","Style Center","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("style_center"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("party_tools")});
         LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingMeIcon349.card(dp(14),false));TextView fi=new TextView(this);KingMeIcon349.set(fi,"Family",false);fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
         LinearLayout activityLinks=new LinearLayout(this);activityLinks.setBaselineAligned(false);
         profileVisitorsChip940=activityLink349(activityLinks,"Visitors",this::showProfileVisitors940);
@@ -3521,7 +3521,7 @@ public class MainActivity extends Activity {
                     ||!account.equals(firebaseAuth.getCurrentUser().getUid()))return;
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){Toast.makeText(this,"Your KING ID is not issued yet",Toast.LENGTH_SHORT).show();return;}
-                shareText("Join me on KING Plus • KING ID "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
+                shareText("Join me on KING Plus • KING ID: "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
             }).addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed())
                 Toast.makeText(this,"Cannot verify your KING ID now. Retry online.",Toast.LENGTH_LONG).show();});
     }

@@ -44,6 +44,8 @@ public class KingDeepFlowActivity extends Activity {
     private String route="profile_menu", roomId="", roomName="KING Room";
     private LinearLayout body;
     private final Bundle menuQueries=new Bundle();
+    private String restoreSlot355,restoreCategory355,restoreItem355;
+    private android.os.Bundle restorePicker355;
     private String requested348="";
     private int historyDirection350;
     private final java.util.Set<View> searchOnly350=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<View,Boolean>());
@@ -56,6 +58,12 @@ public class KingDeepFlowActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         rememberPage();
+        KingStyleShelf351 open=body==null?null:body.findViewWithTag("inline351");
+        if(open!=null){
+            out.putString("slot355",(String)((View)open.getParent()).getTag());
+            out.putString("category355",open.category());out.putString("item355",open.selected());
+            out.putBundle("picker355",open.snapshot355());
+        }
         out.putString("page",route);out.putInt("giftDirection",historyDirection350);
         out.putStringArrayList("parents",new ArrayList<>(stack));
         out.putBundle("queries",menuQueries);
@@ -67,6 +75,8 @@ public class KingDeepFlowActivity extends Activity {
 
     @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("king_deep_flow",MODE_PRIVATE);mainPrefs=getSharedPreferences("MainActivity",MODE_PRIVATE);try{db=FirebaseFirestore.getInstance();me=FirebaseAuth.getInstance().getCurrentUser();}catch(Exception ignored){}String r=getIntent().getStringExtra("route");if(r!=null&&!r.isEmpty())route=r;roomId=safe(getIntent().getStringExtra("roomId"),"");roomName=safe(getIntent().getStringExtra("roomName"),"KING Room");
         if(b!=null && b.containsKey("page")){
+            restoreSlot355=b.getString("slot355");restoreCategory355=b.getString("category355");
+            restoreItem355=b.getString("item355");restorePicker355=b.getBundle("picker355");
             route=b.getString("page",route);historyDirection350=b.getInt("giftDirection",0);
             stack.addAll(b.getStringArrayList("parents"));
             requested348=b.getString("panel348","");menuQueries.putAll(b.getBundle("queries"));menuOffsets.putAll(b.getBundle("offsets"));
@@ -112,10 +122,17 @@ public class KingDeepFlowActivity extends Activity {
             close.setOnClickListener(v->finish());
         }
         root.addView(head);
-        boolean searchable="profile_menu".equals(route)||"profile_center".equals(route);
+        boolean searchable=java.util.Arrays.asList("profile_menu","profile_center","settings","party_tools",
+            "party_settings","party_management","party_admin","social_center","privilege_pack","help",
+            "gift_center","game_center","music_center","rules","discover_center").contains(route);
         android.widget.SearchView search=searchable?new android.widget.SearchView(this):null;
         if(search!=null){
             search.setIconifiedByDefault(false);
+            search.setSaveEnabled(false);
+            search.setBackground(KingMeIcon349.card(dp(16),d));
+            int fieldId=getResources().getIdentifier("search_src_text","id","android");
+            TextView input=fieldId==0?null:search.findViewById(fieldId);
+            if(input!=null){input.setTextColor(fg());input.setHintTextColor(sub());input.setTextSize(15);}
             search.setQueryHint("profile_menu".equals(route)?"Search all Me options":"Search these options");
             root.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
         }
@@ -125,7 +142,7 @@ public class KingDeepFlowActivity extends Activity {
             search.setOnQueryTextListener(new android.widget.SearchView.OnQueryTextListener(){
                 public boolean onQueryTextSubmit(String value){search.clearFocus();return true;}
                 public boolean onQueryTextChange(String value){
-                    filterProfileOptions(options,value);
+                    filterProfileOptions(options,value);sc.scrollTo(0,0);
                     return true;
                 }
             });
@@ -226,7 +243,9 @@ public class KingDeepFlowActivity extends Activity {
         }
         if(searchable){
             TextView empty=tv("No matching options",14,sub(),false);
-            empty.setTag("empty-options");
+            empty.setTag("empty-options");empty.setText("No matching options  ·  Clear search");
+            empty.setGravity(Gravity.CENTER);empty.setMinHeight(dp(56));
+            empty.setOnClickListener(v->{search.setQuery("",false);search.clearFocus();});
             empty.setVisibility(View.GONE);
             body.addView(empty);
             search.setQuery(menuQueries.getString(route,""),false);
@@ -370,8 +389,15 @@ public class KingDeepFlowActivity extends Activity {
         TextView t=(TextView)getLayoutInflater().inflate(R.layout.king_deepflow_chip,body,false);
         t.setText(text);t.setTextSize(13);t.setTextColor(dark()?Color.WHITE:INK);t.setTypeface(null,Typeface.BOLD);
         t.setBackground(bg(dark()?0xff383246:0xffeeeaf6,14));
-        if(action!=null)t.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
-        else {t.setClickable(false);t.setFocusable(false);t.setTypeface(null,Typeface.NORMAL);}
+        if(action!=null){
+            t.setContentDescription(text);t.setMinHeight(dp(50));
+            t.setBackground(KingMeIcon349.card(dp(14),dark()));
+            t.setTextColor(dark()?0xffffdc97:0xff694615);
+            t.setCompoundDrawablesRelative(null,null,new KingMeIcon349("next352",t.getCurrentTextColor(),dp(20)),null);
+            t.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
+        }
+        else {t.setClickable(false);t.setFocusable(false);t.setTypeface(null,Typeface.NORMAL);
+            t.setBackground(null);t.setTextColor(sub());}
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);t.setMinHeight(dp(46));
         lp.setMargins(0,dp(4),0,dp(4));body.addView(t,lp);
     }
@@ -400,6 +426,17 @@ public class KingDeepFlowActivity extends Activity {
             {"Liked Moments","Profile Center • posts you liked","detail_profile_liked"},
             {"Share Profile","Profile Center • share KING ID","detail_profile_share"},
             {"Friends","Social Media • mutual friends","social_center"},
+            {"Room name","Room management • rename a Party","detail_room_name"},
+            {"Room privacy","Public and private Party access","detail_room_privacy"},
+            {"Announcement","Room settings • room notice","detail_room_announcement"},
+            {"Co-hosts","Room administrators","detail_cohosts"},
+            {"Banned users","Party moderation and bans","detail_banned"},
+            {"Mute controls","Party mic moderation","detail_mute"},
+            {"Atmosphere","Party effects and display","detail_atmosphere"},
+            {"Party income","Room gift contributions","detail_room_income"},
+            {"Room category","Party category and format","detail_room_category"},
+            {"Seat requests and settings","Party staff and microphone","party_settings"},
+            {"Play Center","Templates, events and games","party_play"},
             {"Messages","Social Media • private chat inbox","messages350"},
             {"Gift History","Gift Center • sent and received gifts","gift_history"},
             {"Gift Wish","Gift Center • choose a wish","gift_wish"},
@@ -529,7 +566,7 @@ public class KingDeepFlowActivity extends Activity {
         row("📍","Room Match","Find people and active rooms",()->openCommunity("Search"));
         row("👥","Invite Friends","Share your issued KING ID",this::shareInvite);
         row("📣","Friend Broadcast","Party / game / KTV broadcast tools","detail_friend_broadcast");
-        row("🎙","Party tools","Music, seats, privacy and invitations","privilege_pack");
+        row("🎙","Party tools","Music, seats, privacy and invitations","party_tools");
         row("🎮","Game Center","Local games and live Party games","game_center");
         section("Gifts & rewards");
         row("🎁","Share Gift / Gift Center","Send gifts, view Gift Wall, wishes and history","gift_center");
@@ -570,7 +607,7 @@ public class KingDeepFlowActivity extends Activity {
         Intent i=new Intent(this,KingWardrobeActivity.class);i.putExtra("category",category);i.putExtra("obtained",obtained);startActivity(i);
     }
     private void styleRow351(String name,String hint,String category){
-        LinearLayout slot=new LinearLayout(this);
+        LinearLayout slot=new LinearLayout(this);slot.setTag(category);
         row("",name,hint,()->{
             View old=body.findViewWithTag("inline351");
             if(old!=null){
@@ -584,6 +621,12 @@ public class KingDeepFlowActivity extends Activity {
             slot.post(()->{if(slot.getParent()==body)pageScroll.smoothScrollTo(0,slot.getTop());});
         });
         body.addView(slot,-1,-2);
+        if(category.equals(restoreSlot355)){
+            KingStyleShelf351 restored=new KingStyleShelf351(this,restoreCategory355,restoreItem355);
+            restored.restore355(restorePicker355);restored.setTag("inline351");
+            slot.addView(restored,-1,dp(470));restoreSlot355=null;restorePicker355=null;
+            slot.post(()->{if(slot.getParent()==body)pageScroll.scrollTo(0,slot.getTop());});
+        }
     }
     private void styles349(){
         section("Profile");
@@ -884,7 +927,15 @@ public class KingDeepFlowActivity extends Activity {
         row("","Gift Wall","Received gifts","gift_wall");
         row("","Event ranking","View scores",()->ranking346("event"));
     }
-    private void partyTools(){row("📅","Events","Room events and activity","event_center");row("🪑","Room seat","Mic seat and ready status","detail_room_seats");row("👥","Enable group","Channel / group tools","detail_group");row("💬","Private chat","Open Messages",()->startActivity(new Intent(this,InboxActivity.class)));row("🎵","Music","KTV library, queue and audio settings","music_center");row("🎆","Atmosphere","Room effects and entrance display","detail_atmosphere");row("💰","Income","Gift contribution and room data","detail_room_income");row("🏠","Share Family","Family party and members",()->openCommunity("Family"));row("🎨","Theme Room","Theme and scene options","detail_room_theme");row("⚙","Room Management","Privacy, password, notice and admin","party_management");}
+    private void partyTools(){
+        section("Invite and manage");
+        row("","Invite to Party","Choose a room and send an invitation",()->openPartyPanel940("invite348"));
+        row("","Friend Broadcast","Share a Party on Square or outside the app","detail_friend_broadcast");
+        row("","Room settings","Password, moderators and seat requests","party_settings");
+        row("","Use Backpack","Choose a room to review gifts","detail_backpack348");
+        row("","Play Center","Games, activities and templates","party_play");
+        section("In the room");
+        row("📅","Events","Room events and activity","event_center");row("🪑","Room seat","Mic seat and ready status","detail_room_seats");row("👥","Enable group","Channel / group tools","detail_group");row("💬","Private chat","Open Messages",()->startActivity(new Intent(this,InboxActivity.class)));row("🎵","Music","KTV library, queue and audio settings","music_center");row("🎆","Atmosphere","Room effects and entrance display","detail_atmosphere");row("💰","Income","Gift contribution and room data","detail_room_income");row("🏠","Share Family","Family party and members",()->openCommunity("Family"));row("🎨","Theme Room","Theme and scene options","detail_room_theme");row("⚙","Room Management","Privacy, password, notice and admin","party_management");}
     private void partySettings(){row("▣","Billboard","Room notice and pinned message","detail_billboard");row("🎆","Atmosphere","Room visual effects","detail_atmosphere");row("🛡","Administrator","Host / co-host permissions","party_admin");row("🔑","Password settings","Private / password room","detail_room_password");row("📥","Mic seats & requests","Manage real seat requests","detail_seat_requests");row("✨","Entrance effects & sound","Open actual room playback preferences",()->openPartyPanel940("privacy"));row("⚙","Room Management","Name, category, seats and close room","party_management");}
     private void partyManagement(){row("✏","Room name","Rename and room identity","detail_room_name");row("🗂","Category","Chat, Games, KTV, Radio, Dating","detail_room_category");row("🎨","Theme","Default, Royal, Galaxy and event themes","detail_room_theme");row("🪑","Mic seats","8 / 10 / 12 seat layouts","detail_room_seats");row("🔐","Privacy","Public / private / password","detail_room_privacy");row("📢","Announcement","Room notice and welcome text","detail_room_announcement");row("⛔","Close room","Host-only close flow","detail_close_room");}
     private void partyAdmin(){row("👑","Host","Owner room permissions","detail_host_role");row("🛡","Co-hosts","Administrator permissions","detail_cohosts");row("📥","Seat requests","Approve / reject mic requests","detail_seat_requests");row("🚫","Banned users","Kick / ban management","detail_banned");row("🔇","Mute controls","Mute all / individual seat","detail_mute");}
@@ -1589,7 +1640,7 @@ public class KingDeepFlowActivity extends Activity {
                 String id=KingPublicId9996.verified(doc.getString("publicId"));
                 if(id==null){toast("Your KING ID is not issued yet");return;}
                 Intent invite=new Intent(Intent.ACTION_SEND).setType("text/plain");
-                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
+                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID: "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
                 startActivity(Intent.createChooser(invite,"Invite Friends"));
             }).addOnFailureListener(this,error->toast("Cannot verify your KING ID. Retry online."));
     }

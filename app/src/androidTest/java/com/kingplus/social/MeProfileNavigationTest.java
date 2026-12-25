@@ -1397,4 +1397,85 @@ public class MeProfileNavigationTest {
             }
         }finally{auth.signOut();}
     }
+    @Test public void partyToolSearchAndReturn355(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                assertTrue(row(root,"Party tools").performClick());
+                assertNotNull(row(root,"Invite to Party"));
+                assertNotNull(row(root,"Income"));
+                search(root).setQuery("room settings",false);
+                assertTrue(row(root,"Room settings").isShown());
+                assertFalse(row(root,"Private chat").isShown());
+                row(root,"Room settings").performClick();
+                row(root,"Administrator").performClick();
+                row(root,"Banned users").performClick();
+                assertNotNull(row(root,"Join by room ID or invite"));
+            });
+            scenario.recreate();
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                for(int i=0;i<3;i++)a.onBackPressed();
+                assertEquals("room settings",search(root).getQuery().toString());
+                search(root).setQuery("zzz-no-option",false);
+                assertTrue(root.findViewWithTag("empty-options").performClick());
+                assertTrue(row(root,"Income").isShown());
+                a.onBackPressed();
+                search(root).setQuery("room name",false);
+                assertTrue(row(root,"Room name").performClick());
+                assertNotNull(row(root,"Refresh rooms"));
+            });
+        }
+    }
+
+    @Test public void restoreInlineStyleFilter355(){
+        Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","style_center");
+        try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                row(root,"Entrance Effects").performClick();
+                KingStyleShelf351 shelf=root.findViewWithTag("inline351");
+                shelf.findViewWithTag("Bubbles").performClick();
+                shelf.findViewWithTag("filter355:SVIP").performClick();
+                android.widget.GridView grid=shelf.findViewWithTag("styles351");
+                assertEquals(10,grid.getCount());grid.performItemClick(null,9,9);
+            });
+            scenario.recreate();
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                KingStyleShelf351 shelf=root.findViewWithTag("inline351");
+                assertNotNull(shelf);assertEquals("Bubbles",shelf.category());
+                assertTrue(shelf.findViewWithTag("filter355:SVIP").isSelected());
+                assertEquals("SVIP Bubble 10",shelf.selected());
+                a.onBackPressed();assertNull(root.findViewWithTag("inline351"));
+            });
+        }
+    }
+    @Test public void backpackCategoryBack355(){
+        try(ActivityScenario<KingWardrobeActivity> scenario=ActivityScenario.launch(KingWardrobeActivity.class)){
+            scenario.onActivity(a->{
+                View root=a.findViewById(android.R.id.content);
+                root.findViewWithTag("Bubbles").performClick();
+                root.findViewWithTag("filter355:VIP").performClick();
+                root.findViewWithTag("extra355:Ride").performClick();
+                assertNull(root.findViewWithTag("styles351"));
+            });
+            scenario.recreate();
+            scenario.onActivity(a->{
+                a.onBackPressed();
+                View root=a.findViewById(android.R.id.content);
+                assertTrue(root.findViewWithTag("Bubbles").isSelected());
+                assertTrue(root.findViewWithTag("filter355:VIP").isSelected());
+                android.widget.GridView grid=root.findViewWithTag("styles351");assertEquals(30,grid.getCount());
+            });
+        }
+    }
+    @Test public void oldAndNewInviteText355(){
+        for(String sep:new String[]{" ",": ","："}){
+            String message="Join me on KING Plus • KING ID"+sep+"123456\n"+KingSocialShare992.APP_APK_URL;
+            assertEquals("123456",KingSocialShare992.extractAccount(message));
+        }
+        assertEquals("KING ID 1234567",KingSocialShare992.extractAccount("KING ID 1234567"));
+    }
 }
