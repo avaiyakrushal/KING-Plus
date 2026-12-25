@@ -169,7 +169,7 @@ public class KingDeepFlowActivity extends Activity {
             case "gift_center":giftCenter();break;case "gift_wall":giftWall();break;case "gift_history":giftHistory();break;case "gift_wish":giftWish();break;case "gift_lucky":giftLucky();break;
             case "game_center":gameCenter();break;case "game_hot":gameHot();break;case "game_party":gameParty();break;case "game_team":gameTeam();break;
             case "music_center":musicCenter();break;case "video_center":videoCenter();break;case "task_center":taskCenter();break;case "event_center":eventCenter();break;case "profile_center":profileCenter();break;case "level_center":levelCenter();break;case "medal_center":medalCenter();break;case "social_center":socialCenter();break;case "discover_center":discoverCenter();break;case "report_history":reportHistory9981();break;
-            case "detail_frames":styles349();break;
+            case "detail_frames":case "detail_entrance":case "detail_chat_bubble":styles349();break;
             case "detail_name_badge":medalCenter();break;
             case "detail_music_library": openPartyPanel940("music");break;
             case "detail_song_request": openPartyPanel940("song");break;
@@ -1622,9 +1622,7 @@ public class KingDeepFlowActivity extends Activity {
                 if(now==null||!account.equals(now.getUid()))return;
                 String id=KingPublicId9996.verified(doc.getString("publicId"));
                 if(id==null){toast("Your KING ID is not issued yet");return;}
-                Intent invite=new Intent(Intent.ACTION_SEND).setType("text/plain");
-                invite.putExtra(Intent.EXTRA_TEXT,"Join me on KING Plus • KING ID: "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
-                startActivity(Intent.createChooser(invite,"Invite Friends"));
+                KingShare357.show(this,account,id);
             }).addOnFailureListener(this,error->toast("Cannot verify your KING ID. Retry online."));
     }
 
@@ -1671,8 +1669,8 @@ public class KingDeepFlowActivity extends Activity {
         Runnable refresh=()->cache352(usage,false);
         refresh.run();
         row("","Refresh storage","Recalculate temporary files and free space",refresh);
-        row("","Clear ride previews","Remove cached replay files from this device",()->new AlertDialog.Builder(this)
-            .setTitle("Clear ride previews?").setMessage("Previews will be rebuilt when played again.")
+        row("","Clear cached previews","Remove old preview files from this device",()->new AlertDialog.Builder(this)
+            .setTitle("Clear cached previews?").setMessage("Your profile and saved effects will not change.")
             .setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->cache352(usage,true)).show());
         row("📦","Android app settings","Manage cache or app data",()->{
             try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
@@ -1684,7 +1682,7 @@ public class KingDeepFlowActivity extends Activity {
     private void cache352(TextView target,boolean clear){
         int ticket=++scan352;
         java.io.File folder=getCacheDir();
-        target.setText(clear?"Clearing ride previews…":"Calculating storage…");
+        target.setText(clear?"Clearing cached previews…":"Calculating storage…");
         new Thread(()->{
             long size=0;int removed=0;
             try{
@@ -1694,7 +1692,7 @@ public class KingDeepFlowActivity extends Activity {
                     if(clear&&file.delete())removed++;
                     size+=file.length();
                 }
-                String summary="Ride previews   "+android.text.format.Formatter.formatFileSize(this,size)
+                String summary="Cached previews   "+android.text.format.Formatter.formatFileSize(this,size)
                     +"\nDevice space available   "+android.text.format.Formatter.formatFileSize(this,folder.getUsableSpace())
                     +(clear?"\nFiles removed   "+removed:"");
                 runOnUiThread(()->{if(ticket==scan352&&target.getParent()==body)target.setText(summary);});

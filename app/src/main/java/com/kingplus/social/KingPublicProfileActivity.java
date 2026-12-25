@@ -482,9 +482,7 @@ public class KingPublicProfileActivity extends Activity {
                 if(isFinishing()||isDestroyed()||!target.equals(uid))return;
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){toast("This profile has no issued KING ID");return;}
-                Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_TEXT,"KING Plus • "+name+" • KING ID: "+id+"\n"+KingSocialShare992.APP_APK_URL);
-                startActivity(Intent.createChooser(send,"Share profile"));
+                KingShare357.show(this,me.getUid(),id);
             }).addOnFailureListener(error->{if(!isFinishing()&&!isDestroyed())toast("Could not verify KING ID • try again");});
     }
     private boolean profileSafetyBusy=false;

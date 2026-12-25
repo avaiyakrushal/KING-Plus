@@ -20,7 +20,7 @@ public final class KingCosmetics {
         try{int n=Integer.parseInt(name.substring(prefix.length()));return n>0&&n<=(prefix.equals("User Royal ")?60:prefix.equals("VIP Royal ")?30:10)?n:0;}catch(NumberFormatException e){return 0;}
     }
     private static int royalTier(String name){return Math.max(tier(name,"User Royal "),Math.max(tier(name,"VIP Royal "),tier(name,"SVIP Royal ")));}
-    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None",KingWolf333.KEY,KingWelcomeGif294.ENTRY});
+    public static final String[] EFFECTS=rewardItems("Arrival",new String[]{"None",KingWelcomeGif294.ENTRY});
     private static String[] rewardItems(String kind,String[] existing){
         java.util.ArrayList<String> items=new java.util.ArrayList<>(java.util.Arrays.asList(existing));
 
@@ -158,10 +158,11 @@ public final class KingCosmetics {
         return v;
     }
     static String cleanEntry329(String value){
+        if(KingWolf333.KEY.equals(value))return KingWelcomeGif294.ENTRY;
         return java.util.Arrays.asList(EFFECTS).contains(value)?value:"None";
     }
     public static String effect(Context c){
-        return cleanEntry329(p(c).getString("pending316_entranceEffect",p(c).getString("effect",KingWolf333.KEY)));
+        return cleanEntry329(p(c).getString("pending316_entranceEffect",p(c).getString("effect",KingWelcomeGif294.ENTRY)));
     }
     public static void setFrame(Context c,String v){p(c).edit().putString("frame",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_frame",v).apply();}
     public static void setEffect(Context c,String v){p(c).edit().putString("effect",v).apply();if(c instanceof Activity)((Activity)c).getPreferences(0).edit().putString("equipped_effect",v).apply();}

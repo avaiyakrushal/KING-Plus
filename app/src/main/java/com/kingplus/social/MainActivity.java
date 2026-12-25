@@ -979,7 +979,7 @@ public class MainActivity extends Activity {
         KingSafe.run(this,"open-home",()->KingNav.openHome(this,false));
     }
 
-    private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("પાછા Party પર જાઓ",PURPLE,this::home); }
+    private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("Back to Party",PURPLE,this::home); }
     // v9.9.91: Me's composer publishes to the SAME shared Moments stream as Home/Community.
     // Pre-9.9.91 device-only posts remain in the legacy Gallery below, never silently deleted.
     private boolean composingFromGallery353;
@@ -1013,9 +1013,9 @@ public class MainActivity extends Activity {
         Button publish=button("Publish post", PURPLE, () -> {});
         publish.setOnClickListener(v -> {
             String body=caption.getText().toString().trim();
-            if(body.length()>1000){caption.setError("1000 અક્ષરથી ઓછી પોસ્ટ લખો");return;}
+            if(body.length()>1000){caption.setError("Keep the post under 1,000 characters");return;}
             final Uri photo=selectedPhoto;
-            if(body.isEmpty()&&photo==null){caption.setError("લખાણ અથવા ફોટો ઉમેરો");return;}
+            if(body.isEmpty()&&photo==null){caption.setError("Add text or a photo");return;}
             FirebaseUser me=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
             if(me==null||firestore==null||!postOwner353.equals(me.getUid())){status.setText("Please sign in again.");return;}
             if(!KingNetwork.online(this)&&!"demo-kingplus".equals(com.google.firebase.FirebaseApp.getInstance().getOptions().getProjectId())){
@@ -1028,7 +1028,7 @@ public class MainActivity extends Activity {
             java.util.function.Consumer<String> save=photoUrl->{
                 if(isFinishing()||isDestroyed())return;
                 FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("એકાઉન્ટ બદલાયું. ફરી પ્રયાસ કરો.");return;}
+                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Account changed. Try again.");return;}
                 Map<String,Object> moment=new HashMap<>();
                 moment.put("uid",uid);moment.put("name",displayName==null||displayName.trim().isEmpty()?"KING User":displayName);
                 moment.put("text",momentText);moment.put("topic","General");
@@ -1041,15 +1041,15 @@ public class MainActivity extends Activity {
                     selectedPhoto=null;galleryPage();
                 }).addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("પોસ્ટ શેર થઈ નથી. ઈન્ટરનેટ ચકાસી ફરી પ્રયાસ કરો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not share the post. Check your connection and try again.");
                 });
             };
             if(photo==null){save.accept("");return;}
             try {
                 android.content.res.AssetFileDescriptor file=getContentResolver().openAssetFileDescriptor(photo,"r");
-                if(file==null){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો વાંચી શકાયો નથી.");return;}
+                if(file==null){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not read the photo.");return;}
                 long length=file.getLength();file.close();
-                if(length>10L*1024*1024){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("10 MBથી નાનો ફોટો પસંદ કરો.");return;}
+                if(length>10L*1024*1024){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Choose a photo smaller than 10 MB.");return;}
                 StorageReference target=FirebaseStorage.getInstance().getReference().child(
                     "chat_media/"+uid+"/moments/"+java.util.UUID.randomUUID());
                 target.putFile(photo).continueWithTask(t->{
@@ -1058,9 +1058,9 @@ public class MainActivity extends Activity {
                 }).addOnSuccessListener(url->save.accept(url.toString()))
                   .addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો અપલોડ થયો નથી. Storage/ઇન્ટરનેટ ચકાસો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Upload failed. Check your connection and available storage.");
                   });
-            } catch(Exception e){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("ફોટો ખોલવામાં સમસ્યા છે.");}
+            } catch(Exception e){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not open the photo.");}
         });
         button("Back", CARD, this::leaveComposer353);
     }
@@ -1106,7 +1106,7 @@ public class MainActivity extends Activity {
                 if(photoPreview!=null)photoPreview.setVisibility(View.VISIBLE);
                 if (photoPreview != null && !KingSafeImageUri10070.show(photoPreview, selectedPhoto)) throw new SecurityException("Photo access unavailable");
                 page.findViewWithTag("remove353").setVisibility(View.VISIBLE);
-            } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "ફોટો ખોલી શકાતો નથી", Toast.LENGTH_SHORT).show(); }
+            } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "Unable to open the photo", Toast.LENGTH_SHORT).show(); }
         }
 
         if (requestCode == 24) {
@@ -1311,21 +1311,21 @@ public class MainActivity extends Activity {
     private void showPosts() {
         try {
             JSONArray posts = new JSONArray(getPreferences(0).getString("posts", "[]"));
-            if (posts.length() == 0) { text("હજુ કોઈ પોસ્ટ નથી. તમારી પહેલી પોસ્ટ બનાવો!", 15, MUTED, false); return; }
+            if (posts.length() == 0) { text("No posts yet. Create your first post.", 15, MUTED, false); return; }
             for (int i = 0; i < posts.length(); i++) {
                 JSONObject post = posts.getJSONObject(i);
-                text("👤 " + post.optString("name", "સભ્ય"), 17, Color.WHITE, true);
+                text("👤 " + post.optString("name", "Member"), 17, Color.WHITE, true);
                 if (!post.optString("body").isEmpty()) text(post.optString("body"), 16, Color.WHITE, false);
                 String photo = post.optString("photo");
                 if (!photo.isEmpty()) {
                     ImageView picture = new ImageView(this);
                     picture.setAdjustViewBounds(true); picture.setMaxHeight(dp(360));
                     if (KingSafeImageUri10070.show(picture, Uri.parse(photo))) page.addView(picture, new LinearLayout.LayoutParams(-1, -2));
-                    else text("ફોટો ઉપલબ્ધ નથી", 14, MUTED, false);
+                    else text("Photo unavailable", 14, MUTED, false);
                 }
                 text("──────────────", 14, MUTED, false);
             }
-        } catch (Exception ex) { text("પોસ્ટ લોડ થઈ શકી નથી", 14, MUTED, false); }
+        } catch (Exception ex) { text("Could not load posts", 14, MUTED, false); }
     }
     // All real rooms must be created and controlled by Firebase PartyActivity.
     private void createRoom(){ openPartyActivity(); }
@@ -1439,7 +1439,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == MIC_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED && "room".equals(screen)) startMic();
-        else if (requestCode == MIC_REQUEST) Toast.makeText(this, "માઇક પરવાનગી જરૂરી છે", Toast.LENGTH_SHORT).show();
+        else if (requestCode == MIC_REQUEST) Toast.makeText(this, "Microphone permission is required", Toast.LENGTH_SHORT).show();
     }
     private void startMic() {
         stopMic();
@@ -1449,13 +1449,13 @@ public class MainActivity extends Activity {
         }
         int rate = 16000;
         int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        if (min <= 0) { Toast.makeText(this, "માઇક ઉપલબ્ધ નથી", Toast.LENGTH_SHORT).show(); return; }
+        if (min <= 0) { Toast.makeText(this, "Microphone unavailable", Toast.LENGTH_SHORT).show(); return; }
         try {
             recorder = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 2048));
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) { stopMic(); return; }
             recorder.startRecording(); recording = true;
-            if (meter != null) meter.setText("માઇક ચાલુ છે • બોલીને તપાસો");
+            if (meter != null) meter.setText("Microphone on · Speak to test");
             AudioRecord source = recorder;
             meterThread = new Thread(() -> {
                 short[] samples = new short[1024];
@@ -1465,11 +1465,11 @@ public class MainActivity extends Activity {
                     long sum = 0;
                     for (int i = 0; i < count; i++) sum += Math.abs((int)samples[i]);
                     int level = (int)Math.min(10, (sum / count) / 1800);
-                    handler.post(() -> { if (recording && meter != null) meter.setText("માઇક ચાલુ છે  " + bars(level)); });
+                    handler.post(() -> { if (recording && meter != null) meter.setText("Microphone on  " + bars(level)); });
                 }
             }); meterThread.start();
         }catch(SecurityException ex){stopMic();KingStability.nonFatal(this,"mic-security",ex);Toast.makeText(this,"Microphone permission was blocked",Toast.LENGTH_LONG).show();}
-        catch(Exception ex){stopMic();KingStability.nonFatal(this,"mic-start",ex);Toast.makeText(this,"માઇક શરૂ થઈ શક્યો નથી",Toast.LENGTH_SHORT).show();}
+        catch(Exception ex){stopMic();KingStability.nonFatal(this,"mic-start",ex);Toast.makeText(this,"Could not start the microphone",Toast.LENGTH_SHORT).show();}
     }
     private void stopMic() {
         recording = false;
@@ -3530,7 +3530,7 @@ public class MainActivity extends Activity {
                     ||!account.equals(firebaseAuth.getCurrentUser().getUid()))return;
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){Toast.makeText(this,"Your KING ID is not issued yet",Toast.LENGTH_SHORT).show();return;}
-                shareText("Join me on KING Plus • KING ID: "+id+"\nhttps://kingplus.swiftnote9.chatgpt.site");
+                KingShare357.show(this,account,id);
             }).addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed())
                 Toast.makeText(this,"Cannot verify your KING ID now. Retry online.",Toast.LENGTH_LONG).show();});
     }

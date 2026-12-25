@@ -632,11 +632,9 @@ public class SocialActivity extends Activity {
     }
 
     private void shareKingId(String uid,String name){
-        Intent send=new Intent(Intent.ACTION_SEND); send.setType("text/plain");
         String issued10037=issuedPublicIds10037.get(uid);
         if(issued10037==null){toast("KING ID not verified on server. Open the profile again when online.");return;}
-        send.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID: "+issued10037+"\n"+KingSocialShare992.APP_APK_URL);
-        startActivity(Intent.createChooser(send,"Share KING ID"));
+        if(currentAccount970())KingShare357.show(this,me.getUid(),issued10037);
     }
 
     private void openChat(String uid, String name) { Intent i=new Intent(this,ChatActivity.class); i.putExtra("peerUid",uid); i.putExtra("peerName",name); startActivity(i); }

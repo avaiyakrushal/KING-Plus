@@ -1279,7 +1279,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LevelSystem.Snapshot p720=LevelSystem.read(this);String frame730=KingCosmetics.frame(this);
         Map<String,Object>d=new HashMap<>();d.put("uid",user.getUid());d.put("name",safeName());d.put("level",p720.level);
         // VIP is server-managed; rejoining a Party must not force it to zero.
-        d.put("equippedFrame",frame730);d.put("entranceEffect",currentEntranceEffect());d.put("nameBadge",KingCosmetics.badge(this));d.put("deviceId",deviceId891());d.put("sessionId",presenceSession967);d.put("online",true);try{d.put("appVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
+        d.put("equippedFrame",frame730);d.put("entranceEffect",currentEntranceEffect());d.put("nameBadge","None");d.put("deviceId",deviceId891());d.put("sessionId",presenceSession967);d.put("online",true);try{d.put("appVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
         catch(Exception ignored){d.put("appVersion","9.6.7");}
         d.put("voiceJoined",voiceConferenceConnected10065);
         String cloudPhoto868=cloudProfilePhoto868();if(!cloudPhoto868.isEmpty())d.put("photoUrl",cloudPhoto868);else if(user.getPhotoUrl()!=null)d.put("photoUrl",user.getPhotoUrl().toString());
@@ -5503,7 +5503,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     String photo=doc.getString("photoUrl");
                     bubbles235.put(uid,KingPublicStyle323.read(doc,KingPublicStyle323.BUBBLE));
                     entries323.put(uid,KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY));
-                    String wave=doc.getString("micWave");if(KingCosmetics.svipItem(wave,"Wave")>0)micWaves239.put(uid,wave);else micWaves239.remove(uid);
+                    String wave=null;micWaves239.remove(uid);
                     KingSeatFrameView meter=seatVoiceMeters.get(uid);if(meter!=null)meter.setWaveStyle(wave);
                     String previousPhoto316=chatProfilePhotos199.put(uid,photo==null?"":photo);refreshChatIdentities197();
                     if(!java.util.Objects.equals(previousPhoto316,photo==null?"":photo)||!frame.equals(oldFrame==null?"Minimal Frame":oldFrame)){
@@ -6435,7 +6435,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             boolean actuallyStarted=showGiftEffectConfirmed9944(
                 str(next.event,"actorName","User"),str(next.event,"targetName","Member"),
                 name,str(next.event,"giftIcon",giftIconFor(name)),
-                qty==null?1:qty,value==null?0:value,next.event.getString("targetUid"),next.event.getString("giftBanner"),()->{
+                qty==null?1:qty,value==null?0:value,next.event.getString("targetUid"),"None",()->{
                     inFlightGiftIds9944.remove(entry.id);
                     // Receipt is written AFTER GiftBurstView completes successfully.
                     if(next.recipient&&isActivePresence967(expectedRoom,expectedUid,expectedGen)
@@ -7587,14 +7587,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         db.collection("public_profiles").document(actor).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(doc->{
             if(done[0]||!isActivePresence967(room,viewer,visit))return;
             if(!doc.exists()||doc.getMetadata().hasPendingWrites()||doc.getMetadata().isFromCache()){fallback.run();return;}
-            done[0]=true;String ride=doc.getString("ride"),fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY),fr=KingWear316.selected(doc);
+            done[0]=true;String fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY),fr=KingWear316.selected(doc);
             if(viewer.equals(actor)){
                 KingPublicStyle323.restore(this,doc);
                 if(!doc.contains("displayEntry323")&&!doc.contains("entranceEffect"))fx=currentEntranceEffect();fr=KingCosmetics.frame(this);
             }
             // A stale local None must not mask a saved video on another device.
             if(!viewer.equals(actor))fx=KingPublicStyle323.read(doc,KingPublicStyle323.ENTRY);
-            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,KingCosmetics.svipItem(ride,"Ride")>0?ride:"None");
+            showRankEntryWithRide239(actor,name,level,KingCosmetics.cleanEntry329(fx),fr==null?"Minimal Frame":fr,"None");
         }).addOnFailureListener(err->fallback.run());
     }
     private void showRankEntryWithRide239(String actor,String name,int level,String effect,String frame,String ride){
@@ -7681,7 +7681,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void showEntranceEffect730(String name,int level,int vip,String effect,String frame,String ignoredRide){
         final String ride="None";
-        if(KingWolf333.KEY.equals(effect))return;
+        if(KingWolf333.KEY.equals(effect))effect=KingWelcomeGif294.ENTRY;
         if(partyUiDead()||!partyVisualForeground995||("None".equals(effect)&&!KingWolf333.video(ride)&&KingCosmetics.svipItem(ride,"Ride")==0)||liveEmojiStageV530==null)return;
         loadRoomPersonalSettings();
         if(!skipEntranceSound)KingSoundFx.join(this);

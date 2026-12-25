@@ -1526,4 +1526,46 @@ public class MeProfileNavigationTest {
         }
         assertEquals("KING ID 1234567",KingSocialShare992.extractAccount("KING ID 1234567"));
     }
+    @Test public void shareAndCatalog357(){
+        assertEquals("",KingShare357.message("not-an-id"));
+        String card=KingShare357.message("012345");
+        assertTrue(card.contains(KingSocialShare992.APP_APK_URL));
+        assertEquals("012345",KingSocialShare992.extractAccount(card));
+        assertFalse(card.contains("Firebase"));
+        assertFalse(java.util.Arrays.asList(KingCosmetics.EFFECTS).contains(KingWolf333.KEY));
+        assertEquals(KingWelcomeGif294.ENTRY,KingCosmetics.cleanEntry329(KingWolf333.KEY));
+        assertEquals(KingWelcomeGif294.ENTRY,KingPublicStyle323.read(null,KingPublicStyle323.ENTRY));
+    }
+    @Test public void allVisitorTabsAndSearch357() throws Exception{
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        try{
+            Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS);
+            Intent open=new Intent(ApplicationProvider.getApplicationContext(),CommunityHubActivity.class).putExtra("tab","Visitors");
+            try(ActivityScenario<CommunityHubActivity> scenario=ActivityScenario.launch(open)){
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    for(String tab:new String[]{"Moments","Liked","Topics","Family","Relationship","Collection","Visitors","Search"}){
+                        String key="tab353:"+tab;
+                        assertTrue(tab,root.findViewWithTag(key).performClick());
+                        assertTrue(tab,root.findViewWithTag(key).isSelected());
+                    }
+                    EditText field=root.findViewWithTag("lookup357");
+                    field.setText("481297");
+                    assertTrue(root.findViewWithTag("people357").performClick());
+                    assertNotNull(match(a,"People results",View.FIND_VIEWS_WITH_TEXT));
+                    assertTrue(root.findViewWithTag("rooms357").performClick());
+                });
+                scenario.recreate();
+                scenario.onActivity(a->{
+                    View root=a.findViewById(android.R.id.content);
+                    EditText field=root.findViewWithTag("lookup357");
+                    assertEquals("481297",field.getText().toString());
+                    assertNotNull(match(a,"Live room results",View.FIND_VIEWS_WITH_TEXT));
+                    a.onBackPressed();
+                    assertTrue(root.findViewWithTag("tab353:Visitors").isSelected());
+                });
+            }
+        }finally{auth.signOut();}
+    }
 }

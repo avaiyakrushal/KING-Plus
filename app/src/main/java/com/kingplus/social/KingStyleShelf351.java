@@ -166,9 +166,6 @@ final class KingStyleShelf351 extends LinearLayout {
         }else if(type==0){
             content=new View(owner);content.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
             content.setBackground(KingCosmetics.avatarFrame(owner,key,false));width=height=dp(large?96:86);
-        }else if(KingWolf333.KEY.equals(key)){
-            if(large)content=new KingWolf333(owner,key);
-            else content=label("Wolf  ▷",15,GOLD);
         }else{
             KingEntryTile326 entry=new KingEntryTile326(owner);entry.bind(key);content=entry;
         }
