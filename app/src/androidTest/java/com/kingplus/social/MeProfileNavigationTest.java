@@ -1588,4 +1588,12 @@ public class MeProfileNavigationTest {
             });
         }
     }
+    @Test public void roomBattleCountsUnitsAndReportsTies358(){
+        assertEquals(0L,PartyActivity.giftUnits358(-1L));
+        assertEquals(1L,PartyActivity.giftUnits358(null));
+        assertEquals(25L,PartyActivity.giftUnits358(25L));
+        assertTrue(PartyActivity.battleResult358(4,4).contains("Tie"));
+        assertTrue(PartyActivity.battleResult358(0,5).contains("Room leads"));
+        assertTrue(PartyActivity.battleResult358(7,2).contains("Host leads"));
+    }
 }
