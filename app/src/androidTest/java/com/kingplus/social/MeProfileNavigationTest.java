@@ -1611,4 +1611,28 @@ public class MeProfileNavigationTest {
         assertTrue(PartyActivity.battleResult358(0,5).contains("Room leads"));
         assertTrue(PartyActivity.battleResult358(7,2).contains("Host leads"));
     }
+    @Test public void invitationDeliveryOverridesOnlineStatus359(){
+        assertEquals("Notify",PartyActivity.inviteLabel359(false,false,false));
+        assertEquals("Invite",PartyActivity.inviteLabel359(false,false,true));
+        assertEquals("Sending…",PartyActivity.inviteLabel359(false,true,true));
+        assertEquals("Sent",PartyActivity.inviteLabel359(true,false,false));
+        assertEquals("Sent",PartyActivity.inviteLabel359(true,false,true));
+    }
+    @Test(timeout=60000L) public void partyMusicSearchAndReturn359(){
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(),PartyActivity.class).putExtra("rehearsal",true))){
+            scenario.onActivity(a->a.openLocalRoom("Playlist test","Host"));
+            scenario.onActivity(a->assertTrue(exactControl358("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
+            scenario.onActivity(a->assertTrue(exactControl358("Music",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
+            scenario.onActivity(a->{
+                EditText input=(EditText)find("Playlist search",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                input.setText("no-such-track-359");
+                assertTrue(exactControl358("Search songs",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                assertEquals("no-such-track-359",input.getText().toString());
+                assertTrue(exactControl358("Add music",View.FIND_VIEWS_WITH_TEXT).isEnabled());
+                assertTrue(exactControl358("Close playlist",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+            });
+            scenario.onActivity(a->assertTrue(exactControl358("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isEnabled()));
+        }
+    }
 }
