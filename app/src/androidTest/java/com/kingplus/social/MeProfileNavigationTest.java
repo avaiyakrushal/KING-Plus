@@ -1568,23 +1568,38 @@ public class MeProfileNavigationTest {
             }
         }finally{auth.signOut();}
     }
+    // Android findViewsWithText also returns partial matches from the Activity behind a dialog.
+    private static View exactControl358(String label,int flags){
+        for(View window:WindowInspector.getGlobalWindowViews()){
+            ArrayList<View> matches=new ArrayList<>();
+            window.findViewsWithText(matches,label,flags);
+            for(View match:matches){
+                CharSequence value=flags==View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION?match.getContentDescription():
+                    match instanceof TextView?((TextView)match).getText():null;
+                if(match.isShown()&&value!=null&&label.contentEquals(value)&&match.isClickable())return match;
+            }
+        }
+        throw new AssertionError("Missing exact button: "+label);
+    }
     @Test(timeout=60000L) public void partyToolsOpenTheirOwnPanels358(){
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
         try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(),PartyActivity.class).putExtra("rehearsal",true))){
             scenario.onActivity(a->a.openLocalRoom("Party tools","Host"));
-            scenario.onActivity(a->assertTrue(find("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
+            scenario.onActivity(a->assertTrue(exactControl358("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
             scenario.onActivity(a->{
                 for(String label:new String[]{"Counter","Truth or Dare","Pass the Bomb","Fan Box","Wheel Challenge","Room Battle","Vote","Room seat","Enable queue","Private chat","Music","Atmosphere","Income","Share Family","Theme Room"})
-                    assertTrue(label,find(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
-                assertTrue(find("Events",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
+                    assertTrue(label,exactControl358(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(exactControl358("Events",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick());
             });
             scenario.onActivity(a->{
-                assertTrue(find("Treasure Hunt",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
-                assertTrue(find("Templates",View.FIND_VIEWS_WITH_TEXT).performClick());
+                assertTrue(exactControl358("Events",View.FIND_VIEWS_WITH_TEXT).isSelected());
+                assertTrue(exactControl358("Treasure Hunt",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(exactControl358("Templates",View.FIND_VIEWS_WITH_TEXT).performClick());
             });
             scenario.onActivity(a->{
-                assertTrue(find("Pick Me!",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
-                assertTrue(find("Carrom",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(exactControl358("Templates",View.FIND_VIEWS_WITH_TEXT).isSelected());
+                assertTrue(exactControl358("Pick Me!",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(exactControl358("Carrom",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
             });
         }
     }
