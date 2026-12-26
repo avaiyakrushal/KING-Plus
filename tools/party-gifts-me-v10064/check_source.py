@@ -15,7 +15,7 @@ entry=p.split('private void tools251(',1)[1].split('private void moderatorEmptyS
 assert 'toolsPanel();' in entry
 sheet=p.split('private void toolsPanel()',1)[1].split('private void runPlayCenter(',1)[0]
 assert 'label->runRoomTool(label)' in sheet
-assert 'if("Events".equals(label))activityCenterPanel();' in sheet
+assert 'if("Events".equals(label))activityCenterPanel("Events");' in sheet
 assert 'else if("Music".equals(label))musicPanel();' in sheet
 assert 'if("Pick Me!".equals(name)&&pickMode347()){pick347();return;}' in p
 assert 'roomLevelLabel=pill("Room",0x44000000,this::roomRankingDialog)' in p

@@ -841,6 +841,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void clearListeners() {
+        if(statsSheet358!=null)statsSheet358.dismiss();
         stopSolo231();
         hideInvite224();
         clearPending219();
@@ -6918,13 +6919,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void runRoomTool(String label){
-        if("Events".equals(label))activityCenterPanel();
+        if("Events".equals(label))activityCenterPanel("Events");
         else if("Room seat".equals(label))roomSeatPanel();
         else if("Enable queue".equals(label)||"Queue ON".equals(label)||"Queue OFF".equals(label))toggleSeatQueue();
         else if("Private chat".equals(label))privateChatDialog();
         else if("Music".equals(label))musicPanel();
         else if("Atmosphere".equals(label))atmospherePanel();
-        else if("Income".equals(label))giftHistoryDialog();
+        else if("Income".equals(label))giftStats358(true);
         else if("Share Family".equals(label))shareFamilyRoom();
         else if("Theme Room".equals(label))themeRoomPanel();
         else if("Party Master".equals(label))partyMasterPanel();
@@ -6979,12 +6980,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final String listenerRoom10005=room.getId();
         final String listenerUid10005=user==null?"":user.getUid();
         final int listenerBinding10005=roomListenerGeneration982;
-        gameStateListener=room.collection("game_state").document("current").addSnapshotListener((doc,e)->{
+        gameStateListener=room.collection("game_state").document("current").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,e)->{
             if(!cloudRoom||roomId==null||!listenerRoom10005.equals(roomId)
                 ||user==null||!listenerUid10005.equals(user.getUid())
                 ||listenerBinding10005!=roomListenerGeneration982
                 ||isFinishing()||isDestroyed())return;
-            if(e!=null||doc==null)return;
+            if(e!=null||doc==null||doc.getMetadata().hasPendingWrites())return;
             if(!doc.exists()){activeGameRound=0L;activeGameType="";activeGamePrompt="";activeGameResult="";gameSnapshotReady=true;return;}
             Long rawRound=doc.getLong("roundId");long round=rawRound==null?0L:rawRound;
             String type=str(doc,"type","game"),prompt=str(doc,"prompt",""),result=str(doc,"result",""),status=str(doc,"status","active");
@@ -7022,8 +7023,11 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void publishGameState(String type,String prompt,String result){publishGameState(type,prompt,result,null);}
     private void publishGameState(String type,String prompt,String result,Map<String,Object> extras){
+        publishGameState(type,prompt,result,extras,null);
+    }
+    private void publishGameState(String type,String prompt,String result,Map<String,Object> extras,Runnable confirmed){
         long round=System.currentTimeMillis();
-        if(!cloudRoom||db==null||user==null){activeGameRound=round;activeGameType=type;activeGamePrompt=prompt;activeGameResult=result;showGameStateBanner(type,prompt,result);addEvent("game",safeName()+" started "+prompt);return;}
+        if(!cloudRoom||db==null||user==null){activeGameRound=round;activeGameType=type;activeGamePrompt=prompt;activeGameResult=result;showGameStateBanner(type,prompt,result);addEvent("game",safeName()+" started "+prompt);if(confirmed!=null)confirmed.run();return;}
         if(!isModerator()||!memberSeen){toast("Host/co-host membership required to start games");return;}
         if(!gameSnapshotReady){toast("Loading room game state • try again");return;}
         final long observedRound10009=activeGameRound;
@@ -7057,6 +7061,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!currentGameWrite10006(originRoom10006,originUser10006,originBinding10006))return;
             // The live snapshot remains the source of truth for what is visible.
             addEvent("game",safeName()+" started "+(prompt==null?type:prompt));
+            if(confirmed!=null&&!partyMinimized&&memberSeen&&isModerator())confirmed.run();
         }).addOnFailureListener(e->{
             if(currentGameWrite10006(originRoom10006,originUser10006,originBinding10006))
                 toast("Game changed or start denied • reopen the game");
@@ -7355,10 +7360,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         String[] desc954={"Royal stage with floating stars","Midnight city • 18 moving patterns","Blue KTV music notes","Battle comets","Rose pink rising hearts","Orbital game arena","Golden royal diamond stage","Electric cyan rain","Space constellations","Celebration confetti","Frozen snow lounge","Sparkling crystal palace","Pink sakura petals","Underwater bubbles","Warm sunset lanterns","Northern sky lights"};
         LinearLayout root954=new LinearLayout(this);root954.setOrientation(LinearLayout.VERTICAL);root954.setPadding(dp(12),dp(8),dp(12),dp(10));root954.setBackgroundColor(0xfff8f6fa);
         TextView current954=tv("Current  •  "+themeIcon954()+"  "+roomTheme,13,0xff38313f,true);current954.setGravity(Gravity.CENTER);current954.setBackground(bg(0xfffff0bd,14));root954.addView(current954,new LinearLayout.LayoutParams(-1,dp(42)));
-        TextView posters228=pill("Room posters  ›",0xff302049,()->{
-            if(java.util.Objects.equals(roomId,expectedRoom)&&expectedVisit==presenceGeneration967)showRoyalPosterPicker();
-        });
-        root954.addView(posters228,new LinearLayout.LayoutParams(-1,dp(42)));
         ScrollView scroll954=new ScrollView(this);LinearLayout list954=new LinearLayout(this);list954.setOrientation(LinearLayout.VERTICAL);scroll954.addView(list954);
         AlertDialog[] themeDialog={null};
         LinearLayout pair=null;
@@ -7373,7 +7374,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             TextView name=tv(title,14,0xff30263a,true);name.setGravity(Gravity.CENTER);
             row954.addView(name,new LinearLayout.LayoutParams(-1,dp(30)));
             boolean current=chosen954.equals(roomTheme)||("Midnight Auto".equals(chosen954)&&KingCityPatterns.selected(roomTheme)!=null);
-            TextView state=tv(current?"✓ In use":isOwner()?"Use now":"View",13,0xff322741,true);
+            TextView state=tv(current?"✓ In use":isOwner()?"Use now":"Host only",13,0xff322741,true);
             state.setGravity(Gravity.CENTER);state.setBackground(bg(current?0xffeee7f7:0xffffdb40,8));
             row954.addView(state,new LinearLayout.LayoutParams(-1,dp(32)));
             row954.setContentDescription(title+", "+(current?"current atmosphere":desc954[i]));
@@ -7404,10 +7405,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             .setView(root954).setNegativeButton("Close",null).show();
     }
 
-    private void themeRoomPanel(){atmospherePanel();}
+    private void themeRoomPanel(){showRoyalPosterPicker();}
 
     private void shareFamilyRoom(){
-        Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,"👑 Join my KING Plus family room • "+roomName+" • Room ID "+shortId());startActivity(Intent.createChooser(i,"Share Family"));
+        if(!cloudRoom||!memberSeen||user==null){toast("Join a live room first");return;}
+        if(roomPrivate&&!isModerator()){toast("Only hosts can invite to a private room");return;}
+        String link=KingRoomInvite959.link(roomId);
+        if(link.isEmpty()){toast("Room link unavailable");return;}
+        Intent share=new Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT,roomName+" • KING Plus\n"+link+"\nRoom ID: "+roomId);
+        try{startActivity(Intent.createChooser(share,"Share Family"));}
+        catch(android.content.ActivityNotFoundException e){toast("No sharing app available");}
     }
 
     private void counterPanel(){giftSendingCounterDialog();}
@@ -7468,21 +7476,54 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void truthOrDare(){
         String[] truth={"What made you smile today?","Who is your best friend here?","What is your favourite song?","What is your dream trip?"};String[] dare={"Send 😂 in chat","Say hello to everyone","Send a rose gift","Take an empty mic seat"};
         if(cloudRoom&&!isModerator()){if("truth_dare".equals(activeGameType)&&activeGamePrompt!=null&&!activeGamePrompt.isEmpty())new AlertDialog.Builder(this).setTitle("🥊 Truth or Dare").setMessage(activeGamePrompt).setPositiveButton("Done",(d,w)->addEvent("play",safeName()+" completed Truth or Dare")).setNegativeButton("Close",null).show();else toast("Host/co-host has not started Truth or Dare");return;}
-        new AlertDialog.Builder(this).setTitle("🥊 Truth or Dare").setItems(new String[]{"Truth","Dare"},(d,w)->{String text=w==0?truth[new java.util.Random().nextInt(truth.length)]:dare[new java.util.Random().nextInt(dare.length)];if(cloudRoom)publishGameState("truth_dare",(w==0?"Truth: ":"Dare: ")+text,"");else addEvent("play",safeName()+" chose "+(w==0?"Truth":"Dare"));new AlertDialog.Builder(this).setTitle(w==0?"Truth":"Dare").setMessage(text).setPositiveButton("Done",null).show();}).setNegativeButton("Close",null).show();
+        KingPartyActionVisit187 origin=captureActionVisit187();
+        new AlertDialog.Builder(this).setTitle("Truth or Dare").setItems(new String[]{"Truth","Dare"},(d,w)->{
+            if(!activeActionVisit187(origin))return;
+            String[] prompts=w==0?truth:dare;
+            String prompt=prompts[new java.util.Random().nextInt(prompts.length)];
+            String mode=w==0?"Truth":"Dare";
+            publishGameState("truth_dare",mode+": "+prompt,"",null,()->{
+                if(activeActionVisit187(origin))new AlertDialog.Builder(this).setTitle(mode).setMessage(prompt).setPositiveButton("Done",null).show();
+            });
+        }).setNegativeButton("Close",null).show();
     }
 
     private void passBombPanel(){
-        if(cloudRoom&&!isModerator()){if("bomb".equals(activeGameType))new AlertDialog.Builder(this).setTitle("💣 Pass the Bomb").setMessage(activeGameResult.isEmpty()?activeGamePrompt:activeGameResult).setPositiveButton("OK",null).show();else toast("Host/co-host has not started Pass the Bomb");return;}
-        List<String> names=new ArrayList<>();names.add(ownerName==null?"Host":ownerName);for(String n:seatNames.values())if(n!=null&&!names.contains(n))names.add(n);for(String n:memberNames)if(n!=null&&!names.contains(n))names.add(n);String picked=names.get(new java.util.Random().nextInt(names.size()));String result="🔥 Bomb landed on "+picked+" 🔥";if(cloudRoom)publishGameState("bomb","Pass the Bomb",result);else addEvent("play","💣 Bomb passed to "+picked);new AlertDialog.Builder(this).setTitle("💣 Pass the Bomb").setMessage(result).setPositiveButton("Pass again",(d,w)->passBombPanel()).setNegativeButton("Close",null).show();
+        if(cloudRoom&&!isModerator()){
+            if("bomb".equals(activeGameType))new AlertDialog.Builder(this).setTitle("Pass the Bomb").setMessage(activeGameResult).setPositiveButton("OK",null).show();
+            else toast("The host has not started Pass the Bomb");
+            return;
+        }
+        List<String> players=new ArrayList<>(memberNames);
+        if(!cloudRoom){players.clear();players.add(safeName());}
+        if(players.isEmpty()){toast("Waiting for the room member list");return;}
+        if(players.size()>1&&"bomb".equals(activeGameType))players.removeIf(n->("Bomb landed on "+n).equals(activeGameResult));
+        String result="Bomb landed on "+players.get(new java.util.Random().nextInt(players.size()));
+        startChallenge358("bomb","Pass the Bomb",result,"Pass again",this::passBombPanel);
+    }
+
+    private void startChallenge358(String type,String title,String result,String again,Runnable next){
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        publishGameState(type,title,result,null,()->{
+            if(!activeActionVisit187(visit))return;
+            new AlertDialog.Builder(this).setTitle(title).setMessage(result)
+                .setPositiveButton(again,(d,w)->{
+                    if(activeActionVisit187(visit)&&type.equals(activeGameType)&&result.equals(activeGameResult))next.run();
+                    else toast("The round changed. Reopen the game.");
+                }).setNegativeButton("Close",null).show();
+        });
     }
 
     private void fanBoxPanel(){
-        new AlertDialog.Builder(this).setTitle("📦 Fan Box").setItems(new String[]{"🔥 Charisma & Gift Senders","🎁 Gift Wall / History","🏆 Room Ranking"},(d,w)->{if(w==0)giftSendingCounterDialog();else if(w==1)giftHistoryDialog();else roomRankingDialog();}).setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setTitle("📦 Fan Box").setItems(new String[]{"Top gift senders","Gift history","Room ranking"},(d,w)->{if(w==0)giftSendingCounterDialog();else if(w==1)giftHistoryDialog();else roomRankingDialog();}).setNegativeButton("Close",null).show();
     }
 
     private void wheelPanel(String title){
         if(cloudRoom&&!isModerator()){if("wheel".equals(activeGameType))new AlertDialog.Builder(this).setTitle("🎡 "+title).setMessage(activeGameResult.isEmpty()?activeGamePrompt:activeGameResult).setPositiveButton("OK",null).show();else toast("Host/co-host starts the room wheel");return;}
-        String[] prizes={"🌹 Rose","⭐ 10 points","😂 Funny task","🎤 Take mic","💗 Heart","👑 Crown challenge","🎁 Gift challenge","🎉 Party shoutout"};String result=prizes[new java.util.Random().nextInt(prizes.length)];if(cloudRoom)publishGameState("wheel",title,result);else addEvent("play",safeName()+" spun "+title+" • "+result);new AlertDialog.Builder(this).setTitle("🎡 "+title).setMessage(result).setPositiveButton("Spin again",(d,w)->wheelPanel(title)).setNegativeButton("Close",null).show();
+        String[] prompts={"Name a favourite song","Tell a joke","Send a smile in chat","Say hello on the mic",
+            "Share a fun fact","Give someone a compliment","Describe your dream trip","Give a party shoutout"};
+        String result=prompts[new java.util.Random().nextInt(prompts.length)];
+        startChallenge358("wheel",title,result,"Spin again",()->wheelPanel(title));
     }
 
     private void closeVoteFromPanel10004(String expectedRoom,String expectedUid,int binding){
@@ -7527,17 +7568,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         TextView t=tv("",10,Color.WHITE,false);t.setText(title);t.setGravity(Gravity.CENTER);t.setBackground(bg(0x123f3d53,16));t.setOnClickListener(v->KingSafe.run(this,"ui-action",action));t.setPadding(dp(2),dp(6),dp(2),dp(6));t.setContentDescription(label);return t;
     }
     private void privateChatDialog(){
-        List<String> labels=new ArrayList<>();List<String> ids=new ArrayList<>();
-        if(ownerName!=null&&!ownerName.equals(displayName)){labels.add("👑 "+ownerName);ids.add(ownerUid==null?"":ownerUid);}
-        for(int no=1;no<=maxSeats;no++){String n=seatNames.get(no);if(n==null||n.equals(displayName))continue;labels.add("🎙 "+n);String uid=seatUids.get(no);ids.add(uid==null?"":uid);}
-        if(cloudRoom){for(String n:memberNames){String uid=memberUids.get(n);if(n.equals(displayName)||uid==null)continue;boolean exists=false;for(String l:labels)if(l.endsWith(n)){exists=true;break;}if(!exists){labels.add("👤 "+n);ids.add(uid);}}}
-        if(labels.isEmpty()){toast("No room member available for private chat");return;}
-        new AlertDialog.Builder(this).setTitle("💬 Private chat").setItems(labels.toArray(new String[0]),(d,w)->{
-            String name=labels.get(w).replace("👑 ","").replace("🎙 ","").replace("👤 ","");
-            openPrivateChat(ids.get(w),name);
-        }).setNegativeButton("Close",null).show();
+        if(!cloudRoom||!memberSeen||user==null){toast("Join a live room to message members");return;}
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        String self=user.getUid();
+        List<String> ids=new ArrayList<>(),names=new ArrayList<>(),labels=new ArrayList<>();
+        for(String name:memberNames){
+            String uid=memberUids.get(name);
+            if(uid==null||uid.isEmpty()||self.equals(uid)||ids.contains(uid))continue;
+            String role=uid.equals(ownerUid)?"Host":seatUids.containsValue(uid)?"Speaker":"Listener";
+            ids.add(uid);names.add(name);labels.add(name+"   ·   "+role);
+        }
+        AlertDialog.Builder picker=new AlertDialog.Builder(this).setTitle("Private chat");
+        if(ids.isEmpty())picker.setMessage("When another member joins, you can message them here.");
+        else picker.setItems(labels.toArray(new String[0]),(dialog,which)->{
+            String id=ids.get(which);
+            if(!activeActionVisit187(visit)||!memberUids.containsValue(id)){toast("This member has left the room");return;}
+            openPrivateChat(id,names.get(which));
+        });
+        picker.setNegativeButton("Close",null).show();
     }
     private void openPrivateChat(String uid,String name){
+        if(uid==null||uid.trim().isEmpty()||user==null||uid.equals(user.getUid())){toast("Choose another member to chat");return;}
         if(name==null||name.trim().isEmpty())name="KING User";
         Intent i=new Intent(this,ChatActivity.class);i.putExtra("peerName",name);i.putExtra("peerUid",uid==null?"":uid);startActivity(i);
     }
@@ -7802,11 +7853,12 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void activityCenterPanel(){activityCenterPanel("Templates");}
 
     private void activityCenterPanel(String selected){
+        final KingPartyActionVisit187 origin358=captureActionVisit187();
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(10),dp(12),dp(14));root.setBackgroundColor(0xff242333);
         final AlertDialog[] sheet={null};
         LinearLayout tabs=new LinearLayout(this);
         String[] tabNames={"Templates","Events"};
-        for(String tab:tabNames){TextView t=tv(tab,17,tab.equals(selected)?0xffffd21c:0xff9f9aa8,true);t.setGravity(Gravity.CENTER);t.setOnClickListener(v->{if(tab.equals(selected))return;if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab);});tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));}
+        for(String tab:tabNames){TextView t=tv(tab,17,tab.equals(selected)?0xffffd21c:0xff9f9aa8,true);t.setSelected(tab.equals(selected));t.setGravity(Gravity.CENTER);t.setOnClickListener(v->{if(tab.equals(selected)||!activeActionVisit187(origin358))return;if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab);});tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));}
         root.addView(tabs,new LinearLayout.LayoutParams(-1,dp(50)));
         ScrollView sc=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if("Templates".equals(selected)){
@@ -7825,13 +7877,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void addActivityTiles(LinearLayout body,String[] icons,String[] labels,boolean template,AlertDialog[] sheet){
+        final KingPartyActionVisit187 tileVisit358=captureActionVisit187();
         int index=0;
         while(index<labels.length){
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
             for(int c=0;c<4;c++){
                 if(index>=labels.length){row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(108),1));continue;}
                 final String name=labels[index];final String icon=icons[index];
-                TextView tile=toolTile(icon,name,()->{if(sheet[0]!=null)sheet[0].dismiss();if(template)startRoomTemplate(name);else runRoomEvent(name);});
+                TextView tile=toolTile(icon,name,()->{if(sheet[0]!=null)sheet[0].dismiss();if(!activeActionVisit187(tileVisit358))return;if(template)startRoomTemplate(name);else runRoomEvent(name);});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(108),1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,lp);index++;
             }
             body.addView(row,new LinearLayout.LayoutParams(-1,dp(114)));
@@ -7956,7 +8009,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if("Magic Lamp".equals(name)){simplePrizeEvent("🪄 Magic Lamp",new String[]{"✨ Wish granted","💎 Treasure sparkle","👑 Royal challenge","🌹 Send a rose"});return;}
         if("KING Tap Sprint".equals(name)||"Forza Motorsport".equals(name)){simpleRaceEvent();return;}
         if("Candy Legend".equals(name)){simplePrizeEvent("🍬 Candy Legend",new String[]{"🍬 Sweet win","🍭 Bonus round","⭐ Star candy","🎁 Candy gift challenge"});return;}
-        if("Couple".equals(name)){relationshipEvent();return;}
+        if("Couple".equals(name)){openCommunityHub700("Relationship");return;}
         if("Gift Wall".equals(name)){giftWall620();return;}
         if("My Privilege Pack".equals(name)){openDeepFlow810("privilege_pack");return;}
         toast(name);
@@ -8136,14 +8189,54 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         });
     }
 
-    private void giftSendingCounterDialog(){
-        if(!cloudRoom||db==null){new AlertDialog.Builder(this).setTitle("Gift sending counter").setMessage("Live gift counting starts in a Firebase room.").setPositiveButton("OK",null).show();return;}
-        db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(150).get().addOnSuccessListener(snap->{
-            long charisma=0;Map<String,Integer> senders=new HashMap<>();
-            for(DocumentSnapshot d:snap.getDocuments())if("gift".equals(d.getString("type"))){Long val=d.getLong("giftValue");long v=val==null?0:val;String target=d.getString("targetUid");if(user!=null&&user.getUid().equals(target))charisma+=Math.max(1,v/10);String actor=str(d,"actorName","User");senders.put(actor,senders.containsKey(actor)?senders.get(actor)+1:1);}
-            List<Map.Entry<String,Integer>> rank=new ArrayList<>(senders.entrySet());java.util.Collections.sort(rank,(a,b)->b.getValue()-a.getValue());StringBuilder out=new StringBuilder("Charisma: ").append(charisma).append("\n\nGift senders\n");int i=0;for(Map.Entry<String,Integer> e:rank){out.append(++i).append(". ").append(e.getKey()).append(" • ").append(e.getValue()).append(" gifts\n");if(i>=8)break;}if(rank.isEmpty())out.append("No gifts yet\n");
-            new AlertDialog.Builder(this).setTitle("Gift sending counter").setMessage(out.toString()).setPositiveButton("Start Game",(d,w)->addEvent("counter",safeName()+" started Gift sending counter ⭐")).setNeutralButton("Gift Shop",(d,w)->giftShopPanel()).setNegativeButton("Close",null).show();
-        }).addOnFailureListener(e->toast(msg(e)));
+    private AlertDialog statsSheet358;
+    private void giftSendingCounterDialog(){giftStats358(false);}
+    private void giftStats358(boolean mine){
+        String title=mine?"Income":"Gift sending counter";
+        if(!cloudRoom||db==null||user==null||!memberSeen){
+            new AlertDialog.Builder(this).setTitle(title).setMessage("Join a live room to see gift activity.").setPositiveButton("Close",null).show();return;
+        }
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        final String self=user.getUid();
+        if(statsSheet358!=null)statsSheet358.dismiss();
+        LinearLayout body=column347();body.setPadding(dp(18),dp(12),dp(18),dp(12));
+        TextView total=tv("Connecting…",18,0xffffdb86,true);
+        total.setPadding(dp(16),dp(16),dp(16),dp(16));total.setBackground(bg(0xff262039,16));body.addView(total);
+        TextView scope=tv("Latest 150 room events",12,0xff625b74,false);
+        scope.setPadding(0,dp(12),0,dp(8));body.addView(scope);
+        TextView ranking=tv("",15,0xff282436,false);ranking.setLineSpacing(dp(7),1);body.addView(ranking);
+        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(Color.WHITE);scroll.addView(body);
+        final AlertDialog sheet=new AlertDialog.Builder(this).setTitle(title).setView(scroll)
+            .setNegativeButton("Close",null).setPositiveButton("Gift history",(d,w)->{if(activeActionVisit187(visit))giftHistoryDialog();})
+            .setNeutralButton("Gift shop",(d,w)->{if(activeActionVisit187(visit))giftShopPanel();}).create();
+        statsSheet358=sheet;
+        ListenerRegistration[] watch={null};
+        sheet.setOnDismissListener(d->{if(watch[0]!=null)watch[0].remove();if(statsSheet358==sheet)statsSheet358=null;});
+        sheet.show();
+        watch[0]=db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING)
+            .limit(150).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,error)->{
+                if(!sheet.isShowing()||!activeActionVisit187(visit)){sheet.dismiss();return;}
+                if(error!=null||snap==null){total.setText("Unable to load gifts");ranking.setText("Close and reopen to retry.");return;}
+                if(snap.getMetadata().isFromCache()){total.setText("Waiting for connection…");ranking.setText("");return;}
+                Map<String,Long> counts=new HashMap<>();Map<String,String> names=new HashMap<>();
+                long quantity=0,value=0;
+                for(DocumentSnapshot e:snap.getDocuments()){
+                    if(e.getMetadata().hasPendingWrites()||!"gift".equals(e.get("type"))||(mine&&!self.equals(e.get("targetUid"))))continue;
+                    String id=str(e,"actorUid",e.getId());
+                    long qty=e.get("giftQty") instanceof Long?Math.max(1L,e.getLong("giftQty")):1L;
+                    quantity+=qty;
+                    if(!Boolean.TRUE.equals(e.get("freeGift"))&&e.get("giftValue") instanceof Long)value+=Math.max(0L,e.getLong("giftValue"));
+                    counts.put(id,counts.getOrDefault(id,0L)+qty);
+                    if(!names.containsKey(id))names.put(id,str(e,"actorName","Member"));
+                }
+                total.setText((mine?"Gifts received by you":"Gifts sent in this room")+"   "+quantity+"\nGift value   "+value+" diamonds");
+                List<String> sorted=new ArrayList<>(counts.keySet());
+                java.util.Collections.sort(sorted,(a,b)->{int n=Long.compare(counts.get(b),counts.get(a));return n!=0?n:a.compareTo(b);});
+                StringBuilder rows=new StringBuilder();
+                int i=0;
+                for(String id:sorted)rows.append(++i).append(".   ").append(names.get(id)).append("   × ").append(counts.get(id)).append("\n");
+                ranking.setText(sorted.isEmpty()?"No matching gifts in recent activity.":rows.toString());
+            });
     }
 
     private void roomBillboardDialog(){
