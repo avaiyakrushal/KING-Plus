@@ -13,11 +13,11 @@ assert 'case "profile_menu": profileMenu();break;' in deep
 menu = deep[deep.index("private void profileMenu()") : deep.index("private void dataCenter()")]
 for item in (
     "Account & status", "Agency & Agent Recharge", "User Level Center", "VIP Level",
-    "Noble Center", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
+    "SVIP Level", "Wallet", "Coin Mall", "Web Diamond", "Square / Moments",
     "Social Media", "Visitors", "Family", "Relationship / CP", "Invite Friends",
-    "Profile Center", "My Gallery", "Followers & Friends", "Backpack / Collection", "Notifications",
+    "Profile Center", "My Gallery", "Followers & Friends", "Style Center", "Notifications",
     "Friend Broadcast", "Share Gift / Gift Center", "My Gift Wall",
-    "Privilege Pack", "Privilege Shop", "Rankings", "Tasks / Check-in",
+    "Royal Store", "Rankings", "Tasks / Check-in",
     "Events", "Settings", "Help & Customer Support", "Rules and Policies",
 ):
     assert item in menu, f"missing All Me Options item: {item}"
@@ -33,7 +33,7 @@ assert 'case "detail_help_safety":safetyHelp9981()' in deep
 assert 'case "detail_blocked":openMeCloud9984("blocked")' in deep
 assert 'case "detail_rules_privacy":policyPage9981("privacy")' in deep
 assert 'case "detail_rules_terms":policyPage9981("terms")' in deep
-assert 'case "detail_rules_community":go("rules")' in deep
+assert 'case "detail_rules_community":communityGuidelines()' in deep
 assert "Official privacy-policy web URL is not configured" in deep
 assert "Official Terms of Service URL is not configured" in deep
 assert 'private void openNotifications9981()' in deep

@@ -53,6 +53,14 @@ for (const flag of ['enabled', 'zeroCostVerified']) test(`no billable API call w
 test('configuration never exposes credentials', async () => {
   const f = fixture(); assert(!JSON.stringify(await f.invoke('config')).includes('server-only'));
 });
+for (const field of ['appId', 'secret']) test(`configuration is disabled without ${field}`, async () => {
+  const f = fixture(); f.cfg[field] = '';
+  const result = await f.invoke('config');
+  assert.equal(result.enabled, false);
+  assert(!JSON.stringify(result).includes('server-only'));
+  await assert.rejects(f.join(), {code: 'failed-precondition'});
+  assert.equal(f.calls.length, 0);
+});
 for (const field of ['closed','banned']) test(`reject ${field} room member`, async () => {
   const f = fixture(); f.state[field] = true;
   await assert.rejects(f.join(), {code: 'permission-denied'}); assert.equal(f.calls.length, 0);
@@ -105,9 +113,23 @@ test('cross-room or retired sources cannot be subscribed', async () => {
 test('subscription needs answer before next mutation and rejects unsolicited answer', async () => {
   const f = fixture(), h = await f.join(); await f.publish(h); const listener = await f.join('bob');
   await assert.rejects(f.invoke('answer', {handle:listener, description:answer}, 'bob'), {code:'failed-precondition'});
-  await f.invoke('listen', {handle:listener, sources:[h]}, 'bob');
+  const subscription = await f.invoke('listen', {handle:listener, sources:[h]}, 'bob');
+  assert.deepEqual(subscription.bindings, [{mid:'1', uid:'alice', handle:h}]);
   await assert.rejects(f.invoke('listen', {handle:listener, sources:[h]}, 'bob'), {code:'failed-precondition'});
   assert.equal((await f.invoke('answer', {handle:listener, description:answer}, 'bob')).ok, true);
+});
+test('provider allocations without a verified current speaker do not get a level binding', async () => {
+  for (const change of ['unknown provider source', 'muted during negotiation', 'room closed during negotiation']) {
+    const f = fixture(), source = await f.join(); await f.publish(source);
+    const listener = await f.join('bob');
+    f.response(() => {
+      if (change === 'muted during negotiation') f.state.seats[0].micOn = false;
+      if (change === 'room closed during negotiation') f.state.closed = true;
+      const sessionId = change === 'unknown provider source' ? 'other' : f.sessions.get(source).sessionId;
+      return {tracks:[{sessionId, trackName:'mic', mid:'7'}], sessionDescription:offer};
+    });
+    assert.deepEqual((await f.invoke('listen', {handle:listener,sources:[source]}, 'bob')).bindings, []);
+  }
 });
 test('per-track errors are not treated as microphone success', async () => {
   const f = fixture(), h = await f.join(); f.response(() => ({tracks:[{mid:'0',errorCode:'denied'}]}));
@@ -141,4 +163,13 @@ test('API constructs fixed server URL, times out, and does not return provider e
   assert(captured.opts.signal); assert(!Object.hasOwn(captured.opts,'body'));
   const broken = createCloudflareApi({appId:'app', secret:'private-secret', fetchImpl:async()=>{throw Error('private-secret');}});
   await assert.rejects(broken(null,'new',null,'POST'), e => e.code==='unavailable'&&!e.message.includes('private-secret'));
+});
+
+test('Voice Console requires an open Console for the room host and a confirmed live microphone',()=>{
+  const {maySpeak}=require('./cloudflare-voice');
+  const base={hostConsoleEnabled:true,ownerUid:'host',maxSeats:8,muteAll:true,seats:[{id:'13',uid:'host',micOn:true}]};
+  assert.equal(maySpeak(base,'host',13),true);
+  assert.equal(maySpeak({...base,hostConsoleEnabled:false},'host',13),false);
+  assert.equal(maySpeak({...base,seats:[{id:'13',uid:'alice',micOn:true}]},'alice',13),false);
+  assert.equal(maySpeak({...base,seats:[{id:'13',uid:'host',micOn:false}]},'host',13),false);
 });

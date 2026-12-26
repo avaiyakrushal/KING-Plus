@@ -46,6 +46,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -115,6 +116,8 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        // The external gallery can recreate this Activity while a result is pending.
+        if(state!=null)photoPickerOwner10042=state.getString("king.profile.photo.picker.owner","");
         KingStability.install(this);
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
             if(isFinishing()||isDestroyed())return;
@@ -148,6 +151,7 @@ public class MainActivity extends Activity {
         try{PushNotifications.initialize(this);}catch(Throwable pushInit940){KingStability.nonFatal(this,"push-init",pushInit940);}
         if (firebaseAuth != null && firebaseAuth.getCurrentUser() != null) {
             FirebaseUser signedInUser = firebaseAuth.getCurrentUser();
+            clearCrossAccountIdentity931(signedInUser.getUid());
             if (displayName.isEmpty()) {
                 String restored = signedInUser.getDisplayName();
                 if (restored == null || restored.trim().isEmpty()) {
@@ -175,7 +179,14 @@ public class MainActivity extends Activity {
             else{
                 String action9981=getIntent()==null?null:getIntent().getStringExtra("meAction9981");
                 int openTab=getIntent()==null?0:getIntent().getIntExtra("openTab",0);
-                if(action9981!=null&&routeMeAction9981(action9981)){}
+                if(state!=null&&firebaseAuth.getCurrentUser().getUid().equals(state.getString("author353"))){
+                    composePost();
+                    composingFromGallery353=state.getBoolean("fromGallery353");
+                    EditText draft=page.findViewWithTag("caption353");
+                    draft.setText(state.getString("text353",""));
+                    String uri=state.getString("photo353");
+                    if(uri!=null&&KingSafeImageUri10070.show(photoPreview,Uri.parse(uri))){selectedPhoto=Uri.parse(uri);page.findViewWithTag("remove353").setVisibility(View.VISIBLE);}
+                }else if(action9981!=null&&routeMeAction9981(action9981)){}
                 else if(openTab==1)games();
                 else if(openTab==2)discover();
                 else if(openTab==3)messages();
@@ -624,15 +635,18 @@ public class MainActivity extends Activity {
             FirebaseUser phoneUser940=firebaseAuth.getCurrentUser();
             if(phoneUser940!=null&&firestore!=null){
                 firestore.collection("public_profiles").document(phoneUser940.getUid()).get().addOnSuccessListener(doc->{
+                    if(!currentGoogleIdentity10045(phoneUser940))return;
                     if(doc!=null&&doc.exists()){getPreferences(0).edit().putBoolean("profile_complete_"+phoneUser940.getUid(),true).apply();saveLocalSession(shortNumber,"Mobile");}
                     else showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
-                }).addOnFailureListener(e->saveLocalSession(shortNumber,"Mobile"));
+                }).addOnFailureListener(e->{if(currentGoogleIdentity10045(phoneUser940))saveLocalSession(shortNumber,"Mobile");});
             }else if(phoneUser940!=null&&!getPreferences(0).getBoolean("profile_complete_"+phoneUser940.getUid(),false))showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
             else saveLocalSession(shortNumber,"Mobile");
         });
     }
     private void showFirstProfileSetup940(FirebaseUser user,String suggestedName,String photoUrl,boolean navigateHome){
         if(user==null){if(navigateHome)home();return;}
+        if(!currentGoogleIdentity10045(user))return;
+        clearCrossAccountIdentity931(user.getUid());
         screen="profile_setup";stopMic();
         final String[] selectedGender940={getPreferences(0).getString("gender","Male")};
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.WHITE);root.setPadding(dp(22),dp(32),dp(22),dp(26));
@@ -652,26 +666,36 @@ public class MainActivity extends Activity {
 
         android.widget.Space flex940=new android.widget.Space(this);root.addView(flex940,new LinearLayout.LayoutParams(-1,0,1));
         TextView cont940=new TextView(this);cont940.setText("Continue");cont940.setTextSize(16);cont940.setTypeface(null,Typeface.BOLD);cont940.setTextColor(0xff171717);cont940.setGravity(Gravity.CENTER);cont940.setBackground(background(0xffffe500,10));
-        cont940.setOnClickListener(v->{String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)home();});
+        cont940.setOnClickListener(v->{if(!currentGoogleIdentity10045(user))return;String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)home();});
         root.addView(cont940,new LinearLayout.LayoutParams(-1,dp(56)));setContentView(root);
     }
 
     private void recordLoginHistory940(String provider){
         try{
             SharedPreferences sec=getSharedPreferences("king_security",MODE_PRIVATE);
-            String old=sec.getString("login_history","");
+            FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+            if(current==null)return;
+            String historyKey="login_history_"+current.getUid();
+            String old=sec.getString(historyKey,"");
             String device=(android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL).trim().replace("::"," ");
             String p=provider==null||provider.trim().isEmpty()?"Unknown":provider.trim().replace("::"," ");
             String entry=String.format(java.util.Locale.US,"%013d::%s::%s",System.currentTimeMillis(),p,device);
             ArrayList<String> rows=new ArrayList<>();rows.add(entry);
             if(old!=null&&!old.isEmpty())for(String x:old.split("\\|\\|\\|"))if(x!=null&&!x.trim().isEmpty()&&rows.size()<12)rows.add(x);
             StringBuilder out=new StringBuilder();for(String x:rows){if(out.length()>0)out.append("|||");out.append(x);}
-            sec.edit().putString("login_history",out.toString()).putLong("last_login_at",System.currentTimeMillis()).putString("last_provider",p).apply();
+            sec.edit().putString(historyKey,out.toString()).putLong("last_login_at",System.currentTimeMillis()).putString("last_provider",p).apply();
         }catch(Throwable e){KingStability.nonFatal(this,"login-history",e);}
     }
 
     private void saveLocalSession(String name, String provider) {
-        displayName=name; getPreferences(0).edit().putString("name",name).putString("login_provider",provider).apply();
+        FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        SharedPreferences.Editor session=getPreferences(0).edit();
+        if(current!=null){
+            clearCrossAccountIdentity931(current.getUid());
+            session.putString("firebase_uid",current.getUid());
+        }
+        displayName=name;
+        session.putString("name",name).putString("login_provider",provider).apply();
         recordLoginHistory940(provider);
         if (CloudSync.isSignedIn()) {
             PushNotifications.refreshToken();
@@ -682,8 +706,9 @@ public class MainActivity extends Activity {
 
     private void clearCrossAccountIdentity931(String uid){
         SharedPreferences p=getPreferences(0);String previous=p.getString("firebase_uid","");
-        if(previous!=null&&!previous.isEmpty()&&!previous.equals(uid)){
-            p.edit().remove("name").remove("profile_photo").remove("profile_photo_cloud").remove("bio").remove("tags").remove("hometown").remove("birthday").remove("gender").apply();
+        if(!uid.equals(previous)){
+            clearPendingPhoto10157();
+            p.edit().remove("name").remove("profile_photo").remove("profile_photo_cloud").remove("google_photo_url").remove("google_email").remove("bio").remove("tags").remove("hometown").remove("birthday").remove("gender").apply();
             displayName="";
         }
     }
@@ -747,14 +772,12 @@ public class MainActivity extends Activity {
                 Object raw10067=doc.get(field10067);String value10067=raw10067 instanceof String?(String)raw10067:"";
                 e.putString(field10067,value10067).putString(field10067+"_"+user.getUid(),value10067);
             }
-            String frame=doc.getString("equippedFrame"),effect=doc.getString("entranceEffect");
-            if(frame!=null&&!frame.trim().isEmpty())KingCosmetics.setFrame(this,frame.trim());
-            if(effect!=null&&!effect.trim().isEmpty())KingCosmetics.setEffect(this,effect.trim());
+            KingPublicStyle323.restore(this,doc);
         }
         e.apply();
         try{
             com.google.firebase.auth.UserProfileChangeRequest.Builder b=new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(displayName);
-            if(canonicalPhoto!=null&&!canonicalPhoto.trim().isEmpty())b.setPhotoUri(android.net.Uri.parse(canonicalPhoto.trim()));
+            if(canonicalPhoto!=null&&canonicalPhoto.trim().startsWith("https://"))b.setPhotoUri(android.net.Uri.parse(canonicalPhoto.trim()));
             user.updateProfile(b.build()).addOnFailureListener(x->{});
         }catch(Exception ignored){}
     }
@@ -767,16 +790,47 @@ public class MainActivity extends Activity {
     }
     private FrameLayout liveMeAvatar10067, editPhotoSlot10067;
     private String liveMeAvatarUrl10067="";
-    private TextView photoStatus10067;
+    private TextView photoStatus10067, mePhotoStatus10156;
+    // Cache only the authenticated user's server-confirmed avatar, keyed by UID and URL.
+    private final android.util.LruCache<String,android.graphics.Bitmap> meAvatarCache10156 =
+        new android.util.LruCache<String,android.graphics.Bitmap>(4*1024*1024){
+            @Override protected int sizeOf(String key,android.graphics.Bitmap value){return value.getByteCount();}
+        };
+    private String avatarKey10156(String uid,String url){return uid+"\n"+url;}
     private boolean photoUploadPending10067;
+    // Keep only the current Activity's prepared JPEG, never a different account's selection.
+    private String pendingPhotoOwner10157="";
+    private byte[] pendingPhotoJpeg10157;
+    private Uri pendingPhotoUrl10157;
+    private StorageReference pendingPhotoRef10157;
+    private int photoAttempt10157;
+    private void clearPendingPhoto10157(){
+        ++photoAttempt10157;pendingPhotoOwner10157="";pendingPhotoJpeg10157=null;
+        pendingPhotoUrl10157=null;pendingPhotoRef10157=null;photoUploadPending10067=false;
+    }
+    private boolean photoAttemptActive10157(FirebaseUser owner,int attempt){
+        return currentGoogleIdentity10045(owner)&&attempt==photoAttempt10157&&owner.getUid().equals(pendingPhotoOwner10157);
+    }
+    private boolean canRetryPhoto10157(){
+        FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        return owner!=null&&owner.getUid().equals(pendingPhotoOwner10157)&&pendingPhotoJpeg10157!=null&&!photoUploadPending10067;
+    }
+    private String photoIdleStatus10157(String normal){
+        return photoUploadPending10067?"Photo upload in progress…":canRetryPhoto10157()?"Tap here to retry your selected photo":normal;
+    }
     private final java.util.concurrent.ThreadPoolExecutor profileImages10067=new java.util.concurrent.ThreadPoolExecutor(
         1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.ArrayBlockingQueue<>(3),
         new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
     private void loadRemoteAvatar931(ImageView image,TextView fallback,String url){
+        if(url!=null&&KingProfileImages10068.isCloudPhoto195(url.trim())){KingProfileImages10068.load(this,image,fallback,url.trim());return;}
         if(url==null||!url.trim().startsWith("https://")||profileImages10067.isShutdown())return;
         final String source=url.trim();
         final String account10067=firebaseAuth==null||firebaseAuth.getCurrentUser()==null?"":firebaseAuth.getCurrentUser().getUid();
         image.setTag(source);
+        android.graphics.Bitmap cached10156=meAvatarCache10156.get(avatarKey10156(account10067,source));
+        if(cached10156!=null&&!account10067.isEmpty()){
+            image.setImageBitmap(cached10156);if(fallback!=null)fallback.setVisibility(View.GONE);return;
+        }
         profileImages10067.execute(()->{
             try {
                 java.net.URLConnection connection=new java.net.URL(source).openConnection();
@@ -793,10 +847,13 @@ public class MainActivity extends Activity {
                 options.inSampleSize=1;
                 while(options.outWidth/options.inSampleSize>640||options.outHeight/options.inSampleSize>640)options.inSampleSize*=2;
                 options.inJustDecodeBounds=false;
-                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(data,0,data.length,options);
-                if(bitmap!=null)runOnUiThread(()->{
+                android.graphics.Bitmap decoded=android.graphics.BitmapFactory.decodeByteArray(data,0,data.length,options);
+                if(decoded==null)return;
+                android.graphics.Bitmap bitmap=KingProfilePhoto10067.orient(decoded,data);
+                runOnUiThread(()->{
                     FirebaseUser now=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
                     if(!isFinishing()&&!isDestroyed()&&source.equals(image.getTag())&&now!=null&&account10067.equals(now.getUid())){
+                        meAvatarCache10156.put(avatarKey10156(account10067,source),bitmap);
                         image.setImageBitmap(bitmap);if(fallback!=null)fallback.setVisibility(View.GONE);
                     }else bitmap.recycle();
                 });
@@ -805,8 +862,9 @@ public class MainActivity extends Activity {
     }
 
     private View profileAvatarView931(String localPhoto,String remotePhoto){
-        FrameLayout box=new FrameLayout(this);TextView fallback=new TextView(this);fallback.setText("👑");fallback.setTextSize(39);fallback.setGravity(Gravity.CENTER);fallback.setBackground(background(0xffffefd1,44));box.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
-        ImageView img=new ImageView(this);img.setScaleType(ImageView.ScaleType.CENTER_CROP);img.setBackground(background(0x00ffffff,44));box.addView(img,new FrameLayout.LayoutParams(-1,-1));
+        KingProfileAvatar box=new KingProfileAvatar(this,displayName,30);
+        TextView fallback=box.initial;
+        ImageView img=box.photo;
         if(localPhoto!=null&&!localPhoto.trim().isEmpty()&&!profileImages10067.isShutdown()){
             final String local10067=localPhoto.trim();
             final String owner10067=firebaseAuth==null||firebaseAuth.getCurrentUser()==null?"":firebaseAuth.getCurrentUser().getUid();
@@ -837,10 +895,7 @@ public class MainActivity extends Activity {
             .addOnSuccessListener(doc -> {
                 if(!currentGoogleIdentity10045(me))return;
                 if (doc.exists()) {
-                    String frame = doc.getString("equippedFrame");
-                    String effect = doc.getString("entranceEffect");
-                    if (frame != null && !frame.trim().isEmpty()) KingCosmetics.setFrame(this, frame.trim());
-                    if (effect != null && !effect.trim().isEmpty()) KingCosmetics.setEffect(this, effect.trim());
+                    KingPublicStyle323.restore(this,doc);
                 }
                 syncPublicProfile();
             })
@@ -854,8 +909,8 @@ public class MainActivity extends Activity {
         String name = ownLocal10039?displayName:me.getDisplayName();
         if (name == null || name.trim().isEmpty()) name = me.getDisplayName();
         if (name == null || name.trim().isEmpty()) name = "KING " + publicId(me.getUid());
-        String bio = getPreferences(0).getString("bio","Love music, games and new friends ✨");
-        String tags = getPreferences(0).getString("tags","Music, Games");
+        String bio = profileField10043("bio","");
+        String tags = profileField10043("tags","");
         Map<String,Object> profile = new HashMap<>();
         profile.put("uid", me.getUid());
         profile.put("displayName", name.trim());
@@ -912,78 +967,89 @@ public class MainActivity extends Activity {
         KingCrashWatch958.mark(this,"main-open-party-invite-959");
         Intent party959=new Intent(this,PartyActivity.class);
         party959.putExtra("directRoomId",id959);
-        startActivity(party959);
+        KingNav.openParty(this,party959);
         return true;
     }
 
     private void openPartyActivity() {
-        // Party is a distinct destination; never route this action through the Home tab.
-        Intent partyIntent = new Intent(this, PartyActivity.class);
-        KingSafe.run(this, "open-party-room", () -> startActivity(partyIntent));
+        KingSafe.run(this,"open-live-rooms",()->KingNav.openHome(this,true));
     }
 
     private void home() {
-        // Keep the Bolo Hi-style Home hub separate from the live Party room.
-        Intent homeIntent = new Intent(this, KingParityHubActivity.class);
-        homeIntent.putExtra("route", "home");
-        homeIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        KingSafe.run(this, "open-home", () -> startActivity(homeIntent));
+        KingSafe.run(this,"open-home",()->KingNav.openHome(this,false));
     }
 
-    private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("પાછા Party પર જાઓ",PURPLE,this::home); }
+    private void simplePage(String title, String message){ screen="sub"; base(title,null); text(message,18,Color.WHITE,true); button("Back to Party",PURPLE,this::home); }
     // v9.9.91: Me's composer publishes to the SAME shared Moments stream as Home/Community.
     // Pre-9.9.91 device-only posts remain in the legacy Gallery below, never silently deleted.
+    private boolean composingFromGallery353;
+    private String postOwner353="";
+    private void leaveComposer353(){
+        selectedPhoto=null;
+        if(composingFromGallery353)galleryPage();else profile();
+    }
     private void composePost() {
-        screen = "compose"; selectedPhoto = null; base("નવી પોસ્ટ", "બંને ફોનમાં દેખાય તેવી પોસ્ટ શેર કરો");
-        EditText caption = input("શું ચાલી રહ્યું છે?", "");
-        caption.setSingleLine(false); caption.setMinLines(3);
-        button("ગેલેરીમાંથી ફોટો પસંદ કરો", CARD, () -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("image/*");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(intent, PHOTO_REQUEST);
+        FirebaseUser author=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(author==null){login();return;}
+        composingFromGallery353="profile_gallery".equals(screen);
+        postOwner353=author.getUid();
+        screen = "compose"; selectedPhoto = null; base("New post", "Share a photo or write a Moment");
+        EditText caption = input("What’s on your mind?", "");
+        caption.setSingleLine(false); caption.setMinLines(4);
+        caption.getLayoutParams().height=LinearLayout.LayoutParams.WRAP_CONTENT;
+        caption.setGravity(Gravity.TOP|Gravity.START);caption.setPadding(dp(16),dp(14),dp(16),dp(14));
+        caption.setTag("caption353");caption.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+        Button choose353=button("Choose a photo", CARD, () -> {
+            if(!KingGalleryPicker190.open(this,PHOTO_REQUEST))
+                Toast.makeText(this,"Photo picker unavailable. Try a local image.",Toast.LENGTH_LONG).show();
         });
         photoPreview = new ImageView(this);
         photoPreview.setAdjustViewBounds(true);
         photoPreview.setMaxHeight(dp(260));
         page.addView(photoPreview, new LinearLayout.LayoutParams(-1, -2));
-        TextView status=text("આ પોસ્ટ તમારા KING Plus એકાઉન્ટમાં સેવ થશે.",13,MUTED,false);
-        Button publish=button("પોસ્ટ શેર કરો", PURPLE, () -> {});
+        Button remove353=button("Remove photo",CARD,()->{selectedPhoto=null;photoPreview.setImageDrawable(null);photoPreview.setVisibility(View.GONE);page.findViewWithTag("remove353").setVisibility(View.GONE);});
+        remove353.setTag("remove353");remove353.setVisibility(View.GONE);
+        TextView status=text("Up to 1,000 characters and one photo up to 10 MB.",13,MUTED,false);
+        Button publish=button("Publish post", PURPLE, () -> {});
         publish.setOnClickListener(v -> {
             String body=caption.getText().toString().trim();
-            if(body.length()>1000){caption.setError("1000 અક્ષરથી ઓછી પોસ્ટ લખો");return;}
+            if(body.length()>1000){caption.setError("Keep the post under 1,000 characters");return;}
             final Uri photo=selectedPhoto;
-            if(body.isEmpty()&&photo==null){caption.setError("લખાણ અથવા ફોટો ઉમેરો");return;}
+            if(body.isEmpty()&&photo==null){caption.setError("Add text or a photo");return;}
             FirebaseUser me=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-            if(me==null||firestore==null){status.setText("પોસ્ટ માટે ફરી લોગીન કરો.");return;}
+            if(me==null||firestore==null||!postOwner353.equals(me.getUid())){status.setText("Please sign in again.");return;}
+            if(!KingNetwork.online(this)&&!"demo-kingplus".equals(com.google.firebase.FirebaseApp.getInstance().getOptions().getProjectId())){
+                status.setText("You’re offline. Reconnect and publish again.");return;
+            }
             final String uid=me.getUid();
-            publish.setEnabled(false);status.setText("પોસ્ટ અપલોડ થઈ રહી છે…");
+            publish.setEnabled(false);choose353.setEnabled(false);remove353.setEnabled(false);caption.setEnabled(false);
+            status.setText("Publishing…");
             final String momentText=body.isEmpty()?"📷 Photo":body;
             java.util.function.Consumer<String> save=photoUrl->{
                 if(isFinishing()||isDestroyed())return;
                 FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);status.setText("એકાઉન્ટ બદલાયું. ફરી પ્રયાસ કરો.");return;}
+                if(current==null||!uid.equals(current.getUid())){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Account changed. Try again.");return;}
                 Map<String,Object> moment=new HashMap<>();
                 moment.put("uid",uid);moment.put("name",displayName==null||displayName.trim().isEmpty()?"KING User":displayName);
                 moment.put("text",momentText);moment.put("topic","General");
                 moment.put("createdAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
                 if(photoUrl!=null&&!photoUrl.isEmpty())moment.put("photoUrl",photoUrl);
                 firestore.collection("moments").add(moment).addOnSuccessListener(doc->{
-                    if(isFinishing()||isDestroyed())return;
-                    Toast.makeText(this,"પોસ્ટ સફળતાપૂર્વક શેર થઈ",Toast.LENGTH_SHORT).show();
-                    momentsPage();
+                    if(isFinishing()||isDestroyed()||!publish.isAttachedToWindow()||firebaseAuth.getCurrentUser()==null||
+                        !uid.equals(firebaseAuth.getCurrentUser().getUid()))return;
+                    Toast.makeText(this,"Published to Moments",Toast.LENGTH_SHORT).show();
+                    selectedPhoto=null;galleryPage();
                 }).addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);status.setText("પોસ્ટ શેર થઈ નથી. ઈન્ટરનેટ ચકાસી ફરી પ્રયાસ કરો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not share the post. Check your connection and try again.");
                 });
             };
             if(photo==null){save.accept("");return;}
             try {
                 android.content.res.AssetFileDescriptor file=getContentResolver().openAssetFileDescriptor(photo,"r");
-                if(file==null){publish.setEnabled(true);status.setText("ફોટો વાંચી શકાયો નથી.");return;}
+                if(file==null){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not read the photo.");return;}
                 long length=file.getLength();file.close();
-                if(length>10L*1024*1024){publish.setEnabled(true);status.setText("10 MBથી નાનો ફોટો પસંદ કરો.");return;}
+                if(length>10L*1024*1024){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Choose a photo smaller than 10 MB.");return;}
                 StorageReference target=FirebaseStorage.getInstance().getReference().child(
                     "chat_media/"+uid+"/moments/"+java.util.UUID.randomUUID());
                 target.putFile(photo).continueWithTask(t->{
@@ -992,14 +1058,15 @@ public class MainActivity extends Activity {
                 }).addOnSuccessListener(url->save.accept(url.toString()))
                   .addOnFailureListener(e->{
                     if(isFinishing()||isDestroyed())return;
-                    publish.setEnabled(true);status.setText("ફોટો અપલોડ થયો નથી. Storage/ઇન્ટરનેટ ચકાસો.");
+                    publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Upload failed. Check your connection and available storage.");
                   });
-            } catch(Exception e){publish.setEnabled(true);status.setText("ફોટો ખોલવામાં સમસ્યા છે.");}
+            } catch(Exception e){publish.setEnabled(true);choose353.setEnabled(true);remove353.setEnabled(true);caption.setEnabled(true);status.setText("Could not open the photo.");}
         });
-        button("પાછા જાઓ", CARD, this::home);
+        button("Back", CARD, this::leaveComposer353);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(KingLiveDp331.result(this,requestCode,resultCode,data))return;
         if (requestCode == GOOGLE_SIGN_IN_REQUEST) {
             if (data == null) {
                 Toast.makeText(this, "Google sign-in cancelled", Toast.LENGTH_SHORT).show();
@@ -1031,19 +1098,30 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == PHOTO_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            if(!"compose".equals(screen)||firebaseAuth==null||firebaseAuth.getCurrentUser()==null||
+                !postOwner353.equals(firebaseAuth.getCurrentUser().getUid()))return;
             selectedPhoto = data.getData();
             try {
-                getContentResolver().takePersistableUriPermission(selectedPhoto, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                // The photo is consumed in this session, including providers that grant temporary read access only.
+                if(photoPreview!=null)photoPreview.setVisibility(View.VISIBLE);
                 if (photoPreview != null && !KingSafeImageUri10070.show(photoPreview, selectedPhoto)) throw new SecurityException("Photo access unavailable");
-            } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "ફોટો ખોલી શકાતો નથી", Toast.LENGTH_SHORT).show(); }
+                page.findViewWithTag("remove353").setVisibility(View.VISIBLE);
+            } catch (Exception ex) { selectedPhoto = null; Toast.makeText(this, "Unable to open the photo", Toast.LENGTH_SHORT).show(); }
         }
 
-        if (requestCode == 24 && resultCode == RESULT_OK && data != null && data.getData() != null) {
+        if (requestCode == 24) {
+            final String expectedPhotoOwner=photoPickerOwner10042;
+            photoPickerOwner10042="";
+            if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
             Uri uri=data.getData();
             try {
-                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if(!"content".equals(uri.getScheme())){photoStatus10067("Choose a photo from the file picker.");return;}
+                // Keep the picker grant while the image is resized/uploaded. Some document
+                // providers return a temporary URI grant that expires when this screen closes.
+                try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+                catch(SecurityException ignored){/* A temporary read grant may still be valid. */}
                 FirebaseUser photoOwner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(photoOwner==null||!photoOwner.getUid().equals(photoPickerOwner10042)){
+                if(photoOwner==null||!photoOwner.getUid().equals(expectedPhotoOwner)){
                     Toast.makeText(this,"Account changed • choose photo again",Toast.LENGTH_LONG).show();return;}
                 uploadProfilePhoto868(uri);
             } catch (Exception ex) { Toast.makeText(this,"Profile photo could not be saved",Toast.LENGTH_SHORT).show(); }
@@ -1071,73 +1149,183 @@ public class MainActivity extends Activity {
         }
     }
     private void photoStatus10067(String message){
-        if(photoStatus10067!=null&&photoStatus10067.isAttachedToWindow())photoStatus10067.setText(message);
+        updatePhotoStatus10156(message);
         Toast.makeText(this,message,Toast.LENGTH_LONG).show();
     }
+    private void updatePhotoStatus10156(String message){
+        if(photoStatus10067!=null&&photoStatus10067.isAttachedToWindow())photoStatus10067.setText(message);
+        if(mePhotoStatus10156!=null&&mePhotoStatus10156.isAttachedToWindow())mePhotoStatus10156.setText(message);
+    }
     private void uploadProfilePhoto868(Uri uri){
-        if(uri==null||firebaseAuth==null||firebaseAuth.getCurrentUser()==null||firestore==null)return;
+        if(uri==null){photoStatus10067("Choose a photo first.");return;}
+        if(firebaseAuth==null||firebaseAuth.getCurrentUser()==null){photoStatus10067("Sign in to save your profile photo.");return;}
+        if(firestore==null){photoStatus10067("Profile service is unavailable. Please try again.");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
-        if(!KingNetwork.online(this)){photoStatus10067("Connect to upload your photo. Your current photo is unchanged.");return;}
+        // Network capability is only a hint, not a reason to reject a valid selection.
+        // Firebase's actual result decides whether the upload succeeded.
+        clearPendingPhoto10157();
         final FirebaseUser owner10067=firebaseAuth.getCurrentUser();
-        final TextView expectedStatus10067=photoStatus10067;
+        pendingPhotoOwner10157=owner10067.getUid();
+        final int attempt=photoAttempt10157;
         photoUploadPending10067=true;photoStatus10067("Preparing profile photo…");
         new Thread(()->{
-            try {
-                byte[] jpeg=KingProfilePhoto10067.prepare(getApplicationContext(),uri);
+            try{
+                byte[] jpeg=KingProfilePhoto10067.prepareMePhoto10156(getApplicationContext(),uri);
                 runOnUiThread(()->{
-                    if(!currentGoogleIdentity10045(owner10067)){photoUploadPending10067=false;return;}
-                    photoStatus10067("Uploading profile photo…");
-                    StorageReference ref=FirebaseStorage.getInstance().getReference().child("chat_media/"+owner10067.getUid()+"/profile/avatar_"+java.util.UUID.randomUUID()+".jpg");
-                    com.google.firebase.storage.StorageMetadata metadata=new com.google.firebase.storage.StorageMetadata.Builder().setContentType("image/jpeg").build();
-                    ref.putBytes(jpeg,metadata).continueWithTask(task->{
-                        if(!task.isSuccessful())throw task.getException()==null?new IllegalStateException("Upload failed"):task.getException();
-                        return ref.getDownloadUrl();
-                    }).addOnSuccessListener(download->{
-                        if(!currentGoogleIdentity10045(owner10067)){photoUploadPending10067=false;return;}
-                        String url=download.toString();
-                        Map<String,Object> update=new HashMap<>();update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
-                        com.google.firebase.firestore.WriteBatch batch=firestore.batch();
-                        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
-                        batch.set(firestore.collection("users").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
-                        batch.commit().addOnSuccessListener(done->{
-                            photoUploadPending10067=false;if(!currentGoogleIdentity10045(owner10067))return;
-                            getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
-                                .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
-                            owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build());
-                            if(expectedStatus10067==photoStatus10067)photoStatus10067("Profile photo saved online");
-                            if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
-                                editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
-                            }
-                        }).addOnFailureListener(error->{
-                            photoUploadPending10067=false;
-                            if(currentGoogleIdentity10045(owner10067))photoStatus10067("Photo was not saved to your profile. Select the photo to retry.");
-                        });
-                    }).addOnFailureListener(error->{photoUploadPending10067=false;
-                        if(currentGoogleIdentity10045(owner10067))photoStatus10067("Photo upload failed. Your current photo is unchanged.");});
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    pendingPhotoUrl10157=Uri.parse("kingphoto://"+owner10067.getUid()+"/"+java.util.UUID.randomUUID());
+                    if(isFinishing()||isDestroyed()){clearPendingPhoto10157();return;}
+                    KingCrop247 preview=new KingCrop247(this,android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length));
+                    FrameLayout box=new FrameLayout(this);
+                    box.addView(preview,new FrameLayout.LayoutParams(dp(236),dp(236),android.view.Gravity.CENTER));
+                    box.setPadding(0,dp(12),0,dp(12));
+                    photoStatus10067("Preview • tap Save to publish");
+                    Runnable discard=()->{
+                        if(!photoAttemptActive10157(owner10067,attempt))return;
+                        clearPendingPhoto10157();photoStatus10067("Your previous photo is unchanged");
+                    };
+                    new AlertDialog.Builder(this).setTitle("Crop photo").setMessage("Drag to move • Pinch to zoom").setView(box)
+                        .setNegativeButton("Cancel",(d,w)->discard.run()).setOnCancelListener(d->discard.run())
+                        .setNeutralButton("Choose again",(d,w)->{
+                            if(!photoAttemptActive10157(owner10067,attempt))return;
+                            discard.run();chooseProfilePhoto10067();
+                        }).setPositiveButton("Save",(d,w)->{
+                            if(!photoAttemptActive10157(owner10067,attempt))return;
+                            java.util.concurrent.Callable<byte[]> crop=preview.snapshot();
+                            new Thread(()->{
+                                try{
+                                    byte[] cropped=crop.call();
+                                    runOnUiThread(()->{
+                                        if(!photoAttemptActive10157(owner10067,attempt))return;
+                                        pendingPhotoJpeg10157=cropped;
+                                        commitPreparedPhoto10157(owner10067,attempt);
+                                    });
+                                }catch(Exception|OutOfMemoryError failure){
+                                    runOnUiThread(()->{if(photoAttemptActive10157(owner10067,attempt)){
+                                        clearPendingPhoto10157();photoStatus10067("Crop failed. Please choose the photo again.");
+                                    }});
+                                }
+                            }).start();
+                        }).show();
                 });
-            }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{photoUploadPending10067=false;
-                if(currentGoogleIdentity10045(owner10067))photoStatus10067(error instanceof IllegalArgumentException?error.getMessage():"Photo could not be prepared. Choose another image.");});}
+            }catch(Exception|OutOfMemoryError error){runOnUiThread(()->{
+                if(!photoAttemptActive10157(owner10067,attempt))return;
+                clearPendingPhoto10157();
+                KingStability.nonFatal(this,"profile-photo-prepare",error);
+                photoStatus10067(error instanceof SecurityException?"Photo access expired. Choose the photo again.":error instanceof IllegalArgumentException?error.getMessage():"Photo could not be read. Choose a local JPG or PNG. Your old photo is unchanged.");
+            });}
         },"king-profile-photo").start();
+    }
+    private void retryProfilePhoto10157(){
+        if(!canRetryPhoto10157())return;
+        FirebaseUser owner=firebaseAuth.getCurrentUser();
+        int attempt=++photoAttempt10157;photoUploadPending10067=true;
+        if(pendingPhotoUrl10157!=null)commitPreparedPhoto10157(owner,attempt);
+        else uploadPreparedPhoto10157(owner,attempt,false);
+    }
+    private void uploadPreparedPhoto10157(FirebaseUser owner10067,int attempt,boolean refreshed){
+        if(!photoAttemptActive10157(owner10067,attempt)||pendingPhotoJpeg10157==null)return;
+        photoStatus10067("Connecting to photo storage…");
+        owner10067.getIdToken(refreshed).addOnSuccessListener(token->{
+            if(!photoAttemptActive10157(owner10067,attempt))return;
+            try{
+                byte[] jpeg=pendingPhotoJpeg10157;
+                if(pendingPhotoRef10157==null)pendingPhotoRef10157=FirebaseStorage.getInstance().getReference()
+                    .child("chat_media/"+owner10067.getUid()+"/profile/avatar_"+java.util.UUID.randomUUID()+".jpg");
+                final StorageReference ref=pendingPhotoRef10157;
+                com.google.firebase.storage.StorageMetadata metadata=new com.google.firebase.storage.StorageMetadata.Builder().setContentType("image/jpeg").build();
+                photoStatus10067("Uploading profile photo…");
+                ref.putBytes(jpeg,metadata).addOnProgressListener(snapshot->{
+                    if(!photoAttemptActive10157(owner10067,attempt)||!photoUploadPending10067)return;
+                    long total=snapshot.getTotalByteCount();
+                    if(total>0)updatePhotoStatus10156("Uploading profile photo… "+Math.min(100L,snapshot.getBytesTransferred()*100L/total)+"%");
+                }).continueWithTask(task->{
+                    if(!task.isSuccessful())throw task.getException()==null?new IllegalStateException("Upload failed"):task.getException();
+                    return ref.getDownloadUrl();
+                }).addOnSuccessListener(download->{
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    pendingPhotoUrl10157=download;commitPreparedPhoto10157(owner10067,attempt);
+                }).addOnFailureListener(error->{
+                    if(!photoAttemptActive10157(owner10067,attempt))return;
+                    int code=error instanceof com.google.firebase.storage.StorageException?((com.google.firebase.storage.StorageException)error).getErrorCode():0;
+                    if(!refreshed&&code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHENTICATED){
+                        uploadPreparedPhoto10157(owner10067,attempt,true);return;
+                    }
+                    String message="Photo upload failed";
+                    if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHORIZED)message="Photo storage access denied (check deployed Firebase Storage rules)";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_BUCKET_NOT_FOUND)message="Photo storage bucket is unavailable";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_QUOTA_EXCEEDED)message="Photo storage quota exceeded";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_RETRY_LIMIT_EXCEEDED)message="Photo upload timed out";
+                    else if(code==com.google.firebase.storage.StorageException.ERROR_NOT_AUTHENTICATED)message="Firebase session expired; sign in again";
+                    failPreparedPhoto10157(owner10067,attempt,message+(code==0?"":" ("+code+")"),error);
+                });
+            }catch(Exception error){failPreparedPhoto10157(owner10067,attempt,"Photo storage could not start",error);}
+        }).addOnFailureListener(error->failPreparedPhoto10157(owner10067,attempt,"Could not verify your KING account",error));
+    }
+    private void failPreparedPhoto10157(FirebaseUser owner,int attempt,String message,Throwable error){
+        if(!photoAttemptActive10157(owner,attempt))return;
+        photoUploadPending10067=false;
+        KingStability.nonFatal(this,"profile-photo-upload",error);
+        photoStatus10067(message+". Old photo kept. Tap here to retry.");
+    }
+    private void commitPreparedPhoto10157(FirebaseUser owner10067,int attempt){
+        if(!photoAttemptActive10157(owner10067,attempt)||pendingPhotoUrl10157==null)return;
+        final Uri download=pendingPhotoUrl10157;
+        final byte[] jpeg=pendingPhotoJpeg10157;
+        final String url=download.toString();
+        photoStatus10067("Saving your new profile photo…");
+        Map<String,Object> update=new HashMap<>();update.put("uid",owner10067.getUid());update.put("photoUrl",url);update.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+        com.google.firebase.firestore.WriteBatch batch=firestore.batch();
+        Map<String,Object> publicUpdate=new HashMap<>(update);
+        publicUpdate.put("liveDp331","");publicUpdate.put("liveRevision333","");
+        publicUpdate.put("liveFrames333",com.google.firebase.firestore.FieldValue.delete());
+        if(KingProfileImages10068.isCloudPhoto195(url))publicUpdate.put("photoThumb195",com.google.firebase.firestore.Blob.fromBytes(jpeg));
+        else publicUpdate.put("photoThumb195",com.google.firebase.firestore.FieldValue.delete());
+        batch.set(firestore.collection("public_profiles").document(owner10067.getUid()),publicUpdate,com.google.firebase.firestore.SetOptions.merge());
+        batch.set(firestore.collection("users").document(owner10067.getUid()),update,com.google.firebase.firestore.SetOptions.merge());
+        batch.commit().addOnSuccessListener(done->{
+            if(!photoAttemptActive10157(owner10067,attempt))return;
+            clearPendingPhoto10157();
+            try{
+                android.graphics.Bitmap confirmed10156=android.graphics.BitmapFactory.decodeByteArray(jpeg,0,jpeg.length);
+                if(confirmed10156!=null)meAvatarCache10156.put(avatarKey10156(owner10067.getUid(),url),confirmed10156);
+            }catch(OutOfMemoryError ignored){/* server photo remains saved */}
+            getPreferences(0).edit().putString("profile_photo_"+owner10067.getUid(),"")
+                .putString("profile_photo_cloud",url).putString("firebase_uid",owner10067.getUid()).apply();
+            if(!KingProfileImages10068.isCloudPhoto195(url))owner10067.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setPhotoUri(download).build())
+                .addOnFailureListener(error->KingStability.nonFatal(this,"profile-photo-auth-mirror",error));
+            photoStatus10067("Profile photo saved online");
+            if("editProfile".equals(screen)&&editPhotoSlot10067!=null&&editPhotoSlot10067.isAttachedToWindow()){
+                editPhotoSlot10067.removeAllViews();editPhotoSlot10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+            }else if("profile".equals(screen)&&liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()){
+                liveMeAvatarUrl10067=url;liveMeAvatar10067.removeAllViews();
+                liveMeAvatar10067.addView(profileAvatarView931("",url),new FrameLayout.LayoutParams(-1,-1));
+                KingLiveDp331.bind(liveMeAvatar10067,owner10067.getUid());
+            }
+        }).addOnFailureListener(error->{
+            String detail=error instanceof com.google.firebase.firestore.FirebaseFirestoreException?((com.google.firebase.firestore.FirebaseFirestoreException)error).getCode().name():"UNKNOWN";
+            failPreparedPhoto10157(owner10067,attempt,"Profile save failed ("+detail+")",error);
+        });
     }
 
     private void showPosts() {
         try {
             JSONArray posts = new JSONArray(getPreferences(0).getString("posts", "[]"));
-            if (posts.length() == 0) { text("હજુ કોઈ પોસ્ટ નથી. તમારી પહેલી પોસ્ટ બનાવો!", 15, MUTED, false); return; }
+            if (posts.length() == 0) { text("No posts yet. Create your first post.", 15, MUTED, false); return; }
             for (int i = 0; i < posts.length(); i++) {
                 JSONObject post = posts.getJSONObject(i);
-                text("👤 " + post.optString("name", "સભ્ય"), 17, Color.WHITE, true);
+                text("👤 " + post.optString("name", "Member"), 17, Color.WHITE, true);
                 if (!post.optString("body").isEmpty()) text(post.optString("body"), 16, Color.WHITE, false);
                 String photo = post.optString("photo");
                 if (!photo.isEmpty()) {
                     ImageView picture = new ImageView(this);
                     picture.setAdjustViewBounds(true); picture.setMaxHeight(dp(360));
                     if (KingSafeImageUri10070.show(picture, Uri.parse(photo))) page.addView(picture, new LinearLayout.LayoutParams(-1, -2));
-                    else text("ફોટો ઉપલબ્ધ નથી", 14, MUTED, false);
+                    else text("Photo unavailable", 14, MUTED, false);
                 }
                 text("──────────────", 14, MUTED, false);
             }
-        } catch (Exception ex) { text("પોસ્ટ લોડ થઈ શકી નથી", 14, MUTED, false); }
+        } catch (Exception ex) { text("Could not load posts", 14, MUTED, false); }
     }
     // All real rooms must be created and controlled by Firebase PartyActivity.
     private void createRoom(){ openPartyActivity(); }
@@ -1162,20 +1350,7 @@ public class MainActivity extends Activity {
     }
 
     private void roomGames(){
-        final String[] labels={
-            "🎲 Ludo","🐑 Sheep Fight","🐺 Werewolf",
-            "🕵 Spy","🎨 Draw & Guess","🎱 Bingo",
-            "🦁 Crazy Zoo","🧠 Memory","✊ Rock Paper Scissors",
-            "🎲 Dice Duel","🁢 Domino","❎ Tic Tac Toe"
-        };
-        final String[] codes={
-            "ludo","sheep","werewolf","spy","draw","bingo",
-            "zoo","memory","rps","dice","domino","tic_tac_toe"
-        };
-        new AlertDialog.Builder(this).setTitle("🎮 Play a real game")
-            .setItems(labels,(d,w)->openPlayableGame(codes[w]))
-            .setNeutralButton("Party Multiplayer",(d,w)->kingOpenGameRoom("rps"))
-            .setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setTitle("Free games").setItems(new String[]{"Ludo","Carrom","Chess"},(d,w)->openPlayableGame(new String[]{"ludo","carrom","chess"}[w])).show();
     }
     private void playMiniGame(String game){
         String g=game==null?"":game.toLowerCase(java.util.Locale.US);
@@ -1264,7 +1439,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == MIC_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED && "room".equals(screen)) startMic();
-        else if (requestCode == MIC_REQUEST) Toast.makeText(this, "માઇક પરવાનગી જરૂરી છે", Toast.LENGTH_SHORT).show();
+        else if (requestCode == MIC_REQUEST) Toast.makeText(this, "Microphone permission is required", Toast.LENGTH_SHORT).show();
     }
     private void startMic() {
         stopMic();
@@ -1274,13 +1449,13 @@ public class MainActivity extends Activity {
         }
         int rate = 16000;
         int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        if (min <= 0) { Toast.makeText(this, "માઇક ઉપલબ્ધ નથી", Toast.LENGTH_SHORT).show(); return; }
+        if (min <= 0) { Toast.makeText(this, "Microphone unavailable", Toast.LENGTH_SHORT).show(); return; }
         try {
             recorder = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 2048));
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) { stopMic(); return; }
             recorder.startRecording(); recording = true;
-            if (meter != null) meter.setText("માઇક ચાલુ છે • બોલીને તપાસો");
+            if (meter != null) meter.setText("Microphone on · Speak to test");
             AudioRecord source = recorder;
             meterThread = new Thread(() -> {
                 short[] samples = new short[1024];
@@ -1290,11 +1465,11 @@ public class MainActivity extends Activity {
                     long sum = 0;
                     for (int i = 0; i < count; i++) sum += Math.abs((int)samples[i]);
                     int level = (int)Math.min(10, (sum / count) / 1800);
-                    handler.post(() -> { if (recording && meter != null) meter.setText("માઇક ચાલુ છે  " + bars(level)); });
+                    handler.post(() -> { if (recording && meter != null) meter.setText("Microphone on  " + bars(level)); });
                 }
             }); meterThread.start();
         }catch(SecurityException ex){stopMic();KingStability.nonFatal(this,"mic-security",ex);Toast.makeText(this,"Microphone permission was blocked",Toast.LENGTH_LONG).show();}
-        catch(Exception ex){stopMic();KingStability.nonFatal(this,"mic-start",ex);Toast.makeText(this,"માઇક શરૂ થઈ શક્યો નથી",Toast.LENGTH_SHORT).show();}
+        catch(Exception ex){stopMic();KingStability.nonFatal(this,"mic-start",ex);Toast.makeText(this,"Could not start the microphone",Toast.LENGTH_SHORT).show();}
     }
     private void stopMic() {
         recording = false;
@@ -1320,12 +1495,11 @@ public class MainActivity extends Activity {
     private void messages() {
         screen="messages";
         stopMic();
-        KingNav.openRoot(this,3);
+        KingNav.openRoot(this,4);
     }
 
     private void addBottomNav(LinearLayout root,int selected){
-        LinearLayout nav=new LinearLayout(this); nav.setGravity(Gravity.CENTER); nav.setBackground(KingRoyalTheme10021.bottomNav(this)); String[] ni={"⌂\nHome","🎤\nParty","◇\nDiscover","✉\nMessages","●\nMe"};
-        for(int i=0;i<ni.length;i++){TextView n=new TextView(this);n.setText(ni[i]);n.setTextSize(12);n.setGravity(Gravity.CENTER);n.setTextColor(i==selected?0xffd2b100:0xff777777);final int k=i;n.setOnClickListener(v->{if(k==0)KingNav.openRoot(this,0);else if(k==1)openPartyActivity();else if(k==2)discover();else if(k==3)messages();else profile();});nav.addView(n,new LinearLayout.LayoutParams(0,dp(62),1));} root.addView(nav);
+        root.addView(KingNav.bottomArea(this,selected,tab->KingNav.openRoot(this,tab)),new LinearLayout.LayoutParams(-1,-2));
     }
 
     private void games(){
@@ -1342,7 +1516,7 @@ public class MainActivity extends Activity {
         head.addView(title,new LinearLayout.LayoutParams(0,dp(56),1));
         TextView search=new TextView(this);search.setText("⌕");
         search.setTextSize(26);search.setTextColor(0xff4f4a57);
-        search.setGravity(Gravity.CENTER);search.setOnClickListener(v->discover());
+        search.setGravity(Gravity.CENTER);search.setContentDescription("Search KING Games");search.setOnClickListener(v->searchGames193());
         head.addView(search,new LinearLayout.LayoutParams(dp(50),dp(50)));
         root.addView(head,new LinearLayout.LayoutParams(-1,dp(78)));
 
@@ -1350,57 +1524,73 @@ public class MainActivity extends Activity {
         LinearLayout host=new LinearLayout(this);host.setOrientation(LinearLayout.VERTICAL);
         host.setPadding(dp(14),dp(10),dp(14),dp(36));scroll.addView(host);
         TextView instructions=new TextView(this);
-        instructions.setText("Tap any game to PLAY NOW • solo modes work without another phone");
+        instructions.setText("3 FREE BOARDS    •    Play here or join a Party");
         instructions.setTextSize(13);instructions.setTextColor(0xff645e70);
         instructions.setPadding(dp(6),dp(8),dp(6),dp(10));host.addView(instructions);
 
         TextView multiplayer=new TextView(this);
-        multiplayer.setText("👥  PLAY ONLINE IN PARTY ROOM\nRPS • Dice • Bingo • Coin • Wheel • Number Pick");
+        multiplayer.setText("♛   PLAY TOGETHER IN A PARTY   ›");
         multiplayer.setTextColor(Color.WHITE);multiplayer.setTextSize(14);
         multiplayer.setGravity(Gravity.CENTER);multiplayer.setTypeface(null,Typeface.BOLD);
         multiplayer.setPadding(dp(12),dp(12),dp(12),dp(12));
         multiplayer.setBackground(KingRoyalTheme10021.violetCard(this,18));
-        multiplayer.setOnClickListener(v->kingOpenGameRoom("rps"));
-        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(-1,dp(102));
-        mp.setMargins(0,0,0,dp(12));host.addView(multiplayer,mp);
-
-        TextView f=new TextView(this);f.setText("My Games");
-        f.setTextSize(17);f.setTypeface(null,Typeface.BOLD);
-        f.setTextColor(0xff27242b);f.setPadding(dp(3),dp(8),0,dp(8));
-        host.addView(f,new LinearLayout.LayoutParams(-1,dp(42)));
-        LinearLayout highlights=new LinearLayout(this);
-        highlights.setGravity(Gravity.TOP);
-        addGameVideoCard940(highlights,"ludo","Ludo","Online + solo");
-        addGameVideoCard940(highlights,"werewolf","Werewolf","Play now");
-        addGameVideoCard940(highlights,"draw","Draw & Guess","Draw now");
-        host.addView(highlights,new LinearLayout.LayoutParams(-1,-2));
-
-        TextView next=new TextView(this);
-        next.setText("18 playable games • free practice, no cash prizes");
-        next.setTextSize(16);next.setTypeface(null,Typeface.BOLD);
-        next.setTextColor(0xff28232f);
-        next.setPadding(dp(3),dp(10),0,dp(8));
-        host.addView(next);
-
-        String[][] games={
-            {"bingo","Bingo"},{"domino","Domino"},{"spy","Spy"},
-            {"sheep","Sheep Fight"},{"zoo","Crazy Zoo"},{"memory","Memory"},
-            {"rps","Rock Paper Scissors"},{"dice","Dice Duel"},{"wheel","Wheel"},
-            {"guess","Number Guess"},{"coin","Coin Toss"},{"reaction","Reaction Tap"},
-            {"highlow","High / Low"},{"tic_tac_toe","Tic Tac Toe"},{"slot","Lucky Slot"},
-            {"werewolf","Werewolf"},{"draw","Draw & Guess"},{"ludo","Ludo"}
-        };
-        LinearLayout row=null;
-        for(int i=0;i<games.length;i++){
-            if(i%3==0){
-                row=new LinearLayout(this);row.setGravity(Gravity.TOP);
-                host.addView(row,new LinearLayout.LayoutParams(-1,-2));
-            }
-            addGameVideoCard940(row,games[i][0],games[i][1],
-                "ludo".equals(games[i][0])?"Online + solo":"Play now");
+        multiplayer.setOnClickListener(v->{
+            final String[] codes={"ludo","carrom","chess"};
+            final String[] names={"Ludo","Carrom","Chess"};
+            new android.app.AlertDialog.Builder(this).setTitle("Choose Party game • free play")
+                .setItems(names,(dialog,index)->kingOpenGameRoom(codes[index]))
+                .setNegativeButton("Cancel",null).show();
+        });
+        host.addView(multiplayer,new LinearLayout.LayoutParams(-1,dp(58)));
+        String[] titles={"🎲   Ludo","◉   Carrom","♞   Chess"};
+        String[] notes={"2 or 4 players   •   Dice & pawns","Line up a shot   •   Bot or two players","Two players   •   Legal moves highlighted"};
+        String[] games={"ludo","carrom","chess"};
+        for(int i=0;i<3;i++){
+            String code=games[i];
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(22),0,dp(12),0);
+            android.graphics.drawable.GradientDrawable bg253=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{new int[]{0xff653397,0xff176455,0xff763f2e}[i],0xff160e25});
+            bg253.setCornerRadius(dp(20));bg253.setStroke(dp(1),0xffe7bd76);tile.setBackground(bg253);
+            TextView label=new TextView(this);label.setText(titles[i]+"    ›");label.setTextSize(23);label.setTextColor(0xffffdf92);label.setTypeface(null,Typeface.BOLD);tile.addView(label);
+            TextView sub=new TextView(this);sub.setText(notes[i]);sub.setTextSize(13);sub.setTextColor(Color.WHITE);tile.addView(sub);
+            tile.setOnClickListener(v->openPlayableGame(code));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(108));lp.topMargin=dp(12);host.addView(tile,lp);
         }
+        TextView hunt=new TextView(this);hunt.setText("💎   Diamond Hunt   •   Party event   ›");hunt.setTextColor(0xff69278b);hunt.setGravity(Gravity.CENTER);hunt.setTextSize(16);hunt.setOnClickListener(v->kingOpenGameRoom("Diamond Hunt"));host.addView(hunt,new LinearLayout.LayoutParams(-1,dp(66)));
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        addBottomNav(root,-1);setSafeContentView(root);
+        addBottomNav(root,2);setSafeContentView(root);
+    }
+    private void searchGames193(){
+        final String[] codes={"ludo","carrom","chess"},labels={"Ludo","Carrom","Chess"};
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(8),dp(16),dp(8));
+        EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search free games");panel.addView(query,new LinearLayout.LayoutParams(-1,dp(54)));
+        TextView status=new TextView(this);status.setTextColor(0xff645e70);panel.addView(status,new LinearLayout.LayoutParams(-1,dp(32)));
+        android.widget.ListView results=new android.widget.ListView(this);panel.addView(results,new LinearLayout.LayoutParams(-1,dp(300)));
+        java.util.ArrayList<String> shownLabels=new java.util.ArrayList<>();
+        java.util.ArrayList<String> shownCodes=new java.util.ArrayList<>();
+        android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(this,android.R.layout.simple_list_item_1,shownLabels);results.setAdapter(adapter);
+        Runnable update=()->{
+            String q=query.getText().toString().toLowerCase(java.util.Locale.ROOT).trim().replaceAll("[^a-z0-9]","");
+            shownLabels.clear();shownCodes.clear();
+            for(int n=0;n<codes.length;n++){
+                String label=labels[n].toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]","");
+                String code=codes[n].replaceAll("[^a-z0-9]","");
+                if(label.contains(q)||code.contains(q)){shownLabels.add(labels[n]);shownCodes.add(codes[n]);}
+            }
+            adapter.notifyDataSetChanged();status.setText(shownLabels.isEmpty()?"No games found":shownLabels.size()+" games found");
+        };
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        update.run();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Find a KING game").setView(panel).setNegativeButton("Close",null).create();
+        results.setOnItemClickListener((parent,view,position,id)->{
+            if(position<0||position>=shownCodes.size())return;
+            String code=shownCodes.get(position);dialog.dismiss();openPlayableGame(code);
+        });
+        dialog.show();
     }
     private void addGameVideoCard940(LinearLayout row,String code,String title,String badge){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(4),dp(4),dp(4),dp(6));card.setBackground(KingRoyalTheme10021.card(this,14));card.setOnClickListener(v->openPlayableGame(code));
@@ -1411,26 +1601,17 @@ public class MainActivity extends Activity {
     }
 
     private void openPlayableGame(String game){
-        final String code=KingGameRoutes980.localGame(game);
-        if(code==null){
-            Toast.makeText(this,"This game is not installed yet",Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if("ludo".equals(code)){
-            startActivity(new Intent(this,KingLudoLobbyActivity.class));
-            return;
-        }
-        // Existing GamePlayActivity contains the playable game boards and
-        // user-controlled actions for all advertised solo codes.
-        Intent play=new Intent(this,GamePlayActivity.class);
-        play.putExtra("game",code);
-        startActivity(play);
+        if("chess".equalsIgnoreCase(game)){startActivity(new Intent(this,KingLiveChessActivity.class).putExtra("local253",true));return;}
+        String code=KingGameRoutes980.localGame(game);
+        if("ludo".equals(code))startActivity(new Intent(this,KingLudoLobbyActivity.class));
+        else if("carrom".equals(code))startActivity(new Intent(this,KingCarromActivity.class));
+        else roomGames();
     }
     private void kingOpenGameRoom(String game){
         Intent i=new Intent(this,PartyActivity.class);
         i.putExtra("requestedGame",game);
         i.putExtra("displayName",displayName==null||displayName.trim().isEmpty()?"KING User":displayName);
-        startActivity(i);
+        KingNav.openParty(this,i);
     }
     private void kingGameModes(String game){openPlayableGame(game);}
 
@@ -1441,8 +1622,7 @@ public class MainActivity extends Activity {
         int eventScore=Math.max(0,getMissionValue("mission_room")*25+getMissionValue("mission_profile")*5+giftCount*10+receivedGiftCount*10);
         Intent i=new Intent(this,DiscoverActivity.class);
         i.putExtra("displayName",displayName);i.putExtra("gameScore",gameScore);i.putExtra("chatScore",chatScore);i.putExtra("eventScore",eventScore);
-        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i); finish();
+        KingNav.startBrowseTarget(this,i);finish();
     }
     private void conversation(String who){
         Intent i = new Intent(this, ChatActivity.class);
@@ -1499,31 +1679,48 @@ public class MainActivity extends Activity {
     private void sideMenu(){
         // Keep Bolo Hi's common Me drawer shortcuts directly reachable while
         // routing each one to an existing KING Plus screen.
-        String[] items={"Square / Moments","Coin Mall","Data Center","Privilege Pack","Privilege Shop","VIP Level","Noble Center","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options"};
-        String[] icons={"▣","🪙","📊","🎁","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰"};
+        String[] items={"Square / Moments","Coin Mall","Data Center","Medal Wall","VIP Level","SVIP Level","Family","User Level Center","Wallet","Web Diamond Recharge","Gift Wall / Share Gift","Social Media","Invite Friends","Settings","Help & Customer Support","Rules and Policies","All Me Options","Privilege Pack","My Gift Wall","My requests","CP requests","Recent rooms","Favorite rooms","Gift Catalog","Gift History"};
+        String[] icons={"▣","🪙","📊","🛍","💎","♛","🏠","⭐","💳","💎","🎁","👥","📨","⚙","❓","📜","☰","👑","🧱","✉","♡","🕘","⭐","🎁","🧾"};
         Runnable[] actions={
             ()->openCommunityHub700("Moments"),
             ()->openDeepFlow810("coin_mall"),
             ()->openDeepFlow810("data_center"),
-            ()->openDeepFlow810("privilege_pack"),
-            ()->openDeepFlow810("privilege_shop"),
+            ()->openDeepFlow810("medal_center"),
             ()->startActivity(new Intent(this,KingVipVisualActivity.class)),
-            ()->openDeepFlow810("noble"),
+            ()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),
             ()->openCommunityHub700("Family"),
             ()->openDeepFlow810("level_center"),
             ()->openDeepFlow810("wallet"),
             ()->openDeepFlow810("web_diamond"),
-            ()->startActivity(new Intent(this,KingGiftCenterActivity.class)),
+            ()->openDeepFlow810("gift_center"),
             ()->openDeepFlow810("social_center"),
             ()->shareMyIssuedKingId9998(),
             ()->openDeepFlow810("settings"),
             ()->openDeepFlow810("help"),
             ()->openDeepFlow810("rules"),
-            ()->openDeepFlow810("profile_menu")
+            ()->openDeepFlow810("profile_menu"),
+            ()->openDeepFlow810("privilege_pack"),
+            ()->openDeepFlow810("gift_wall"),
+            ()->openDeepFlow810("report_history"),
+            ()->new KingCP236(this,null).show(),
+            ()->showMeRoomHistory9981("recent"),
+            ()->showMeRoomHistory9981("favorites"),
+            ()->startActivity(new Intent(this,KingGiftCenterActivity.class)),
+            ()->openDeepFlow810("gift_history")
         };
         ScrollView scroll=new ScrollView(this);LinearLayout drawer=new LinearLayout(this);drawer.setOrientation(LinearLayout.VERTICAL);drawer.setPadding(dp(14),dp(20),dp(10),dp(20));drawer.setBackgroundColor(Color.WHITE);scroll.addView(drawer);
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll).create();
-        for(int i=0;i<items.length;i++){final int k=i;TextView row=new TextView(this);row.setText(icons[i]+"   "+items[i]);row.setTextSize(15);row.setTextColor(0xff222222);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),0,0,0);row.setOnClickListener(v->{dialog.dismiss();KingSafe.run(this,"drawer:"+items[k],actions[k]);});drawer.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));}
+        TextView heading= new TextView(this);heading.setText("My account");heading.setTextColor(0xff211d2e);
+        heading.setTextSize(22);heading.setTypeface(null,Typeface.BOLD);heading.setPadding(dp(8),dp(6),0,dp(14));drawer.addView(heading);
+        for(int i=0;i<items.length;i++){
+            String group=i==0?"PROFILE & PROGRESS":i==8?"WALLET & GIFTS":i==11?"CONNECTIONS":i==13?"SETTINGS & HELP":i==17?"MORE":null;
+            if(group!=null){
+                TextView section=new TextView(this);section.setText(group);section.setTextSize(11);section.setLetterSpacing(.09f);
+                section.setTextColor(0xff736a82);section.setPadding(dp(8),dp(14),0,dp(6));drawer.addView(section);
+            }
+            final int k=i;TextView row=new TextView(this);row.setText(items[i]);row.setBackground(KingMeIcon349.card(dp(12),false));row.setCompoundDrawablePadding(dp(14));
+            row.setCompoundDrawables(new KingMeIcon349(items[i],0xff8d5c19,dp(22)),null,null,null);row.setTextSize(15);row.setTextColor(0xff222222);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),0,0,0);row.setOnClickListener(v->{dialog.dismiss();KingSafe.run(this,"drawer:"+items[k],actions[k]);});row.setMinHeight(dp(54));row.setPadding(dp(12),dp(9),dp(8),dp(9));
+            LinearLayout.LayoutParams lp356=new LinearLayout.LayoutParams(-1,-2);lp356.bottomMargin=dp(4);drawer.addView(row,lp356);}
         dialog.setOnShowListener(v->{android.view.Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setGravity(Gravity.LEFT|Gravity.TOP);w.setLayout((int)(getResources().getDisplayMetrics().widthPixels*.82f),-1);}});dialog.show();
     }
 
@@ -1534,8 +1731,9 @@ public class MainActivity extends Activity {
         if(action==null||firebaseAuth==null||firebaseAuth.getCurrentUser()==null)return false;
         switch(action){
             case "edit_profile":editProfile();return true;
-            case "profile_about":profile();profileAboutPage();return true;
-            case "profile_gallery":profile();galleryPage();return true;
+            case "profile_visitors":profile();openCommunityHub700("Visitors");return true;
+            case "profile_about":if(!returnToOptions350())profile();profileAboutPage();return true;
+            case "profile_gallery":if(!returnToOptions350())profile();galleryPage();return true;
             case "profile_videos":profile();videoPage();return true;
             case "share_profile":shareMyIssuedKingId9998();return true;
             case "notifications":Intent inbox10084=new Intent(this,InboxActivity.class);inbox10084.putExtra("openNotifications10010",true);startActivity(inbox10084);return true;
@@ -1550,6 +1748,19 @@ public class MainActivity extends Activity {
         }
     }
     private String photoPickerOwner10042="";
+    @Override protected void onSaveInstanceState(Bundle outState){
+        super.onSaveInstanceState(outState);
+        outState.putString("king.profile.photo.picker.owner",photoPickerOwner10042);
+        if("compose".equals(screen)&&page!=null){
+            EditText draft=page.findViewWithTag("caption353");
+            if(draft!=null&&draft.isEnabled()){
+                outState.putString("author353",postOwner353);
+                outState.putBoolean("fromGallery353",composingFromGallery353);
+                outState.putString("text353",draft.getText().toString());
+                if(selectedPhoto!=null)outState.putString("photo353",selectedPhoto.toString());
+            }
+        }
+    }
     private String profilePhoto10042(){
         FirebaseUser u=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
         if(u==null)return "";
@@ -1575,21 +1786,53 @@ public class MainActivity extends Activity {
         FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
         if(owner==null){photoStatus10067("Sign in to change your profile photo");return;}
         if(photoUploadPending10067){photoStatus10067("A photo is still uploading. Please wait.");return;}
-        photoPickerOwner10042=owner.getUid();
-        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("image/*");
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(picker,24);
+        KingLiveDp331.choose(this,()->pickStill337(owner));
     }
+    private void pickStill337(FirebaseUser owner){
+        if(firebaseAuth.getCurrentUser()==null||!owner.getUid().equals(firebaseAuth.getCurrentUser().getUid())||photoUploadPending10067)return;
+        photoPickerOwner10042=owner.getUid();
+        // Android 13+ system Photo Picker needs no broad storage permission.
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            try{Intent photos=new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);photos.setType("image/*");
+                photos.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivityForResult(photos,24);return;
+            }catch(android.content.ActivityNotFoundException|SecurityException ignored){/* fall back to document provider */}
+        }
+        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);picker.addCategory(Intent.CATEGORY_OPENABLE);picker.setType("image/*");
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(picker,24);}
+        catch(android.content.ActivityNotFoundException|SecurityException error){
+            try{
+                Intent fallback=new Intent(Intent.ACTION_GET_CONTENT);fallback.setType("image/*");
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(fallback,24);
+            }catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+                photoPickerOwner10042="";photoStatus10067("A photo picker is unavailable.");
+            }
+        }
+    }
+    private Runnable leaveProfileEditor;
+
     private void editProfile(){
         screen="editProfile";
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.WHITE);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(8),dp(4),dp(12),0);TextView back=new TextView(this);back.setText("‹");back.setTextSize(34);back.setTextColor(0xff222222);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->profile());head.addView(back,new LinearLayout.LayoutParams(dp(48),dp(52)));TextView title=new TextView(this);title.setText("Edit Profile");title.setTextSize(20);title.setTypeface(null,Typeface.BOLD);title.setTextColor(0xff222222);head.addView(title,new LinearLayout.LayoutParams(0,dp(52),1));TextView saveTop=new TextView(this);saveTop.setText("Save");saveTop.setTextSize(13);saveTop.setTextColor(0xff7a6500);saveTop.setGravity(Gravity.CENTER);head.addView(saveTop,new LinearLayout.LayoutParams(dp(56),dp(42)));root.addView(head);
         ScrollView sv=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(6),dp(14),dp(20));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        TextView warn=new TextView(this);warn.setText("You can restrict other users from downloading/saving your posted images in Settings.");warn.setTextSize(11);warn.setTextColor(0xff725d00);warn.setGravity(Gravity.CENTER_VERTICAL);warn.setPadding(dp(12),dp(8),dp(12),dp(8));warn.setBackground(background(0xfffff3bf,8));body.addView(warn,new LinearLayout.LayoutParams(-1,dp(54)));
+        TextView warn=new TextView(this);warn.setText("Only publish photos you want others to see. Image privacy cannot prevent screenshots.");warn.setTextSize(11);warn.setTextColor(0xff725d00);warn.setGravity(Gravity.CENTER_VERTICAL);warn.setPadding(dp(12),dp(8),dp(12),dp(8));warn.setBackground(background(0xfffff3bf,8));body.addView(warn,new LinearLayout.LayoutParams(-1,dp(54)));
         String photo=profilePhoto10042();LinearLayout album=new LinearLayout(this);album.setGravity(Gravity.CENTER_VERTICAL);album.setPadding(dp(4),dp(10),dp(4),dp(10));TextView albLabel=new TextView(this);albLabel.setText("Album");albLabel.setTextSize(14);albLabel.setTextColor(0xff333333);album.addView(albLabel,new LinearLayout.LayoutParams(dp(88),dp(60)));View av=profileAvatarView931(photo,getPreferences(0).getString("profile_photo_cloud",""));
         av.setOnClickListener(v->chooseProfilePhoto10067());FrameLayout photoSlot10067=new FrameLayout(this);editPhotoSlot10067=photoSlot10067;photoSlot10067.setOnClickListener(v->chooseProfilePhoto10067());
-        photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
-        photoStatus10067=new TextView(this);photoStatus10067.setText(photoUploadPending10067?"Photo upload in progress…":"Tap your photo to update it online");
+        photoSlot10067.addView(av,new FrameLayout.LayoutParams(-1,-1));if(firebaseAuth.getCurrentUser()!=null)KingLiveDp331.bind(photoSlot10067,firebaseAuth.getCurrentUser().getUid());album.addView(photoSlot10067,new LinearLayout.LayoutParams(dp(62),dp(62)));body.addView(album,new LinearLayout.LayoutParams(-1,dp(82)));
+        TextView changePhoto=new TextView(this);changePhoto.setText("Change profile photo  ›");changePhoto.setTextSize(15);changePhoto.setTypeface(null,Typeface.BOLD);changePhoto.setTextColor(0xff654700);changePhoto.setGravity(Gravity.CENTER);changePhoto.setMinHeight(dp(48));changePhoto.setBackground(background(0xffffe57b,12));changePhoto.setOnClickListener(v->chooseProfilePhoto10067());body.addView(changePhoto,new LinearLayout.LayoutParams(-1,-2));
+        photoStatus10067=new TextView(this);photoStatus10067.setText(photoIdleStatus10157("Choose a photo; it is saved online automatically."));photoStatus10067.setOnClickListener(v->retryProfilePhoto10157());
         photoStatus10067.setTextSize(12);photoStatus10067.setTextColor(0xff725d00);photoStatus10067.setPadding(dp(4),dp(4),dp(4),dp(8));body.addView(photoStatus10067);
+        TextView galleryLink=new TextView(this);galleryLink.setText("My Gallery / Published Photos  ›");galleryLink.setTextSize(14);galleryLink.setTextColor(0xff725d00);galleryLink.setGravity(Gravity.CENTER_VERTICAL);galleryLink.setPadding(dp(10),0,dp(10),0);galleryLink.setBackground(background(0xfffff3bf,10));body.addView(galleryLink,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView slotsLink=new TextView(this);
+        slotsLink.setText("Profile photos · 9 slots  ›");
+        slotsLink.setTextSize(14);slotsLink.setTextColor(0xff725d00);
+        slotsLink.setGravity(Gravity.CENTER_VERTICAL);slotsLink.setPadding(dp(10),0,dp(10),0);
+        slotsLink.setBackground(background(0xfffff3bf,10));
+        LinearLayout.LayoutParams slotsParams=new LinearLayout.LayoutParams(-1,dp(48));
+        slotsParams.topMargin=dp(6);body.addView(slotsLink,slotsParams);
+        slotsLink.setOnClickListener(v->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
         final EditText name=profileInputV600(body,"Nickname",displayName);final EditText bio=profileInputV600(body,"Bio",profileField10043("bio",""));final EditText birthday=profileInputV600(body,"Birthday",profileField10043("birthday",""));final EditText hometown=profileInputV600(body,"Hometown",profileField10043("hometown",""));final EditText tags=profileInputV600(body,"Labels",profileField10043("tags",""));
         TextView gender=new TextView(this);gender.setText("Gender                         Not specified  ›");gender.setTextSize(13);gender.setTextColor(0xff555555);gender.setGravity(Gravity.CENTER_VERTICAL);gender.setPadding(dp(4),0,dp(4),0);body.addView(gender,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView tip=new TextView(this);tip.setText("Tip: a complete profile helps other people discover and follow you.");tip.setTextSize(11);tip.setTextColor(0xff999999);tip.setPadding(dp(4),dp(8),dp(4),dp(10));body.addView(tip,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -1604,13 +1847,36 @@ public class MainActivity extends Activity {
                 selectedGender10036[0]=new String[]{"Not specified","Male","Female","Other"}[w];
                 gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
             }).show());
+        final Map<String,Object> originalFields=new HashMap<>();
+        final EditText[] fields={name,bio,birthday,hometown,tags};
+        final String[] keys={"displayName","bio","birthday","hometown","tags"};
+        final List<String> openedValues=new ArrayList<>();
+        java.util.function.Supplier<List<String>> editorValues=()->{
+            List<String> values=new ArrayList<>();
+            for(EditText field:fields)values.add(field.getText().toString().trim());
+            values.add(selectedGender10036[0]);
+            return values;
+        };
+        boolean[] saving={false};
+        java.util.function.Consumer<Runnable> leave=destination->{
+            if(saving[0])return;
+            if(!openedValues.isEmpty()&&!openedValues.equals(editorValues.get())){
+                new AlertDialog.Builder(this).setTitle("Discard your profile changes?")
+                    .setNegativeButton("Keep editing",null)
+                    .setPositiveButton("Discard",(dialog,which)->destination.run()).show();
+            }else destination.run();
+        };
+        leaveProfileEditor=()->leave.accept(this::profile);
+        back.setOnClickListener(v->leaveProfileEditor.run());
+        galleryLink.setOnClickListener(v->leave.accept(this::galleryPage));
+
         Runnable doSave=()->{
             FirebaseUser current10036=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
             if(current10036==null||!editUid10036.equals(current10036.getUid())||firestore==null){
                 Toast.makeText(this,"Sign in again before saving your profile",Toast.LENGTH_LONG).show();return;
             }
             if(!save.isEnabled())return;
-            if(!KingNetwork.online(this)){Toast.makeText(this,"Connect to save your profile. Your edits are still here.",Toast.LENGTH_LONG).show();return;}
+            if(photoUploadPending10067){photoStatus10067("Photo is uploading. Save your profile after it finishes.");return;}
             final String n=name.getText().toString().trim();
             if(n.isEmpty()||n.length()>60){name.setError("Use a name of 1–60 characters");return;}
             final String bioValue=bio.getText().toString().trim(),townValue=hometown.getText().toString().trim();
@@ -1625,38 +1891,94 @@ public class MainActivity extends Activity {
             update10036.put("bio",bioValue);update10036.put("hometown",townValue);
             update10036.put("birthday",birthValue);update10036.put("tags",tagValue);
             update10036.put("gender",genderValue);
+            update10036.entrySet().removeIf(entry->originalFields.containsKey(entry.getKey())
+                &&java.util.Objects.equals(originalFields.get(entry.getKey()),entry.getValue()));
+            if(!update10036.containsKey("displayName"))update10036.remove("searchName");
+            if(update10036.size()==1){profile();return;}
             update10036.put("updatedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
+            for(EditText field:fields)field.setEnabled(false);
+            gender.setEnabled(false);
             save.setEnabled(false);saveTop.setEnabled(false);save.setText("Saving…");
-            firestore.collection("public_profiles").document(editUid10036)
-                .set(update10036,com.google.firebase.firestore.SetOptions.merge())
+            saving[0]=true;
+            com.google.firebase.firestore.DocumentReference profileDoc=firestore.collection("public_profiles").document(editUid10036);
+            firestore.runTransaction(transaction->{
+                    transaction.get(profileDoc);
+                    transaction.set(profileDoc,update10036,com.google.firebase.firestore.SetOptions.merge());
+                    return null;
+                })
                 .addOnSuccessListener(v->{
                     FirebaseUser actual10036=firebaseAuth.getCurrentUser();
                     if(actual10036==null||!editUid10036.equals(actual10036.getUid()))return;
-                    displayName=n;
-                    getPreferences(0).edit().putString("name",n).putString("bio",bioValue)
-                        .putString("hometown",townValue).putString("birthday",birthValue)
-                        .putString("tags",tagValue).putString("gender",genderValue)
-                        .putString("bio_"+editUid10036,bioValue)
-                        .putString("hometown_"+editUid10036,townValue)
-                        .putString("birthday_"+editUid10036,birthValue)
-                        .putString("tags_"+editUid10036,tagValue)
-                        .putString("gender_"+editUid10036,genderValue).apply();
-                    actual10036.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(n).build());
+                    SharedPreferences.Editor cache=getPreferences(0).edit();
+                    for(String key:new String[]{"bio","hometown","birthday","tags","gender"}){
+                        if(update10036.containsKey(key)){
+                            String value=(String)update10036.get(key);
+                            cache.putString(key,value).putString(key+"_"+editUid10036,value);
+                        }
+                    }
+                    if(update10036.containsKey("displayName")){
+                        displayName=n;
+                        cache.putString("name",n);
+                        actual10036.updateProfile(new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(n).build());
+                    }
+                    cache.apply();
                     if(isFinishing()||isDestroyed())return;
+                    saving[0]=false;
                     save.setEnabled(true);saveTop.setEnabled(true);save.setText("Save Profile");
                     Toast.makeText(this,"Profile saved online",Toast.LENGTH_SHORT).show();
                     if("editProfile".equals(screen)&&root.isAttachedToWindow())profile();
                 }).addOnFailureListener(error->{
                     FirebaseUser actual10036=firebaseAuth.getCurrentUser();
                     if(isFinishing()||isDestroyed()||actual10036==null||!editUid10036.equals(actual10036.getUid()))return;
+                    for(EditText field:fields)field.setEnabled(true);
+                    gender.setEnabled(true);
+                    saving[0]=false;
                     save.setEnabled(true);saveTop.setEnabled(true);save.setText("Retry Save Profile");
                     Toast.makeText(this,"Profile was not saved. Your edits are still here; tap Retry.",Toast.LENGTH_LONG).show();
                 });
         };
         save.setOnClickListener(v->doSave.run());saveTop.setOnClickListener(v->doSave.run());
         setSafeContentView(root);
+        if(editOwner10036!=null&&firestore!=null){
+            for(EditText field:fields)field.setEnabled(false);
+            gender.setEnabled(false);
+            save.setEnabled(false);
+            saveTop.setEnabled(false);
+            save.setText("Loading profile…");
+            firestore.collection("public_profiles").document(editUid10036)
+                .get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+                    FirebaseUser viewer=firebaseAuth.getCurrentUser();
+                    if(viewer==null||!editUid10036.equals(viewer.getUid())||!root.isAttachedToWindow()
+                        ||!"editProfile".equals(screen))return;
+                    if(!task.isSuccessful()){
+                        save.setText("Retry loading profile");
+                        save.setEnabled(true);
+                        save.setOnClickListener(v->editProfile());
+                        return;
+                    }
+                    DocumentSnapshot doc=task.getResult();
+                    for(int i=0;i<fields.length;i++){
+                        Object value=doc.get(keys[i]);
+                        if(value instanceof String)fields[i].setText((String)value);
+                        else if(doc.exists()&&i!=0)fields[i].setText("");
+                        if(doc.exists()&&(value instanceof String||i!=0))
+                            originalFields.put(keys[i],fields[i].getText().toString().trim());
+                        fields[i].setEnabled(true);
+                    }
+                    if(doc.exists()){
+                        selectedGender10036[0]=doc.get("gender") instanceof String?doc.getString("gender"):"Not specified";
+                        gender.setText("Gender                         "+selectedGender10036[0]+"  ›");
+                    }
+                    openedValues.addAll(editorValues.get());
+                    if(doc.exists())originalFields.put("gender",selectedGender10036[0]);
+                    gender.setEnabled(true);
+                    save.setEnabled(true);
+                    saveTop.setEnabled(true);
+                    save.setText("Save Profile");
+                });
+        }
     }
-    private EditText profileInputV600(LinearLayout host,String label,String value){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);TextView l=new TextView(this);l.setText(label);l.setTextSize(13);l.setTextColor(0xff555555);row.addView(l,new LinearLayout.LayoutParams(dp(96),dp(52)));EditText e=new EditText(this);e.setText(value);e.setHint("Bio".equals(label)?"Tell people a little about yourself":"Labels".equals(label)?"Add interests such as music or games":"Birthday".equals(label)?"Add your birthday":"Hometown".equals(label)?"Add your city":"");e.setHintTextColor(0xff999999);e.setTextSize(13);e.setTextColor(0xff333333);e.setSingleLine(true);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setBackgroundColor(Color.TRANSPARENT);row.addView(e,new LinearLayout.LayoutParams(0,dp(52),1));host.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));View line=new View(this);line.setBackgroundColor(0xffeeeeee);host.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));return e;}
+    private EditText profileInputV600(LinearLayout host,String label,String value){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);TextView l=new TextView(this);l.setText(label);l.setTextSize(13);l.setTextColor(0xff555555);row.addView(l,new LinearLayout.LayoutParams(dp(96),dp(52)));EditText e=new EditText(this);e.setContentDescription(label);e.setText(value);e.setHint("Bio".equals(label)?"Tell people a little about yourself":"Labels".equals(label)?"Add interests such as music or games":"Birthday".equals(label)?"Add your birthday":"Hometown".equals(label)?"Add your city":"");e.setHintTextColor(0xff999999);e.setTextSize(13);e.setTextColor(0xff333333);e.setSingleLine(true);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setBackgroundColor(Color.TRANSPARENT);row.addView(e,new LinearLayout.LayoutParams(0,dp(52),1));host.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));View line=new View(this);line.setBackgroundColor(0xffeeeeee);host.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));return e;}
 
     private void cloudSafetyCenter(){
         screen="cloud_safety"; base("Cloud & Safety Center","KING Plus v2.8 foundation");
@@ -1759,6 +2081,8 @@ public class MainActivity extends Activity {
                 });
         }
         button("Open Gift Catalog",PURPLE,this::giftCatalogPage);
+        button("Transaction History",CARD,()->openDeepFlow810("wallet_history"));
+        button("My Gift Wall",CARD,()->openDeepFlow810("gift_wall"));
         button("💎 Recharge Diamonds",CARD,this::rechargeCenterPage);
         button("📜 Gift transaction history",CARD,()->startActivity(new Intent(this,KingGiftCenterActivity.class)));
         button("Back",CARD,this::profile);
@@ -1782,11 +2106,7 @@ public class MainActivity extends Activity {
         button("Back to Wallet",CARD,this::walletPage);
     }
     private void backpackPage(){
-        screen="backpack"; base("Backpack","Your room items and rewards");
-        text("On-device gift activity (not paid Diamonds)",18,Color.WHITE,true);text("🎁 Sent gifts   ×"+giftCount,17,Color.WHITE,false);text("📥 Received gifts   ×"+receivedGiftCount,17,Color.WHITE,false);
-        String frame=KingCosmetics.frame(this);String effect=KingCosmetics.effect(this);
-        text("ID Frames & Entrance Effects",18,Color.WHITE,true);text(KingCosmetics.frameEmoji(frame)+"  ID frame: "+frame,15,MUTED,false);text(KingCosmetics.effectEmoji(effect)+"  Entry effect: "+effect,15,MUTED,false);button("🖼 Choose ID / Profile Frame",CARD,()->selectCosmetic730(true));button("✨ Choose Room Entry Effect",CARD,()->selectCosmetic730(false));
-        button("Back",CARD,this::profile);
+        startActivity(new Intent(this,KingWardrobeActivity.class).putExtra("category","All"));
     }
 
     private void levelPage(){
@@ -1806,7 +2126,7 @@ public class MainActivity extends Activity {
             13,MUTED,false);
         text("Achievements • locked",18,Color.WHITE,true);
         text("Voice, room and game activity are not verified for rewards yet.",14,MUTED,false);
-        button("🎒 Collection & Frames",PURPLE,()->openCommunityHub700("Collection"));
+        button("🎒 Collection",PURPLE,()->openCommunityHub700("Collection"));
         button("Back",CARD,this::profile);
     }
 
@@ -1819,7 +2139,8 @@ public class MainActivity extends Activity {
         button("🔊 Room sounds: "+(getPreferences(0).getBoolean("setting_room_sounds",true)?"ON":"OFF"),CARD,()->toggleSetting("setting_room_sounds","Room sounds",this::settingsPage));
         button("Privacy & Safety",CARD,this::privacySafetyPage);
         button("Help & Feedback",CARD,this::helpCenterPage);
-        button("Log out",0xffb23a48,()->new AlertDialog.Builder(this).setTitle("Log out?").setMessage("Your local KING Plus session will be cleared. Saved local content will remain on this device.").setNegativeButton("Cancel",null).setPositiveButton("Log out",(d,w)->{if(firebaseAuth!=null)firebaseAuth.signOut();if(googleSignInClient!=null)googleSignInClient.signOut();getPreferences(0).edit().remove("name").apply();displayName="";login();}).show());
+        button("Switch Account",CARD,()->KingAccountExit189.confirm(this,true));
+        button("Log out",0xffb23a48,()->KingAccountExit189.confirm(this,false));
         button("Back",PURPLE,this::profile);
     }
 
@@ -1836,7 +2157,8 @@ public class MainActivity extends Activity {
             .setPositiveButton("Request deletion",(d,w)->CloudBackend.requestAccountDeletion((ok,message)->runOnUiThread(()->{
                 Toast.makeText(this,message,Toast.LENGTH_LONG).show();
                 if(ok){
-                    if(firebaseAuth!=null) firebaseAuth.signOut();
+                    clearPendingPhoto10157();
+        if(firebaseAuth!=null) firebaseAuth.signOut();
                     if(googleSignInClient!=null) googleSignInClient.signOut();
                     getPreferences(0).edit().remove("name").apply();
                     displayName="";
@@ -1853,9 +2175,16 @@ public class MainActivity extends Activity {
 
     private TextView liveMeName10064, liveMeGift10064, liveMeVip10064, liveMeLevel10095;
     private com.google.firebase.firestore.ListenerRegistration meIdentityListener10064;
-    private void profile() { profileV600(); }
+    private boolean returnToOptions350(){
+        return this instanceof KingPartyBrowseActivity&&getIntent()!=null&&getIntent().getBooleanExtra("returnToOptions350",false);
+    }
+    private void profile() {
+        if(returnToOptions350()){finish();return;}
+        profileV600();
+    }
 
     private void profileV600(){
+        leaveProfileEditor=null;
         screen="profile";stopMic();
         renderedProfileUid10030=firebaseAuth!=null&&firebaseAuth.getCurrentUser()!=null
             ?firebaseAuth.getCurrentUser().getUid():null;
@@ -1869,57 +2198,159 @@ public class MainActivity extends Activity {
         final String photo=ownProfileMedia10031?profilePhoto10042():"";
         final String remotePhoto931=ownProfileMedia10031
             ?getPreferences(0).getString("profile_photo_cloud",getPreferences(0).getString("google_photo_url","")):"";
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackground(KingRoyalTheme10021.page());
-        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(12),dp(5),dp(8),0);top.setBackground(KingRoyalTheme10021.header(this));
-        TextView menu=new TextView(this);menu.setText("☰");menu.setTextSize(27);menu.setTextColor(0xff222222);menu.setGravity(Gravity.CENTER);menu.setOnClickListener(v->sideMenu());top.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(50)));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfff6f5f2);
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(12),dp(5),dp(8),0);top.setBackgroundColor(Color.WHITE);
+        TextView menu=new TextView(this);menu.setText("☰");menu.setTextSize(24);menu.setTextColor(0xff222222);menu.setGravity(Gravity.CENTER);menu.setContentDescription("Open all Me options");menu.setOnClickListener(v->sideMenu());top.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(50)));
         LinearLayout balances10067=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_balances_10067,top,false);
         TextView beans=balances10067.findViewById(R.id.me_diamonds_10067);profileTopBalance=beans;
-        beans.setBackground(background(0xfffff7cc,14));beans.setOnClickListener(v->walletPage());
+        beans.setBackground(background(0xfff9f1e3,12));beans.setOnClickListener(v->openDeepFlow810("wallet"));
         TextView coins=balances10067.findViewById(R.id.me_received_credit_10067);profileWalletCoins=coins;
-        coins.setBackground(background(0xfffff7cc,14));coins.setOnClickListener(v->openDeepFlow810("gift_wall"));
+        coins.setBackground(background(0xfff9f1e3,12));coins.setOnClickListener(v->openDeepFlow810("gift_wall"));
         top.addView(balances10067,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(top,new LinearLayout.LayoutParams(-1,dp(56)));
 
 
-        ScrollView sv=new ScrollView(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(14),dp(12),dp(14),dp(34));sv.addView(content);
+        ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setVerticalScrollBarEnabled(false);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(12),dp(10),dp(12),dp(24));sv.addView(content);
         LinearLayout header=(LinearLayout)getLayoutInflater().inflate(R.layout.king_me_identity_10064,content,false);
         String equippedFrame730=KingCosmetics.frame(this);
         FrameLayout avatarFrame730=header.findViewById(R.id.me_avatar_10064);
         liveMeAvatar10067=avatarFrame730;liveMeAvatarUrl10067=remotePhoto931;
         avatarFrame730.setBackground(KingCosmetics.avatarFrame(this,equippedFrame730,false));
         avatarFrame730.setPadding(dp(4),dp(4),dp(4),dp(4));
+        applyMeGifFrame296(avatarFrame730,equippedFrame730);
+        final String[] selectedMeFrame303={equippedFrame730};
+        final DocumentSnapshot[] selectedMeGrant303={null};
         avatarFrame730.addView(profileAvatarView931(photo,remotePhoto931),new FrameLayout.LayoutParams(-1,-1));
-        avatarFrame730.setOnClickListener(v->editProfile());
+        avatarFrame730.setOnClickListener(v->chooseProfilePhoto10067());
+        avatarFrame730.setContentDescription("Change profile photo");
+        KingLiveDp331.bind(avatarFrame730,currentProfileOwner10031);
         TextView name=header.findViewById(R.id.me_name_10064);liveMeName10064=name;
         name.setText(displayName+"  ›");name.setOnClickListener(v->editProfile());
         TextView id=header.findViewById(R.id.me_id_10064);id.setText("ID: "+uid);
         id.setBackground(KingCosmetics.idFrame(this,equippedFrame730));
         loadVerifiedMeId10002(id,"profile",equippedFrame730);
-        KingVipIdentityStyle.load(this,currentProfileOwner10031,name,null);
+        if(currentProfileOwner10031!=null&&!currentProfileOwner10031.isEmpty()){
+            KingLive247.watch(avatarFrame730,"public_profiles/"+currentProfileOwner10031,profile->{
+                if(profile==null||!profile.exists())return;
+                if(!currentProfileOwner10031.equals(profile.getId()))return;
+                KingPublicStyle323.restore(this,profile);
+                String selected=KingWear316.selected(profile);
+                if(!java.util.Arrays.asList(KingCosmetics.FRAMES).contains(selected))selected="Minimal Frame";
+                KingCosmetics.setFrame(this,selected);
+                selected=KingCosmetics.frame(this);selectedMeFrame303[0]=selected;
+                applyMeGifFrame296(avatarFrame730,selected);
+                KingShop247.bind(avatarFrame730,selectedMeGrant303[0]);
+                id.setBackground(KingCosmetics.idFrame(this,selected));
+            });
+            KingLive247.watch(name,"king_vip_identity_grants/"+currentProfileOwner10031,g->{
+                KingVipIdentityStyle.applyGrant(g,name,id);
+                selectedMeGrant303[0]=g;
+                applyMeGifFrame296(avatarFrame730,KingCosmetics.frame(this));
+                KingShop247.bind(avatarFrame730,g);
+            });
+        }
         LinearLayout mini=header.findViewById(R.id.me_badges_10064);
         TextView vip=smallBadge("VIP …",0xffffe57b,0xff5a4100);
-        liveMeVip10064=vip;mini.addView(vip,new LinearLayout.LayoutParams(dp(65),dp(28)));
+        vip.setContentDescription("Open VIP Center");
+        vip.setOnClickListener(v->startActivity(new Intent(this,KingVipVisualActivity.class)));
+        liveMeVip10064=vip;
+        mini.addView(vip,new LinearLayout.LayoutParams(dp(72),dp(40)));
         TextView lv=smallBadge("Lv.…",0xff8865e8,Color.WHITE);liveMeLevel10095=lv;
-        mini.addView(lv,new LinearLayout.LayoutParams(dp(65),dp(28)));
+        lv.setContentDescription("Open Level & Achievements");
+        lv.setOnClickListener(v->openDeepFlow810("level_center"));
+        mini.addView(lv,new LinearLayout.LayoutParams(dp(72),dp(40)));
         liveMeGift10064=header.findViewById(R.id.me_gifts_10064);
         liveMeGift10064.setOnClickListener(v->openDeepFlow810("gift_wall"));
-        content.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout identityCard=new LinearLayout(this);identityCard.setOrientation(LinearLayout.VERTICAL);
+        identityCard.setPadding(dp(8),dp(8),dp(8),dp(8));identityCard.setBackground(background(Color.WHITE,18));
+        identityCard.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        TextView ownerRank335=smallBadge("✦  VIP 30   •   SVIP 10  ✦",0xff401849,0xffffda77);
+        ownerRank335.setGravity(Gravity.CENTER);ownerRank335.setTextSize(16);ownerRank335.setVisibility(View.GONE);
+        ownerRank335.setOnClickListener(v->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)));
+        identityCard.addView(ownerRank335,new LinearLayout.LayoutParams(-1,dp(40)));
+        KingOwner335.watch(vip,currentProfileOwner10031,verified335->{
+            boolean wasOwner=Boolean.TRUE.equals(vip.getTag());
+            vip.setTag(verified335);ownerRank335.setVisibility(verified335?View.VISIBLE:View.GONE);
+            if(verified335)vip.setText("VIP 30");
+            else if(wasOwner){vip.setText("VIP …");refreshServerWallet();}
+        });
+        content.addView(identityCard,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->openCommunityHub700("Relationship"));loadRealCoupleCount9985(realCoupling9985);content.addView(counts,new LinearLayout.LayoutParams(-1,dp(66)));
+        LinearLayout profileActions=new LinearLayout(this);
+        addMeTab(profileActions,"Edit profile",this::editProfile);
+        addMeTab(profileActions,"Public profile",()->{
+            FirebaseUser viewer=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+            if(viewer!=null&&currentProfileOwner10031.equals(viewer.getUid()))
+                startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",viewer.getUid()));
+        });
+        addMeTab(profileActions,"Share ID",this::shareMyProfile);
+        identityCard.addView(profileActions,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout mediaActions=new LinearLayout(this);
+        addMeTab(mediaActions,"Change photo",this::chooseProfilePhoto10067);
+        addMeTab(mediaActions,"My photos",()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
+        addMeTab(mediaActions,"Cloud videos",()->startActivity(new Intent(this,KingProfileVideos10087Activity.class)));
+        identityCard.addView(mediaActions,new LinearLayout.LayoutParams(-1,-2));
+        mePhotoStatus10156=new TextView(this);mePhotoStatus10156.setText(photoIdleStatus10157("Tap Change photo to update your public photo"));mePhotoStatus10156.setOnClickListener(v->retryProfilePhoto10157());
+        mePhotoStatus10156.setTextSize(12);mePhotoStatus10156.setTextColor(0xff725d00);mePhotoStatus10156.setPadding(dp(6),dp(4),dp(6),dp(6));
+        identityCard.addView(mePhotoStatus10156,new LinearLayout.LayoutParams(-1,-2));
 
-        LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingRoyalTheme10021.card(this,16));TextView fi=new TextView(this);fi.setText("👑");fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
-        // Avoid truncating Me shortcuts on narrow phones or increased Android font scale.
-        android.widget.HorizontalScrollView meMenuScroll10022=new android.widget.HorizontalScrollView(this);
-        meMenuScroll10022.setHorizontalScrollBarEnabled(false);
-        LinearLayout hub=new LinearLayout(this);hub.setPadding(dp(3),dp(3),dp(3),dp(3));
-        String[] hi={"👣 Visitors","📝 Moments","♡ Liked …","💞 CP","🎒 Collection"};String[] ht={"Visitors","Moments","Liked","Relationship","Collection"};
-        for(int i=0;i<hi.length;i++){final String tab=ht[i];TextView x=new TextView(this);x.setText(hi[i]);x.setTextSize(12);x.setGravity(Gravity.CENTER);x.setTextColor(0xff41394b);x.setSingleLine(false);x.setMaxLines(2);x.setBackground(KingRoyalTheme10021.card(this,12));if("Visitors".equals(tab))profileVisitorsChip940=x;if("Liked".equals(tab))profileLikesChip10088=x;x.setOnClickListener(v->{if("Visitors".equals(tab))showProfileVisitors940();else openCommunityHub700(tab);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(100),dp(56));lp.setMargins(dp(4),0,dp(4),0);hub.addView(x,lp);}meMenuScroll10022.addView(hub);content.addView(meMenuScroll10022,new LinearLayout.LayoutParams(-1,dp(68)));
+        TextView options350=new TextView(this);
+        options350.setText("Search all Me options");options350.setTextSize(15);
+        options350.setTextColor(0xff504b59);options350.setGravity(Gravity.CENTER_VERTICAL);
+        options350.setCompoundDrawables(new KingMeIcon349("Search",0xff855411,dp(22)),null,null,null);
+        options350.setCompoundDrawablePadding(dp(12));options350.setPadding(dp(16),dp(12),dp(16),dp(12));
+        options350.setBackground(KingMeIcon349.card(dp(18),false));options350.setMinimumHeight(dp(52));
+        options350.setOnClickListener(v->startActivity(new Intent(this,KingDeepFlowActivity.class)
+            .putExtra("route","profile_menu").putExtra("focusSearch350",true)));
+        LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,-2);
+        searchLp.setMargins(0,dp(12),0,dp(6));content.addView(options350,searchLp);
+        LinearLayout counts=new LinearLayout(this);counts.setGravity(Gravity.CENTER);profileFollowersNumber=addProfileStat(counts,"…","Followers",()->peoplePage("Followers"));profileFollowingNumber=addProfileStat(counts,"…","Following",()->peoplePage("Following"));profileFriendsNumber=addProfileStat(counts,"…","Friends",()->peoplePage("Friends"));TextView realCoupling9985=addProfileStat(counts,"…","Coupling",()->new KingCP236(this,null).show());loadRealCoupleCount9985(realCoupling9985);identityCard.addView(counts,new LinearLayout.LayoutParams(-1,-2));
+        addMeSectionHeader100155(content,"Account & benefits");
+        // The entry is visible only after a fresh Firebase admin claim for this account.
+        final FirebaseUser owner191=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(owner191!=null){
+            TextView ownerPanel191=new TextView(this);
+            ownerPanel191.setText("👑 Owner Console   ›");
+            ownerPanel191.setTextSize(16);ownerPanel191.setTypeface(null,Typeface.BOLD);
+            ownerPanel191.setTextColor(0xff34254e);ownerPanel191.setGravity(Gravity.CENTER_VERTICAL);
+            ownerPanel191.setPadding(dp(14),dp(10),dp(14),dp(10));
+            ownerPanel191.setBackground(background(0xffffedbb,12));
+            ownerPanel191.setVisibility(View.GONE);
+            LinearLayout.LayoutParams ownerLp191=new LinearLayout.LayoutParams(-1,dp(56));
+            ownerLp191.setMargins(0,dp(5),0,dp(10));content.addView(ownerPanel191,ownerLp191);
+            ownerPanel191.setOnClickListener(v->{
+                FirebaseUser now=firebaseAuth.getCurrentUser();
+                if(now!=null&&owner191.getUid().equals(now.getUid()))openAdminDashboard();
+            });
+            owner191.getIdToken(true).addOnSuccessListener(token->{
+                FirebaseUser now=firebaseAuth.getCurrentUser();
+                if(!isFinishing()&&!isDestroyed()&&ownerPanel191.isAttachedToWindow()&&"profile".equals(screen)&&now!=null&&owner191.getUid().equals(now.getUid())&&Boolean.TRUE.equals(token.getClaims().get("admin")))
+                    KingLive247.watch(ownerPanel191,"king_vip_identity_grants/"+owner191.getUid(),grant->{
+                        boolean owner=grant!=null&&owner191.getUid().equals(grant.get("uid"))&&"000001".equals(grant.get("vipNumber"));
+                        ownerPanel191.setVisibility(owner?View.VISIBLE:View.GONE);
+                    });
+            });
+        }
+        addMeShortcutRow100155(content,new String[]{"💳","💎","♛","⭐"},new String[]{"Wallet","Recharge","VIP Center","Level Center"},new Runnable[]{()->openDeepFlow810("wallet"),()->openDeepFlow810("web_diamond"),()->startActivity(new Intent(this,KingVipVisualActivity.class)),()->openDeepFlow810("level_center")});
+        addMeShortcutRow100155(content,new String[]{"🎁","🛍","⚙","🛡"},new String[]{"Gift history","Royal Store","Settings","Privacy & Safety"},new Runnable[]{()->openDeepFlow810("gift_history"),()->startActivity(new Intent(this,KingVipIdentityShopActivity.class)),()->openDeepFlow810("settings"),this::privacySafetyPage});
+        addMeSectionHeader100155(content,"Social & profile");
+        addMeShortcutRow100155(content,new String[]{"✉","🎒","📊","❔"},new String[]{"Messages","Recent rooms","Data Center","Help"},new Runnable[]{()->startActivity(new Intent(this,InboxActivity.class)),()->showMeRoomHistory9981("recent"),()->openDeepFlow810("data_center"),()->openDeepFlow810("help")});
+
+        addMeSectionHeader100155(content,"Activity & rewards");
+        addMeShortcutRow100155(content,new String[]{"✅","🏅","🎭","🏆"},new String[]{"Daily Check-in","Medal Wall","SVIP","Rankings"},new Runnable[]{()->openDeepFlow810("task_center"),()->openDeepFlow810("medal_center"),()->startActivity(new Intent(this,KingMeVerifiedPrestige9988Activity.class)),()->openDeepFlow810("discover_center")});
+        addMeShortcutRow100155(content,new String[]{"👥","♡","👣","📝"},new String[]{"Friends","Following","Invite friends","Moments"},new Runnable[]{()->peoplePage("Friends"),()->peoplePage("Following"),this::shareMyIssuedKingId9998,()->openCommunityHub700("Moments")});
+        addMeShortcutRow100155(content,new String[]{"","","",""},new String[]{"CP requests","My requests","Alert settings","Party tools"},new Runnable[]{()->new KingCP236(this,null).show(),()->openDeepFlow810("report_history"),()->openDeepFlow810("settings_notifications"),()->openDeepFlow810("party_tools")});
+        LinearLayout family=new LinearLayout(this);family.setGravity(Gravity.CENTER_VERTICAL);family.setPadding(dp(12),0,dp(12),0);family.setBackground(KingMeIcon349.card(dp(14),false));TextView fi=new TextView(this);KingMeIcon349.set(fi,"Family",false);fi.setTextSize(21);fi.setGravity(Gravity.CENTER);family.addView(fi,new LinearLayout.LayoutParams(dp(42),dp(48)));TextView ft=new TextView(this);ft.setText("Family Square");ft.setTextSize(14);ft.setGravity(Gravity.CENTER_VERTICAL);ft.setTypeface(null,Typeface.BOLD);ft.setTextColor(0xff473819);family.addView(ft,new LinearLayout.LayoutParams(0,dp(48),1));TextView ar=new TextView(this);ar.setText("›");ar.setTextSize(25);ar.setGravity(Gravity.CENTER);family.addView(ar,new LinearLayout.LayoutParams(dp(34),dp(48)));family.setOnClickListener(v->openCommunityHub700("Family"));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,dp(52));fp.setMargins(0,dp(7),0,dp(12));content.addView(family,fp);
+        LinearLayout activityLinks=new LinearLayout(this);activityLinks.setBaselineAligned(false);
+        profileVisitorsChip940=activityLink349(activityLinks,"Visitors",()->openCommunityHub700("Visitors"));
+        final String tab="Liked";profileLikesChip10088=activityLink349(activityLinks,"Liked",()->openCommunityHub700(tab));
+        activityLink349(activityLinks,"Collection",()->openCommunityHub700("Collection"));
+        content.addView(activityLinks,new LinearLayout.LayoutParams(-1,-2));
         addProfileVideoTabs940(content);
-        addProfileRecommendations940(content);
         TextView more9981=new TextView(this);
-        more9981.setText("☰  All Me options  ›   Account • VIP • Family • Privacy • Help");
-        more9981.setTextSize(14);more9981.setTypeface(null,Typeface.BOLD);
+        more9981.setText("All Me options     ›");
+        more9981.setTextSize(14);more9981.setTypeface(null,Typeface.BOLD);more9981.setMinHeight(dp(56));more9981.setGravity(Gravity.CENTER_VERTICAL);
         more9981.setTextColor(0xff34254e);more9981.setPadding(dp(14),dp(12),dp(14),dp(12));
-        more9981.setBackground(background(0xffffedbb,12));
+        more9981.setBackground(KingMeIcon349.card(dp(12),true));more9981.setTextColor(0xffffde96);
         more9981.setOnClickListener(v->openDeepFlow810("profile_menu"));
         TextView agencyEntry9982=new TextView(this);
         agencyEntry9982.setText("🏢 Agency & Agent Recharge   ›");
@@ -1937,20 +2368,21 @@ public class MainActivity extends Activity {
             }
         });
 
-        LinearLayout.LayoutParams moreLp9981=new LinearLayout.LayoutParams(-1,dp(60));
+        LinearLayout.LayoutParams moreLp9981=new LinearLayout.LayoutParams(-1,-2);
         moreLp9981.setMargins(0,dp(8),0,dp(10));content.addView(more9981,moreLp9981);
 
-        LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);TextView fav=new TextView(this);fav.setText("Favorites");fav.setTextSize(14);fav.setTypeface(null,Typeface.BOLD);fav.setTextColor(0xff222222);fav.setGravity(Gravity.CENTER);fav.setBackground(background(0xfffff200,3));fav.setOnClickListener(v->showMeRoomHistory9981("favorites"));
-        tabs.addView(fav,new LinearLayout.LayoutParams(dp(86),dp(38)));
-        TextView rec9981=new TextView(this);rec9981.setText("Recent");rec9981.setTextSize(14);
-        rec9981.setTextColor(0xff333333);rec9981.setGravity(Gravity.CENTER);
-        rec9981.setOnClickListener(v->showMeRoomHistory9981("recent"));
-        tabs.addView(rec9981,new LinearLayout.LayoutParams(dp(78),dp(38)));TextView follow=new TextView(this);follow.setText("Follow");follow.setTextSize(14);follow.setTextColor(0xff555555);follow.setGravity(Gravity.CENTER);follow.setOnClickListener(v->peoplePage("Following"));tabs.addView(follow,new LinearLayout.LayoutParams(dp(78),dp(38)));content.addView(tabs,new LinearLayout.LayoutParams(-1,dp(44)));
+        LinearLayout rooms349=new LinearLayout(this);
+        activityLink349(rooms349,"Favorites",()->showMeRoomHistory9981("favorites"));
+        activityLink349(rooms349,"Recent",()->showMeRoomHistory9981("recent"));
+        activityLink349(rooms349,"Find rooms",()->openDeepFlow810("detail_browse349"));
+        content.addView(rooms349,new LinearLayout.LayoutParams(-1,-2));
         TextView records=new TextView(this);records.setText("My Hosted Party Rooms");records.setTextSize(15);records.setTypeface(null,Typeface.BOLD);records.setTextColor(0xff222222);records.setPadding(0,dp(8),0,dp(6));content.addView(records,new LinearLayout.LayoutParams(-1,dp(44)));
         LinearLayout recordList=new LinearLayout(this);recordList.setOrientation(LinearLayout.VERTICAL);
         meHostedRoomsHost10018=recordList;
         content.addView(recordList,new LinearLayout.LayoutParams(-1,-2));loadPartyRecordsV600(recordList);
-        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));addBottomNav(root,4);setSafeContentView(root);loadRealProfileData();loadProfileLikesCount10088(currentProfileOwner10031);
+        // Recommendations must not push essential owner/profile controls below the fold.
+        addProfileRecommendations940(content);
+        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));addBottomNav(root,5);setSafeContentView(root);loadRealProfileData();loadProfileLikesCount10088(currentProfileOwner10031);
     }
 
     // Hosted rooms are real cloud records. Do not hide the 13th room or older pages.
@@ -2079,7 +2511,7 @@ public class MainActivity extends Activity {
                 }
                 Intent intent=new Intent(this,PartyActivity.class);
                 intent.putExtra("directRoomId",roomId9981);
-                startActivity(intent); // PartyActivity still checks privacy/password and membership.
+                KingNav.openParty(this,intent);
             }).addOnFailureListener(e->{
                 if(!isFinishing()&&!isDestroyed()&&firebaseAuth!=null
                     &&firebaseAuth.getCurrentUser()!=null
@@ -2125,19 +2557,19 @@ public class MainActivity extends Activity {
         final TextView badge=liveMeLevel10095;
         if(badge==null||ownerUid==null||ownerUid.isEmpty())return;
         badge.setText("Lv.…");
-        com.google.firebase.functions.FirebaseFunctions.getInstance().getHttpsCallable("getDailyCheckinStatus").call()
-            .addOnSuccessListener(result->{
-                FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(isFinishing()||isDestroyed()||!"profile".equals(screen)||badge!=liveMeLevel10095
-                    ||badge.getParent()==null||current==null||!ownerUid.equals(current.getUid())
-                    ||!(result.getData() instanceof Map))return;
-                Object level=((Map<?,?>)result.getData()).get("activityLevel");
-                badge.setText(level instanceof Number?"Lv."+((Number)level).intValue():"Lv.—");
-            }).addOnFailureListener(error->{
-                FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-                if(!isFinishing()&&!isDestroyed()&&"profile".equals(screen)&&badge==liveMeLevel10095
-                    &&badge.getParent()!=null&&current!=null&&ownerUid.equals(current.getUid()))badge.setText("Lv.—");
-            });
+        badge.setOnClickListener(v->openDeepFlow810("level_center"));
+        final boolean[] owner248={false};
+        final String[] earned248={"Lv.…"};
+        KingLive247.watch(badge,"king_vip_identity_grants/"+ownerUid,g->{
+            owner248[0]=g!=null&&ownerUid.equals(g.get("uid"))&&"000001".equals(g.get("vipNumber"));
+            badge.setText(owner248[0]?"Lv.60":earned248[0]);
+        });
+        KingLive247.watch(badge,"king_daily_checkins/"+ownerUid,d->{
+            if(badge!=liveMeLevel10095)return;
+            Object xp=d==null?null:d.exists()?d.get("activityXp"):Long.valueOf(0);
+            earned248[0]=xp instanceof Long&&(Long)xp>=0?"Lv."+LevelSystem.levelFor((Long)xp):"Lv.—";
+            badge.setText(owner248[0]?"Lv.60":earned248[0]);
+        });
     }
     private int profileFollowGeneration10008;
     private void stopProfileFollowUpdates965(){
@@ -2242,7 +2674,7 @@ public class MainActivity extends Activity {
     private void loadProfileVisitors940(String uid){
         final int countTicket10007=++visitorCountGeneration10007;
         final TextView chip10003=profileVisitorsChip940;
-        if(chip10003!=null)chip10003.setText("👣 Visitors …");
+        if(chip10003!=null)chip10003.setText("Visitors …");
         if(firestore==null||uid==null||uid.isEmpty()||chip10003==null)return;
         // A 100-document query displayed "100" even when there were many more.
         firestore.collection("public_profiles").document(uid).collection("visitors")
@@ -2253,14 +2685,14 @@ public class MainActivity extends Activity {
                     countTicket10007,visitorCountGeneration10007,
                     "profile".equals(screen),profileVisitorsChip940==chip10003)
                     ||isFinishing()||isDestroyed())return;
-                chip10003.setText("👣 Visitors "+total.getCount());
+                chip10003.setText("Visitors "+total.getCount());
             }).addOnFailureListener(e->{
                 if(!KingMeHomePartyGuard10007.visitorCountCurrent(
                     uid,firebaseAuth==null||firebaseAuth.getCurrentUser()==null?null:firebaseAuth.getCurrentUser().getUid(),
                     countTicket10007,visitorCountGeneration10007,
                     "profile".equals(screen),profileVisitorsChip940==chip10003)
                     ||isFinishing()||isDestroyed())return;
-                chip10003.setText("👣 Visitors —");
+                chip10003.setText("Visitors —");
             });
     }
     private void showProfileVisitors940(){
@@ -2317,7 +2749,7 @@ public class MainActivity extends Activity {
             }
             final DocumentSnapshot next10019=snap.size()==50
                 ?snap.getDocuments().get(snap.size()-1):null;
-            new AlertDialog.Builder(this).setTitle("👣 Visitors • Page "+page10019+" ("+rows.size()+")")
+            new AlertDialog.Builder(this).setTitle("Visitors • Page "+page10019+" ("+rows.size()+")")
                 .setItems(rows.toArray(new String[0]),(dlg,w)->{
                     if(!visitorsCurrent10019(account10003,visitorTicket10004))return;
                     Intent i=new Intent(this,KingPublicProfileActivity.class);
@@ -2386,6 +2818,7 @@ public class MainActivity extends Activity {
                     identity10067.putString("profile_photo_cloud",cloudPhoto10067).putString("profile_photo_"+account,"");
                     liveMeAvatar10067.removeAllViews();
                     liveMeAvatar10067.addView(profileAvatarView931("",cloudPhoto10067),new FrameLayout.LayoutParams(-1,-1));
+                KingLiveDp331.bind(liveMeAvatar10067,account);
                 }
                 identity10067.apply();
                 String n=profile.getString("displayName");
@@ -2396,19 +2829,21 @@ public class MainActivity extends Activity {
                 if(generation!=walletGeneration9989||isFinishing()||isDestroyed()
                     ||!"profile".equals(screen)||firebaseAuth.getCurrentUser()==null
                     ||!account.equals(firebaseAuth.getCurrentUser().getUid()))return;
-                Object raw=doc==null?null:doc.get("coins");
-                boolean verified=error==null&&doc!=null&&!doc.getMetadata().isFromCache()
-                    &&!doc.getMetadata().hasPendingWrites()&&raw instanceof Long&&((Long)raw)>=0;
+                boolean confirmed=error==null&&doc!=null&&!doc.getMetadata().isFromCache()
+                    &&!doc.getMetadata().hasPendingWrites();
+                Object raw=confirmed&&!doc.contains("coins")?Long.valueOf(0):doc==null?null:doc.get("coins");
+                boolean verified=confirmed&&raw instanceof Long&&((Long)raw)>=0;
                 String value=verified?String.valueOf(raw):"—";
                 if(verified)coinBalance=(int)Math.min(Integer.MAX_VALUE,(Long)raw);
                 if(profileTopBalance!=null)profileTopBalance.setText("💎 "+value);
 
-                Object recharged10064=doc==null?null:doc.get("rechargeDiamondsTotal");
-                if(liveMeVip10064!=null)liveMeVip10064.setText(verified&&recharged10064 instanceof Long
+                Object recharged10064=confirmed&&!doc.contains("rechargeDiamondsTotal")?Long.valueOf(0):doc==null?null:doc.get("rechargeDiamondsTotal");
+                if(confirmed&&recharged10064 instanceof Long&&(Long)recharged10064>0)KingLiveDp331.sync337(account,(Long)recharged10064);
+                if(liveMeVip10064!=null)liveMeVip10064.setText(Boolean.TRUE.equals(liveMeVip10064.getTag())?"VIP 30":confirmed&&recharged10064 instanceof Long
                     &&((Long)recharged10064)>=0&&((Long)recharged10064)<=1000000000L
                     ?"VIP "+LevelSystem.vipFor((Long)recharged10064):"VIP —");
                 Object giftScore10064=doc==null?null:doc.get("giftScore");
-                Long credit10067=KingPagePolicy10067.balance(giftScore10064==null&&doc!=null&&doc.exists()?Long.valueOf(0):giftScore10064);
+                Long credit10067=KingPagePolicy10067.balance(confirmed&&!doc.contains("giftScore")?Long.valueOf(0):giftScore10064);
                 boolean giftVerified10064=error==null&&doc!=null&&!doc.getMetadata().isFromCache()
                     &&!doc.getMetadata().hasPendingWrites();
                 String creditLabel10067=giftVerified10064&&credit10067!=null?String.valueOf(credit10067):"—";
@@ -2427,16 +2862,56 @@ public class MainActivity extends Activity {
         number.setTextColor(0xff211b27);
         number.setTypeface(null,Typeface.BOLD);
         number.setGravity(Gravity.CENTER);
-        box.addView(number,new LinearLayout.LayoutParams(-1,dp(30)));
+        number.setMinHeight(dp(30));box.addView(number,new LinearLayout.LayoutParams(-1,-2));
         TextView name=new TextView(this);
         name.setText(label);
         name.setTextSize(11);
         name.setTextColor(0xff77717e);
         name.setGravity(Gravity.CENTER);
-        box.addView(name,new LinearLayout.LayoutParams(-1,dp(25)));
+        name.setMinHeight(dp(25));name.setMaxLines(2);box.addView(name,new LinearLayout.LayoutParams(-1,-2));
         if(action!=null)box.setOnClickListener(v->KingSafe.run(this,"ui-action",action));
-        row.addView(box,new LinearLayout.LayoutParams(0,dp(60),1));
+        box.setPadding(dp(2),dp(4),dp(2),dp(4));box.setMinimumHeight(dp(64));
+        row.addView(box,new LinearLayout.LayoutParams(0,-2,1));
         return number;
+    }
+
+    private TextView activityLink349(LinearLayout line,String label,Runnable action){
+        TextView link=new TextView(this);link.setText(label);link.setTextColor(0xff383441);
+        link.setGravity(Gravity.CENTER);link.setTextSize(14);link.setMinHeight(dp(50));
+        link.setPadding(dp(4),dp(8),dp(4),dp(8));link.setBackground(KingMeIcon349.card(dp(12),false));
+        link.setOnClickListener(v->KingSafe.run(this,"me-link",action));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
+        lp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(link,lp);return link;
+    }
+    private void addMeSectionHeader100155(LinearLayout host,String label){
+        TextView title=new TextView(this);title.setText(label);title.setTextSize(15);
+        title.setTextColor(0xff493820);title.setTypeface(null,Typeface.BOLD);
+        title.setPadding(dp(4),dp(15),dp(4),dp(7));
+        host.addView(title,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    private void addMeShortcutRow100155(LinearLayout host,String[] icons,String[] labels,Runnable[] actions){
+        LinearLayout row=null;
+        for(int i=0;i<labels.length;i++){
+            if(i%2==0){
+                row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setBaselineAligned(false);
+                host.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            }
+            final int index=i;
+            LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.HORIZONTAL);
+            cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(8),dp(6),dp(8));cell.setMinimumHeight(dp(64));
+            cell.setBackground(KingMeIcon349.card(dp(14),false));
+            cell.setContentDescription(labels[i]);cell.setFocusable(true);
+            TextView icon=new TextView(this);KingMeIcon349.set(icon,labels[i],false);
+            icon.setGravity(Gravity.CENTER);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
+            TextView label=new TextView(this);label.setText(labels[i]);label.setTextSize(14);label.setPadding(dp(6),0,0,0);
+            label.setTextColor(0xff282632);label.setGravity(Gravity.CENTER_VERTICAL);label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            label.setMinHeight(dp(42));label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            cell.setOnClickListener(v->KingSafe.run(this,"me-shortcut:"+labels[index],actions[index]));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(cell,p);
+        }
     }
 
     private void addMeQuick(LinearLayout row,String icon,String label,Runnable action){
@@ -2470,9 +2945,10 @@ public class MainActivity extends Activity {
     private void addMeTab(LinearLayout row,String label,Runnable action){
         TextView v=new TextView(this);
         v.setText(label); v.setTextSize(14); v.setTypeface(null,Typeface.BOLD); v.setTextColor(0xff30283a); v.setGravity(Gravity.CENTER);
-        v.setBackground(background(Color.WHITE,14));
+        v.setBackground(KingMeIcon349.card(dp(10),false));
         if(action!=null)v.setOnClickListener(x->KingSafe.run(this,"ui-action",action));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(42),1); p.setMargins(dp(3),0,dp(3),0); row.addView(v,p);
+        v.setMinHeight(dp(48));v.setMaxLines(2);v.setPadding(dp(4),dp(6),dp(4),dp(6));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1); p.setMargins(dp(3),dp(4),dp(3),dp(4)); row.addView(v,p);
     }
 
     private void shareMyProfile(){
@@ -2524,38 +3000,54 @@ public class MainActivity extends Activity {
 
     private void profileAboutPage(){
         screen="profile_about"; base("About","KING Plus profile details");
-        String bio=profileField10043("bio","");
-        String hometown=profileField10043("hometown","");
-        String birthday=profileField10043("birthday","");
-        String tags=profileField10043("tags","");
-        text("👤 "+displayName,24,Color.WHITE,true);
+        FirebaseUser owner=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        if(owner==null||firestore==null){text("Sign in to view your profile",16,Color.WHITE,false);return;}
+        final String account=owner.getUid();
         TextView verifiedAboutId10002=new TextView(this);
         verifiedAboutId10002.setTextColor(MUTED);verifiedAboutId10002.setTextSize(14);
         verifiedAboutId10002.setPadding(dp(12),dp(8),dp(12),dp(8));
         page.addView(verifiedAboutId10002,new LinearLayout.LayoutParams(-1,dp(46)));
         loadVerifiedMeId10002(verifiedAboutId10002,"profile_about",null);
-        text("💬 "+(bio.isEmpty()?"Not set":bio),16,Color.WHITE,false); text("📍 "+(hometown.isEmpty()?"Not set":hometown),15,Color.WHITE,false);
-        text("🎂 "+(birthday.isEmpty()?"Not set":birthday),15,Color.WHITE,false); text("🏷 "+tags,15,Color.WHITE,false);
-
+        TextView details=text("Loading profile…",16,Color.WHITE,false);
+        firestore.collection("public_profiles").document(account).get(com.google.firebase.firestore.Source.SERVER)
+            .addOnCompleteListener(task->{
+                FirebaseUser current=firebaseAuth.getCurrentUser();
+                if(!details.isAttachedToWindow()||current==null||!account.equals(current.getUid()))return;
+                if(!task.isSuccessful()){
+                    details.setText("Profile unavailable. Tap to retry.");
+                    details.setOnClickListener(v->profileAboutPage());
+                    return;
+                }
+                String[] names={"Nickname","Bio","Hometown","Birthday","Labels","Gender"};
+                String[] keys={"displayName","bio","hometown","birthday","tags","gender"};
+                StringBuilder summary=new StringBuilder();
+                for(int i=0;i<keys.length;i++){
+                    Object value=task.getResult().get(keys[i]);
+                    if(i>0)summary.append("\n\n");
+                    summary.append(names[i]).append(" · ").append(value instanceof String&&!((String)value).trim().isEmpty()?value:"Not set");
+                }
+                details.setText(summary.toString());
+            });
         button("Edit Profile",PURPLE,this::editProfile); button("Back to Me",CARD,this::profile);
     }
 
     private void galleryPage(){
-        screen="profile_gallery"; base("My Gallery","Photos and profile Moments");
+        screen="profile_gallery"; base("My posts","Photos and Moments shared from this account");
         String photo=profilePhoto10042();
         if(!photo.isEmpty()){
             ImageView img=new ImageView(this); img.setAdjustViewBounds(true); img.setMaxHeight(dp(320));
             if(KingSafeImageUri10070.show(img,Uri.parse(photo)))page.addView(img,new LinearLayout.LayoutParams(-1,-2));
         }
-        button("＋ Add Photo / Moment",PURPLE,this::composePost);
-        button("☁ Live Moments (બંને ફોન)",PURPLE,this::momentsPage);
-        text("☁ My published Moments (બંને ફોન)",18,Color.WHITE,true);
+        button("New post",PURPLE,this::composePost);
+        button("Profile photos",CARD,()->startActivity(new Intent(this,KingProfileGalleryActivity.class)));
+        button("Open Moments",PURPLE,this::momentsPage);
+        text("Published Moments",18,Color.WHITE,true);
         LinearLayout myCloudGallery9992=new LinearLayout(this);
         myCloudGallery9992.setOrientation(LinearLayout.VERTICAL);
         page.addView(myCloudGallery9992,new LinearLayout.LayoutParams(-1,-2));
         meCloudGalleryHost9993=myCloudGallery9992;
         showMyCloudGallery9992(myCloudGallery9992);
-        text("આ ફોનની જૂની પોસ્ટ (Local Archive)",16,Color.WHITE,true); showPosts();
+        if(!getPreferences(0).getString("posts","").isEmpty()){text("On this device",16,Color.WHITE,true);showPosts();}
         button("Back to Me",CARD,this::profile);
     }
 
@@ -2764,7 +3256,11 @@ public class MainActivity extends Activity {
             videoPickerOwner10035=account10035.getUid();
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType("video/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(i,26);
+            try { startActivityForResult(i,26); }
+            catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                videoPickerOwner10035="";
+                Toast.makeText(this,"No video picker available.",Toast.LENGTH_SHORT).show();
+            }
         });
         button("Back to Me",CARD,this::profile);
     }
@@ -2796,34 +3292,18 @@ public class MainActivity extends Activity {
         if(counter==null||firestore==null||firebaseAuth==null||
            firebaseAuth.getCurrentUser()==null){if(counter!=null)counter.setText("—");return;}
         final String account9985=firebaseAuth.getCurrentUser().getUid();
-        final java.util.List<String[]> pairs9985=new java.util.ArrayList<>();
-        final int[] remaining9985={2};
-        final boolean[] unavailable9985={false};
-        Runnable finish9985=()->{
-            remaining9985[0]--;
-            if(remaining9985[0]!=0||isFinishing()||isDestroyed()||
-               firebaseAuth==null||firebaseAuth.getCurrentUser()==null||
-               !account9985.equals(firebaseAuth.getCurrentUser().getUid()))return;
-            if(unavailable9985[0])counter.setText("—");
-            else counter.setText(String.valueOf(
-                KingMeCouplePolicy9985.countAccepted(account9985,pairs9985)));
-        };
-        java.util.function.Consumer<com.google.firebase.firestore.QuerySnapshot> take9985=snapshot->{
-            if(snapshot!=null)for(DocumentSnapshot item:snapshot.getDocuments()){
-                String a=item.getString("uidA"),b=item.getString("uidB");
-                String status=item.getString("status");
-                pairs9985.add(new String[]{a,b,status});
+        counter.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            com.google.firebase.firestore.ListenerRegistration registration;
+            public void onViewAttachedToWindow(View view){
+                registration=firestore.collection("cp_private").document(account9985).collection("links")
+                    .whereEqualTo("status","active").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(rows,error)->{
+                        FirebaseUser now=firebaseAuth.getCurrentUser();
+                        if(registration==null||now==null||!account9985.equals(now.getUid()))return;
+                        counter.setText(error==null&&rows!=null&&!rows.getMetadata().isFromCache()&&!rows.getMetadata().hasPendingWrites()?String.valueOf(rows.size()):"—");
+                    });
             }
-            finish9985.run();
-        };
-        firestore.collection("relationships").whereEqualTo("uidA",account9985).limit(100)
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(take9985::accept)
-          .addOnFailureListener(e->{unavailable9985[0]=true;finish9985.run();});
-        firestore.collection("relationships").whereEqualTo("uidB",account9985).limit(100)
-          .get(com.google.firebase.firestore.Source.SERVER)
-          .addOnSuccessListener(take9985::accept)
-          .addOnFailureListener(e->{unavailable9985[0]=true;finish9985.run();});
+            public void onViewDetachedFromWindow(View v){if(registration!=null)registration.remove();registration=null;}
+        });
     }
 
     private void meRow(LinearLayout host,String icon,String title,String subtitle,Runnable action){
@@ -2862,10 +3342,11 @@ public class MainActivity extends Activity {
     }
 
     private void addProfileVideoTabs940(LinearLayout list){
-        LinearLayout tabs=new LinearLayout(this);tabs.setGravity(Gravity.CENTER);tabs.setPadding(0,dp(3),0,dp(8));
-        TextView fav=new TextView(this);fav.setText("My Videos");fav.setTextSize(14);fav.setTypeface(null,Typeface.BOLD);fav.setTextColor(0xff222222);fav.setGravity(Gravity.CENTER);fav.setBackground(background(0xffffe500,10));fav.setOnClickListener(v->videoPage());
-        TextView status=new TextView(this);status.setText("Status");status.setTextSize(14);status.setTypeface(null,Typeface.BOLD);status.setTextColor(0xff6f6877);status.setGravity(Gravity.CENTER);status.setBackground(background(0xfff0eef4,10));status.setOnClickListener(v->momentsPage());
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(42),1);p.setMargins(dp(3),0,dp(3),0);tabs.addView(fav,p);tabs.addView(status,new LinearLayout.LayoutParams(p));list.addView(tabs,new LinearLayout.LayoutParams(-1,dp(52)));
+        LinearLayout tabs=new LinearLayout(this);
+        activityLink349(tabs,"My posts",this::galleryPage);
+        TextView fav=activityLink349(tabs,"My Videos",this::videoPage);fav.setText("My Videos");fav.setOnClickListener(v->videoPage());
+        activityLink349(tabs,"New post",this::composePost);
+        list.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
     }
     private void addProfileRecommendations940(LinearLayout list){
         TextView title940=new TextView(this);title940.setText("Recommended for you");title940.setTextSize(16);title940.setTypeface(null,Typeface.BOLD);title940.setTextColor(0xff2a2730);title940.setPadding(dp(3),dp(8),0,dp(5));list.addView(title940,new LinearLayout.LayoutParams(-1,dp(42)));
@@ -2886,7 +3367,7 @@ public class MainActivity extends Activity {
                     String n=d.getString("displayName");if(n==null||n.trim().isEmpty())n="KING User";
                     Long vip=d.getLong("vipLevel"),lv=d.getLong("level");
                     String verifiedRecommendedId10002=KingPublicId9996.verified(d.getString("publicId"));
-                    addProfileRecommendationRow940(box940,uid,n,vip==null?0:vip,lv==null?1:lv,verifiedRecommendedId10002);
+                    addProfileRecommendationRow940(box940,uid,n,d.getString("photoUrl"),vip==null?0:vip,lv==null?1:lv,verifiedRecommendedId10002);
                     if(++shown>=5)break;
                 }
                 if(shown==0){TextView e=new TextView(this);e.setText("No recommendations yet");
@@ -2917,9 +3398,12 @@ public class MainActivity extends Activity {
         return !isFinishing()&&!isDestroyed()&&"profile".equals(screen)&&signed!=null
             &&owner.equals(signed.getUid())&&box.getParent()==list&&list.isAttachedToWindow();
     }
-    private void addProfileRecommendationRow940(LinearLayout box,String uid,String name,long vip,long level,String issuedKingId10002){
+    private void addProfileRecommendationRow940(LinearLayout box,String uid,String name,String photoUrl,long vip,long level,String issuedKingId10002){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(8),dp(10),dp(8));row.setBackground(background(Color.WHITE,12));
-        TextView av=new TextView(this);av.setText(name.isEmpty()?"K":name.substring(0,1).toUpperCase());av.setTextSize(18);av.setTypeface(null,Typeface.BOLD);av.setTextColor(Color.WHITE);av.setGravity(Gravity.CENTER);av.setBackground(background(0xff7c62d5,24));row.addView(av,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        KingProfileAvatar avatar=new KingProfileAvatar(this,name,18);
+        row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        KingWear316.watch(avatar,uid,avatar.photo);
+        KingProfileImages10068.load(this,avatar.photo,avatar.initial,photoUrl);
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(10),0,0,0);TextView nm=new TextView(this);nm.setText(name);nm.setTextSize(14);nm.setTypeface(null,Typeface.BOLD);nm.setTextColor(0xff25222a);info.addView(nm,new LinearLayout.LayoutParams(-1,dp(25)));TextView sub=new TextView(this);sub.setText("VIP "+vip+"  •  Lv."+level+"  •  ID "+(issuedKingId10002==null?"Not issued":issuedKingId10002));sub.setTextSize(10);sub.setTextColor(0xff7b7480);info.addView(sub,new LinearLayout.LayoutParams(-1,dp(20)));row.addView(info,new LinearLayout.LayoutParams(0,dp(48),1));TextView arrow=new TextView(this);arrow.setText("›");arrow.setTextSize(24);arrow.setTextColor(0xffaaa4ad);arrow.setGravity(Gravity.CENTER);row.addView(arrow,new LinearLayout.LayoutParams(dp(30),dp(48)));row.setOnClickListener(v->{Intent i=new Intent(this,KingPublicProfileActivity.class);i.putExtra("uid",uid);i.putExtra("name",name);startActivity(i);});LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(70));rp.setMargins(0,dp(4),0,dp(4));box.addView(row,rp);
     }
 
@@ -3046,23 +3530,19 @@ public class MainActivity extends Activity {
                     ||!account.equals(firebaseAuth.getCurrentUser().getUid()))return;
                 String id=KingPublicId9996.verified(p.getString("publicId"));
                 if(id==null){Toast.makeText(this,"Your KING ID is not issued yet",Toast.LENGTH_SHORT).show();return;}
-                shareText("Join me on KING Plus • KING ID "+id);
+                KingShare357.show(this,account,id);
             }).addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed())
                 Toast.makeText(this,"Cannot verify your KING ID now. Retry online.",Toast.LENGTH_LONG).show();});
     }
     private void shareText(String value){Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,value);startActivity(Intent.createChooser(send,"Share with"));}
     private void appendNotification(String value){String old=getPreferences(0).getString("notifications_log","");getPreferences(0).edit().putString("notifications_log",value+(old.isEmpty()?"":"|||"+old)).putBoolean("notifications_read",false).apply();}
     private void newMessageDialog(){final EditText e=new EditText(this);e.setHint("User name");new AlertDialog.Builder(this).setTitle("New message").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{String n=e.getText().toString().trim();if(n.isEmpty())n="New Friend";conversation(n);}).show();}
-    private void selectCosmetic730(boolean frame){
-        Intent i=new Intent(this,KingFrameGallery981Activity.class);
-        i.putExtra("frames",frame);
-        startActivity(i);
-    }
     private void selectCosmetic(String key,String[] values,Runnable refresh){int selected=0;String current=getPreferences(0).getString(key,values[0]);for(int i=0;i<values.length;i++)if(values[i].equals(current))selected=i;new AlertDialog.Builder(this).setTitle("Choose item").setSingleChoiceItems(values,selected,(d,w)->{getPreferences(0).edit().putString(key,values[w]).apply();d.dismiss();refresh.run();}).setNegativeButton("Cancel",null).show();}
 
     private void helpCenterPage(){screen="help";base("Help & Feedback","KING Plus support center");button("Login & OTP help",CARD,this::authDiagnostics910);
         button("🔌 Test Firebase / Party Room connection",CARD,
-            ()->startActivity(new Intent(this,KingConnection983Activity.class)));button("Share crash diagnostics",CARD,this::shareDiagnostics910);button("Clear crash diagnostics",CARD,()->{KingStability.clear(this);Toast.makeText(this,"Diagnostics cleared",Toast.LENGTH_SHORT).show();});button("Voice room help",CARD,()->new AlertDialog.Builder(this).setTitle("Voice rooms").setMessage("Join a seat, allow microphone permission, then tap Mic. Live multi-user audio still requires a real-time voice service/backend.").setPositiveButton("OK",null).show());button("Send feedback",PURPLE,()->{final EditText e=new EditText(this);e.setHint("Describe the issue or suggestion");new AlertDialog.Builder(this).setTitle("Feedback").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{String m=e.getText().toString().trim();if(!m.isEmpty()){String old=getPreferences(0).getString("feedback","");getPreferences(0).edit().putString("feedback",m+"|||"+old).apply();Toast.makeText(this,"Feedback saved",Toast.LENGTH_SHORT).show();}}).show();});button("Back to Settings",CARD,this::settingsPage);}
+            ()->startActivity(new Intent(this,KingConnection983Activity.class)));button("Share crash diagnostics",CARD,this::shareDiagnostics910);button("Clear crash diagnostics",CARD,()->{KingStability.clear(this);Toast.makeText(this,"Diagnostics cleared",Toast.LENGTH_SHORT).show();});button("Voice room help",CARD,()->new AlertDialog.Builder(this).setTitle("Voice rooms").setMessage("Join a seat, allow microphone permission, then tap Mic. Live multi-user audio still requires a real-time voice service/backend.").setPositiveButton("OK",null).show());button("Contact support",PURPLE,()->KingMe346.support(this));
+        button("My requests",CARD,()->openDeepFlow810("report_history"));button("Back to Settings",CARD,this::settingsPage);}
 
     @Override public void onBackPressed() {
         if ("terms".equals(screen) || "login_help".equals(screen)) { login(); return; }
@@ -3070,15 +3550,18 @@ public class MainActivity extends Activity {
         if ("privacy".equals(screen) || "help".equals(screen)) { settingsPage(); return; }
         if ("game_history".equals(screen) || "game_stats".equals(screen)) { games(); return; }
         if ("moments".equals(screen) || "user_profile".equals(screen)) { discover(); return; }
-        if ("editProfile".equals(screen) || "profile_about".equals(screen) || "profile_gallery".equals(screen)
+        if("editProfile".equals(screen)&&leaveProfileEditor!=null){leaveProfileEditor.run();return;}
+        if ("profile_about".equals(screen) || "profile_gallery".equals(screen)
                 || "profile_videos".equals(screen) || "coupling".equals(screen) || "rankings".equals(screen)
                 || "vip".equals(screen) || "family_agency".equals(screen) || "checkin".equals(screen)
                 || "missions".equals(screen) || "wallet".equals(screen) || "gift_catalog".equals(screen)
                 || "backpack".equals(screen) || "level".equals(screen) || "settings".equals(screen)
                 || "cloud_safety".equals(screen) || "moderation".equals(screen) || "recharge".equals(screen)
                 || "production_readiness".equals(screen) || "notifications".equals(screen)) { profile(); return; }
-        if ("sub".equals(screen) || "compose".equals(screen)) { profile(); return; }
+        if("compose".equals(screen)){leaveComposer353();return;}
+        if ("sub".equals(screen)) { profile(); return; }
         if ("room".equals(screen)) { home(); return; }
+        if(this instanceof KingPartyBrowseActivity){finish();return;}
         KingNav.confirmExit(this);
     }
     private long lastProfileAttempt996;
@@ -3116,6 +3599,10 @@ public class MainActivity extends Activity {
                 && firestore!=null && firebaseAuth!=null && firebaseAuth.getCurrentUser()!=null)
             startProfileFollowUpdates965(firebaseAuth.getCurrentUser().getUid());
         if("profile".equals(screen)){
+            if(liveMeAvatar10067!=null&&liveMeAvatar10067.isAttachedToWindow()
+                &&resumedUid10030!=null&&resumedUid10030.equals(renderedProfileUid10030)
+                &&(!(liveMeAvatar10067.getForeground() instanceof KingShop247.Ring)||KingWelcomeGif294.isAvatarGif(KingCosmetics.frame(this))))
+                applyMeGifFrame296(liveMeAvatar10067,KingCosmetics.frame(this));
             refreshServerWallet();
             // Returning from another screen must pick up visits made on another phone.
             if(firebaseAuth!=null && firebaseAuth.getCurrentUser()!=null){
@@ -3128,7 +3615,7 @@ public class MainActivity extends Activity {
             showMyCloudGallery9992(meCloudGalleryHost9993);
     }
     @Override protected void onPause() { ++visitorCountGeneration10007; ++visitorDialogGeneration10004; stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); super.onPause(); stopMic(); }
-    @Override protected void onDestroy() { profileImages10067.shutdownNow(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
+    @Override protected void onDestroy() { clearPendingPhoto10157(); profileImages10067.shutdownNow(); meAvatarCache10156.evictAll(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
     private void notificationsCenter(){
         // The legacy Preferences-only list had dead "Opened" buttons and a
         // local read flag unrelated to actual Firebase notification items.
@@ -3151,4 +3638,20 @@ public class MainActivity extends Activity {
         openPartyActivity();
     }
 
+    private void applyMeGifFrame296(FrameLayout holder,String name){
+        holder.setForeground(null);
+        holder.setBackground(KingCosmetics.avatarFrame(this,name,false));
+        holder.setLayerType(View.LAYER_TYPE_NONE,null);
+        int pad=dp(4);
+        if(KingWelcomeGif294.isAvatarGif(name)){
+            holder.setBackground(null);
+            holder.setClipToOutline(false);
+            holder.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+            holder.setForeground(KingCosmetics.avatarFrame(this,name,false));
+            holder.setForegroundGravity(Gravity.FILL);
+            int width=holder.getWidth()>0?holder.getWidth():holder.getLayoutParams().width;
+            pad=Math.max(dp(4),Math.round((width>0?width:dp(72))*.18f));
+        }
+        holder.setPadding(pad,pad,pad,pad);
+    }
 }

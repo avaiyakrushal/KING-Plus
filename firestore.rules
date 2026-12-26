@@ -7,7 +7,10 @@ service cloud.firestore {
     function activeUser() {
       return signedIn()
         && (!exists(/databases/$(database)/documents/bans/$(request.auth.uid))
-            || get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.active != true);
+            || get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.active != true
+            || (get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('permanent',false) != true
+                && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.get('suspendedUntil',null) is timestamp
+                && get(/databases/$(database)/documents/bans/$(request.auth.uid)).data.suspendedUntil <= request.time));
     }
 
     function roomData(roomId) {
@@ -41,39 +44,111 @@ service cloud.firestore {
           || (exists(incoming) && get(incoming).data.followerUid == host
               && get(incoming).data.targetUid == request.auth.uid);
     }
+    function validFollowAdmission(proof, epoch, memberPath) {
+      return proof.uid == request.auth.uid && proof.entryEpoch == epoch
+        && (proof.expiresAt > request.time
+            || (exists(memberPath) && get(memberPath).data.get('sessionId','') == proof.sessionId));
+    }
+    function memberFollowAccess(roomId, epoch) {
+      let proof = /databases/$(database)/documents/live_rooms/$(roomId)/follow_admissions/$(request.auth.uid);
+      let member = /databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid);
+      return exists(proof) && validFollowAdmission(get(proof).data, epoch, member);
+    }
+    function hasRoomInvitation(roomId, epoch) {
+      let path = /databases/$(database)/documents/live_rooms/$(roomId)/access/$(request.auth.uid);
+      return exists(path) && (epoch == '' || get(path).data.get('entryEpoch','__missing__') == epoch);
+    }
+    function roomEntranceAccess(roomId, room, mode) {
+      let epoch = room.get('entryEpoch','');
+      return (mode == 'member_follow' && memberFollowAccess(roomId, epoch))
+        || (mode == 'legacy' && (room.isPrivate != true || hasRoomInvitation(roomId, epoch)))
+        || (mode == 'free' && room.isPrivate != true)
+        || (mode in ['invite','password'] && hasRoomInvitation(roomId, epoch))
+        || (mode == 'family' && room.get('familyCode','') is string
+            && room.get('familyCode','').size()>0 && familyMember(room.get('familyCode','')))
+        || (mode == 'follow' && followConnection9931(roomId));
+    }
     function roomAccess(roomId) {
       let room = roomData(roomId);
-      let mode = room.get('entranceMode','legacy');
-      let accessPath = /databases/$(database)/documents/live_rooms/$(roomId)/access/$(request.auth.uid);
-      let epoch = room.get('entryEpoch','');
-      // Backwards compatible old rooms (no entryEpoch) until host changes policy.
-      // Once a new policy is set, stale invitations never survive it.
-      let grant = exists(accessPath) && (epoch == ''
-        || get(accessPath).data.get('entryEpoch','__missing__') == epoch);
       return activeUser() && !roomBanned(roomId, request.auth.uid)
-        && (roomModerator(roomId)
-            || (mode == 'legacy' && (room.isPrivate != true || grant))
-            || (mode == 'free' && room.isPrivate != true)
-            || (mode == 'invite' && grant)
-            || (mode == 'password' && grant)
-            || (mode == 'family' && room.get('familyCode','') is string
-                && room.get('familyCode','').size()>0 && familyMember(room.get('familyCode','')))
-            || (mode == 'follow' && followConnection9931(roomId)));
+        && (room.ownerUid == request.auth.uid
+            || roomEntranceAccess(roomId, room, room.get('entranceMode','legacy'))
+            || roomCoHost(roomId));
     }
     function roomMember(roomId) {
       return signedIn()
         && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid));
+    }
+    function hasPartyEmojiLevel(token) {
+      let xp = {'[live:100]':1300, '[live:101]':3800, '[live:102]':7500,
+        '[live:103]':15300, '[live:104]':22000, '[live:105]':34300,
+        '[live:106]':49300, '[live:107]':60800, '[live:108]':94800, '[live:109]':136300};
+      let checkin = /databases/$(database)/documents/king_daily_checkins/$(request.auth.uid);
+      return exists(checkin) && get(checkin).data.get('activityXp',0) >= xp[token];
+    }
+    function hasPartyEmojiVip(token) {
+      let required = {'[live:110]':500, '[live:111]':500, '[live:112]':1500,
+        '[live:113]':3500, '[live:114]':7000, '[live:115]':13000,
+        '[live:116]':22000, '[live:117]':36000, '[live:118]':56000, '[live:119]':10690000};
+      let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
+      return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
+    }
+    match /cp_card_changes/{uid} {allow get: if signedIn();}
+    match /cp_private/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      match /links/{pair} {allow read: if signedIn() && request.auth.uid == uid;}
+    }
+    function cpPeer236() {
+      let profile = /databases/$(database)/documents/cp_private/$(request.auth.uid);
+      return exists(profile) ? get(profile).data.get('partner',null) : null;
+    }
+    function cpGift236() {
+      return !(request.resource.data.get('giftName','') in ['Diamond Ring', 'Royal Proposal', 'Velvet ring box', 'Ruby rose', 'Twin swans', 'Heart lock', 'Golden key', 'Wedding arch', 'Floral bouquet', 'Pearl tiara', 'Heart necklace', 'Engagement bands', 'Love letter', 'Candle dinner', 'Heart balloon', 'Wedding carriage', 'Honeymoon gondola', 'Forever knot'])
+        || (request.resource.data.get('targetUid','') != '' && cpPeer236() == request.resource.data.targetUid);
+    }
+    function verifiedEmojiOwner336() {
+      let grant = /databases/$(database)/documents/king_vip_identity_grants/$(request.auth.uid);
+      return dpOwner333(request.auth.uid) || (exists(grant) && get(grant).data.uid == request.auth.uid
+        && get(grant).data.vipNumber == '000001');
+    }
+    function partyEmojiAllowed(token) {
+      return (!(token in ['[live:202]','[live:203]','[live:204]']) || cpPeer236() != null || verifiedEmojiOwner336()) && standardEmoji236(token);
+    }
+    function standardEmoji236(token) {
+      return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
+        || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
+        || token.matches('^\\[live:(17[6-9]|18[0-7]|[23][0-9][0-9]|4[0-4][0-9]|45[0-3])\\]$')
+        || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
+        || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
+        || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
+    }
+    function channelSetting(roomId,key,fallback) {
+      let settings = /databases/$(database)/documents/live_rooms/$(roomId)/room_settings/channel_access;
+      return exists(settings) ? get(settings).data.get(key,fallback) : fallback;
+    }
+    function canPostInChannel(roomId,key) {
+      return channelSetting(roomId,key,'members') == 'members' || roomModerator(roomId);
+    }
+    function canManageRoomMusic(roomId) {
+      return roomOwner(roomId) || (roomCoHost(roomId)
+        && channelSetting(roomId,'adminMusic',true) == true);
     }
     // Mic seats must exist in the room's published 8, 10 or 12-stage
     // layout. Forged seat documents for 13, 99 or seat 9 in an 8-seat
     // Party cannot bypass the Android UI via direct Firestore writes.
     function validStageSeat9970(roomId, seatId) {
       let cap = roomData(roomId).get('maxSeats',8);
-      return cap in [8,10,12] && (
+      return cap in [8,10,12,16] && (
         seatId in ['1','2','3','4','5','6','7','8']
         || (cap >= 10 && seatId in ['9','10'])
         || (cap >= 12 && seatId in ['11','12'])
+        || (cap == 16 && seatId in ['13','14','15','16'])
       );
+    }
+    function hostConsoleSeat(roomId, seatId) {
+      return seatId == (roomData(roomId).get('maxSeats',8) == 16 ? '17' : '13')
+        && roomData(roomId).get('hostConsoleEnabled',false) == true
+        && roomOwner(roomId) && roomMember(roomId);
     }
     function seatLocked(roomId, seatId) {
       return exists(/databases/$(database)/documents/live_rooms/$(roomId)/seat_locks/$(seatId))
@@ -100,42 +175,137 @@ service cloud.firestore {
     }
 
     match /live_rooms/{roomId} {
+      function validRoomFrame() {
+        let style = request.resource.data.get('roomFrame','none');
+        let grant = /databases/$(database)/documents/king_vip_identity_grants/$(request.auth.uid);
+        return style == 'none' || (style in ['royal','aurora','crystal']
+          && admin() && get(grant).data.uid == request.auth.uid && get(grant).data.vipNumber == '000001');
+      }
+      function passwordSecretPath() {
+        return /databases/$(database)/documents/live_rooms/$(roomId)/secrets/password;
+      }
+      function validAtomicPasswordSecret(secret, room) {
+        return secret.keys().hasOnly(['ownerUid', 'passwordHash', 'entryEpoch', 'updatedAt'])
+          && secret.ownerUid == room.ownerUid
+          && secret.passwordHash is string
+          && secret.passwordHash.matches('^[0-9a-f]{64}$')
+          && secret.entryEpoch == room.entryEpoch
+          && secret.updatedAt == request.time;
+      }
+      function validAtomicAdmission(before, next) {
+        let mode = next.entranceMode;
+        return before.get('closed', false) != true
+          && next.get('closed', false) != true
+          && before.ownerUid == next.ownerUid
+          && mode in ['free', 'invite', 'family', 'follow', 'member_follow', 'password']
+          && next.isPrivate == (mode != 'free')
+          && next.hasPassword == (mode == 'password')
+          && next.familyCode is string
+          && (mode == 'family' ? next.familyCode.size() > 0 : next.familyCode == '')
+          && next.entryEpoch is string
+          && next.entryEpoch.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+          && next.entryEpoch != before.get('entryEpoch', '')
+          && next.updatedAt == request.time
+          && (mode == 'password'
+              ? (existsAfter(passwordSecretPath())
+            && validAtomicPasswordSecret(getAfter(passwordSecretPath()).data, next))
+              : !existsAfter(passwordSecretPath()));
+      }
+      function roomAdmissionUpdateAllowed() {
+        let before = resource.data;
+        let next = request.resource.data;
+        let beforeVersion = before.get('entryPolicyVersion', 0);
+        let nextVersion = next.get('entryPolicyVersion', 0);
+        // Existing rooms retain the legacy contract until a Host migrates that room.
+        // Once opted in, neither older Host clients nor partial writes can lower it.
+        return nextVersion is int && nextVersion in [0, 1] && nextVersion >= beforeVersion
+          && (nextVersion == 0
+              || !next.diff(before).affectedKeys().hasAny([
+            'entryPolicyVersion', 'entranceMode', 'isPrivate', 'hasPassword',
+            'familyCode', 'entryEpoch', 'ownerUid'])
+              || validAtomicAdmission(before, next));
+      }
       // Room cards/metadata remain discoverable to signed-in users. Never store a room password here.
       allow read: if signedIn();
       allow create: if activeUser()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120;
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.get('entryPolicyVersion', 0) == 0
+        && validRoomFrame();
       allow update: if activeUser() && (
-        resource.data.ownerUid == request.auth.uid
+        (resource.data.ownerUid == request.auth.uid
+            && roomAdmissionUpdateAllowed()
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['roomFrame'])
+            || (resource.data.get('closed', false) != true && validRoomFrame())))
         || (roomCoHost(roomId)
             && request.resource.data.ownerUid == resource.data.ownerUid
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['locked', 'muteAll', 'announcement', 'updatedAt']))
+            .hasOnly(['locked', 'muteAll', 'announcement', 'currentSong', 'updatedAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentSong'])
+            || (channelSetting(roomId,'adminMusic',true) == true
+            && request.resource.data.currentSong is string
+            && request.resource.data.currentSong.size() <= 200)))
       );
       allow delete: if activeUser() && resource.data.ownerUid == request.auth.uid;
 
+      match /follow_admissions/{uid} {
+        allow read, write: if false;
+      }
+
       match /members/{memberUid} {
-        allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId)
+        function freshRoomVisit(member) {
+          let visit = member.get('sessionId', '');
+          return visit is string && visit.size() > 0 && visit.size() <= 128
+            && member.get('joinedAt', null) == request.time;
+        }
+        function currentRoomVisit(before, next) {
+          let visit = before.get('sessionId', '');
+          // A modern heartbeat preserves the visit and device. A different
+          // device can take over only with the same write as an explicit Join.
+          return next.get('sessionId', '') == visit
+            && (visit == '' || next.get('deviceId', '') == before.get('deviceId', ''));
+        }
+        function eligibleMemberVisit(member) {
+          let proof = /databases/$(database)/documents/live_rooms/$(roomId)/follow_admissions/$(request.auth.uid);
+          return roomData(roomId).get('entranceMode','legacy') != 'member_follow'
+            || (exists(proof) && get(proof).data.expiresAt > request.time
+            && member.get('sessionId','') == get(proof).data.sessionId)
+            || roomModerator(roomId);
+        }
+        allow list: if roomAccess(roomId);
+        allow get: if roomAccess(roomId) || (signedIn()
+          && roomData(roomId).get('entranceMode','legacy') == 'member_follow'
+          && memberUid == request.auth.uid && resource.data.uid == request.auth.uid);
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
-        allow update: if roomAccess(roomId)
+          && eligibleMemberVisit(request.resource.data)
+          && request.resource.data.uid == request.auth.uid
+          && (request.resource.data.get('sessionId', '') == '' || freshRoomVisit(request.resource.data));
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && memberUid == request.auth.uid
           && resource.data.uid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && request.resource.data.uid == request.auth.uid
+          && (currentRoomVisit(resource.data, request.resource.data)
+              || (freshRoomVisit(request.resource.data) && eligibleMemberVisit(request.resource.data)));
         allow delete: if signedIn()
           && (memberUid == request.auth.uid || roomOwner(roomId)
               || (roomCoHost(roomId)
-                  && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/roles/$(memberUid))));
+            && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/roles/$(memberUid))));
       }
 
       match /seats/{seatId} {
-        allow read: if roomAccess(roomId);
-        allow create: if roomAccess(roomId) && validStageSeat9970(roomId,seatId)
+        function canReleaseOwnSeat() {
+          return signedIn() && roomData(roomId).get('entranceMode','legacy') == 'member_follow'
+            && resource.data.uid == request.auth.uid;
+        }
+        allow read: if roomAccess(roomId) || canReleaseOwnSeat();
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
           && request.resource.data.name is string
-          && request.resource.data.get('micOn',false) != true && (
+          && request.resource.data.get('micOn',false) != true
+          && ((hostConsoleSeat(roomId,seatId) && request.resource.data.uid == request.auth.uid)
+              || (validStageSeat9970(roomId,seatId) && (
           (roomMember(roomId)
             && request.resource.data.uid == request.auth.uid
             && roomData(roomId).locked != true
@@ -143,45 +313,51 @@ service cloud.firestore {
           || (roomModerator(roomId)
             && request.resource.data.uid is string
             && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.resource.data.uid)))
-        );
-        allow update: if roomAccess(roomId) && validStageSeat9970(roomId,seatId) && (
+        )));
+        allow update: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && (validStageSeat9970(roomId,seatId) || hostConsoleSeat(roomId,seatId)) && (
           (resource.data.uid == request.auth.uid
             && request.resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn'])
             && (request.resource.data.get('micOn',false) != true
-                || roomData(roomId).get('muteAll',false) != true
-                || roomModerator(roomId)))
+            || (roomMember(roomId) && (roomData(roomId).get('muteAll',false) != true
+            || roomModerator(roomId)))))
           || (roomModerator(roomId)
             && request.resource.data.uid == resource.data.uid
             && request.resource.data.get('micOn',false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['micOn']))
         );
         // Co-hosts cannot indirectly moderate another co-host by deleting their seat.
-        allow delete: if roomAccess(roomId) && (
+        allow delete: if canReleaseOwnSeat() || (roomAccess(roomId) && (
           resource.data.uid == request.auth.uid
           || roomOwner(roomId)
           || (roomCoHost(roomId)
+            && resource.data.uid != roomData(roomId).ownerUid
             && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/roles/$(resource.data.uid)))
-        );
+        ));
       }
 
       match /messages/{messageId} {
         allow read: if roomAccess(roomId);
         allow create: if roomAccess(roomId)
           && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true
           && request.resource.data.senderUid == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500
+          && partyEmojiAllowed(request.resource.data.text)
+          && (request.resource.data.get('type','') == 'gift' || canPostInChannel(roomId,'chatMode'))
           && (request.resource.data.get('type','') != 'gift'
               || (request.resource.data.get('giftId','') == messageId
-                  && request.resource.data.get('giftValue',-1) == 0
-                  && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId))
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.type == 'gift'
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.actorUid == request.auth.uid
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.giftId == messageId
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.targetUid == request.resource.data.targetUid
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.giftQty == request.resource.data.giftQty));
+            && cpGift236()
+            && request.resource.data.get('giftValue',-1) == 0
+            && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId))
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.type == 'gift'
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.actorUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.giftId == messageId
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.targetUid == request.resource.data.targetUid
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/events/$(messageId)).data.giftQty == request.resource.data.giftQty));
         allow update, delete: if false;
       }
 
@@ -219,33 +395,47 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 300
+          && (request.resource.data.type != 'robot' || roomModerator(roomId))
+          && (request.resource.data.type != 'live_emoji'
+              || (roomMember(roomId) && roomData(roomId).get('closed',false) != true
+            && canPostInChannel(roomId,'chatMode')
+            && request.resource.data.get('emoji','') == request.resource.data.text
+            && request.resource.data.text.size() <= 200
+            && request.resource.data.get('createdAt',null) == request.time
+            && partyEmojiAllowed(request.resource.data.text)))
           // Free gifting must target an actual live member, not any guessed UID.
           && (request.resource.data.type != 'gift'
               || (request.resource.data.get('freeGift',false) == true
-                  && request.resource.data.get('giftValue',-1) == 0
-                  && request.resource.data.get('giftUnitCost',-1) == 0
-                  && request.resource.data.get('giftQty',0) is int
-                  && request.resource.data.giftQty >= 1
-                  && request.resource.data.giftQty <= 9
-                  && request.resource.data.get('targetUid','') is string
-                  && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.resource.data.targetUid))
-                  && request.resource.data.get('giftId','') == eventId
-                  && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId))
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.type == 'gift'
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.senderUid == request.auth.uid
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.giftId == eventId
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.targetUid == request.resource.data.targetUid
-                  && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.giftQty == request.resource.data.giftQty))
+            && cpGift236()
+            && request.resource.data.get('giftValue',-1) == 0
+            && request.resource.data.get('giftUnitCost',-1) == 0
+            && request.resource.data.get('giftQty',0) is int
+            && request.resource.data.giftQty >= 1
+            && request.resource.data.giftQty <= 9
+            && request.resource.data.get('targetUid','') is string
+            && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.resource.data.targetUid))
+            && request.resource.data.get('giftId','') == eventId
+            && !exists(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId))
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.type == 'gift'
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.senderUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.giftId == eventId
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.targetUid == request.resource.data.targetUid
+            && getAfter(/databases/$(database)/documents/live_rooms/$(roomId)/messages/$(eventId)).data.giftQty == request.resource.data.giftQty))
           // A dice "result" cannot contain 9, 999, spoofed characters or paid value.
           && (request.resource.data.type != 'dice_room_997'
               || (request.resource.data.text.matches('^🎲 [1-6] / 6$')
-                  && request.resource.data.get('createdAt',null) == request.time));
+            && request.resource.data.get('createdAt',null) == request.time));
         allow update, delete: if false;
       }
 
       match /roles/{roleUid} {
-        allow read: if signedIn()
-          && (roleUid == request.auth.uid || roomModerator(roomId));
+        // Admitted, non-banned room members may resolve a current member's badge.
+        // Only self/moderators retain the original access, and only moderators may list.
+        allow get: if signedIn() && (roleUid == request.auth.uid || roomModerator(roomId)
+          || (roomMember(roomId) && roomAccess(roomId) && !roomBanned(roomId, request.auth.uid)
+            && roomData(roomId).get('closed',false) == false
+            && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(roleUid))));
+        allow list: if signedIn() && roomModerator(roomId);
         allow create, update: if roomOwner(roomId)
           && roleUid != roomData(roomId).ownerUid
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(roleUid))
@@ -273,7 +463,21 @@ service cloud.firestore {
       match /secrets/{secretId} {
         // Password hashes are write-only from the client perspective.
         allow read: if false;
-        allow create, update, delete: if roomOwner(roomId);
+        function passwordMutationAllowed(removing) {
+          let before = roomData(roomId);
+          let next = getAfter(/databases/$(database)/documents/live_rooms/$(roomId)).data;
+          return (before.get('entryPolicyVersion', 0) == 0 && next.get('entryPolicyVersion', 0) == 0)
+            || (next.get('entryPolicyVersion', 0) == 1
+            && next.entryEpoch != before.get('entryEpoch', '')
+            && next.updatedAt == request.time
+            && (removing ? next.entranceMode != 'password'
+            : (next.entranceMode == 'password'
+            && validAtomicPasswordSecret(request.resource.data, next))));
+        }
+        allow create, update: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(false));
+        allow delete: if roomOwner(roomId)
+          && (secretId != 'password' || passwordMutationAllowed(true));
       }
 
       match /seat_locks/{seatId} {
@@ -284,18 +488,29 @@ service cloud.firestore {
       }
 
       match /seat_requests/{requestId} {
-        allow read: if signedIn()
-          && (roomModerator(roomId)
-              || (roomAccess(roomId) && resource.data.uid == request.auth.uid));
-        allow create: if roomAccess(roomId)
-          && roomMember(roomId)
-          && requestId == request.auth.uid
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.name is string
-          && request.resource.data.seatNo is int
-          && request.resource.data.seatNo >= 1
-          && request.resource.data.seatNo <= 12;
-        allow update: if false;
+        function memberVisit() {
+          return get(/databases/$(database)/documents/live_rooms/$(roomId)/members/$(request.auth.uid)).data.get('sessionId','');
+        }
+        function validSeatRequest() {
+          let next = request.resource.data;
+          return roomAccess(roomId) && roomMember(roomId)
+            && roomData(roomId).get('closed',false) != true
+            && requestId == request.auth.uid && next.uid == request.auth.uid
+            && next.name is string && next.name.size() <= 120
+            && next.seatNo is int && next.seatNo >= 1
+            && next.seatNo <= roomData(roomId).get('maxSeats',8) && next.seatNo <= 16
+            && next.get('sessionId','') == memberVisit()
+            && (memberVisit() == '' || next.createdAt == request.time);
+        }
+        // A first-time request transaction must be able to read its missing document.
+        allow get: if signedIn() && (roomModerator(roomId)
+          || (roomAccess(roomId) && requestId == request.auth.uid));
+        allow list: if signedIn() && (roomModerator(roomId)
+          || (roomAccess(roomId) && resource.data.uid == request.auth.uid));
+        allow create: if validSeatRequest();
+        // A new visit may replace its own stale request, never another current request.
+        allow update: if validSeatRequest() && resource.data.uid == request.auth.uid
+          && resource.data.get('sessionId','') != memberVisit();
         allow delete: if signedIn()
           && (roomModerator(roomId) || resource.data.uid == request.auth.uid);
       }
@@ -420,7 +635,8 @@ service cloud.firestore {
           && (targetUid == request.auth.uid || roomModerator(roomId));
         allow create, update: if roomModerator(roomId)
           && request.resource.data.targetUid == targetUid
-          && request.resource.data.invitedByUid == request.auth.uid;
+          && request.resource.data.invitedByUid == request.auth.uid
+          && request.resource.data.get('automatic', false) == false;
         allow delete: if signedIn()
           && (targetUid == request.auth.uid || roomModerator(roomId));
       }
@@ -463,6 +679,16 @@ service cloud.firestore {
       // Per-room game, real signed-in member cards; only a room moderator can
       // begin or call balls. A Bingo claim must be a COMPLETE row/col/diagonal
       // from the immutable card and the server's actual called ball history.
+      // Server-only Bingo: no client can select cards, balls or winners.
+      match /live_bingo171/{bingoId} {
+        allow read: if bingoId == 'current' && roomAccess(roomId) && roomMember(roomId);
+        allow write: if false;
+        match /cards/{playerUid} {
+          allow read: if request.auth != null && playerUid == request.auth.uid
+            && bingoId == 'current' && roomAccess(roomId) && roomMember(roomId);
+          allow write: if false;
+        }
+      }
       match /live_bingo9980/{bingoId} {
         function bingoDoc9980() {
           return /databases/$(database)/documents/live_rooms/$(roomId)/live_bingo9980/current;
@@ -532,7 +758,7 @@ service cloud.firestore {
               && request.resource.data.participants.size() >= 2
               && request.resource.data.participants.size() <= 12
               && request.resource.data.participants.toSet().size()
-                   == request.resource.data.participants.size())
+            == request.resource.data.participants.size())
             // Call exactly one new never-repeated 1..75 ball.
             || (resource.data.status == 'active'
               && request.resource.data.roundId == resource.data.roundId
@@ -593,9 +819,9 @@ service cloud.firestore {
               && request.resource.data.roundId == get(bingoDoc9980()).data.roundId
               && exists(bingoCardDoc9980(playerUid))
               && get(bingoCardDoc9980(playerUid)).data.roundId
-                   == request.resource.data.roundId
+            == request.resource.data.roundId
               && bingoLine9980(get(bingoCardDoc9980(playerUid)).data.numbers,
-                               get(bingoDoc9980()).data.called);
+            get(bingoDoc9980()).data.called);
           }
           allow read: if roomAccess(roomId) && roomMember(roomId);
           allow create: if realBingo9980();
@@ -606,6 +832,13 @@ service cloud.firestore {
         }
       }
 
+      // RPS commitments are readable only by the trusted Admin SDK.
+      match /game_server_boards/{boardId} {
+        allow read, write: if false;
+      }
+      match /game_private_choices/{playerUid} {
+        allow read, write: if false;
+      }
       match /game_moves/{playerUid} {
         allow read: if roomAccess(roomId) && roomMember(roomId);
         // Immutable move = a player cannot revise a Dice/RPS/etc. choice after
@@ -615,14 +848,16 @@ service cloud.firestore {
           && roomMember(roomId)
           && playerUid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('trustedRandom165',false) != true
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+          && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedRandom165',false) != true
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == request.resource.data.type
           && (request.resource.data.get('type','') != 'treasure'
               || (request.resource.data.get('move','') in ['Chest 1','Chest 2','Chest 3']
-                  && request.resource.data.get('score',-1) is int
-                  && request.resource.data.score == 0))
+            && request.resource.data.get('score',-1) is int
+            && request.resource.data.score == 0))
           // Every NEW Party game freezes real Ready participants at round
           // creation, not only RPS/Dice/Coin. Spectators cannot forge a score.
           // Legacy archived/current rounds with no roster stay compatible.
@@ -632,95 +867,95 @@ service cloud.firestore {
           // forged scoring. Rock/Paper/Scissors are moves (score always zero).
           && (request.resource.data.type != 'rps'
               || (request.resource.data.get('move','') in ['Rock','Paper','Scissors']
-                  && request.resource.data.get('score',-1) is int
-                  && request.resource.data.score == 0))
+            && request.resource.data.get('score',-1) is int
+            && request.resource.data.score == 0))
           // Dice client inputs must be bounded 1..6 AND match the visible
           // roll label: no 7, 999, arbitrary string, or mismatched scoring.
           && (request.resource.data.type != 'dice'
               || (request.resource.data.get('score',-1) is int
-                  && ((request.resource.data.score == 1 && request.resource.data.get('move','') == 'Rolled 1')
-                   || (request.resource.data.score == 2 && request.resource.data.get('move','') == 'Rolled 2')
-                   || (request.resource.data.score == 3 && request.resource.data.get('move','') == 'Rolled 3')
-                   || (request.resource.data.score == 4 && request.resource.data.get('move','') == 'Rolled 4')
-                   || (request.resource.data.score == 5 && request.resource.data.get('move','') == 'Rolled 5')
-                   || (request.resource.data.score == 6 && request.resource.data.get('move','') == 'Rolled 6'))))
+            && ((request.resource.data.score == 1 && request.resource.data.get('move','') == 'Rolled 1')
+            || (request.resource.data.score == 2 && request.resource.data.get('move','') == 'Rolled 2')
+            || (request.resource.data.score == 3 && request.resource.data.get('move','') == 'Rolled 3')
+            || (request.resource.data.score == 4 && request.resource.data.get('move','') == 'Rolled 4')
+            || (request.resource.data.score == 5 && request.resource.data.get('move','') == 'Rolled 5')
+            || (request.resource.data.score == 6 && request.resource.data.get('move','') == 'Rolled 6'))))
           // Coin Flip result labels cannot be arbitrary or carry fake points.
           && (request.resource.data.type != 'coin'
               || (request.resource.data.get('score',-1) is int
-                  && ((request.resource.data.get('move','') == 'Heads' && request.resource.data.score == 1)
-                   || (request.resource.data.get('move','') == 'Tails' && request.resource.data.score == 0))))
+            && ((request.resource.data.get('move','') == 'Heads' && request.resource.data.score == 1)
+            || (request.resource.data.get('move','') == 'Tails' && request.resource.data.score == 0))))
           // Generic Party games formerly accepted unbounded fabricated client
           // scores (e.g. Wheel 999999999). These rules bind each game to
           // possible values and the actual move-label format.
           // IMPORTANT: This is input integrity, NOT trusted RNG/anti-cheat.
           && (request.resource.data.type != 'wheel'
               || (request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 1
-                  && request.resource.data.score <= 100
-                  && request.resource.data.get('move','') is string
-                  && request.resource.data.move.matches('^Spin ([1-9]|[1-9][0-9]|100)$')
-                  && request.resource.data.move == 'Spin ' + string(request.resource.data.score)))
+            && request.resource.data.score >= 1
+            && request.resource.data.score <= 100
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^Spin ([1-9]|[1-9][0-9]|100)$')
+            && request.resource.data.move == 'Spin ' + string(request.resource.data.score)))
           && (request.resource.data.type != 'number'
               || (request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 1
-                  && request.resource.data.score <= 30
-                  && request.resource.data.get('move','') is string
-                  && request.resource.data.move.matches('^([1-9]|[12][0-9]|30)$')
-                  && request.resource.data.move == string(request.resource.data.score)))
+            && request.resource.data.score >= 1
+            && request.resource.data.score <= 30
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^([1-9]|[12][0-9]|30)$')
+            && request.resource.data.move == string(request.resource.data.score)))
           && (request.resource.data.type != 'bingo'
               || (request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 1
-                  && request.resource.data.score <= 9
-                  && request.resource.data.get('move','') is string
-                  && request.resource.data.move.matches('^Pick [1-9]$')
-                  && request.resource.data.move == 'Pick ' + string(request.resource.data.score)))
+            && request.resource.data.score >= 1
+            && request.resource.data.score <= 9
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^Pick [1-9]$')
+            && request.resource.data.move == 'Pick ' + string(request.resource.data.score)))
           && (request.resource.data.type != 'highlow'
               || ((request.resource.data.get('move','') == 'High'
-                     && request.resource.data.get('score',-1) == 1)
-                  || (request.resource.data.get('move','') == 'Low'
-                     && request.resource.data.get('score',-1) == 0)))
+            && request.resource.data.get('score',-1) == 1)
+            || (request.resource.data.get('move','') == 'Low'
+            && request.resource.data.get('score',-1) == 0)))
           && (request.resource.data.type != 'slot'
               || (request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 0
-                  && request.resource.data.score <= 77
-                  && request.resource.data.get('move','') is string
-                  && request.resource.data.move.matches('^Spin [0-9]-[0-9]-[0-9]$')))
+            && request.resource.data.score >= 0
+            && request.resource.data.score <= 77
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^Spin [0-9]-[0-9]-[0-9]$')))
           && (request.resource.data.type != 'zoo'
               || (request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 25
-                  && request.resource.data.score <= 100
-                  && request.resource.data.get('move','') is string
-                  && request.resource.data.move.matches('^.+ power ([2-9][0-9]|100)$')
-                  && request.resource.data.move.matches(
-                      '^(🦁 Lion|🐯 Tiger|🐼 Panda) power ' +
-                      string(request.resource.data.score) + '$')))
+            && request.resource.data.score >= 25
+            && request.resource.data.score <= 100
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^.+ power ([2-9][0-9]|100)$')
+            && request.resource.data.move.matches(
+            '^(🦁 Lion|🐯 Tiger|🐼 Panda) power ' +
+            string(request.resource.data.score) + '$')))
           && (request.resource.data.type != 'reaction'
               || ((request.resource.data.get('score',-1) == 0
-                     && request.resource.data.get('move','') in
-                         ['False start before GO','Reaction expired'])
-                  || (request.resource.data.get('score',-1) is int
-                      && request.resource.data.score >= 70000
-                      && request.resource.data.score <= 99999
-                      && request.resource.data.get('move','') is string
-                      && request.resource.data.move.matches('^Reaction [0-9]{1,5} ms$')
-                      && request.resource.data.move ==
-                         'Reaction ' + string(100000 - request.resource.data.score) + ' ms')))
+            && request.resource.data.get('move','') in
+            ['False start before GO','Reaction expired'])
+            || (request.resource.data.get('score',-1) is int
+            && request.resource.data.score >= 70000
+            && request.resource.data.score <= 99999
+            && request.resource.data.get('move','') is string
+            && request.resource.data.move.matches('^Reaction [0-9]{1,5} ms$')
+            && request.resource.data.move ==
+            'Reaction ' + string(100000 - request.resource.data.score) + ' ms')))
           // Sheep cannot disguise a move as Dice/RPS to bypass the round timer.
           && (!exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
               || get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('type','') != 'sheep'
               || request.resource.data.get('type','') == 'sheep')
           && (request.resource.data.get('type','') != 'sheep'
               || (exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == 'sheep'
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
-                  && request.resource.data.get('score',-1) is int
-                  && request.resource.data.score >= 0
-                  && request.resource.data.score <= 200
-                  && request.resource.data.get('move','').matches('^Sheep sprint [0-9]{1,3} taps in 8s$')
-                  && exists(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid))
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid)).data.roundId == request.resource.data.roundId
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid)).data.startedAt <= request.time - duration.value(8,'s')))
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == 'sheep'
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
+            && request.resource.data.get('score',-1) is int
+            && request.resource.data.score >= 0
+            && request.resource.data.score <= 200
+            && request.resource.data.get('move','').matches('^Sheep sprint [0-9]{1,3} taps in 8s$')
+            && exists(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid))
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid)).data.roundId == request.resource.data.roundId
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/sheep_starts/$(playerUid)).data.startedAt <= request.time - duration.value(8,'s')))
           // For an active Tic Tac Toe match no user may sneak in a differently
           // labeled game move to bypass the real TURN validation.
           && (!exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
@@ -728,36 +963,129 @@ service cloud.firestore {
               || request.resource.data.get('type','') == 'ttt')
           && (request.resource.data.get('type','') != 'ttt'
               || (exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == 'ttt'
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.turnUid == playerUid
-                  && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
-                  && request.resource.data.move.matches('^cell:[0-8]$')
-                  && request.resource.data.score is int
-                  && request.resource.data.score >= 0
-                  && request.resource.data.score <= 8));
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type == 'ttt'
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.turnUid == playerUid
+            && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
+            && request.resource.data.move.matches('^cell:[0-8]$')
+            && request.resource.data.score is int
+            && request.resource.data.score >= 0
+            && request.resource.data.score <= 8));
         allow update: if false; // published game choices cannot be changed
-        allow delete: if roomModerator(roomId);
+        allow delete: if roomModerator(roomId)
+          && (!exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+              || get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedRandom165',false) != true
+              || get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status != 'active');
       }
 
       match /game_state/{stateId} {
         allow read: if roomAccess(roomId) && roomMember(roomId);
         allow create: if roomModerator(roomId)
+          && request.resource.data.get('trustedSocial172',false) != true
           && request.resource.data.get('cancelled',false) == false
+          && request.resource.data.get('seriesResults176',[]) == []
+          && (request.resource.data.get('series174',false) != true
+              || (request.resource.data.get('trustedRandom165',false) == true
+            && request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure']
+            && request.resource.data.get('seriesStage174',0) == 1
+            && request.resource.data.get('seriesLocked174',[]) == []
+            && request.resource.data.get('result','') == ''))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || (request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure','memory','domino','ttt','reaction','sheep']
+            && request.resource.data.get('participantUids',[]).size() >= 2
+            && (request.resource.data.type != 'domino' || request.resource.data.get('participantUids',[]).size() <= 4)
+            && (request.resource.data.status == 'active' || request.resource.data.get('cancelled',false) == true)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'treasure'
+              || request.resource.data.get('treasureChest',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'memory'
+              || request.resource.data.get('memoryLayout','') == '')
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'domino'
+              || request.resource.data.get('dominoRevision169',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'ttt'
+              || (request.resource.data.get('participantUids',[]).size() == 2
+            && request.resource.data.get('xUid','') != request.resource.data.get('oUid','')
+            && request.resource.data.get('xUid','') in request.resource.data.participantUids
+            && request.resource.data.get('oUid','') in request.resource.data.participantUids
+            && request.resource.data.get('board','') == '.........'
+            && request.resource.data.get('turnUid','') == request.resource.data.xUid
+            && request.resource.data.get('result','') == ''))
           && request.resource.data.get('participantUids',[]) is list
           && request.resource.data.get('participantUids',[]).size() <= 50
           && (request.resource.data.get('type','') != 'treasure'
+              || (request.resource.data.get('trustedRandom165',false) == true
+            && request.resource.data.get('treasureChest',0) == 0)
               || (request.resource.data.get('status','') == 'active'
-                  && request.resource.data.get('treasureChest',0) is int
-                  && request.resource.data.treasureChest >= 1
-                  && request.resource.data.treasureChest <= 3));
+            && request.resource.data.get('treasureChest',0) is int
+            && request.resource.data.treasureChest >= 1
+            && request.resource.data.treasureChest <= 3));
         allow update: if roomModerator(roomId)
+          && (resource.data.get('status','') == 'active'
+              ? request.resource.data.get('seriesResults176',[]) == resource.data.get('seriesResults176',[])
+              : request.resource.data.get('seriesResults176',[]) == [])
+          && (resource.data.get('status','') == 'active' || request.resource.data.get('series174',false) != true
+              || (request.resource.data.get('trustedRandom165',false) == true
+            && request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure']
+            && request.resource.data.get('seriesStage174',0) == 1
+            && request.resource.data.get('seriesLocked174',[]) == []
+            && request.resource.data.get('result','') == ''))
+          && (resource.data.get('trustedSocial172',false) == true
+              ? (resource.data.status == 'active'
+            ? (request.resource.data.get('trustedSocial172',false) == true
+            && (request.resource.data.get('cancelled',false) == true
+            || (resource.data.type == 'draw' && request.auth.uid == resource.data.drawerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sketch','actorUid','updatedAt']))))
+            : (request.resource.data.get('trustedSocial172',false) != true
+            && request.resource.data.status == 'active' && request.resource.data.roundId > resource.data.roundId))
+              : request.resource.data.get('trustedSocial172',false) != true)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || resource.data.get('trustedRandom165',false) == true
+              || (resource.data.status == 'closed' && request.resource.data.status == 'active'
+            && request.resource.data.roundId > resource.data.roundId))
+          && (resource.data.get('trustedRandom165',false) != true
+              || (resource.data.status == 'active'
+            ? (request.resource.data.get('trustedRandom165',false) == true
+            && request.resource.data.type == resource.data.type
+            && request.resource.data.roundId == resource.data.roundId
+            && request.resource.data.get('cancelled',false) == true)
+            : (request.resource.data.status == 'active'
+            && request.resource.data.roundId > resource.data.roundId)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || (request.resource.data.type in ['dice','wheel','slot','zoo','coin','number','highlow','rps','treasure','memory','domino','ttt','reaction','sheep']
+            && request.resource.data.get('participantUids',[]).size() >= 2
+            && (request.resource.data.type != 'domino' || request.resource.data.get('participantUids',[]).size() <= 4)
+            && (request.resource.data.status == 'active' || request.resource.data.get('cancelled',false) == true)))
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'treasure'
+              || request.resource.data.get('treasureChest',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.get('type','') != 'memory'
+              || request.resource.data.get('memoryLayout','') == '')
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'domino'
+              || request.resource.data.get('cancelled',false) == true
+              || request.resource.data.get('dominoRevision169',0) == 0)
+          && (request.resource.data.get('trustedRandom165',false) != true
+              || request.resource.data.type != 'ttt'
+              || request.resource.data.get('cancelled',false) == true
+              || (request.resource.data.get('participantUids',[]).size() == 2
+            && request.resource.data.get('xUid','') != request.resource.data.get('oUid','')
+            && request.resource.data.get('xUid','') in request.resource.data.participantUids
+            && request.resource.data.get('oUid','') in request.resource.data.participantUids
+            && request.resource.data.get('board','') == '.........'
+            && request.resource.data.get('turnUid','') == request.resource.data.xUid
+            && request.resource.data.get('result','') == ''))
           && request.resource.data.get('participantUids',[]) is list
           && request.resource.data.get('participantUids',[]).size() <= 50
           && (request.resource.data.get('type','') != 'treasure'
+              || (request.resource.data.get('trustedRandom165',false) == true
+            && request.resource.data.get('treasureChest',0) == 0)
               || (request.resource.data.get('treasureChest',0) is int
-                  && request.resource.data.treasureChest >= 1
-                  && request.resource.data.treasureChest <= 3))
+            && request.resource.data.treasureChest >= 1
+            && request.resource.data.treasureChest <= 3))
           && (resource.data.get('type','') != 'treasure'
               || resource.data.get('status','') != 'active'
               || request.resource.data.get('treasureChest',0) == resource.data.get('treasureChest',0))
@@ -765,57 +1093,57 @@ service cloud.firestore {
           // winner. Only a NEW higher-ID active round may replace its state.
           && (resource.data.get('cancelled',false) != true
               || (request.resource.data.get('cancelled',false) != true
-                  && request.resource.data.get('roundId',0) is int
-                  && resource.data.get('roundId',0) is int
-                  && request.resource.data.roundId > resource.data.roundId
-                  && request.resource.data.status == 'active'))
+            && request.resource.data.get('roundId',0) is int
+            && resource.data.get('roundId',0) is int
+            && request.resource.data.roundId > resource.data.roundId
+            && request.resource.data.status == 'active'))
           // A cancelled match must be a single narrow transition from a real
           // active round. Host may not forge a winner or rewrite the roster
           // while claiming cancellation.
           && (request.resource.data.get('cancelled',false) != true
               || (resource.data.get('status','') == 'active'
-                  && resource.data.get('cancelled',false) != true
-                  && request.resource.data.status == 'closed'
-                  && request.resource.data.result == '🚫 Round cancelled • no winner'
-                  && request.resource.data.actorUid == request.auth.uid
-                  && request.resource.data.updatedAt == request.time
-                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                      'actorUid','status','result','cancelled','updatedAt'
-                  ])))
+            && resource.data.get('cancelled',false) != true
+            && request.resource.data.status == 'closed'
+            && request.resource.data.result == '🚫 Round cancelled • no winner'
+            && request.resource.data.actorUid == request.auth.uid
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'actorUid','status','result','cancelled','updatedAt'
+            ])))
           // During an active round no one may switch or shrink its roster
           // to allow premature winner/score settlement.
           && (resource.data.get('status','') != 'active'
               || request.resource.data.get('participantUids',[])
-                 == resource.data.get('participantUids',[]))
+            == resource.data.get('participantUids',[]))
           // Sketch changes cannot be made by another cohost/moderator, or
           // after this Draw round closes. A new round from a closed game
           // may reset the old sketch while preserving the old game gates.
           && (
              !request.resource.data.diff(resource.data).affectedKeys()
-                 .hasAny(['sketch'])
+            .hasAny(['sketch'])
              || (
-                 resource.data.get('type','') == 'draw'
-                 && resource.data.get('status','') == 'active'
-                 && request.resource.data.get('type','') == 'draw'
-                 && request.resource.data.get('status','') == 'active'
-                 && request.resource.data.get('roundId',0) ==
-                    resource.data.get('roundId',0)
-                 && request.auth.uid == resource.data.get('drawerUid','')
-                 && request.resource.data.get('actorUid','') == request.auth.uid
-                 && request.resource.data.get('sketch','') is string
-                 && request.resource.data.get('sketch','').size() <= 12000
-                 && request.resource.data.diff(resource.data).affectedKeys()
-                      .hasOnly(['sketch','actorUid','updatedAt'])
+            resource.data.get('type','') == 'draw'
+            && resource.data.get('status','') == 'active'
+            && request.resource.data.get('type','') == 'draw'
+            && request.resource.data.get('status','') == 'active'
+            && request.resource.data.get('roundId',0) ==
+            resource.data.get('roundId',0)
+            && request.auth.uid == resource.data.get('drawerUid','')
+            && request.resource.data.get('actorUid','') == request.auth.uid
+            && request.resource.data.get('sketch','') is string
+            && request.resource.data.get('sketch','').size() <= 12000
+            && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['sketch','actorUid','updatedAt'])
              )
              || (
-                 resource.data.get('status','') == 'closed'
-                 && request.resource.data.get('status','') == 'active'
-                 && request.resource.data.get('roundId',0) is int
-                 && resource.data.get('roundId',0) is int
-                 && request.resource.data.roundId > resource.data.roundId
+            resource.data.get('status','') == 'closed'
+            && request.resource.data.get('status','') == 'active'
+            && request.resource.data.get('roundId',0) is int
+            && resource.data.get('roundId',0) is int
+            && request.resource.data.roundId > resource.data.roundId
              )
           );
-        allow delete: if roomModerator(roomId);
+        allow delete: if roomModerator(roomId) && resource.data.get('trustedRandom165',false) != true && resource.data.get('trustedSocial172',false) != true;
       }
 
       // Two actual signed-in Party members share a turn-based Chess board.
@@ -891,6 +1219,13 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Server-authoritative free Carrom: the callable owns every state change.
+      match /carrom162/{matchId} {
+        allow get: if matchId == "current" && roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get("closed",false) != true;
+        allow list, create, update, delete: if false;
+      }
+
       match /chess_games/{chessId} {
         allow read: if chessId == 'main' && roomAccess(roomId) && roomMember(roomId);
         allow create: if chessId == 'main' && roomAccess(roomId) && roomMember(roomId)
@@ -941,8 +1276,8 @@ service cloud.firestore {
               && request.resource.data.blackUid == resource.data.blackUid
               && request.resource.data.blackName == resource.data.blackName
               && request.auth.uid == (
-                 resource.data.turn == 'w'
-                 ? resource.data.whiteUid : resource.data.blackUid)
+            resource.data.turn == 'w'
+            ? resource.data.whiteUid : resource.data.blackUid)
               && request.resource.data.status in ['active','checkmate','stalemate']
               && request.resource.data.turn != resource.data.turn
               && request.resource.data.board != resource.data.board)
@@ -959,8 +1294,8 @@ service cloud.firestore {
               && request.resource.data.enPassant == resource.data.enPassant
               && request.resource.data.lastMove == 'Resigned'
               && request.resource.data.winnerUid == (
-                request.auth.uid == resource.data.whiteUid
-                ? resource.data.blackUid : resource.data.whiteUid))
+            request.auth.uid == resource.data.whiteUid
+            ? resource.data.blackUid : resource.data.whiteUid))
             ||
             // Only White can reset an ended match with the same two player IDs.
             (resource.data.status in ['checkmate','stalemate','resigned']
@@ -986,6 +1321,7 @@ service cloud.firestore {
           && playerUid == request.auth.uid
           && request.resource.data.uid == request.auth.uid
           && exists(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current)
+          && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.get('trustedSocial172',false) != true
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.status == 'active'
           && get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.roundId == request.resource.data.roundId
           // Open room votes accept all current room members, but ONLY published choices.
@@ -997,8 +1333,8 @@ service cloud.firestore {
             : (get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.participantUids is list
                && request.auth.uid in get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.participantUids
                && (get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.type in ['werewolf','spy']
-                 ? request.resource.data.choice in get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.participantUids
-                 : request.resource.data.choice is string)));
+            ? request.resource.data.choice in get(/databases/$(database)/documents/live_rooms/$(roomId)/game_state/current).data.participantUids
+            : request.resource.data.choice is string)));
         allow delete: if signedIn()
           && (playerUid == request.auth.uid || roomModerator(roomId));
       }
@@ -1015,9 +1351,73 @@ service cloud.firestore {
               || resource.data.recipientUid == request.auth.uid);
       }
 
+      match /room_settings/channel_access {
+        allow read: if roomAccess(roomId);
+        allow create, update: if roomOwner(roomId) && roomData(roomId).get('closed',false) != true
+          && request.resource.data.keys().hasOnly(['postMode','chatMode','adminMusic','welcomeBot','updatedAt'])
+          && request.resource.data.postMode in ['members','moderators']
+          && request.resource.data.chatMode in ['members','moderators']
+          && request.resource.data.adminMusic is bool
+          && request.resource.data.welcomeBot is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if roomOwner(roomId);
+      }
+
+      match /channel_posts/{postId} {
+        allow read: if roomAccess(roomId) && roomMember(roomId);
+        allow create: if roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true
+          && canPostInChannel(roomId,'postMode')
+          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if roomAccess(roomId)
+          && (roomModerator(roomId) || resource.data.uid == request.auth.uid);
+      }
+
+      match /channel_members/{memberUid} {
+        allow read: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && (owner(memberUid)
+              || exists(/databases/$(database)/documents/live_rooms/$(roomId)/channel_members/$(request.auth.uid)));
+        allow create: if roomAccess(roomId) && roomMember(roomId)
+          && roomData(roomId).get('closed',false) != true && owner(memberUid)
+          && request.resource.data.keys().hasOnly(['uid','name','joinedAt'])
+          && request.resource.data.uid == memberUid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.joinedAt == request.time;
+        allow update: if false;
+        allow delete: if owner(memberUid);
+      }
+
+      match /channel_messages/{messageId} {
+        function writerMembership() {
+          return /databases/$(database)/documents/live_rooms/$(roomId)/channel_members/$(request.auth.uid);
+        }
+        allow read: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && exists(writerMembership());
+        allow create: if roomAccess(roomId) && roomData(roomId).get('closed',false) != true
+          && exists(writerMembership()) && canPostInChannel(roomId,'postMode')
+          && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == get(writerMembership()).data.name
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       match /room_settings/{settingId} {
         allow read: if roomAccess(roomId);
-        allow create, update, delete: if roomModerator(roomId);
+        allow create, update, delete: if settingId != 'channel_access' && roomModerator(roomId);
       }
 
       match /room_templates/{templateId} {
@@ -1029,18 +1429,18 @@ service cloud.firestore {
 
       match /music_playlist/{songId} {
         allow read: if roomAccess(roomId);
-        allow create: if roomModerator(roomId)
+        allow create: if canManageRoomMusic(roomId)
           && request.resource.data.ownerUid == request.auth.uid
           && request.resource.data.url is string
           && request.resource.data.name is string;
-        allow update, delete: if roomModerator(roomId);
+        allow update, delete: if canManageRoomMusic(roomId);
       }
 
       match /music_state/{stateId} {
         allow read: if roomAccess(roomId);
-        allow create, update: if roomModerator(roomId)
+        allow create, update: if canManageRoomMusic(roomId)
           && request.resource.data.actorUid == request.auth.uid;
-        allow delete: if roomModerator(roomId);
+        allow delete: if canManageRoomMusic(roomId);
       }
 
       match /access/{accessUid} {
@@ -1054,7 +1454,7 @@ service cloud.firestore {
             && request.resource.data.uid == request.auth.uid
             && (roomData(roomId).get('entryEpoch','') == ''
                || request.resource.data.get('entryEpoch','__missing__')
-                  == roomData(roomId).get('entryEpoch',''))
+            == roomData(roomId).get('entryEpoch',''))
             && request.resource.data.passwordHash is string
             && request.resource.data.passwordHash
               == get(/databases/$(database)/documents/live_rooms/$(roomId)/secrets/password).data.passwordHash;
@@ -1063,7 +1463,7 @@ service cloud.firestore {
             && request.resource.data.uid == accessUid
             && (roomData(roomId).get('entryEpoch','') == ''
                || request.resource.data.get('entryEpoch','__missing__')
-                  == roomData(roomId).get('entryEpoch','')))
+            == roomData(roomId).get('entryEpoch','')))
           || validCurrentPasswordProof9936();
         // Users with an old access document must be allowed to re-enter the
         // CURRENT valid password to replace their stale approval. Never permit
@@ -1072,33 +1472,100 @@ service cloud.firestore {
             && request.resource.data.uid == accessUid
             && (roomData(roomId).get('entryEpoch','') == ''
                || request.resource.data.get('entryEpoch','__missing__')
-                  == roomData(roomId).get('entryEpoch','')))
+            == roomData(roomId).get('entryEpoch','')))
           || validCurrentPasswordProof9936();
         allow delete: if roomModerator(roomId);
       }
     }
 
+    match /king_profile_galleries/{uid}/profile_slots/{slot} {
+      allow read: if activeUser()
+        && (owner(uid) || resource.data.visibility == 'public');
+      allow create, update: if activeUser() && owner(uid) && slot.matches('^[0-8]$')
+        && request.resource.data.keys().hasOnly(['photoId','visibility','jpeg','updatedAt'])
+        && request.resource.data.photoId is string
+        && request.resource.data.photoId.matches('^[a-f0-9-]{36}$')
+        && request.resource.data.visibility in ['private','public']
+        && request.resource.data.jpeg is bytes
+        && request.resource.data.jpeg.size() > 0
+        && request.resource.data.jpeg.size() <= 200000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
+    }
+
+    // Home event carousel is published by trusted admins only; no user-created promotions.
+    match /home_content/events {
+      allow get: if activeUser();
+      allow list: if false;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 12;
+      allow delete: if admin();
+    }
+
+    function dpOwner333(uid) {
+      let ref = /databases/$(database)/documents/king_vip_number_registry/000001;
+      return exists(ref) && get(ref).data.uid == uid && get(ref).data.number == '000001'
+        && get(ref).data.reservedForOwner == true;
+    }
+    function liveDpAllowed331(uid) {
+      let clip = request.resource.data.get('liveDp331', '');
+      let revision = request.resource.data.get('liveRevision333', '');
+      let packed = 'liveFrames333' in request.resource.data;
+      return (clip == '' && !packed && revision == '') ||
+        (((clip == '' && packed && request.resource.data.liveFrames333 is bytes
+           && request.resource.data.liveFrames333.size() <= 280000 && revision is string && revision.matches('[0-9a-f-]{36}'))
+          || (!packed && clip is string && clip.matches('dp_[0-9a-f-]{36}[.]mp4')))
+        && (dpOwner333(uid) ||
+           (get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel >= 20
+           && get(/databases/$(database)/documents/king_public_prestige/$(uid)).data.vipLevel <= 30)));
+    }
     match /public_profiles/{uid} {
       allow read: if signedIn();
-      allow create: if owner(uid)
+      allow create: if owner(uid) && liveDpAllowed331(uid)
         && request.resource.data.uid == uid
         && request.resource.data.get('vipLevel',0) == 0
         && request.resource.data.get('vipPoints',0) == 0
-        && request.resource.data.get('nobleLevel',0) == 0;
+        && request.resource.data.get('nobleLevel',0) == 0
+        && request.resource.data.get('equippedFrame','Minimal Frame') == 'Minimal Frame'
+        && request.resource.data.get('entranceEffect','Welcome Sparkle') in ['None','Welcome Sparkle']
+        && request.resource.data.get('chatBubble','Classic Purple') == 'Classic Purple'
+        && request.resource.data.get('nameBadge','None') == 'None'
+        && request.resource.data.get('ride','None') == 'None'
+        && request.resource.data.get('micWave','None') == 'None'
+        && request.resource.data.get('giftBanner','None') == 'None'
+        && request.resource.data.get('profileCard','None') == 'None'
+        && request.resource.data.get('roomFrameReward','None') == 'None';
       // A legitimate server-granted VIP must still be able to edit their photo/name.
       // Editing a profile cannot create, remove, increase or downgrade an entitlement.
       allow update: if owner(uid)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['liveDp331','liveFrames333','liveRevision333']) || liveDpAllowed331(uid))
         && request.resource.data.uid == uid
         && request.resource.data.get('vipLevel',0) == resource.data.get('vipLevel',0)
         && request.resource.data.get('vipPoints',0) == resource.data.get('vipPoints',0)
-        && request.resource.data.get('nobleLevel',0) == resource.data.get('nobleLevel',0);
+        && request.resource.data.get('nobleLevel',0) == resource.data.get('nobleLevel',0)
+        && request.resource.data.get('equippedFrame','Minimal Frame') == resource.data.get('equippedFrame','Minimal Frame')
+        && request.resource.data.get('entranceEffect','Welcome Sparkle') == resource.data.get('entranceEffect','Welcome Sparkle')
+        && request.resource.data.get('chatBubble','Classic Purple') == resource.data.get('chatBubble','Classic Purple')
+        && request.resource.data.get('nameBadge','None') == resource.data.get('nameBadge','None')
+        && request.resource.data.get('ride','None') == resource.data.get('ride','None')
+        && request.resource.data.get('micWave','None') == resource.data.get('micWave','None')
+        && request.resource.data.get('giftBanner','None') == resource.data.get('giftBanner','None')
+        && request.resource.data.get('profileCard','None') == resource.data.get('profileCard','None')
+        && request.resource.data.get('roomFrameReward','None') == resource.data.get('roomFrameReward','None');
       allow delete: if owner(uid);
 
       match /visitors/{visitorUid} {
         allow read: if signedIn() && request.auth.uid == uid;
         allow create, update: if activeUser()
-          && visitorUid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
+          && visitorUid == request.auth.uid && uid != visitorUid
+          && exists(/databases/$(database)/documents/public_profiles/$(uid))
+          && request.resource.data.keys().hasOnly(['uid','name','visitedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 200
+          && request.resource.data.visitedAt == request.time;
         allow delete: if signedIn()
           && (request.auth.uid == uid || request.auth.uid == visitorUid);
       }
@@ -1534,8 +2001,14 @@ service cloud.firestore {
         && request.resource.data.members is list
         && request.resource.data.members.size() >= 2
         && request.resource.data.members.size() <= 8
+        && request.resource.data.members.toSet().size() == request.resource.data.members.size()
         && request.auth.uid in request.resource.data.members;
-      allow update: if activeUser() && request.auth.uid in resource.data.members;
+      // A member cannot invite an outsider into an existing private history.
+      // Older Android clients send the same two IDs in either order.
+      allow update: if activeUser() && request.auth.uid in resource.data.members
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == resource.data.members.size()
+        && request.resource.data.members.toSet() == resource.data.members.toSet();
       allow delete: if false;
 
       match /messages/{messageId} {
@@ -1827,6 +2300,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // A public medal is a checked account selection, never a client-issued award.
+    match /king_worn_medals/{uid} {
+      function mayWearMedal(id) {
+        let progress = get(/databases/$(database)/documents/king_daily_checkins/$(uid)).data;
+        let claims = progress.get('totalClaims',0);
+        return (id == 'first_checkin' && claims >= 1)
+          || (id == 'seven_checkins' && claims >= 7)
+          || (id == 'thirty_checkins' && claims >= 30)
+          || (id == 'seven_day_streak'
+              && (progress.get('bestStreak',0) >= 7 || progress.get('streak',0) >= 7));
+      }
+      allow read: if activeUser();
+      allow create, update: if activeUser() && owner(uid)
+        && request.resource.data.keys().hasOnly(['uid','medal','updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.medal == '' || mayWearMedal(request.resource.data.medal));
+      allow delete: if owner(uid);
+    }
+
     match /king_daily_checkins/{uid} {
       allow read: if owner(uid) && activeUser();
       allow create, update, delete: if false;
@@ -1834,6 +2327,30 @@ service cloud.firestore {
         allow read: if owner(uid) && activeUser();
         allow create, update, delete: if false;
       }
+    }
+
+    // Private latest role-change receipt, written atomically with the room owner's role change.
+    match /room_admin_notices/{uid}/rooms/{roomId} {
+      function rolePath284() {
+        return /databases/$(database)/documents/live_rooms/$(roomId)/roles/$(uid);
+      }
+      allow read: if owner(uid);
+      allow create, update: if roomOwner(roomId)
+        && roomData(roomId).get('closed',false) == false
+        && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','roomName','actorUid','granted','createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.roomName == roomData(roomId).get('name','Party room')
+        && request.resource.data.createdAt == request.time
+        && ((request.resource.data.granted == true
+          && (!exists(rolePath284()) || get(rolePath284()).data.get('role','') != 'cohost')
+          && existsAfter(rolePath284()) && getAfter(rolePath284()).data.role == 'cohost'
+          && getAfter(rolePath284()).data.uid == uid)
+          || (request.resource.data.granted == false
+          && exists(rolePath284()) && get(rolePath284()).data.role == 'cohost'
+          && !existsAfter(rolePath284())));
+      allow delete: if owner(uid);
     }
 
     match /notifications/{uid}/items/{itemId} {

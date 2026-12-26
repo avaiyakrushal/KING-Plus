@@ -1,0 +1,52 @@
+name: Verify and repair live Party seats and free-point Hunt
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/live-party-hunt-v291.yml', 'tools/seat16-live-sync.cjs', 'tests/firestore/party-seat16-v291.test.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: king-plus-production-firestore-rules
+  cancel-in-progress: false
+jobs:
+  seats:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Read live rules and prepare narrowly scoped seat changes
+        working-directory: functions
+        run: node ../tools/seat16-live-sync.cjs prepare
+      - name: Verify candidate access and real 16-seat transaction
+        run: ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/party-seat-capacity-firestore.test.mjs && node tests/firestore/party-seat16-v291.test.mjs"
+      - name: Publish only tested seat changes and verify read-back
+        working-directory: functions
+        run: node ../tools/seat16-live-sync.cjs apply
+  hunt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - name: Test existing free-point Hunt service
+        run: node --test functions/hunt258.test.js
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Deploy existing free-point callable and scheduler only
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:diamondHunt258,functions:huntDaily258 --non-interactive

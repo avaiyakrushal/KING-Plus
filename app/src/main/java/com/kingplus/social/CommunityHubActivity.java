@@ -67,7 +67,17 @@ public class CommunityHubActivity extends Activity {
         String signedUid10032=me==null?"":me.getUid();
         displayName=me==null?"KING User":safe(me.getDisplayName(),
             signedUid10032.equals(cachedUid10032)?p.getString("name","KING User"):"KING User");
-        String t=getIntent().getStringExtra("tab");if(t!=null&&!t.isEmpty())selected=t;targetUid=safe(getIntent().getStringExtra("targetUid"),"");targetName=safe(getIntent().getStringExtra("targetName"),"");render(selected);}
+        String t=getIntent().getStringExtra("tab");if(t!=null&&!t.isEmpty())selected=t;targetUid=safe(getIntent().getStringExtra("targetUid"),"");targetName=safe(getIntent().getStringExtra("targetName"),"");
+        if(b!=null&&b.containsKey("selected353")){selected=b.getString("selected353",selected);trail353.addAll(b.getStringArrayList("trail353"));}
+        if(b!=null&&me!=null&&me.getUid().equals(b.getString("account357"))){
+            lookup357=b.getString("lookup357","");searchDraft10007=b.getString("draft357","");
+            selectedTopic940=b.getString("topic357",selectedTopic940);
+            targetUid=b.getString("target357","");targetName=b.getString("name357","");
+            if("Visitors".equals(selected)){
+                visitorPages356=b.getInt("pages357",0);visitorScroll356=b.getInt("offset357",0);
+            }
+        }
+        render(selected);}
     private com.google.firebase.firestore.ListenerRegistration familyMessages956;
     private com.google.firebase.firestore.ListenerRegistration familyMembers9986;
     private String realFamilyRole9987="member";
@@ -92,11 +102,17 @@ public class CommunityHubActivity extends Activity {
             relationshipRequestInFlight10012=false;
             followPending10033.clear();
             searchDraft10007="";momentsQueryLimit10000=80;momentsDisplayLimit10000=40;
-            targetUid="";targetName="";
+            visitorPages356=visitorScroll356=0;lookup357="";targetUid="";targetName="";
             displayName=safe(signed10031.getDisplayName(),"KING User");
             familyStopped956=false;render(selected);return;
         }
-        if(familyStopped956){familyStopped956=false;render(selected);}
+        if(familyStopped956){
+            int offset=viewport353!=null?viewport353.getScrollY():0;
+            if("Visitors".equals(selected))visitorScroll356=offset;
+            familyStopped956=false;render(selected);
+            ScrollView showing=viewport353;
+            if(offset>0)showing.post(()->showing.scrollTo(0,offset));
+        }
     }
     @Override protected void onDestroy(){stopMoments9990();stopFamilyMessages956();super.onDestroy();}
     private boolean cloud(){return me!=null&&db!=null;}
@@ -106,9 +122,71 @@ public class CommunityHubActivity extends Activity {
     private TextView button(String s,Runnable r){TextView t=tv(s,14,Color.WHITE,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(PURPLE,14));t.setOnClickListener(v->KingSafe.run(this,"community-button:"+s,r));return t;}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     private String safe(String s,String f){return s==null||s.trim().isEmpty()?f:s.trim();}
-    private String publicId(String uid){if(uid==null)return"000000";return String.valueOf(Integer.toUnsignedLong(uid.hashCode())%900000L+100000L);}
+    private String lookup357="";
 
-    private void render(String tab){++searchGeneration9994;stopMoments9990();stopFamilyMessages956();selected=tab;LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(8),dp(8),dp(8),dp(5));TextView back=tv("‹",38,DARK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->finish());head.addView(back,new LinearLayout.LayoutParams(dp(48),dp(54)));TextView title=tv("KING Community",23,DARK,true);head.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));root.addView(head);HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);LinearLayout tabs=new LinearLayout(this);String[] ts={"Search","Moments","Liked","Topics","Family","Relationship","Collection","Visitors"};for(String x:ts){TextView t=tv(x,13,x.equals(tab)?Color.WHITE:DARK,true);t.setGravity(Gravity.CENTER);t.setBackground(bg(x.equals(tab)?PURPLE:0xffece9f2,14));t.setOnClickListener(v->render(x));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(104),dp(42));lp.setMargins(dp(4),0,dp(4),0);tabs.addView(t,lp);}hs.addView(tabs);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(50)));ScrollView sv=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(12),dp(14),dp(30));sv.addView(body);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);if("Moments".equals(tab))moments();else if("Liked".equals(tab))likedMoments10084();else if("Topics".equals(tab))topics940();else if("Family".equals(tab))family();else if("Relationship".equals(tab))relationships();else if("Collection".equals(tab))collection();else if("Visitors".equals(tab))visitors750();else search();}
+    private final java.util.ArrayDeque<String> trail353=new java.util.ArrayDeque<>();
+    private ScrollView viewport353;
+    private void tab353(String next){
+        if(!"Visitors".equals(next)){visitorPages356=0;visitorScroll356=0;}
+        if(!selected.equals(next)){
+            if(trail353.contains(next)){
+                while(!trail353.isEmpty()&&!next.equals(trail353.pop())){}
+            }else trail353.push(selected);
+        }
+        render(next);
+    }
+    @Override public void onBackPressed(){
+        if(!trail353.isEmpty())render(trail353.pop());else finish();
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        out.putString("selected353",selected);
+        if(me!=null){
+            out.putString("account357",me.getUid());out.putString("lookup357",lookup357);
+            out.putString("draft357",searchDraft10007);out.putString("topic357",selectedTopic940);
+            out.putInt("pages357",visitorPages356);
+            out.putInt("offset357",viewport353==null?0:viewport353.getScrollY());
+            out.putString("target357",targetUid);out.putString("name357",targetName);
+        }
+        out.putStringArrayList("trail353",new ArrayList<>(trail353));
+    }
+    private void render(String tab){
+        ++searchGeneration9994;stopMoments9990();stopFamilyMessages956();selected=tab;
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,in)->{
+            androidx.core.graphics.Insets area=in.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                |androidx.core.view.WindowInsetsCompat.Type.displayCutout()|androidx.core.view.WindowInsetsCompat.Type.ime());
+            v.setPadding(area.left,area.top,area.right,area.bottom);return in;
+        });
+        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back=tv("‹",32,DARK,false);back.setGravity(Gravity.CENTER);back.setPadding(0,0,0,0);
+        back.setContentDescription("Back");back.setOnClickListener(v->onBackPressed());
+        head.addView(back,new LinearLayout.LayoutParams(dp(52),dp(54)));
+        TextView title=tv("Collection".equals(tab)?"My collection":tab,21,DARK,true);
+        head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView close=tv("×",25,MUTED,false);close.setGravity(Gravity.CENTER);close.setContentDescription("Close");
+        close.setOnClickListener(v->finish());head.addView(close,dp(52),dp(54));root.addView(head);
+        HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabs=new LinearLayout(this);
+        String[] ts={"Search","Moments","Liked","Topics","Family","Relationship","Collection","Visitors"};
+        for(String x:ts){
+            boolean active=x.equals(tab);
+            TextView t=tv(x,14,active?Color.WHITE:DARK,active);t.setGravity(Gravity.CENTER);
+            t.setSelected(active);t.setTag("tab353:"+x);t.setPadding(dp(16),0,dp(16),0);
+            t.setBackground(bg(active?0xff272331:0xffeeeaf2,15));t.setOnClickListener(v->tab353(x));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(4),0,dp(4),0);tabs.addView(t,lp);
+            if(active)hs.post(()->hs.scrollTo(Math.max(0,t.getLeft()-(hs.getWidth()-t.getWidth())/2),0));
+        }
+        hs.addView(tabs);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(52)));
+        ScrollView sv=new ScrollView(this);viewport353=sv;
+        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(14),dp(12),dp(14),dp(30));sv.addView(body);
+        root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        if("Moments".equals(tab))moments();else if("Liked".equals(tab))likedMoments10084();
+        else if("Topics".equals(tab))topics940();else if("Family".equals(tab))family();
+        else if("Relationship".equals(tab))relationships();else if("Collection".equals(tab))collection();
+        else if("Visitors".equals(tab))visitors750();else search();
+    }
 
     /** Account-scoped list of live Moments that this signed-in user has liked. */
     private void likedMoments10084(){
@@ -154,13 +232,21 @@ public class CommunityHubActivity extends Activity {
     }
 
     private void search(){body.addView(tv("Find people & live rooms",21,DARK,true));EditText q=new EditText(this);q.setHint("Name, 6-digit KING ID or room");q.setSingleLine(true);
-        q.setText(searchDraft10007);
+        q.setTag("lookup357");q.setText(searchDraft10007);
         q.setSelection(q.getText().length());
         q.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-            public void onTextChanged(CharSequence s,int start,int before,int count){searchDraft10007=s.toString();}
+            public void onTextChanged(CharSequence s,int start,int before,int count){searchDraft10007=s.toString();
+                lookup357="";++searchGeneration9994;
+                while(body.getChildCount()>4)body.removeViewAt(4);}
             public void afterTextChanged(android.text.Editable e){}
-        });q.setBackground(bg(CARD,14));q.setPadding(dp(12),0,dp(12),0);body.addView(q,new LinearLayout.LayoutParams(-1,dp(52)));LinearLayout row=new LinearLayout(this);TextView people=button("👤 People",()->searchPeople(q.getText().toString().trim()));TextView rooms=button("🎤 Rooms",()->searchRooms(q.getText().toString().trim()));LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,dp(48),1);a.setMargins(0,dp(8),dp(4),0);row.addView(people,a);LinearLayout.LayoutParams c=new LinearLayout.LayoutParams(0,dp(48),1);c.setMargins(dp(4),dp(8),0,0);row.addView(rooms,c);body.addView(row);body.addView(tv("Search uses real signed-in KING Plus profiles and live rooms.",12,MUTED,false));}
+        });q.setBackground(bg(CARD,14));q.setPadding(dp(12),0,dp(12),0);body.addView(q,new LinearLayout.LayoutParams(-1,dp(52)));LinearLayout row=new LinearLayout(this);TextView people=button("👤 People",()->searchPeople(q.getText().toString().trim()));TextView rooms=button("🎤 Rooms",()->searchRooms(q.getText().toString().trim()));LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,dp(48),1);a.setMargins(0,dp(8),dp(4),0);row.addView(people,a);LinearLayout.LayoutParams c=new LinearLayout.LayoutParams(0,dp(48),1);c.setMargins(dp(4),dp(8),0,0);row.addView(rooms,c);body.addView(row);body.addView(tv("Search by name or paste a KING ID invitation.",12,MUTED,false));
+        people.setTag("people357");rooms.setTag("rooms357");
+        q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        q.setOnEditorActionListener((v,id,event)->id==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH&&people.performClick());
+        if("people".equals(lookup357))people.performClick();
+        else if("rooms".equals(lookup357))rooms.performClick();
+    }
     private void clearResults(String title){while(body.getChildCount()>4)body.removeViewAt(4);body.addView(tv(title,17,DARK,true));}
     /** A completed Firebase request must not paint onto a different Home tab or account. */
     private boolean currentSection10003(String tab,int generation,LinearLayout host,String account){
@@ -173,11 +259,15 @@ public class CommunityHubActivity extends Activity {
             && body==host && !isFinishing() && !isDestroyed()
             && account!=null && KingSavedRoomsCloud9990.account(account);
     }
-    private void searchPeople(String raw){
+    private void searchPeople(String input354){
+        final String raw=KingSocialShare992.extractAccount(input354);
+        if(raw.matches("(?i)VIP[0-9]{6}")){
+            startActivity(new Intent(this,SocialActivity.class).putExtra("initialSearch283",raw));return;
+        }
         if(!cloud()||!KingSavedRoomsCloud9990.account(me.getUid())){toast("Sign in required");return;}
         final int token=++searchGeneration9994;
         final LinearLayout host=body;final String account=me.getUid();
-        clearResults("People results");
+        lookup357="people";clearResults("People results");
         final String q=raw.toLowerCase(Locale.US);
         Query query=raw.matches("[0-9]{6}")
             ? db.collection("public_profiles").whereEqualTo("publicId",raw).limit(20)
@@ -194,9 +284,20 @@ public class CommunityHubActivity extends Activity {
             });
     }
     private void renderUsers(List<DocumentSnapshot> docs,LinearLayout host){
-        int n=0;for(DocumentSnapshot d:docs){String uid=d.getId();if(!KingDocumentId10036.valid(uid)||me!=null&&uid.equals(me.getUid()))continue;String name=safe(d.getString("displayName"),"KING User");Long lv=d.getLong("level"),vv=d.getLong("vipLevel");String issuedId9996=KingPublicId9996.verified(d.getString("publicId"));TextView r=tv("👤  "+name+"   • ID "+(issuedId9996==null?"Not issued":issuedId9996)+"\n     Lv."+(lv==null?1:lv)+"  VIP "+(vv==null?0:vv),14,DARK,true);r.setBackground(bg(CARD,14));r.setOnClickListener(v->userActions(uid,name,issuedId9996));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(66));lp.setMargins(0,dp(5),0,dp(5));host.addView(r,lp);n++;}if(n==0)host.addView(tv("No matching people.",14,MUTED,false));
+        int n=0;for(DocumentSnapshot d:docs){String uid=d.getId();if(!KingDocumentId10036.valid(uid)||me!=null&&uid.equals(me.getUid()))continue;if(!KingPublicMeVisibility9984.discoverable(d))continue;String name=safe(d.getString("displayName"),"KING User");Long lv=d.getLong("level"),vv=d.getLong("vipLevel");String issuedId9996=KingPublicId9996.verified(d.getString("publicId"));TextView r=tv("👤  "+name+"   • ID "+(issuedId9996==null?"Not issued":issuedId9996)+"\n     Lv."+(lv==null?1:lv)+"  VIP "+(vv==null?0:vv),14,DARK,true);r.setBackground(bg(CARD,14));r.setOnClickListener(v->userActions(uid,name,issuedId9996));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(66));lp.setMargins(0,dp(5),0,dp(5));host.addView(r,lp);n++;}if(n==0)host.addView(tv("No matching people.",14,MUTED,false));
     }
-    private void userActions(String uid,String name,String issuedId9996){String[] a={"Follow / Unfollow","Private Chat","Relationship / CP","Gift in Chat","Share KING ID"};new AlertDialog.Builder(this).setTitle(name).setItems(a,(d,w)->{if(w==0)toggleFollow(uid,name);else if(w==1||w==3)openChat(uid,name);else if(w==2){targetUid=uid;targetName=name;render("Relationship");}else shareId(uid,name,issuedId9996);}).show();}
+    private void userActions(String uid,String name,String issuedId9996){
+        String[] a={"View profile","Follow / Unfollow","Private Chat","Relationship / CP","Send gift","Share KING ID"};
+        new AlertDialog.Builder(this).setTitle(name).setItems(a,(d,w)->{
+            if(w==0)startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",uid));
+            else if(w==1)toggleFollow(uid,name);
+            else if(w==2)openChat(uid,name);
+            else if(w==3){targetUid=uid;targetName=name;tab353("Relationship");}
+            else if(w==4)startActivity(new Intent(this,KingGiftCenterActivity.class)
+                .putExtra("targetUid",uid).putExtra("targetName",name));
+            else shareId(uid,name,issuedId9996);
+        }).show();
+    }
     private void toggleFollow(String uid,String name){
         if(!cloud()||!KingSavedRoomsCloud9990.account(me.getUid())){toast("Sign in required");return;}
         if(uid==null||uid.trim().isEmpty()||uid.equals(me.getUid()))return;
@@ -217,16 +318,14 @@ public class CommunityHubActivity extends Activity {
         // lead another phone to the wrong account. Share only issued IDs.
         String id=KingPublicId9996.verified(issuedId9996);
         if(id==null){toast("This profile has no verified KING ID yet");return;}
-        Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_TEXT,"Find "+name+" on KING Plus • KING ID "+id);
-        startActivity(Intent.createChooser(i,"Share KING ID"));
+        if(me!=null)KingShare357.show(this,me.getUid(),id);
     }
     private void searchRooms(String raw){
         if(!cloud()||!KingSavedRoomsCloud9990.account(me.getUid())){toast("Sign in required");return;}
         final int token=++searchGeneration9994;
         final LinearLayout host=body;final String account=me.getUid();
         final String q=raw.toLowerCase(Locale.US);
-        clearResults("Live room results");
+        lookup357="rooms";clearResults("Live room results");
         loadOlderRooms9995(q,host,account,token,null,3);
     }
     /** Search up to four pages automatically when a named room has no matches.
@@ -532,7 +631,7 @@ public class CommunityHubActivity extends Activity {
         card.addView(tv("● "+name,14,DARK,true));
         String topic=safe(d.getString("topic"),"General");
         TextView tag=tv("#"+topic,11,PURPLE,true);
-        tag.setOnClickListener(v->{selectedTopic940=topic;render("Moments");});
+        tag.setOnClickListener(v->{selectedTopic940=topic;tab353("Moments");});
         card.addView(tag,new LinearLayout.LayoutParams(-1,dp(30)));
         card.addView(tv(text,15,DARK,false));
         String photoUrl10001=d.getString("photoUrl");
@@ -669,7 +768,7 @@ public class CommunityHubActivity extends Activity {
                 ||isFinishing()||isDestroyed()||!KingSavedRoomsCloud9990.account(topicAccount10002))return;
             Map<String,Integer> counts=new HashMap<>();for(String t:topicNames940())counts.put(t,0);
             int total=0;for(DocumentSnapshot d:s.getDocuments()){String topic=safe(d.getString("topic"),"General");counts.put(topic,counts.containsKey(topic)?counts.get(topic)+1:1);total++;}counts.put("All",total);
-            String[] topics=topicNames940();for(String t:topics){TextView row=tv("#"+t+"   •   "+(counts.containsKey(t)?counts.get(t):0)+" posts",14,DARK,true);row.setGravity(Gravity.CENTER_VERTICAL);row.setBackground(bg(CARD,14));row.setOnClickListener(v->{selectedTopic940=t;render("Moments");});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(4),0,dp(4));grid.addView(row,lp);}
+            String[] topics=topicNames940();for(String t:topics){TextView row=tv("#"+t+"   •   "+(counts.containsKey(t)?counts.get(t):0)+" posts",14,DARK,true);row.setGravity(Gravity.CENTER_VERTICAL);row.setBackground(bg(CARD,14));row.setOnClickListener(v->{selectedTopic940=t;tab353("Moments");});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(54));lp.setMargins(0,dp(4),0,dp(4));grid.addView(row,lp);}
         }).addOnFailureListener(e->{
             if("Topics".equals(selected)&&body==topicHost10002&&searchGeneration9994==topicGeneration10002
                 &&!isFinishing()&&!isDestroyed()&&KingSavedRoomsCloud9990.account(topicAccount10002))
@@ -1120,6 +1219,7 @@ public class CommunityHubActivity extends Activity {
                 String role=index==0?"admin":index==1?"moderator":"member";
                 if(!KingMeFamilyRoles9986.mayChange(me.getUid(),ownerUid,memberUid,role))return;
                 member.update("role",role)
+                    .addOnSuccessListener(v->{if(me!=null&&me.getUid().equals(ownerUid)&&"Family".equals(selected)){toast("Family role updated");render("Family");}})
                     .addOnFailureListener(e->familyError955(
                         "Family role change rejected",e,()->render("Family")));
             }).setNegativeButton("Cancel",null).show();
@@ -1188,14 +1288,15 @@ public class CommunityHubActivity extends Activity {
         TextView intro952=tv("Build a mutual KING connection • requests, private chat and shared profile identity",12,MUTED,false);intro952.setPadding(0,0,0,dp(8));body.addView(intro952,new LinearLayout.LayoutParams(-1,dp(46)));
         if(!cloud()){body.addView(tv("Sign in to use Relationship.",14,MUTED,false));return;}
 
+        body.addView(button("♡ CP • Pick back, levels & requests",()->new KingCP236(this,null).show()));
         LinearLayout quick952=new LinearLayout(this);quick952.setGravity(Gravity.CENTER);
-        TextView find952=button("🔎 Find People",()->render("Search"));TextView moments952=button("▣ Square",()->render("Moments"));
+        TextView find952=button("Find people",()->tab353("Search"));TextView moments952=button("Moments",()->tab353("Moments"));
         LinearLayout.LayoutParams qp952=new LinearLayout.LayoutParams(0,dp(46),1);qp952.setMargins(dp(2),0,dp(2),0);quick952.addView(find952,qp952);quick952.addView(moments952,new LinearLayout.LayoutParams(qp952));body.addView(quick952,new LinearLayout.LayoutParams(-1,dp(52)));
 
         if(!targetUid.isEmpty()&&!targetUid.equals(me.getUid())){
             LinearLayout selected952=new LinearLayout(this);selected952.setGravity(Gravity.CENTER_VERTICAL);selected952.setPadding(dp(12),dp(8),dp(12),dp(8));selected952.setBackground(bg(0xffffedf5,16));
             TextView who952=tv("💞  "+safe(targetName,"KING User"),15,DARK,true);selected952.addView(who952,new LinearLayout.LayoutParams(0,dp(46),1));
-            TextView req952=button("Send Request",()->sendRelationship(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
+            TextView req952=button("Send Request",()->new KingCP236(this,null).invite(targetUid,safe(targetName,"KING User")));selected952.addView(req952,new LinearLayout.LayoutParams(dp(126),dp(44)));LinearLayout.LayoutParams slp952=new LinearLayout.LayoutParams(-1,dp(58));slp952.setMargins(0,dp(6),0,dp(8));body.addView(selected952,slp952);
         }
 
         LinearLayout cpActions10017=new LinearLayout(this);
@@ -1208,7 +1309,7 @@ public class CommunityHubActivity extends Activity {
         });
         cpActions10017.addView(refreshCp10017,new LinearLayout.LayoutParams(-1,dp(46)));
         body.addView(cpActions10017,new LinearLayout.LayoutParams(-1,dp(54)));
-        body.addView(tv("Your Relationship Status",16,DARK,true));
+        body.addView(tv("Earlier relationships",16,DARK,true));
         TextView loading952=tv("Loading requests and CP connections…",13,MUTED,true);loading952.setGravity(Gravity.CENTER);loading952.setBackground(bg(CARD,14));body.addView(loading952,new LinearLayout.LayoutParams(-1,dp(58)));
         Set<String> seen10016=new HashSet<>();
         final int[] accepted10016={0},pending10016={0};
@@ -1396,9 +1497,11 @@ public class CommunityHubActivity extends Activity {
             &&account10012.equals(me.getUid())&&"Relationship".equals(selected))render("Relationship");
     }
 
+    private int visitorPages356,visitorScroll356;
     private void visitors750(){
         body.addView(tv("Profile Visitors",21,DARK,true));
-        body.addView(tv("Recent profile visits • load older visits below",12,MUTED,false));
+        TextView refresh=button("Refresh visits",()->{visitorPages356=0;visitorScroll356=0;render("Visitors");});
+        refresh.setTag("refreshVisits356");body.addView(refresh,-1,dp(48));
         if(!cloud()){body.addView(tv("Sign in to see profile visitors.",14,MUTED,false));return;}
         final LinearLayout host10005=body;
         final int token10005=searchGeneration9994;
@@ -1430,25 +1533,34 @@ public class CommunityHubActivity extends Activity {
               int shown=0;
               for(DocumentSnapshot d:records){
                   final String uid=safe(d.getString("uid"),d.getId());
-                  if(uid.equals(owner))continue;
+                  if(uid.equals(owner)||!KingDocumentId10036.valid(uid)||!uid.equals(d.getId()))continue;
                   final String name=safe(d.getString("name"),"KING User");
                   com.google.firebase.Timestamp timestamp=d.getTimestamp("visitedAt");
                   String when=timestamp==null?"Recently":new java.text.SimpleDateFormat(
                       "dd MMM • HH:mm",java.util.Locale.US).format(timestamp.toDate());
                   LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
                   row.setPadding(dp(12),dp(7),dp(10),dp(7));row.setBackground(bg(CARD,14));
-                  TextView avatar=tv("👁",20,PURPLE,false);avatar.setGravity(Gravity.CENTER);
-                  row.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(50)));
+                  row.setTag("visit356:"+uid);row.setBackground(KingMeIcon349.card(dp(16),false));
+                  KingProfileAvatar avatar=new KingProfileAvatar(this,name,17);
+                  row.addView(avatar,new LinearLayout.LayoutParams(dp(46),dp(46)));
                   LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);
-                  info.addView(tv(name,14,DARK,true),new LinearLayout.LayoutParams(-1,dp(27)));
-                  info.addView(tv(when,11,MUTED,false),new LinearLayout.LayoutParams(-1,dp(22)));
-                  row.addView(info,new LinearLayout.LayoutParams(0,dp(50),1));
-                  TextView open=tv("Profile ›",11,PURPLE,true);open.setGravity(Gravity.CENTER);
-                  row.addView(open,new LinearLayout.LayoutParams(dp(82),dp(50)));
+                  TextView display=tv(name,15,DARK,true);display.setSingleLine(true);display.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                  display.setPadding(dp(12),0,dp(4),0);info.addView(display,-1,dp(26));
+                  TextView time=tv(when,12,MUTED,false);time.setPadding(dp(12),0,0,0);info.addView(time,-1,dp(23));
+                  row.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+                  TextView open=tv("Profile  ›",12,PURPLE,true);open.setGravity(Gravity.CENTER);open.setPadding(0,0,0,0);
+                  row.addView(open,new LinearLayout.LayoutParams(dp(66),dp(50)));
+                  db.collection("public_profiles").document(uid).get().addOnSuccessListener(this,profile->{
+                      if(!currentSection10003("Visitors",token,host,owner)||!profile.exists())return;
+                      String latest=safe(profile.getString("displayName"),name);
+                      display.setText(latest);avatar.initial.setText(KingProfileAvatar.firstGrapheme(latest));
+                      String url=profile.getString("photoUrl");
+                      if(url!=null&&!url.isEmpty())KingProfileImages10068.load(this,avatar.photo,avatar.initial,url);
+                  });
                   row.setOnClickListener(v->{
                       if(!currentSection10003("Visitors",token,host,owner))return;
                       Intent intent=new Intent(this,KingPublicProfileActivity.class);
-                      intent.putExtra("uid",uid);intent.putExtra("name",name);startActivity(intent);
+                      intent.putExtra("uid",uid);intent.putExtra("name",display.getText().toString());startActivity(intent);
                   });
                   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(64));
                   lp.setMargins(0,dp(4),0,dp(4));host.addView(row,lp);shown++;
@@ -1456,14 +1568,21 @@ public class CommunityHubActivity extends Activity {
               if(shown==0)host.addView(tv("No additional visitor profiles on this page.",12,MUTED,false));
               if(records.size()==50){
                   final DocumentSnapshot next=records.get(records.size()-1);
-                  TextView more=button("↓ Load older visitors",()->{});
+                  if(page<visitorPages356){
+                      loadVisitorPage10005(host,token,owner,next,page+1);return;
+                  }
+                  TextView more=button("Load older visits",()->{});
                   more.setOnClickListener(v->{
                       if(!currentSection10003("Visitors",token,host,owner))return;
-                      host.removeView(more);
+                      visitorPages356=page+1;host.removeView(more);
                       loadVisitorPage10005(host,token,owner,next,page+1);
                   });
                   host.addView(more,new LinearLayout.LayoutParams(-1,dp(48)));
-              }else host.addView(tv("All older visitors loaded.",12,MUTED,false));
+              }
+              if(visitorScroll356>0){
+                  int offset=visitorScroll356;visitorScroll356=0;
+                  ScrollView scroll=viewport353;scroll.post(()->{if(scroll==viewport353)scroll.scrollTo(0,offset);});
+              }
           }).addOnFailureListener(error->{
               if(!currentSection10003("Visitors",token,host,owner))return;
               progress.setText("Visitors unavailable • tap to retry");
@@ -1475,29 +1594,63 @@ public class CommunityHubActivity extends Activity {
           });
     }
 
-    private void collection(){
-        LevelSystem.Snapshot s=LevelSystem.read(this);
-        body.addView(tv("Collection Center",21,DARK,true));
-        TextView subtitle952=tv("Wardrobe, medals, backpack and progression in one place",12,MUTED,false);body.addView(subtitle952,new LinearLayout.LayoutParams(-1,dp(36)));
-
-        LinearLayout hero952=new LinearLayout(this);hero952.setOrientation(LinearLayout.VERTICAL);hero952.setPadding(dp(14),dp(10),dp(14),dp(10));hero952.setBackground(bg(0xffffefd0,18));
-        TextView tier952=tv("👑 "+LevelSystem.levelTier(s.level)+"   •   VIP "+s.vipLevel,17,DARK,true);tier952.setGravity(Gravity.CENTER);hero952.addView(tier952,new LinearLayout.LayoutParams(-1,dp(36)));
-        TextView prog952=tv("Lv."+s.level+" / "+LevelSystem.MAX_LEVEL+"   •   XP "+s.xp+" / "+s.nextLevelXp(),12,MUTED,true);prog952.setGravity(Gravity.CENTER);hero952.addView(prog952,new LinearLayout.LayoutParams(-1,dp(28)));
-        android.widget.ProgressBar levelBar952=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);long nextXp952=Math.max(1,s.nextLevelXp());levelBar952.setMax((int)Math.min(Integer.MAX_VALUE,nextXp952));levelBar952.setProgress((int)Math.min(Integer.MAX_VALUE,Math.max(0,s.xp)));hero952.addView(levelBar952,new LinearLayout.LayoutParams(-1,dp(10)));
-        LinearLayout.LayoutParams hp952=new LinearLayout.LayoutParams(-1,dp(92));hp952.setMargins(0,dp(6),0,dp(8));body.addView(hero952,hp952);
-
-        TextView wardrobe=button("👗 Open Wardrobe • Frames, Effects, Bubbles & Badges",()->startActivity(new Intent(this,KingWardrobeActivity.class)));body.addView(wardrobe,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView equipped952=tv("🖼 "+KingCosmetics.frame(this)+"   ✨ "+KingCosmetics.effect(this)+"\n💬 "+KingCosmetics.bubble(this),12,DARK,true);equipped952.setGravity(Gravity.CENTER_VERTICAL);equipped952.setBackground(bg(CARD,14));equipped952.setPadding(dp(12),dp(8),dp(12),dp(8));LinearLayout.LayoutParams eqp952=new LinearLayout.LayoutParams(-1,dp(62));eqp952.setMargins(0,dp(6),0,dp(8));body.addView(equipped952,eqp952);
-
-        body.addView(tv("Medals & Achievements",16,DARK,true));
-        LinearLayout medals952=new LinearLayout(this);medals952.setOrientation(LinearLayout.VERTICAL);
-        String[][] medalData952={{"🏅","Rising Star",s.level>=10?"Unlocked":"Lv.10"},{"🎖","Elite Voice",s.level>=30?"Unlocked":"Lv.30"},{"💎","VIP Supporter",s.vipLevel>=3?"Unlocked":"VIP 3"},{"👑","Royal Patron",s.vipLevel>=8?"Unlocked":"VIP 8"}};
-        for(String[] m952:medalData952){TextView row952=tv(m952[0]+"  "+m952[1]+"     •     "+m952[2],13,DARK,true);row952.setBackground(bg(CARD,13));LinearLayout.LayoutParams mlp952=new LinearLayout.LayoutParams(-1,dp(46));mlp952.setMargins(0,dp(2),0,dp(2));medals952.addView(row952,mlp952);}body.addView(medals952,new LinearLayout.LayoutParams(-1,-2));
-
-        body.addView(tv("Backpack",16,DARK,true));SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);String[] keys={"rose","heart","star","firework"},names={"Rose","Heart","Star","Firework"},icons={"🌹","💗","⭐","🎆"};
-        LinearLayout bag952=new LinearLayout(this);bag952.setGravity(Gravity.CENTER);for(int i=0;i<keys.length;i++){TextView item952=tv(icons[i]+"\n"+names[i]+"\n×"+bp.getInt(keys[i],0),11,DARK,true);item952.setGravity(Gravity.CENTER);item952.setBackground(bg(CARD,13));LinearLayout.LayoutParams ilp952=new LinearLayout.LayoutParams(0,dp(78),1);ilp952.setMargins(dp(2),dp(3),dp(2),dp(3));bag952.addView(item952,ilp952);}body.addView(bag952,new LinearLayout.LayoutParams(-1,dp(84)));
-
-        TextView vip952=button("💎 Open VIP Center",()->startActivity(new Intent(this,KingVipVisualActivity.class)));TextView claim=button("🎁 Claim Daily Free Gift",()->claimDaily(bp));TextView party=button("🎤 Open Party • Use Backpack",()->KingNav.openRoot(this,0));LinearLayout.LayoutParams blp952=new LinearLayout.LayoutParams(-1,dp(48));blp952.setMargins(0,dp(6),0,0);body.addView(vip952,blp952);body.addView(claim,new LinearLayout.LayoutParams(blp952));body.addView(party,new LinearLayout.LayoutParams(blp952));
+    private void openCollection348(String route){startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route",route));}
+    private TextView collectionRow353(String label,String desc,Runnable open){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setContentDescription(label);row.setTag("collection353:"+label);row.setMinimumHeight(dp(70));row.setPadding(dp(10),dp(8),dp(10),dp(8));
+        row.setOnClickListener(v->KingSafe.run(this,"collection",open));
+        row.setBackground(KingMeIcon349.card(dp(16),false));
+        TextView icon=new TextView(this);KingMeIcon349.set(icon,label,false);
+        row.addView(icon,dp(36),dp(44));
+        LinearLayout lines=new LinearLayout(this);lines.setOrientation(LinearLayout.VERTICAL);
+        TextView heading=tv(label,15,DARK,true);heading.setPadding(dp(8),0,dp(6),0);lines.addView(heading);
+        TextView sub=tv(desc,13,0xff686272,false);sub.setPadding(dp(8),dp(4),dp(6),0);lines.addView(sub);
+        row.addView(lines,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=new TextView(this);KingMeIcon349.set(arrow,"next352",false);row.addView(arrow,dp(24),dp(36));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(8));body.addView(row,lp);
+        return sub;
     }
-    private void claimDaily(SharedPreferences bp){long day=System.currentTimeMillis()/86400000L,last=bp.getLong("claim_day",-1);if(day==last){toast("Daily gift already claimed");return;}String[] keys={"rose","heart","star","firework"};String key=keys[(int)(day%keys.length)];bp.edit().putLong("claim_day",day).putInt(key,bp.getInt(key,0)+1).apply();toast("Daily gift added to Backpack");render("Collection");}
+    private long count353(DocumentSnapshot doc,String key){
+        Object value=doc.get(key);return value instanceof Number?Math.max(0,((Number)value).longValue()):0;
+    }
+    private void collection(){
+        if(!cloud()){body.addView(tv("Sign in to view your collection",16,DARK,true));return;}
+        final String uid=me.getUid();final int generation=searchGeneration9994;
+        LinearLayout host=body;
+        TextView progress=collectionRow353("Activity level","Checking your progress…",()->openCollection348("level_center"));
+        TextView medals=collectionRow353("Medal Wall","Checking your achievements…",()->openCollection348("medal_center"));
+        collectionRow353("Daily Check-in","Check in and view your streak",()->openCollection348("task_center"));
+        db.collection("king_daily_checkins").document(uid).get(com.google.firebase.firestore.Source.SERVER).addOnCompleteListener(task->{
+            if(!currentSection10003("Collection",generation,host,uid))return;
+            if(!task.isSuccessful()){
+                progress.setText("Open activity to check your level");medals.setText("Open your achievements");return;
+            }
+            DocumentSnapshot record=task.getResult();
+            long claims=count353(record,"totalClaims"),xp=count353(record,"activityXp");
+            long streak=Math.max(count353(record,"streak"),count353(record,"bestStreak"));
+            int unlocked=0;
+            for(KingMedals medal:KingMedals.values())if(medal.earned(claims,streak))unlocked++;
+            progress.setText("Level "+LevelSystem.levelFor(xp)+"  ·  "+xp+" XP  ·  "+claims+" check-ins");
+            medals.setText(unlocked+" of "+KingMedals.values().length+" earned  ·  Best streak "+streak+" days");
+        });
+        collectionRow353("VIP Center","View status and benefits",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
+        body.addView(tv("Gifts on this device",17,DARK,true));
+        SharedPreferences bp=getSharedPreferences("king_backpack",MODE_PRIVATE);
+        String inventory="Rose ×"+bp.getInt("rose",0)+"  ·  Heart ×"+bp.getInt("heart",0)
+            +"  ·  Star ×"+bp.getInt("star",0)+"  ·  Firework ×"+bp.getInt("firework",0);
+        collectionRow353("Use Backpack",inventory+"\nChoose a Party room to send a gift",()->openCollection348("detail_backpack348"));
+        long day=System.currentTimeMillis()/86400000L;
+        if(bp.getLong("claim_day",-1)==day)body.addView(tv("Daily gift collected • available again tomorrow",14,MUTED,false));
+        else collectionRow353("Claim daily gift","One free Party gift on this device",()->claimDaily(bp));
+        collectionRow353("Gift History","View sent and received gifts",()->openCollection348("gift_history"));
+        collectionRow353("Refresh collection","Check for updates",()->render("Collection"));
+    }
+    private void claimDaily(SharedPreferences bp){
+        long day=System.currentTimeMillis()/86400000L;
+        if(day==bp.getLong("claim_day",-1)){toast("Daily gift already collected");return;}
+        String[] keys={"rose","heart","star","firework"};
+        String key=keys[(int)(day%keys.length)];
+        bp.edit().putLong("claim_day",day).putInt(key,bp.getInt(key,0)+1).apply();
+        toast("Added one "+key+" to Backpack");render("Collection");
+    }
 }

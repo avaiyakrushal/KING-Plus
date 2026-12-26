@@ -2,7 +2,10 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'com.kingplus.social'
-    compileSdk 35
+    compileSdk 36
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:ride333:ride342"
+    }
 
     signingConfigs {
         debug {
@@ -14,19 +17,27 @@ android {
         }
     }
 
+    testBuildType = (project.findProperty('profileTestBuild') ?: 'debug')
     buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'com.kingplus.social'; minSdk 26; targetSdk 35
-        versionCode 386; versionName '10.0.107-source-package-fix'
-        // Account, backend deployment and a guaranteed zero-cost policy are still pending.
-        buildConfigField 'boolean', 'CLOUDFLARE_VOICE_ENABLED', 'false'
+        applicationId 'com.kingplus.social'; minSdk 26; targetSdk 36
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        // Optional phone build. Keep the normal CI and emulator APK universal.
+        if (project.hasProperty('kingPhone')) {
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        }
+        versionCode 638; versionName '10.0.359'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }
+        profileQa {
+            initWith debug
+            matchingFallbacks = ['debug']
+        }
         release {
-            signingConfig signingConfigs.debug
-            minifyEnabled true
-            shrinkResources true
+            signingConfig null
+            minifyEnabled false
+            shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -39,6 +50,8 @@ android {
 }
 
 dependencies {
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
     implementation 'com.android.billingclient:billing:8.3.0'
     implementation 'com.github.yyued:SVGAPlayer-Android:2.6.1'
     implementation 'androidx.core:core:1.15.0'
@@ -55,3 +68,4 @@ dependencies {
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
+

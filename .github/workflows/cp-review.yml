@@ -1,0 +1,47 @@
+name: KING CP production review
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/cp-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Deploy CP and the partner checks to Firebase
+        run: |
+          npm ci --prefix tests/firestore
+          tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:sendRoomGift,functions:sendGift --non-interactive
+      - name: Apply only CP-specific additions to the reviewed live version
+        working-directory: functions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          require('firebase-admin/app').initializeApp({projectId:'king-plus-2f365'});
+          const service=require('firebase-admin/security-rules').getSecurityRules();
+          (async()=>{
+            const files=(await service.getFirestoreRuleset()).source;
+            const live=files[0].content;
+            if(files.length!==1||crypto.createHash('sha256').update(live).digest('hex')!=='78436fa0d7528c323eac3683b782f09582d8451089a4428bec8d6e662f2c20da')throw Error('Review changed live rules');
+            const source=fs.readFileSync('../firestore.rules','utf8');
+            const insert=source.slice(source.indexOf('    match /cp_private/'),source.indexOf('    function standardEmoji236'));
+            const key='    function partyEmojiAllowed(token) {';
+            const price="&& request.resource.data.get('giftValue',-1) == 0";
+            if(!insert||live.split(key).length!==2||live.split(price).length!==3||live.includes('cp_private'))throw Error('Review rule locations');
+            const updated=live.replace(key,()=>insert+'    function standardEmoji236(token) {').replaceAll(price,()=> '&& cpGift236() '+price);
+            await service.releaseFirestoreRulesetFromSource(updated);
+            if((await service.getFirestoreRuleset()).source[0].content!==updated)throw Error('Check release');
+            console.log('Verified CP rules');
+          })().catch(e=>{console.error(e.message);process.exit(1)});
+          NODE
