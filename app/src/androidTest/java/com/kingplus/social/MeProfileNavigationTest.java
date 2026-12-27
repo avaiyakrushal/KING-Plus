@@ -1635,4 +1635,36 @@ public class MeProfileNavigationTest {
             scenario.onActivity(a->assertTrue(exactControl358("Play Center",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isEnabled()));
         }
     }
+    @Test public void validatePartyVotes360(){
+        assertFalse(PartyActivity.validChoices360(java.util.Arrays.asList("Yes","yes ")));
+        assertFalse(PartyActivity.validChoices360(java.util.Arrays.asList("Yes"," ")));
+        assertTrue(PartyActivity.validChoices360(java.util.Arrays.asList("Dance","Sing","Talk")));
+        assertTrue(PartyActivity.ballotInTime360(1000,1,60999));
+        assertFalse(PartyActivity.ballotInTime360(1000,1,61000));
+        assertFalse(PartyActivity.ballotInTime360(1000,5,980));
+        assertTrue(PartyActivity.ballotInTime360(1000,0,9999999));
+    }
+    @Test public void counterAndMemberActions360(){
+        assertEquals(0L,PartyActivity.counterAmount360(true,2L,400L,true));
+        assertEquals(2L,PartyActivity.counterAmount360(false,2L,400L,true));
+        assertEquals(400L,PartyActivity.counterAmount360(true,2L,400L,false));
+        assertEquals(0L,PartyActivity.counterAmount360(true,2L,-2L,false));
+        assertArrayEquals(new String[]{"View profile"},KingPartyChannelActivity.memberOptions360(true));
+        assertArrayEquals(new String[]{"View profile","Private chat"},KingPartyChannelActivity.memberOptions360(false));
+    }
+    @Test(timeout=60000L) public void roomControlsThroughPlus360(){
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT>=29);
+        try(ActivityScenario<PartyActivity> scenario=ActivityScenario.launch(new Intent(ApplicationProvider.getApplicationContext(),PartyActivity.class).putExtra("rehearsal",true))){
+            scenario.onActivity(a->a.openLocalRoom("Room controls test","Host"));
+            for(String label:new String[]{"Play Center","Room controls","All Tools","Room settings"}){
+                scenario.onActivity(a->assertTrue(label,exactControl358(label,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()));
+            }
+            scenario.onActivity(a->{
+                android.widget.Switch toggle=(android.widget.Switch)find("Entrance animation",View.FIND_VIEWS_WITH_TEXT);
+                boolean initial=toggle.isChecked();
+                toggle.performClick();assertTrue(initial!=toggle.isChecked());
+                toggle.performClick();assertEquals(initial,toggle.isChecked());
+            });
+        }
+    }
 }

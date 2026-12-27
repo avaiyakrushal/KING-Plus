@@ -45,7 +45,28 @@ public final class KingPartyChannelActivity extends Activity {
     private EditText composer;
     private LinearLayout feed,composerRow;
     private ScrollView scroll;
-    private AlertDialog membersSheet;
+    private AlertDialog membersSheet,memberActions;
+    private ListenerRegistration details;
+    private TextView about;
+    private String groupName;
+    private int pageToken;
+    private void clearDetails(){
+        if(details!=null)details.remove();
+        details=null;groupName=null;
+        if(title!=null)title.setText(roomName);
+        if(about!=null){about.setText("");about.setVisibility(View.GONE);}
+    }
+    private void loadDetails(int visit){
+        if(details!=null)return;
+        details=room.collection("room_settings").document("group_profile").addSnapshotListener(MetadataChanges.INCLUDE,(doc,error)->{
+            if(!current(visit))return;
+            if(error!=null||!fresh(doc)){groupName=null;title.setText(roomName);about.setVisibility(View.GONE);return;}
+            groupName=doc.exists()?doc.getString("name"):null;
+            title.setText(display(groupName,roomName));
+            String bio=doc.exists()?display(doc.getString("description"),""):"";
+            about.setText(bio);about.setVisibility(bio.isEmpty()?View.GONE:View.VISIBLE);
+        });
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -85,20 +106,20 @@ public final class KingPartyChannelActivity extends Activity {
         roomListener=room.addSnapshotListener(MetadataChanges.INCLUDE,(data,error)->{
             if(!current(visit))return;
             if(error!=null){
-                removeMembershipListener();
+                removeMembershipListener();clearDetails();
                 clearPrivateView();
                 state.setText("Channel access could not be verified.");
                 return;
             }
             if(!fresh(data))return;
             if(!data.exists()||Boolean.TRUE.equals(data.get("closed"))){
-                removeMembershipListener();
+                removeMembershipListener();clearDetails();
                 clearPrivateView();
                 state.setText("This channel is closed.");
                 return;
             }
             roomName=display(data.getString("name"),roomName);
-            title.setText(roomName);
+            title.setText(display(groupName,roomName));loadDetails(visit);
             String policy=String.valueOf(data.get("entranceMode"))+'\n'+data.get("entryEpoch")+'\n'
                 +data.get("isPrivate")+'\n'+data.get("familyCode");
             if(membershipListener==null||!policy.equals(roomPolicy)){
@@ -115,7 +136,7 @@ public final class KingPartyChannelActivity extends Activity {
         removeChatListener();
         removeMembershipListener();
         if(roomListener!=null)roomListener.remove();
-        roomListener=null;
+        roomListener=null;clearDetails();
         if(authListener!=null)FirebaseAuth.getInstance().removeAuthStateListener(authListener);
         authListener=null;
         sending=false;
@@ -138,7 +159,7 @@ public final class KingPartyChannelActivity extends Activity {
             if(!member.exists()){
                 clearPrivateView();
                 state.setText("Join this channel from its live Party room.");
-                join.setText(fromParty?"Join channel":"Open Party");
+                join.setEnabled(true);join.setText(fromParty?"Join channel":"Open Party");
                 join.setVisibility(View.VISIBLE);
                 return;
             }
@@ -176,6 +197,11 @@ public final class KingPartyChannelActivity extends Activity {
                     card.setBackground(KingRoyalTheme10021.card(this,14));
                     TextView author=text(name+(created==null?"":"  ·  "+format.format(created.toDate())),12);
                     author.setTextColor(KingRoyalTheme10021.SUBTITLE);
+                    String sender=message.getString("uid");
+                    if(KingDocumentId10036.valid(sender)){
+                        author.setPadding(0,dp(6),0,dp(8));
+                        author.setOnClickListener(v->openMember360(sender,name,visit,watch));
+                    }
                     card.addView(author);
                     TextView body=text(message.getString("text"),16);
                     body.setTextIsSelectable(true);
@@ -250,25 +276,56 @@ public final class KingPartyChannelActivity extends Activity {
         });
     }
 
-    private void showMembers() {
-        if(!enrolled)return;
-        final int visit=generation,watch=membershipGeneration;
-        room.collection("channel_members").orderBy("joinedAt").limit(100).get(Source.SERVER)
-            .addOnSuccessListener(records->{
-                if(!current(visit)||watch!=membershipGeneration||!enrolled)return;
-                String[] names=new String[records.size()];
-                for(int i=0;i<names.length;i++){
-                    DocumentSnapshot member=records.getDocuments().get(i);
-                    names[i]=display(member.getString("name"),"Member")+(uid.equals(member.getId())?" · You":"");
-                }
-                if(membersSheet!=null)membersSheet.dismiss();
-                membersSheet=new AlertDialog.Builder(this)
-                    .setTitle(records.size()==100?"First 100 channel members":"Channel members")
-                    .setItems(names,null).setPositiveButton("Done",null).show();
-            }).addOnFailureListener(error->{
-                if(current(visit)&&watch==membershipGeneration&&enrolled)
-                    state.setText("Channel members could not be loaded.");
+    private void showMembers(){members360(new java.util.ArrayList<>());}
+    private void members360(java.util.ArrayList<DocumentSnapshot> pages){
+        if(!enrolled||!sameAccount())return;
+        final int visit=generation,watch=membershipGeneration,ticket=++pageToken;
+        roster.setEnabled(false);roster.setText("Loading…");
+        com.google.firebase.firestore.Query q=room.collection("channel_members").orderBy("joinedAt");
+        if(!pages.isEmpty())q=q.startAfter(pages.get(pages.size()-1));
+        q.limit(31).get(Source.SERVER).addOnCompleteListener(task->{
+            if(ticket!=pageToken||!current(visit)||watch!=membershipGeneration||!enrolled)return;
+            roster.setEnabled(true);roster.setText("Members");
+            if(!task.isSuccessful()){state.setText("Could not load members. Tap Members to retry.");return;}
+            java.util.List<DocumentSnapshot> records=task.getResult().getDocuments();
+            int count=Math.min(30,records.size());
+            String[] names=new String[count];
+            for(int i=0;i<count;i++){
+                DocumentSnapshot m=records.get(i);
+                names[i]=display(m.getString("name"),"Member")+(uid.equals(m.getId())?"  ·  You":"");
+            }
+            if(membersSheet!=null)membersSheet.dismiss();
+            AlertDialog.Builder sheet=new AlertDialog.Builder(this)
+                .setTitle("Channel members  ·  "+(pages.size()+1)).setNegativeButton("Close",null);
+            if(count==0)sheet.setMessage("No more members.");
+            else sheet.setItems(names,(d,i)->{
+                DocumentSnapshot m=records.get(i);
+                openMember360(m.getId(),display(m.getString("name"),"Member"),visit,watch);
             });
+            if(records.size()>count)sheet.setPositiveButton("Next",(d,w)->{
+                if(!current(visit)||watch!=membershipGeneration||!enrolled)return;
+                pages.add(records.get(count-1));members360(pages);
+            });
+            if(!pages.isEmpty())sheet.setNeutralButton("Previous",(d,w)->{
+                if(!current(visit)||watch!=membershipGeneration||!enrolled)return;
+                pages.remove(pages.size()-1);members360(pages);
+            });
+            membersSheet=sheet.show();
+        });
+    }
+    static String[] memberOptions360(boolean me){
+        return me?new String[]{"View profile"}:new String[]{"View profile","Private chat"};
+    }
+    private void openMember360(String id,String name,int visit,int watch){
+        if(!current(visit)||watch!=membershipGeneration||!enrolled||!KingDocumentId10036.valid(id))return;
+        memberActions=new AlertDialog.Builder(this).setTitle(name).setNegativeButton("Close",null)
+            .setItems(memberOptions360(uid.equals(id)),(d,i)->{
+                if(!current(visit)||watch!=membershipGeneration||!enrolled)return;
+                if(i==0)startActivity(new Intent(this,KingPublicProfileActivity.class).putExtra("uid",id)
+                    .putExtra("name",name).putExtra("roomId",roomId));
+                else if(!uid.equals(id))startActivity(new Intent(this,ChatActivity.class)
+                    .putExtra("peerUid",id).putExtra("peerName",name));
+            }).show();
     }
 
     private void openParty(String panel) {
@@ -298,7 +355,9 @@ public final class KingPartyChannelActivity extends Activity {
     private void clearPrivateView() {
         removeChatListener();
         if(membersSheet!=null)membersSheet.dismiss();
-        membersSheet=null;
+        membersSheet=null;++pageToken;
+        if(memberActions!=null)memberActions.dismiss();memberActions=null;
+        roster.setText("Members");
         enrolled=false;
         threadLoaded=false;
         feed.removeAllViews();
@@ -368,6 +427,10 @@ public final class KingPartyChannelActivity extends Activity {
         tools.setMaxLines(2);
         header.addView(tools,new LinearLayout.LayoutParams(dp(110),-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        about=text("",14);about.setVisibility(View.GONE);about.setPadding(dp(16),dp(8),dp(16),0);
+        about.setMaxLines(2);about.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        about.setOnClickListener(v->about.setMaxLines(about.getMaxLines()==2?12:2));
+        root.addView(about,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout tabs=new LinearLayout(this);
         tabs.setPadding(dp(8),dp(8),dp(8),0);
         tabs.addView(action("Party",()->openParty("")),new LinearLayout.LayoutParams(0,-2,1));
