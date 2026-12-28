@@ -1667,4 +1667,18 @@ public class MeProfileNavigationTest {
             });
         }
     }
+    @Test public void partySeatIdentity361(){
+        assertEquals("AK KING 👑",PartyActivity.seatDisplayName361(" AK KING 👑 "));
+        assertEquals("Guest",PartyActivity.seatDisplayName361(" "));
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+            TextView label=new TextView(ApplicationProvider.getApplicationContext());
+            PartyActivity.paintRoomInk361(label,"rose","Serif");
+            assertEquals(KingVipIdentityStyle.color("rose"),label.getCurrentTextColor());
+            PartyActivity.paintRoomInk361(label,"mixed",null);
+            assertTrue(label.getPaint().getShader()!=null);
+            PartyActivity.paintRoomName361(label,null);
+            assertTrue(label.getPaint().getShader()==null);
+            assertEquals(android.graphics.Color.WHITE,label.getCurrentTextColor());
+        });
+    }
 }

@@ -2787,10 +2787,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     if(seatMicOpen&&seatUid720!=null)seatVoiceMeters.put(seatUid720,meter);
                 }
                 String label;
-                if(hostVisualV532) label="👑 "+shortSeatName(n)+(vip720>0?" • V"+vip720:"");
-                else if(duplicate) label="Taken • sync";
+                if(duplicate) label="Taken • sync";
                 else if(n==null) label=String.valueOf(no);
-                else label=(mine?"👑 ":"")+shortSeatName(n)+(level720>0?" • Lv"+level720:"")+(vip720>0?" • V"+vip720:"")+(Boolean.FALSE.equals(seatMics.get(no))?" 🔇":"");
+                else label=seatDisplayName361(n);
                 TextView lab=seat.findViewById(R.id.party_seat_label_10064);lab.setText(label);lab.setTextColor(n==null&&!hostVisualV532?0xd8ffffff:Color.WHITE);lab.setTypeface(null,n!=null||hostVisualV532?Typeface.BOLD:Typeface.NORMAL);lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));lab.setSingleLine(true);lab.setEllipsize(android.text.TextUtils.TruncateAt.END);seat.setContentDescription("Mic seat "+no+", "+(duplicate?"taken, duplicate seat needs repair":n==null?(seatLocked?"locked":"empty"):n+", "+(Boolean.TRUE.equals(seatMics.get(no))?"microphone on":"microphone muted")));
                 lab.setBackground(n==null?bg(Color.TRANSPARENT,10):royalNeon9924(hostVisualV532?0xff735524:0xff19394a,0xff101a2a,hostVisualV532?0xffffd981:0xff4daba8,10));
                 TextView micBadge=tv(duplicate?"🔒":n==null?(seatLocked?"🔒":"+"):(seatMicOpen?"🎙":"🔇"),10,seatMicOpen?0xff35e9a3:Color.WHITE,true);micBadge.setPadding(0,0,0,0);micBadge.setGravity(Gravity.CENTER);micBadge.setBackground(bg(0xff160d25,20));if(n!=null)avatarFrame.addView(micBadge,new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
@@ -2813,7 +2812,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 if(n==null)lab.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(labelDp9920)));
                 lab.setTextColor(Color.WHITE);
                 lab.setPadding(0,0,0,0);lab.setGravity(Gravity.CENTER);
-                lab.setTextSize(n==null?11:11);
+                lab.setTextSize(11);
+                if(n!=null)paintRoomName361(lab,grants247.get(seatUid720));
                 if(n==null)lab.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 else{
                     micBadge.setText("");
@@ -2879,6 +2879,31 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private int seatColor(int no){int[] colors={0xff5d315f,0xff1f6f8d,0xff67408a,0xff365a82,0xff6d4e3a,0xff27655f};return colors[Math.abs(no)%colors.length];}
     private GradientDrawable vipFrame720(int vip,boolean host){GradientDrawable d=new GradientDrawable();d.setShape(GradientDrawable.OVAL);d.setColor(host?0xffe9b949:0x38ffffff);int stroke=0xff8f7b99;if(vip>=10)stroke=0xffff4fc3;else if(vip>=7)stroke=0xffffcf47;else if(vip>=4)stroke=0xff70dcff;else if(vip>0)stroke=0xffc78cff;if(host)stroke=0xffffe27a;d.setStroke(dp(vip>0||host?3:1),stroke);return d;}
     private String avatarForSeat(int no,String name){String[] icons={"🙂","👩","👨","😎","🧑","👸","🤴","🧔","👩‍🎤","🧑‍🎤","🕺","💃"};return icons[(Math.max(1,no)-1)%icons.length];}
+    static String seatDisplayName361(String name){
+        // Let Android ellipsize to the actual seat width without slicing emoji.
+        return name==null||name.trim().isEmpty()?"Guest":name.trim();
+    }
+    static void paintRoomName361(TextView name,DocumentSnapshot grant){
+        String key=null;
+        if(grant!=null&&grant.exists()&&grant.getId().equals(grant.get("uid"))){
+            Object selected=grant.get("nameColor");
+            if(selected instanceof String&&KingVipIdentityStyle.color((String)selected)!=0)
+                key=(String)selected;
+            else if("000001".equals(grant.get("vipNumber")))key="mixed";
+        }
+        paintRoomInk361(name,key,grant==null||!grant.exists()?null:grant.get("nameFont"));
+    }
+    static void paintRoomInk361(TextView name,String key,Object font){
+        if(KingVipIdentityStyle.color(key)==0){
+            KingShop247.paint(name,"");
+            name.setShadowLayer(3,0,1,0xcc000000);
+            name.setTypeface(Typeface.DEFAULT_BOLD);
+            name.setTextColor(Color.WHITE);
+        }else{
+            KingShop247.paint(name,key);
+            name.setTypeface(KingVipIdentityStyle.font(font instanceof String?(String)font:null));
+        }
+    }
     private String shortSeatName(String name){if(name==null)return "Guest";String n=name.trim();return n.length()>10?n.substring(0,9)+"…":n;}
     private void fillLocalSeats() {
         seatNames.clear();seatUids.clear();seatMics.clear();
@@ -5579,7 +5604,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         KingShop247.bind(row.avatar,grants247.get(uid));
         // Restore the selected frame if a former paid overlay has just been cleared.
         row.avatar.setCosmeticFrame(roomFrame241(uid));
-        if(row.senderName!=null)KingVipIdentityStyle.applyGrant(grants247.get(uid),row.senderName,null);
+        if(row.senderName!=null)paintRoomName361(row.senderName,grants247.get(uid));
         String source=chatProfilePhotos199.containsKey(uid)?chatProfilePhotos199.get(uid):memberPhotos540.get(uid);
         if(!cloudRoom&&self&&!cloudProfilePhoto868().isEmpty())source=cloudProfilePhoto868();
         if(source!=null&&!source.isEmpty()&&!source.equals(row.avatar.getTag())){
