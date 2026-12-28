@@ -1593,12 +1593,16 @@ public class MeProfileNavigationTest {
             });
             scenario.onActivity(a->{
                 assertTrue(exactControl358("Events",View.FIND_VIEWS_WITH_TEXT).isSelected());
-                assertTrue(exactControl358("Treasure Hunt",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                for(String event:new String[]{"Relationship","Crazy Fruits","Divine Tower Treasure Hunt","Calendar Settings","Event Notifications"})
+                    assertTrue(exactControl358(event,View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
                 assertTrue(exactControl358("Templates",View.FIND_VIEWS_WITH_TEXT).performClick());
             });
             scenario.onActivity(a->{
                 assertTrue(exactControl358("Templates",View.FIND_VIEWS_WITH_TEXT).isSelected());
                 assertTrue(exactControl358("Pick Me!",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
+                assertTrue(exactControl358("Games",View.FIND_VIEWS_WITH_TEXT).performClick());
+            });
+            scenario.onActivity(a->{
                 assertTrue(exactControl358("Carrom",View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).isClickable());
             });
         }
@@ -1687,5 +1691,14 @@ public class MeProfileNavigationTest {
             assertEquals(i,KingPartyWheel362.index(KingPartyWheel362.TASKS[i]));
             assertEquals(0f,(45f*i+KingPartyWheel362.stop(i))%360f,0.001f);
         }
+    }
+    @Test public void partyEventDestinations363(){
+        String[] names={"Slot Clash","Treasure Hunt","Crazy Zoo","Live Sheep Sprint"};
+        String[] codes={"slot","treasure","zoo","sheep"};
+        for(int i=0;i<names.length;i++){
+            assertTrue(PartyActivity.isPartyEvent363(names[i]));
+            assertEquals(codes[i],KingGameRoutes980.partyDestination(names[i]));
+        }
+        assertFalse(PartyActivity.isPartyEvent363(null));
     }
 }

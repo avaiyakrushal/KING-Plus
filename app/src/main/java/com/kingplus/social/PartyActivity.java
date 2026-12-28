@@ -7231,7 +7231,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void showGameStateBanner(String type,String prompt,String result){
-        if(reactionBanner==null)return;
+        if(reactionBanner==null||!eventEnabled363("vote".equals(type)?"votes":"games"))return;
         String icon="🎮";
         if("vote".equals(type))icon="💌";else if("bomb".equals(type))icon="💣";else if("wheel".equals(type))icon="🎡";else if("truth_dare".equals(type))icon="🥊";else if("guess".equals(type))icon="🌷";else if("battle".equals(type))icon="⚔️";
         String text=icon+"  "+(prompt==null?"Room game":prompt)+(result==null||result.isEmpty()?"":"  •  "+result);
@@ -7866,7 +7866,21 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void guessItPanel(){
         if(!cloudRoom||db==null||user==null){final int answer=1+new java.util.Random().nextInt(9);final EditText input=new EditText(this);input.setHint("Guess 1 to 9");input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);new AlertDialog.Builder(this).setTitle("🌷 Guess It").setView(input).setPositiveButton("Guess",(d,w)->{int g=-1;try{g=Integer.parseInt(input.getText().toString().trim());}catch(Exception ignored){}String r=g==answer?"🎉 Correct!":"Answer was "+answer;addEvent("play",safeName()+" played Guess It • "+r);toast(r);}).setNegativeButton("Close",null).show();return;}
-        if(isModerator()){int answer=1+new java.util.Random().nextInt(9);Map<String,Object>x=new HashMap<>();x.put("answer",answer);publishGameState("guess","Guess a number from 1 to 9","",x);new AlertDialog.Builder(this).setTitle("🌷 Guess It").setMessage("Room game started. Everyone can open Guess It and submit a guess.").setPositiveButton("OK",null).show();return;}
+        if(isModerator()){
+            if(!gameSnapshotReady){toast("Loading the active game");return;}
+            if(activeGameRound>0){
+                if(!"guess".equals(activeGameType)){toast("Finish the current game first");return;}
+                final long round=activeGameRound;
+                KingPartyActionVisit187 visit=captureActionVisit187();
+                new AlertDialog.Builder(this).setTitle("Guess It").setMessage("Members can guess a number from 1 to 9.")
+                    .setPositiveButton("End round",(dialog,which)->{
+                        if(activeActionVisit187(visit)&&round==activeGameRound&&"guess".equals(activeGameType))closeActiveGame();
+                    }).setNegativeButton("Keep playing",null).show();return;
+            }
+            Map<String,Object> extras=new HashMap<>();extras.put("answer",1+new java.util.Random().nextInt(9));
+            publishGameState("guess","Guess a number from 1 to 9","",extras,()->toast("Guess It started • members can now play"));
+            return;
+        }
         if(!memberSeen||!currentVoteRoom10001(roomId,user.getUid(),roomListenerGeneration982)){
             toast("Join the Party Room before guessing");return;
         }
@@ -8345,18 +8359,19 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(10),dp(12),dp(14));root.setBackgroundColor(0xff242333);
         final AlertDialog[] sheet={null};
         LinearLayout tabs=new LinearLayout(this);
-        String[] tabNames={"Templates","Events"};
-        for(String tab:tabNames){TextView t=tv(tab,17,tab.equals(selected)?0xffffd21c:0xff9f9aa8,true);t.setSelected(tab.equals(selected));t.setGravity(Gravity.CENTER);t.setOnClickListener(v->{if(tab.equals(selected)||!activeActionVisit187(origin358))return;if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab);});tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));}
+        String[] tabNames={"Templates","Events","Games","Privileges"};
+        for(String tab:tabNames){TextView t=tv(tab,13,tab.equals(selected)?0xffffd21c:0xff9f9aa8,true);t.setSelected(tab.equals(selected));t.setGravity(Gravity.CENTER);t.setOnClickListener(v->{if(tab.equals(selected)||!activeActionVisit187(origin358))return;if(sheet[0]!=null)sheet[0].dismiss();activityCenterPanel(tab);});tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));}
         root.addView(tabs,new LinearLayout.LayoutParams(-1,dp(50)));
         ScrollView sc=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if("Templates".equals(selected)){
             body.addView(tv("Interaction",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(40)));
             addActivityTiles(body,new String[]{"💬","💘","💞","🎊"},new String[]{"Chat room","Pick Me!","Coupling","Ceremony"},true,sheet);
-            body.addView(tv("Games",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(42)));
+        }else if("Games".equals(selected)){
             addActivityTiles(body,new String[]{"🎲","◉","♟","💎"},new String[]{"Ludo","Carrom","Chess","Diamond Hunt"},false,sheet);
+        }else if("Events".equals(selected)){
+            addActivityTiles(body,new String[]{"💞","🍒","🏆"},new String[]{"Relationship","Crazy Fruits","Divine Tower Treasure Hunt"},false,sheet);
+            addActivityTiles(body,new String[]{"📅","🔔"},new String[]{"Calendar Settings","Event Notifications"},false,sheet);
         }else{
-            addActivityTiles(body,new String[]{"💞","🍒","🏆"},new String[]{"Relationship","Crazy Fruits","Treasure Hunt"},false,sheet);
-            body.addView(tv("PRIVILEGES",15,Color.WHITE,true),new LinearLayout.LayoutParams(-1,dp(44)));
             addActivityTiles(body,new String[]{"💗","🎁"},new String[]{"Couple","Gift Wall"},false,sheet);
         }
         AlertDialog dialog=new AlertDialog.Builder(this).setView(root).create();sheet[0]=dialog;
@@ -8369,7 +8384,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         int index=0;
         while(index<labels.length){
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);
-            for(int c=0;c<4;c++){
+            for(int c=0;c<Math.min(4,labels.length);c++){
                 if(index>=labels.length){row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(108),1));continue;}
                 final String name=labels[index];final String icon=icons[index];
                 TextView tile=toolTile(icon,name,()->{if(sheet[0]!=null)sheet[0].dismiss();if(!activeActionVisit187(tileVisit358))return;if(template)startRoomTemplate(name);else runRoomEvent(name);});
@@ -8482,7 +8497,28 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         for(int i=0;i<names.length;i++){if(row==null||col==4){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);root.addView(row,new LinearLayout.LayoutParams(-1,dp(112)));col=0;}final String name=names[i];TextView tile=toolTile(icons[i],name,()->runRoomEvent(name));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(104),1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,p);col++;}
         new AlertDialog.Builder(this).setView(root).setNegativeButton("Close",null).show();
     }
+    private String eventKey363(String type){
+        return "event363."+android.net.Uri.encode(user==null?"":user.getUid())+"/"+android.net.Uri.encode(roomId==null?"":roomId)+"/"+type;
+    }
+    private boolean eventEnabled363(String type){return prefs==null||prefs.getBoolean(eventKey363(type),true);}
+    private void eventSettings363(){
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        String[] keys={"games","votes","entries","reactions"};
+        boolean[] enabled=new boolean[keys.length];
+        for(int i=0;i<keys.length;i++)enabled[i]=eventEnabled363(keys[i]);
+        new AlertDialog.Builder(this).setTitle("In-room notifications")
+            .setMultiChoiceItems(new String[]{"Game banners","Vote banners","Member entry effects","Reaction effects"},enabled,(dialog,i,b)->enabled[i]=b)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(dialog,i)->{
+                if(!activeActionVisit187(visit))return;
+                SharedPreferences.Editor edit=prefs.edit();
+                for(int n=0;n<keys.length;n++)edit.putBoolean(eventKey363(keys[n]),enabled[n]);
+                edit.apply();toast("Saved for this room on this device");
+            }).show();
+    }
     private void runRoomEvent(String name){
+        if("Calendar Settings".equals(name)){calendar251();return;}
+        if("Event Notifications".equals(name)){eventSettings363();return;}
+        if("Divine Tower Treasure Hunt".equals(name)){openRoomGames740("Treasure Hunt");return;}
         if("Ludo".equals(name)||"Chess".equals(name)||"Carrom".equals(name)){openRoomGames740(name);return;}
         if("KING Hunt".equals(name)||"Diamond Hunt".equals(name)){
             if(!cloudRoom||user==null||!memberSeen||roomId==null){toast("Join a live Party first");return;}
@@ -9645,6 +9681,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(isModerator())java.util.Collections.addAll(quick,"Seat request center","Lock Seat","Administrator");
             else quick.add("Mic queue");
         }
+        quick.add("Guess It");
         quick.add("All Tools");
         android.widget.ScrollView scroll=new android.widget.ScrollView(this);
         scroll.setFillViewport(false);
@@ -9662,7 +9699,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         addPartyMenuTiles(panel,quick,item->{
             if(dialog[0]!=null)dialog[0].dismiss();
             if(!activeActionVisit187(visit187))return;
-            if(item.contains("All Tools"))roomMenuAll();
+            if("Guess It".equals(item))guessItPanel();
+            else if(item.contains("All Tools"))roomMenuAll();
             else runPartyAction("quick-tool:"+item,()->handleRoomMenuItem810(item));
         });
         final android.app.AlertDialog sheet=new android.app.AlertDialog.Builder(this)
@@ -11852,7 +11890,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             startActivity(new Intent(this,OnlineLudoActivity.class).putExtra("ludoCode",partyLudoCode862(roomId)).putExtra("partyRoomMode",true).putExtra("partyRoomHost",isModerator()).putExtra("partyRoomId",roomId).putExtra("partyRoomName",roomName));return;
         }
         if("Diamond Hunt".equalsIgnoreCase(requestedGame10100)){runRoomEvent("Diamond Hunt");return;}
+        if(isPartyEvent363(requestedGame10100)){
+            startActivity(new Intent(this,RoomGameActivity.class)
+                .putExtra("roomId",roomId).putExtra("roomName",roomName)
+                .putExtra("displayName",safeName()).putExtra("requestedGame",requestedGame10100));
+            return;
+        }
         openPartyGameChooser9915();
+    }
+    static boolean isPartyEvent363(String title){
+        return "Slot Clash".equals(title)||"Crazy Zoo".equals(title)
+            ||"Live Sheep Sprint".equals(title)||"Treasure Hunt".equals(title);
     }
     private String partyLudoCode862(String seed){
         final String chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -12279,14 +12327,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     if(!snap.getMetadata().isFromCache())
                         displayConfirmedGift9942(room,d,false);
                 }
-                else if("join".equals(type)&&currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))){
+                else if("join".equals(type)&&eventEnabled363("entries")&&currentVisitDocument10026(d)&&!expectedUid982.equals(d.getString("actorUid"))){
                     Long level=d.getLong("actorLevel"),vip=chatVerifiedVip199.getOrDefault(d.getString("actorUid"),0).longValue();
                     boolean premium=vip!=null&&vip>=7;
                     showRankEntry229(d.getString("actorUid"),str(d,"actorName","Guest"),level==null?1:level.intValue(),
                         str(d,"actorEffect",premium?"Galaxy Portal":"Welcome Sparkle"),
                         str(d,"actorFrame",premium?"Galaxy Frame":"Minimal Frame"));
                 }
-                else if("reaction".equals(type)){String text=str(d,"text","");String emoji=text.isEmpty()?"✨":text.substring(text.length()-Math.min(2,text.length()));showReactionEffect(emoji);}
+                else if("reaction".equals(type)&&eventEnabled363("reactions")){String text=str(d,"text","");String emoji=text.isEmpty()?"✨":text.substring(text.length()-Math.min(2,text.length()));showReactionEffect(emoji);}
             }
             timeline252();
             eventSnapshotReady=true;
