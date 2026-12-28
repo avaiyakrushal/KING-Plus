@@ -12320,7 +12320,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(isOwner()){
             if(invitations364!=null)invitations364.remove();
             invitations364=db.collection("live_rooms").whereEqualTo("pkTarget364",expectedRoom982).limit(60)
-                .addSnapshotListener(MetadataChanges.INCLUDE,(invites364,err364)->{
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(invites364,err364)->{
                     if(err364!=null||invites364==null||invites364.getMetadata().isFromCache()
                         ||!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||!isOwner())return;
                     for(com.google.firebase.firestore.DocumentChange change364:invites364.getDocumentChanges()){

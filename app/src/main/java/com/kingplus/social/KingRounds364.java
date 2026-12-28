@@ -24,6 +24,7 @@ final class KingRounds364 {
     private LinearLayout box;
     private int epoch;
     private String round="";
+    private String mode364="pk";
     private long start,end;
     private Map<String,String> players=new LinkedHashMap<>();
     private List<DocumentSnapshot> events,away;
@@ -76,7 +77,7 @@ final class KingRounds364 {
     private DocumentReference setting(String key){return room.collection("room_settings").document(key);}
     private void header(String title){buttons.removeAllViews();clock.setText(title);board.setText("");}
     void show(String mode){
-        open(mode.equals("bomb")?"Pass the Bomb":mode.equals("fruit")?"Crazy Fruits":mode.equals("tower")?"Divine Tower • Treasure Hunt":"Diamond & Gift Vote");
+        mode364=mode;open(mode.equals("bomb")?"Pass the Bomb":mode.equals("fruit")?"Crazy Fruits":mode.equals("tower")?"Divine Tower • Treasure Hunt":"Diamond & Gift Vote");
         int e=epoch;
         watches.add(setting(mode).addSnapshotListener(MetadataChanges.INCLUDE,(doc,err)->{
             if(!ok(e))return;
@@ -118,15 +119,17 @@ final class KingRounds364 {
     private void updateRound(String mode,Map<String,Object> data,boolean stop){
         final String expected=round;final int e=epoch;DocumentReference ref=setting(mode);busy=true;
         db.runTransaction(tx->{DocumentSnapshot doc=tx.get(ref);
-            if(!expected.equals(s(doc.get("round")))||(!stop&&ms(doc.get("stop"))==0&&ms(doc.get("start"))+num(doc.get("seconds"))*1000>System.currentTimeMillis())||!live.getAsBoolean()||!moderator.getAsBoolean())throw new IllegalStateException();
+            if((stop&&ms(doc.get("stop"))>0)||!expected.equals(s(doc.get("round")))||(!stop&&ms(doc.get("stop"))==0&&ms(doc.get("start"))+num(doc.get("seconds"))*1000>System.currentTimeMillis())||!live.getAsBoolean()||!moderator.getAsBoolean())throw new IllegalStateException();
             if(stop)tx.update(ref,"stop",FieldValue.serverTimestamp());else tx.set(ref,data);
             return null;
         }).addOnFailureListener(x->failed(e));
     }
     private void watchEvents(DocumentReference source,boolean rival,String id,Runnable redraw){
         int e=epoch;
-        Query q=source.collection("events").whereGreaterThanOrEqualTo("createdAt",new Date(start))
-            .whereLessThan("createdAt",new Date(end)).orderBy("createdAt").limit(3001);
+        boolean scored="vote".equals(mode364)||"pk".equals(mode364);
+        Query q=scored?source.collection("events").whereGreaterThanOrEqualTo("createdAt",new Date(start))
+            .whereLessThan("createdAt",new Date(end)).orderBy("createdAt").limit(3001)
+            :source.collection("events").whereEqualTo("round",id).limit(3001);
         watches.add(q.addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
             if(!ok(e)||!id.equals(round))return;
             if(error!=null||snap==null||snap.getMetadata().isFromCache()||snap.size()>3000){
@@ -134,7 +137,16 @@ final class KingRounds364 {
                 if(rival)away=null;else events=null;return;
             }
             List<DocumentSnapshot> rows=new ArrayList<>();
-            for(DocumentSnapshot doc:snap)if(!doc.getMetadata().hasPendingWrites())rows.add(doc);
+            for(DocumentSnapshot doc:snap){
+                if(doc.getMetadata().hasPendingWrites())continue;
+                long at=ms(doc.get("createdAt"));
+                if(at<start||at>=end)continue;
+                if(scored?paid(doc,true)>0:"party364".equals(doc.get("type")))rows.add(doc);
+            }
+            if(!scored)rows.sort((one,two)->{
+                int cmp=Long.compare(ms(one.get("createdAt")),ms(two.get("createdAt")));
+                return cmp==0?one.getId().compareTo(two.getId()):cmp;
+            });
             if(rival)away=rows;else events=rows;redraw.run();
         }));
     }
@@ -262,7 +274,7 @@ final class KingRounds364 {
             pulse=null;events=null;away=null;
             String rival=s(me.get("pkTarget364")),id=s(me.get("pkId364"));
             if(id.isEmpty()||!KingDocumentId10036.valid(rival)||"cancel".equals(me.get("pkAction364"))||"reject".equals(me.get("pkAction364"))){
-                inbox(e);return;
+                inbox(e,"reject".equals(me.get("pkAction364"))?id:"");return;
             }
             DocumentReference peer=db.collection("live_rooms").document(rival);
             watches.add(peer.addSnapshotListener(MetadataChanges.INCLUDE,(them,error)->{
@@ -318,7 +330,7 @@ final class KingRounds364 {
             tx.update(room,"pkAction364","cancel","pkTarget364",FieldValue.delete(),"pkId364",FieldValue.delete(),"pkStart364",FieldValue.delete());return null;
         }).addOnSuccessListener(v->{if(ok(e))busy=false;}).addOnFailureListener(x->failed(e));
     }
-    private void inbox(int e){
+    private void inbox(int e,String rejected){
         header("No active battle");
         if(!owner.getAsBoolean())return;
         watches.add(db.collection("live_rooms").whereEqualTo("pkTarget364",room.getId()).limit(60).addSnapshotListener((list,error)->{
@@ -327,7 +339,7 @@ final class KingRounds364 {
             header("Incoming challenges");
             for(DocumentSnapshot d:list){
                 String id=s(d.get("pkId364"));
-                if(id.isEmpty()||!available(d)||!"ask".equals(d.get("pkAction364"))||!locked(d))continue;
+                if(id.isEmpty()||id.equals(rejected)||!available(d)||!"ask".equals(d.get("pkAction364"))||!locked(d))continue;
                 action("Accept • "+s(d.get("name")),()->change(d.getId(),id,"accept"));
                 action("Reject • "+s(d.get("name")),()->change(d.getId(),id,"reject"));
             }
