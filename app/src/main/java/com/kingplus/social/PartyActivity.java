@@ -9480,7 +9480,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             else if(x.contains("Close room")){
             KingPartyActionVisit187 visit=captureActionVisit187();
             new AlertDialog.Builder(this).setTitle("End this party?").setMessage("Everyone will leave "+roomName+".")
-                .setPositiveButton("End party",(d,w)->{if(activeActionVisit187(visit)&&isOwner())closeRoom();})
+                .setPositiveButton("End party",(confirmation,actionId)->{if(activeActionVisit187(visit)&&isOwner())closeRoom();})
                 .setNegativeButton("Keep open",null).show();
         }
         }).setNegativeButton("Close",null).show();
@@ -9871,7 +9871,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if(x.contains("Close room")){
             KingPartyActionVisit187 visit=captureActionVisit187();
             new AlertDialog.Builder(this).setTitle("End this party?").setMessage("Everyone will leave "+roomName+".")
-                .setPositiveButton("End party",(d,w)->{if(activeActionVisit187(visit)&&isOwner())closeRoom();})
+                .setPositiveButton("End party",(confirmation,actionId)->{if(activeActionVisit187(visit)&&isOwner())closeRoom();})
                 .setNegativeButton("Keep open",null).show();
         }
     }
