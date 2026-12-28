@@ -844,6 +844,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(previewSheet359!=null)previewSheet359.dismiss();
         if(inviteSheet359!=null)inviteSheet359.dismiss();
         sent359.clear();
+        if(wheelSheet362!=null)wheelSheet362.dismiss();
         if(statsSheet358!=null)statsSheet358.dismiss();
         stopSolo231();
         hideInvite224();
@@ -7215,17 +7216,17 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                 ||listenerBinding10005!=roomListenerGeneration982
                 ||isFinishing()||isDestroyed())return;
             if(e!=null||doc==null||doc.getMetadata().hasPendingWrites())return;
-            if(!doc.exists()){activeGameRound=0L;activeGameType="";activeGamePrompt="";activeGameResult="";gameSnapshotReady=true;return;}
+            if(!doc.exists()){activeGameRound=0L;activeGameType="";activeGamePrompt="";activeGameResult="";gameSnapshotReady=true;if(refreshWheel362!=null)refreshWheel362.run();return;}
             Long rawRound=doc.getLong("roundId");long round=rawRound==null?0L:rawRound;
             String type=str(doc,"type","game"),prompt=str(doc,"prompt",""),result=str(doc,"result",""),status=str(doc,"status","active");
             if(!KingMeHomePartyGuard10007.gameIsActive(status,round)){
                 activeGameRound=0L;activeGameType="";activeGamePrompt="";activeGameResult="";
-                gameSnapshotReady=true;return;
+                gameSnapshotReady=true;if(refreshWheel362!=null)refreshWheel362.run();return;
             }
             boolean changed=round>0&&round!=activeGameRound;
             activeGameRound=round;activeGameType=type;activeGamePrompt=prompt;activeGameResult=result;
-            if("active".equals(status)&&(changed||!gameSnapshotReady))showGameStateBanner(type,prompt,result);
-            gameSnapshotReady=true;
+            if(!("wheel".equals(type)&&wheelSheet362!=null)&&"active".equals(status)&&(changed||!gameSnapshotReady))showGameStateBanner(type,prompt,result);
+            gameSnapshotReady=true;if(refreshWheel362!=null)refreshWheel362.run();
         });
     }
 
@@ -7295,6 +7296,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }).addOnFailureListener(e->{
             if(currentGameWrite10006(originRoom10006,originUser10006,originBinding10006))
                 toast("Game changed or start denied • reopen the game");
+            if("wheel".equals(type)&&currentGameWrite10006(originRoom10006,originUser10006,originBinding10006)&&refreshWheel362!=null)refreshWheel362.run();
         });
     }
 
@@ -7960,12 +7962,56 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         new AlertDialog.Builder(this).setTitle("📦 Fan Box").setItems(new String[]{"Top gift senders","Gift history","Room ranking"},(d,w)->{if(w==0)giftSendingCounterDialog();else if(w==1)giftHistoryDialog();else roomRankingDialog();}).setNegativeButton("Close",null).show();
     }
 
+    private AlertDialog wheelSheet362;
+    private Runnable refreshWheel362;
     private void wheelPanel(String title){
-        if(cloudRoom&&!isModerator()){if("wheel".equals(activeGameType))new AlertDialog.Builder(this).setTitle("🎡 "+title).setMessage(activeGameResult.isEmpty()?activeGamePrompt:activeGameResult).setPositiveButton("OK",null).show();else toast("Host/co-host starts the room wheel");return;}
-        String[] prompts={"Name a favourite song","Tell a joke","Send a smile in chat","Say hello on the mic",
-            "Share a fun fact","Give someone a compliment","Describe your dream trip","Give a party shoutout"};
-        String result=prompts[new java.util.Random().nextInt(prompts.length)];
-        startChallenge358("wheel",title,result,"Spin again",()->wheelPanel(title));
+        if(!cloudRoom||!memberSeen||db==null||user==null){toast("Join a live room first");return;}
+        if(wheelSheet362!=null)wheelSheet362.dismiss();
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        LinearLayout panel=column347();panel.setPadding(dp(16),dp(14),dp(16),dp(18));
+        panel.setBackgroundColor(0xff15132b);
+        TextView heading=tv(title,19,0xffffd28a,true);heading.setGravity(Gravity.CENTER);panel.addView(heading);
+        KingPartyWheel362 wheel=new KingPartyWheel362(this);
+        panel.addView(wheel,new LinearLayout.LayoutParams(-1,dp(258)));
+        TextView result=tv("",17,Color.WHITE,true);result.setGravity(Gravity.CENTER);result.setMinHeight(dp(54));
+        result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);panel.addView(result);
+        TextView spin=tv("Spin",16,0xff221830,true);spin.setBackground(bg(0xffffd585,24));spin.setGravity(Gravity.CENTER);
+        panel.addView(spin,new LinearLayout.LayoutParams(-1,dp(48)));
+        ScrollView scroll=new ScrollView(this);scroll.addView(panel);
+        AlertDialog sheet=new AlertDialog.Builder(this).setView(scroll).setNegativeButton("Close",null).create();
+        wheelSheet362=sheet;
+        long[] shown={-1L};
+        Runnable refresh=()->{
+            if(!sheet.isShowing())return;
+            if(!activeActionVisit187(visit)){sheet.dismiss();return;}
+            boolean host=isModerator();
+            spin.setVisibility(host?View.VISIBLE:View.GONE);
+            boolean other=activeGameRound>0&&(!"wheel".equals(activeGameType)||KingPartyWheel362.index(activeGameResult)<0);
+            boolean ready=gameSnapshotReady&&!other;
+            spin.setEnabled(ready);spin.setAlpha(ready?1f:.45f);
+            if(!ready||activeGameRound<=0){
+                wheel.cancelSpin();shown[0]=0;
+                result.setText(!gameSnapshotReady?"Connecting…":other?"Another room game is active":host?"Spin to choose a challenge":"Waiting for the host");
+                return;
+            }
+            if(shown[0]==activeGameRound){if(wheel.spinning()){spin.setEnabled(false);spin.setAlpha(.45f);}return;}
+            boolean animate=shown[0]>=0;shown[0]=activeGameRound;
+            String task=activeGameResult;
+            result.setText("Spinning…");spin.setEnabled(false);spin.setAlpha(.45f);
+            wheel.showResult(KingPartyWheel362.index(task),animate,()->{
+                if(!sheet.isShowing()||!activeActionVisit187(visit))return;
+                result.setText(task);spin.setText("Spin again");spin.setEnabled(true);spin.setAlpha(1f);
+            });
+        };
+        refreshWheel362=refresh;
+        spin.setOnClickListener(v->{
+            if(!activeActionVisit187(visit)||!isModerator()||!gameSnapshotReady||shown[0]!=activeGameRound)return;
+            int slot=new java.util.Random().nextInt(KingPartyWheel362.TASKS.length);
+            spin.setEnabled(false);spin.setAlpha(.45f);
+            publishGameState("wheel",title,KingPartyWheel362.TASKS[slot]);
+        });
+        sheet.setOnDismissListener(d->{wheel.cancelSpin();if(wheelSheet362==sheet){wheelSheet362=null;refreshWheel362=null;}});
+        sheet.show();refresh.run();
     }
 
     private void closeVoteFromPanel10004(String expectedRoom,String expectedUid,int binding){

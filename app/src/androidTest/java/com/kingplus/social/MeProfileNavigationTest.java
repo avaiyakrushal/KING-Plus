@@ -1681,4 +1681,11 @@ public class MeProfileNavigationTest {
             assertEquals(android.graphics.Color.WHITE,label.getCurrentTextColor());
         });
     }
+    @Test public void sharedWheel362(){
+        assertEquals(-1,KingPartyWheel362.index("unknown"));
+        for(int i=0;i<8;i++){
+            assertEquals(i,KingPartyWheel362.index(KingPartyWheel362.TASKS[i]));
+            assertEquals(0f,(45f*i+KingPartyWheel362.stop(i))%360f,0.001f);
+        }
+    }
 }
