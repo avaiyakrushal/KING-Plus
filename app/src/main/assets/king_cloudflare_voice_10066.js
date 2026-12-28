@@ -43,7 +43,7 @@ const KingRtc = (() => {
         let uid;
         if(stat.type==='media-source'&&published&&wanted&&generation===micGeneration&&
             microphoneTrack?.readyState==='live'&&microphoneTrack.enabled&&
-            !microphoneTrack.muted&&stat.trackIdentifier===microphoneTrack.id) uid=localUid;
+            !microphoneTrack.muted&&(stat.trackIdentifier===microphoneTrack.id||stat.trackIdentifier===mixer?.out.id)) uid=localUid;
         if(stat.type==='inbound-rtp') {
           const binding=remoteBindings.get(stat.mid),track=receivers.get(stat.mid);
           if(binding&&availableSources.has(binding.handle)&&track?.readyState==='live'&&
@@ -124,7 +124,59 @@ const KingRtc = (() => {
       timer=setInterval(()=>enqueue(sync),3000);
     });
   }
-  function mute(){if(microphoneTrack){microphoneTrack.enabled=false;microphoneTrack.stop();microphoneTrack=null;}}
+  let mixer=null;
+  function releaseMixer(){
+    const m=mixer;mixer=null;
+    if(!m)return;
+    m.out.enabled=false;m.out.stop();
+    if(m.osc)m.osc.stop();
+    m.ctx.close().catch(()=>{});
+  }
+  async function effect(mode,volume){
+    if(!wanted||stopped||!sender||!microphoneTrack||!Number.isInteger(mode)||mode<0||mode>3||
+        !Number.isFinite(volume)||volume<0||volume>1)return false;
+    const raw=microphoneTrack;
+    if(mode===0&&volume===1){
+      await sender.replaceTrack(raw);
+      if(raw!==microphoneTrack||!wanted||stopped)return false;
+      releaseMixer();return true;
+    }
+    const ctx=new AudioContext();
+    let out,osc;
+    try{
+      await ctx.resume();
+      if(ctx.state!=='running'||raw!==microphoneTrack||!wanted||stopped)throw Error('Inactive');
+      const input=ctx.createMediaStreamSource(new MediaStream([raw]));
+      const destination=ctx.createMediaStreamDestination(),level=ctx.createGain();
+      level.gain.value=volume;
+      if(mode===1){
+        const radio=ctx.createBiquadFilter();radio.type='bandpass';
+        radio.frequency.value=1350;radio.Q.value=.75;input.connect(radio);radio.connect(level);
+      }else if(mode===2){
+        const mod=ctx.createGain();mod.gain.value=0;osc=ctx.createOscillator();
+        osc.frequency.value=64;osc.connect(mod.gain);osc.start();
+        input.connect(mod);mod.connect(level);
+      }else if(mode===3){
+        const echo=ctx.createDelay(),wet=ctx.createGain();echo.delayTime.value=.18;wet.gain.value=.28;
+        input.connect(level);input.connect(echo);echo.connect(wet);wet.connect(level);
+      }else input.connect(level);
+      const limiter=ctx.createDynamicsCompressor();
+      level.connect(limiter);limiter.connect(destination);
+      out=destination.stream.getAudioTracks()[0];
+      await sender.replaceTrack(out);
+      if(!wanted||stopped||raw!==microphoneTrack)throw Error('Muted');
+      releaseMixer();mixer={ctx,out,osc};return true;
+    }catch(e){
+      if(out)out.stop();if(osc)osc.stop();await ctx.close();return false;
+    }
+  }
+  function setEffect(token,mode,volume){
+    enqueue(async()=>{
+      let ok=false;try{ok=await effect(mode,volume);}catch(e){}
+      if(!stopped)KingVoice.applied(token,ok);
+    });
+  }
+  function mute(){releaseMixer();if(microphoneTrack){microphoneTrack.enabled=false;microphoneTrack.stop();microphoneTrack=null;}}
   function microphone(allowed,nextSeat){
     if(wanted===!!allowed&&seat===nextSeat)return;
     wanted=!!allowed;seat=nextSeat;
@@ -136,7 +188,7 @@ const KingRtc = (() => {
         noiseSuppression:true,autoGainControl:true},video:false});
       const track=stream.getAudioTracks()[0];
       if(stopped||!wanted||generation!==micGeneration){track.stop();return;}
-      if(microphoneTrack)microphoneTrack.stop();microphoneTrack=track;
+      releaseMixer();if(microphoneTrack)microphoneTrack.stop();microphoneTrack=track;
       if(sender){await sender.replaceTrack(track);return;}
       const transceiver=pc.addTransceiver(track,{direction:'sendonly'});sender=transceiver.sender;
       const parameters=sender.getParameters();
@@ -178,5 +230,5 @@ const KingRtc = (() => {
     pending.forEach(item=>{clearTimeout(item.timeout);item.reject(Error('Voice closed'));});pending.clear();
     // The Android bridge owns the server leave request and can retry after this WebView is destroyed.
   }
-  return {start,reply,microphone,close};
+  return {start,reply,microphone,close,setEffect};
 })();

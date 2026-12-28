@@ -1701,4 +1701,19 @@ public class MeProfileNavigationTest {
         }
         assertFalse(PartyActivity.isPartyEvent363(null));
     }
+    @Test public void paidVoteAndPartyCounters364(){
+        assertEquals(0L,KingRounds364.points(true,25,1,true));
+        assertEquals(0L,KingRounds364.points(false,0,2,false));
+        assertEquals(0L,KingRounds364.points(false,5,-1,false));
+        assertEquals(200L,KingRounds364.points(true,200,4,false));
+        assertEquals(4L,KingRounds364.points(false,200,4,false));
+        assertEquals("00:00",KingRounds364.left(-1));
+        assertEquals("00:01",KingRounds364.left(1));
+        assertEquals("03:00",KingRounds364.left(180000));
+        for(int n=0;n<100;n++)for(int size:new int[]{3,4}){
+            int result=KingRounds364.target("shared",n,size);
+            assertTrue(result>=0&&result<size);
+            assertEquals(result,KingRounds364.target("shared",n,size));
+        }
+    }
 }

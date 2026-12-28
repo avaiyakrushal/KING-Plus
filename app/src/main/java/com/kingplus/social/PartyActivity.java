@@ -844,6 +844,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(previewSheet359!=null)previewSheet359.dismiss();
         if(inviteSheet359!=null)inviteSheet359.dismiss();
         sent359.clear();
+        if(rounds364!=null){rounds364.close();rounds364=null;}
+        if(invitations364!=null){invitations364.remove();invitations364=null;}
         if(wheelSheet362!=null)wheelSheet362.dismiss();
         if(statsSheet358!=null)statsSheet358.dismiss();
         stopSolo231();
@@ -7190,7 +7192,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void runPlayCenter(String label){
         if("Chess".equals(label)||"Ludo".equals(label)||"Carrom".equals(label)||"Diamond Hunt".equals(label)){openRoomGames740(label);return;}
-        if("Room Battle".equals(label)){pkBattle();return;}
+        if("Room Battle".equals(label)){battle364();return;}
         if("Vote".equals(label)){votePanel();return;}
         if("Truth or Dare".equals(label)){truthOrDare();return;}
         if("Guess It".equals(label)){guessItPanel();return;}
@@ -7946,20 +7948,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }).setNegativeButton("Close",null).show();
     }
 
-    private void passBombPanel(){
-        if(cloudRoom&&!isModerator()){
-            if("bomb".equals(activeGameType))new AlertDialog.Builder(this).setTitle("Pass the Bomb").setMessage(activeGameResult).setPositiveButton("OK",null).show();
-            else toast("The host has not started Pass the Bomb");
-            return;
-        }
-        List<String> players=new ArrayList<>(memberNames);
-        if(!cloudRoom){players.clear();players.add(safeName());}
-        if(players.isEmpty()){toast("Waiting for the room member list");return;}
-        if(players.size()>1&&"bomb".equals(activeGameType))players.removeIf(n->("Bomb landed on "+n).equals(activeGameResult));
-        String result="Bomb landed on "+players.get(new java.util.Random().nextInt(players.size()));
-        startChallenge358("bomb","Pass the Bomb",result,"Pass again",this::passBombPanel);
-    }
-
     private void startChallenge358(String type,String title,String result,String again,Runnable next){
         KingPartyActionVisit187 visit=captureActionVisit187();
         publishGameState(type,title,result,null,()->{
@@ -7974,6 +7962,75 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void fanBoxPanel(){
         new AlertDialog.Builder(this).setTitle("📦 Fan Box").setItems(new String[]{"Top gift senders","Gift history","Room ranking"},(d,w)->{if(w==0)giftSendingCounterDialog();else if(w==1)giftHistoryDialog();else roomRankingDialog();}).setNegativeButton("Close",null).show();
+    }
+
+
+
+    private ListenerRegistration invitations364;
+    private KingRounds364 rounds364;
+    private void round364(String mode){
+        if(!cloudRoom||!memberSeen||db==null||user==null||roomId==null){toast("Join a live Party first");return;}
+        if(rounds364!=null)rounds364.close();
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        rounds364=new KingRounds364(this,db,roomId,user.getUid(),()->activeActionVisit187(visit),
+            this::isModerator,this::isOwner,id364->openGiftShop(id364,0),()->{
+                Map<String,String> roster=new java.util.LinkedHashMap<>();
+                for(int seat=1;seat<=maxSeats;seat++){
+                    String id=seatUids.get(seat);
+                    if(KingDocumentId10036.valid(id))roster.put(id,seatNames.getOrDefault(seat,"Member"));
+                }
+                return roster;
+            });
+        if(mode.equals("pk"))rounds364.pk();
+        else if(mode.startsWith("invite/"))rounds364.challengeRoom(mode.substring(7));
+        else rounds364.show(mode);
+    }
+    private void battle364(){
+        if(!cloudRoom||!memberSeen){toast("Join a live Party first");return;}
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        String[] labels={"Rival room • Invitations & live score","Audio PK • Team battle","Room Battle • Host vs guests","Search public rooms"};
+        new AlertDialog.Builder(this).setTitle("Audio PK & Room Battle").setItems(isOwner()?labels:java.util.Arrays.copyOf(labels,3),(dialog,which)->{
+            if(!activeActionVisit187(visit))return;
+            if(which==0)round364("pk");
+            else if(which==1)audioPkPanel700();
+            else if(which==2)pkBattle();
+            else pkChallengeSearch940();
+        }).setNegativeButton("Close",null).show();
+    }
+    private void voice364(){
+        if(!(cloudflareVoice10066 instanceof KingCloudflareVoice10066)||!canTransmitMic9956()||!voiceConferenceConnected10065){
+            toast("Connect the Party microphone on a Cloudflare voice seat first");return;
+        }
+        final KingCloudflareVoice10066 engine=(KingCloudflareVoice10066)cloudflareVoice10066;
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        LinearLayout panel=column347();panel.setPadding(dp(18),dp(10),dp(18),dp(12));
+        android.widget.RadioGroup list=new android.widget.RadioGroup(this);
+        for(String option:new String[]{"Natural","Radio","Robot","Echo"}){
+            android.widget.RadioButton item=new android.widget.RadioButton(this);item.setId(View.generateViewId());item.setText(option);list.addView(item);
+        }
+        list.check(list.getChildAt(0).getId());panel.addView(list);
+        TextView value=tv("Vocal volume 100%",15,0xff544574,true);panel.addView(value);
+        SeekBar gain=new SeekBar(this);gain.setMax(100);gain.setProgress(100);
+        gain.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int n,boolean byUser){value.setText("Vocal volume "+n+"%");}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });panel.addView(gain);
+        panel.addView(tv("Everyone hearing your mic will hear the effect. Muting resets it.",13,0xff655570,false));
+        new AlertDialog.Builder(this).setTitle("KTV • Voice changer").setView(panel).setNegativeButton("Cancel",null)
+            .setPositiveButton("Apply",(dialog,which)->{
+                if(activeActionVisit187(visit)&&engine==cloudflareVoice10066&&canTransmitMic9956())
+                    engine.effect364(list.indexOfChild(list.findViewById(list.getCheckedRadioButtonId())),gain.getProgress());
+            }).show();
+    }
+    private void passBombPanel(){round364("bomb");}
+    private void votePanel(){
+        if(!cloudRoom){localVotePanel();return;}
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        new AlertDialog.Builder(this).setTitle("Vote").setItems(new String[]{"Free vote","Diamond & Gift Vote"},(d,i)->{
+            if(!activeActionVisit187(visit))return;
+            if(i==0)freeVote364();else round364("vote");
+        }).setNegativeButton("Close",null).show();
     }
 
     private AlertDialog wheelSheet362;
@@ -8046,7 +8103,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
     }
 
-    private void votePanel(){
+    private void freeVote364(){
         if(!cloudRoom||db==null||user==null){localVotePanel();return;}
         if(!isModerator()){submitCurrentVote();return;}
         final String panelRoom10004=roomId,panelUid10004=user.getUid();
@@ -8518,7 +8575,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void runRoomEvent(String name){
         if("Calendar Settings".equals(name)){calendar251();return;}
         if("Event Notifications".equals(name)){eventSettings363();return;}
-        if("Divine Tower Treasure Hunt".equals(name)){openRoomGames740("Treasure Hunt");return;}
+        if("Divine Tower Treasure Hunt".equals(name)){round364("tower");return;}
         if("Ludo".equals(name)||"Chess".equals(name)||"Carrom".equals(name)){openRoomGames740(name);return;}
         if("KING Hunt".equals(name)||"Diamond Hunt".equals(name)){
             if(!cloudRoom||user==null||!memberSeen||roomId==null){toast("Join a live Party first");return;}
@@ -8528,7 +8585,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         }
         if("PK Battle".equals(name)){pkBattle();return;}
         if("Relationship".equals(name)){relationshipEvent();return;}
-        if("Crazy Fruits".equals(name)||"Lucky Slot".equals(name)){openRoomGames740("Slot Clash");return;}
+        if("Crazy Fruits".equals(name)){round364("fruit");return;}
+        if("Lucky Slot".equals(name)){openRoomGames740("Slot Clash");return;}
         if("Chicken Run".equals(name)){openRoomGames740("Live Sheep Sprint");return;}
         if("Animal PK".equals(name)){openRoomGames740("Crazy Zoo");return;}
 
@@ -9681,7 +9739,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(isModerator())java.util.Collections.addAll(quick,"Seat request center","Lock Seat","Administrator");
             else quick.add("Mic queue");
         }
-        quick.add("Guess It");
+        quick.add("Guess It");quick.add("Audio PK");quick.add("Voice changer");
         quick.add("All Tools");
         android.widget.ScrollView scroll=new android.widget.ScrollView(this);
         scroll.setFillViewport(false);
@@ -9699,7 +9757,9 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         addPartyMenuTiles(panel,quick,item->{
             if(dialog[0]!=null)dialog[0].dismiss();
             if(!activeActionVisit187(visit187))return;
-            if("Guess It".equals(item))guessItPanel();
+            if("Audio PK".equals(item))battle364();
+            else if("Voice changer".equals(item))voice364();
+            else if("Guess It".equals(item))guessItPanel();
             else if(item.contains("All Tools"))roomMenuAll();
             else runPartyAction("quick-tool:"+item,()->handleRoomMenuItem810(item));
         });
@@ -10039,7 +10099,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             }
             if(shown==0){TextView empty=tv(active?"Queue empty • current singer is on stage":"No waiting song requests\\nTap Request Song to be first in queue",12,MUTED,true);empty.setGravity(Gravity.CENTER);queue.addView(empty,new LinearLayout.LayoutParams(-1,dp(86)));}
             root.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(350),Math.max(dp(92),shown*dp(66)+dp(24)))));
-            AlertDialog dialog951=new AlertDialog.Builder(this).setTitle("🎤 KTV Stage").setView(root).setPositiveButton("Refresh",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).create();
+            AlertDialog dialog951=new AlertDialog.Builder(this).setTitle("🎤 KTV Stage").setView(root).setNeutralButton("Voice",(dlg,button)->voice364()).setPositiveButton("Refresh",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).create();
             dialog951.setOnShowListener(v->{android.view.Window win=dialog951.getWindow();if(win!=null){int h=Math.min(dp(690),(int)(getResources().getDisplayMetrics().heightPixels*.82f));win.setLayout(-1,h);}});
             dialog951.show();
         }).addOnFailureListener(e->{if(loading951.isShowing())loading951.dismiss();new AlertDialog.Builder(this).setTitle("KTV unavailable").setMessage("Could not load the song queue.\\n\\n"+msg(e)).setPositiveButton("Retry",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).show();})).addOnFailureListener(e->{if(loading951.isShowing())loading951.dismiss();new AlertDialog.Builder(this).setTitle("KTV unavailable").setMessage("Could not load the KTV stage state.\\n\\n"+msg(e)).setPositiveButton("Retry",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).show();});
@@ -10968,11 +11028,14 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
 
     private void pkChallengeSearch940(){
         if(!cloudRoom||db==null||user==null||roomId==null){toast("Live Party room required");return;}
-        if(!isModerator()){toast("Host/co-host only");return;}
-        db.collection("live_rooms").limit(60).get().addOnSuccessListener(snap->{
+        if(!isOwner()){toast("The host can challenge another room");return;}
+        KingPartyActionVisit187 pkVisit364=captureActionVisit187();
+        db.collection("live_rooms").limit(60).get(com.google.firebase.firestore.Source.SERVER).addOnSuccessListener(snap->{
+            if(!activeActionVisit187(pkVisit364))return;
             List<DocumentSnapshot> rooms940=new ArrayList<>();List<String> labels940=new ArrayList<>();
             for(DocumentSnapshot d:snap.getDocuments()){
                 if(d==null||!d.exists()||d.getId().equals(roomId)||Boolean.TRUE.equals(d.getBoolean("closed")))continue;
+                if(!KingRounds364.available(d))continue;
                 String targetOwner=d.getString("ownerUid");if(targetOwner==null||targetOwner.isEmpty()||targetOwner.equals(user.getUid()))continue;
                 String targetRoom=str(d,"name","KING Party"),targetHost=str(d,"ownerName","KING Host");
                 rooms940.add(d);labels940.add("⚔ "+targetRoom+"  •  "+targetHost);
@@ -10980,12 +11043,13 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(labels940.isEmpty()){new AlertDialog.Builder(this).setTitle("⚔ PK Challenge").setMessage("No other live Party rooms are available right now.").setPositiveButton("OK",null).show();return;}
             final EditText search940=new EditText(this);search940.setHint("Search room or host");search940.setSingleLine(true);
             new AlertDialog.Builder(this).setTitle("⚔ PK Challenge • "+labels940.size()+" rooms").setView(search940)
-                .setPositiveButton("Search",(d,w)->showPkChallengeResults940(rooms940,search940.getText().toString().trim()))
-                .setNeutralButton("Show all",(d,w)->showPkChallengeResults940(rooms940,""))
+                .setPositiveButton("Search",(d,w)->{if(activeActionVisit187(pkVisit364))showPkChallengeResults940(rooms940,search940.getText().toString().trim());})
+                .setNeutralButton("Show all",(d,w)->{if(activeActionVisit187(pkVisit364))showPkChallengeResults940(rooms940,"");})
                 .setNegativeButton("Cancel",null).show();
         }).addOnFailureListener(e->toast("PK room search unavailable: "+msg(e)));
     }
     private void showPkChallengeResults940(List<DocumentSnapshot> rooms940,String query){
+        KingPartyActionVisit187 chosen364=captureActionVisit187();
         String needle=query==null?"":query.trim().toLowerCase(java.util.Locale.US);
         List<DocumentSnapshot> filtered940=new ArrayList<>();List<String> labels940=new ArrayList<>();
         for(DocumentSnapshot d:rooms940){
@@ -10995,21 +11059,15 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             filtered940.add(d);labels940.add("⚔ "+rn+"  •  "+host);
         }
         if(labels940.isEmpty()){new AlertDialog.Builder(this).setTitle("PK room search").setMessage("No matching live room.").setPositiveButton("Search again",(d,w)->pkChallengeSearch940()).setNegativeButton("Close",null).show();return;}
-        new AlertDialog.Builder(this).setTitle("Choose PK opponent").setItems(labels940.toArray(new String[0]),(d,w)->confirmPkChallenge940(filtered940.get(w))).setNegativeButton("Close",null).show();
+        new AlertDialog.Builder(this).setTitle("Choose PK opponent").setItems(labels940.toArray(new String[0]),(d,w)->{if(activeActionVisit187(chosen364))confirmPkChallenge940(filtered940.get(w));}).setNegativeButton("Close",null).show();
     }
     private void confirmPkChallenge940(DocumentSnapshot target){
-        if(target==null||user==null)return;
-        String targetUid=target.getString("ownerUid"),targetRoom=str(target,"name","KING Party"),targetHost=str(target,"ownerName","KING Host");
-        if(targetUid==null||targetUid.isEmpty()){toast("Opponent host is unavailable");return;}
-        new AlertDialog.Builder(this).setTitle("⚔ Challenge "+targetHost+"?")
-            .setMessage("Room: "+targetRoom+"\n\nThe opponent host will receive a secure PK invitation to join your Party room.")
-            .setPositiveButton("Send Challenge",(d,w)->{
-                String challengeName="⚔ PK Challenge • "+roomName+" vs "+targetRoom;
-                CloudBackend.sendRoomInvite(targetUid,roomId,challengeName,(ok,m)->runOnUiThread(()->{
-                    if(ok){addEvent("pk_challenge",safeName()+" challenged "+targetHost+" • "+targetRoom);toast("PK challenge sent to "+targetHost);}
-                    else toast(m);
-                }));
-            }).setNegativeButton("Cancel",null).show();
+        if(!isOwner()||target==null)return;
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        new AlertDialog.Builder(this).setTitle("Challenge "+str(target,"name","Party")+"?")
+            .setMessage("The other host can accept in Audio PK. Paid gifts in each public room count for three minutes. Voice stays in each room.")
+            .setPositiveButton("Challenge",(d,w)->{if(activeActionVisit187(visit)&&isOwner())round364("invite/"+target.getId());})
+            .setNegativeButton("Cancel",null).show();
     }
 
     private void audioPkPanel700(){
@@ -12259,6 +12317,22 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         watchCP236(room.getId(),user.getUid(),presenceGeneration967,roomListenerGeneration982);
         attachMusicSync(room);
         attachGameState(room);
+        if(isOwner()){
+            if(invitations364!=null)invitations364.remove();
+            invitations364=db.collection("live_rooms").whereEqualTo("pkTarget364",expectedRoom982).limit(60)
+                .addSnapshotListener(MetadataChanges.INCLUDE,(invites364,err364)->{
+                    if(err364!=null||invites364==null||invites364.getMetadata().isFromCache()
+                        ||!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||!isOwner())return;
+                    for(com.google.firebase.firestore.DocumentChange change364:invites364.getDocumentChanges()){
+                        DocumentSnapshot challenge364=change364.getDocument();
+                        if(change364.getType()==com.google.firebase.firestore.DocumentChange.Type.ADDED&&"ask".equals(challenge364.get("pkAction364"))
+                            &&KingRounds364.available(challenge364)&&KingRounds364.ms(challenge364.get("pkAt364"))+300000>System.currentTimeMillis()){
+                            toast("PK invitation from "+str(challenge364,"name","Party")+" • Open Audio PK → Invitations");
+                            break;
+                        }
+                    }
+                });
+        }
         if(isModerator()){
             seatRequestsListener=room.collection("seat_requests").addSnapshotListener((snap,e)->{
                 if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982))return;

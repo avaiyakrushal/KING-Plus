@@ -159,7 +159,21 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                     leaveHandler.postDelayed(()->leaveWithRetry(leavingHandle,attempt+1),LEAVE_RETRY_DELAYS_MS[attempt]);
             });
     }
+    private int effectTicket364;
+    void effect364(int mode,int volume){
+        if(!active()||!ready||!micAllowed||!connected||mode<0||mode>3||volume<0||volume>100)return;
+        final int token=++effectTicket364;
+        evaluate("KingRtc.setEffect("+token+","+mode+","+volume+"/100)");
+        handler.postDelayed(()->{if(active()&&token==effectTicket364){effectTicket364++;android.widget.Toast.makeText(activity,"Voice effect not confirmed",android.widget.Toast.LENGTH_SHORT).show();}},8000);
+    }
     private final class Bridge {
+        @JavascriptInterface public void applied(int token,boolean ok){
+            handler.post(()->{
+                if(!active()||token!=effectTicket364)return;
+                effectTicket364++;
+                android.widget.Toast.makeText(activity,ok&&micAllowed?"Voice effect applied":"Voice effect unavailable",android.widget.Toast.LENGTH_SHORT).show();
+            });
+        }
         @JavascriptInterface public void signal(String key,String target,String box){
             handler.post(()->{if(active()&&duo!=null)duo.send(key,target,box);});
         }
