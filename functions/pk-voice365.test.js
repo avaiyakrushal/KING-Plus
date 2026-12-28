@@ -28,7 +28,7 @@ test('PK host bridge mixes two live synthetic sources and restores the original 
           pkState:(token,on)=>events.push([i,on])
         };
         const RTCPeerConnection=class extends window.RTCPeerConnection{
-          constructor(){super({iceServers:[]});pcs[i]=this;}
+          constructor(){super({iceServers:[]});pcs.push(this);}
         };
         (function(){${source}
         globalThis.pkFactory365=createKingDuo365;})();
