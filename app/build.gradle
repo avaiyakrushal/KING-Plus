@@ -26,7 +26,7 @@ android {
         if (project.hasProperty('kingPhone')) {
             ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         }
-        versionCode 643; versionName '10.0.364'
+        versionCode 644; versionName '10.0.365'
     }
     buildTypes {
         debug { signingConfig signingConfigs.debug }

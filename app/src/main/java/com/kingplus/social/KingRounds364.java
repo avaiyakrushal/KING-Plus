@@ -16,7 +16,7 @@ final class KingRounds364 {
     private final String uid;
     private final DocumentReference room;
     private final BooleanSupplier live,moderator,owner;
-    private final Consumer<String> gift;
+
     private final Supplier<Map<String,String>> seats;
     private final List<ListenerRegistration> watches=new ArrayList<>();
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -33,9 +33,9 @@ final class KingRounds364 {
     private boolean busy;
     private Runnable pulse;
     KingRounds364(PartyActivity a,FirebaseFirestore db,String id,String uid,BooleanSupplier live,
-            BooleanSupplier moderator,BooleanSupplier owner,Consumer<String> gift,Supplier<Map<String,String>> seats){
+            BooleanSupplier moderator,BooleanSupplier owner,Supplier<Map<String,String>> seats){
         this.a=a;this.db=db;this.uid=uid;this.live=live;this.moderator=moderator;this.owner=owner;
-        this.gift=gift;this.seats=seats;room=db.collection("live_rooms").document(id);
+        this.seats=seats;room=db.collection("live_rooms").document(id);
     }
     private int dp(int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}
     private void note(String s){if(live.getAsBoolean())Toast.makeText(a,s,Toast.LENGTH_LONG).show();}
@@ -157,6 +157,42 @@ final class KingRounds364 {
         if(!"gift".equals(d.get("type"))||!d.getId().equals(d.get("giftId"))||!Boolean.FALSE.equals(d.get("freeGift")))return 0;
         return points(diamond,num(d.get("giftValue")),num(d.get("giftQty")),false);
     }
+    private void choose365(String target,String metric){
+        final int e=epoch;final String id=round;
+        int[] indexes={9,1,4,0,6,5};
+        String[] labels=new String[indexes.length];
+        for(int i=0;i<indexes.length;i++){
+            int index=indexes[i],cost=KingGiftCatalog10064.COSTS[index];
+            labels[i]=KingGiftCatalog10064.NAMES[index]+"  ·  "+cost+" diamonds  ·  "+("Diamond".equals(metric)?cost:1)+" votes";
+        }
+        new AlertDialog.Builder(a).setTitle(metric+" Vote • "+players.get(target)).setItems(labels,(dlg,pos)->{
+            if(!ok(e)||!id.equals(round)||busy)return;
+            int index=indexes[pos],cost=KingGiftCatalog10064.COSTS[index];
+            String item=KingGiftCatalog10064.NAMES[index];
+            new AlertDialog.Builder(a).setTitle("Confirm "+cost+" diamonds")
+                .setMessage("Send 1 "+item+" to "+players.get(target)+"?\n\n"+("Diamond".equals(metric)?cost:1)+" votes if received before the round ends. Late gifts still cost diamonds. No extra vote charge.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Send gift",(d,w)->{
+                    if(!ok(e)||!id.equals(round)||busy||events==null||!seats.get().containsKey(target)||System.currentTimeMillis()+5000>=end){
+                        note("Round closing or candidate unavailable");return;
+                    }
+                    busy=true;
+                    setting("vote").get(Source.SERVER).addOnSuccessListener(current->{
+                        if(!ok(e))return;
+                        if(!id.equals(round)||!id.equals(current.get("round"))||current.get("stop")!=null||
+                            !metric.equals(current.get("metric"))||!seats.get().containsKey(target)||System.currentTimeMillis()+5000>=end){
+                            busy=false;note("Vote changed. No gift sent.");return;
+                        }
+                        KingGiftPurchase10064.send(a,room.getId(),target,item,1,cost,(accepted,message)->{
+                            if(ok(e)){busy=false;note(message);}
+                        });
+                    }).addOnFailureListener(error->failed(e));
+                }).show();
+        }).setNegativeButton("Cancel",null).show();
+    }
+    static boolean validMove365(String expected,String actual,long turn,long expectedTurn,long at,long start,long end){
+        return expected!=null&&expected.equals(actual)&&turn==expectedTurn&&at>=start&&at<end;
+    }
+
     private void render(String mode,String metric){
         if(events==null)return;buttons.removeAllViews();
         boolean active=System.currentTimeMillis()<end;
@@ -168,11 +204,15 @@ final class KingRounds364 {
             }
             List<String> ids=new ArrayList<>(players.keySet());Collections.sort(ids,(x,y)->Long.compare(totals.getOrDefault(y,0L),totals.getOrDefault(x,0L)));
             StringBuilder lines=new StringBuilder(metric+" Vote\n");
+            if(!active&&!ids.isEmpty()){
+                long top=totals.getOrDefault(ids.get(0),0L);
+                lines.append(top==0?"No paid votes":ids.size()>1&&totals.getOrDefault(ids.get(1),0L)==top?"Tie":"Winner • "+players.get(ids.get(0)));
+            }
             for(String id:ids){
                 lines.append("\n").append(players.get(id)).append("   ·   ").append(totals.getOrDefault(id,0L));
-                if(active&&!id.equals(uid))action("Gift to "+players.get(id),()->{
+                if(active&&!id.equals(uid))action("Vote for "+players.get(id),()->{
                     if(System.currentTimeMillis()>=end||!seats.get().containsKey(id)){note("Voting closed or member left");return;}
-                    close();gift.accept(id);
+                    choose365(id,metric);
                 });
             }
             board.setText(lines+"\n\nPaid gifts only. "+(metric.equals("Diamond")?"1 diamond":"1 gift")+" = 1 vote. All qualifying gifts during this round count. Late gifts still send but do not count.");
@@ -182,11 +222,18 @@ final class KingRounds364 {
         else if(moderator.getAsBoolean())action("End round",()->updateRound(mode,null,true));
     }
     private void send(String choice,int turn){
-        if(System.currentTimeMillis()>=end||busy)return;
+        if(System.currentTimeMillis()>=end||busy||events==null)return;
         int e=epoch;busy=true;
         Map<String,Object> m=new HashMap<>();m.put("actorUid",uid);m.put("type","party364");m.put("round",round);
         m.put("choice",choice);m.put("turn",turn);m.put("createdAt",FieldValue.serverTimestamp());m.put("text","Party round");
-        room.collection("events").add(m).addOnSuccessListener(v->{if(ok(e))busy=false;}).addOnFailureListener(x->failed(e));
+        final String expected=round;
+        DocumentReference ref=setting(mode364),event=room.collection("events").document();
+        db.runTransaction(tx->{
+            DocumentSnapshot current=tx.get(ref);
+            if(!expected.equals(current.get("round"))||current.get("stop")!=null||!live.getAsBoolean()||
+                System.currentTimeMillis()>=ms(current.get("start"))+num(current.get("seconds"))*1000)throw new IllegalStateException();
+            tx.set(event,m);return null;
+        }).addOnSuccessListener(v->{if(ok(e)&&round.equals(expected))busy=false;}).addOnFailureListener(x->failed(e));
     }
     private void bomb(boolean active){
         if(players.size()<2)return;
@@ -194,7 +241,7 @@ final class KingRounds364 {
         String holder=ids.get(Math.floorMod(round.hashCode(),ids.size()));int turn=0;
         for(DocumentSnapshot d:events){
             String next=s(d.get("choice"));
-            if(round.equals(d.get("round"))&&"party364".equals(d.get("type"))&&holder.equals(d.get("actorUid"))&&num(d.get("turn"))==turn
+            if(round.equals(d.get("round"))&&"party364".equals(d.get("type"))&&validMove365(holder,s(d.get("actorUid")),num(d.get("turn")),turn,ms(d.get("createdAt")),start,end)
                 &&players.containsKey(next)&&!holder.equals(next)){holder=next;turn++;}
         }
         board.setText((active?"Holding the bomb\n":"Time up • bomb landed on\n")+players.get(holder)+"\n"+turn+" passes");
@@ -211,7 +258,7 @@ final class KingRounds364 {
         Map<String,Integer> scores=new HashMap<>(),turns=new HashMap<>();Map<String,Long> times=new HashMap<>();
         for(DocumentSnapshot d:events){
             if(!round.equals(d.get("round"))||!"party364".equals(d.get("type")))continue;
-            String actor=s(d.get("actorUid"));int step=turns.getOrDefault(actor,0);
+            String actor=s(d.get("actorUid"));if(actor.isEmpty())continue;int step=turns.getOrDefault(actor,0);
             long at=ms(d.get("createdAt"));if(num(d.get("turn"))!=step||at-times.getOrDefault(actor,0L)<350)continue;
             int pick=Arrays.asList(options).indexOf(s(d.get("choice")));if(pick<0)continue;
             boolean hit=pick==target(round,step,options.length);
@@ -220,6 +267,8 @@ final class KingRounds364 {
         }
         int step=turns.getOrDefault(uid,0);
         String title=fruit?"Match the fruit":"Find the treasure • climb one floor";
+        if(step>0&&!fruit)title+="\nLast treasure: "+options[target(round,step-1,options.length)];
+        if(!active&&!scores.isEmpty()){long top=Collections.max(scores.values());title+="\nBest score: "+top;}
         if(active&&fruit)title+="\n"+options[target(round,step,options.length)];
         StringBuilder b=new StringBuilder(title+"\nWrong choice loses one point\nYou  ·  "+scores.getOrDefault(uid,0)+"\n");
         List<String> ids=new ArrayList<>(scores.keySet());Collections.sort(ids);ids.sort((x,y)->Integer.compare(scores.get(y),scores.get(x)));
@@ -306,6 +355,9 @@ final class KingRounds364 {
                     board.setText(s(me.get("name"))+"   "+home+"\n"+s(them.get("name"))+"   "+visitor+"\nPaid gift diamonds only");
                     clock.setText(active?left(end-System.currentTimeMillis()):home==visitor?"Draw":home>visitor?"You win":"Opponent wins");
                     buttons.removeAllViews();
+                    if(active&&owner.getAsBoolean())action(a.sharing365()?"Stop PK voice":"Share host mic with both rooms",()->{
+                        if(ok(e)&&System.currentTimeMillis()<end)a.sharePK365(rival,s(them.get("ownerUid")),id);
+                    });
                     if(owner.getAsBoolean())action(active?"Surrender":"Done",()->{
                         if(System.currentTimeMillis()>=end){clearPK(id);return;}
                         new AlertDialog.Builder(a).setTitle("Surrender this battle?").setNegativeButton("Keep playing",null)
@@ -313,7 +365,11 @@ final class KingRounds364 {
                     });
                 };
                 watchEvents(room,false,id,refresh);watchEvents(peer,true,id,refresh);
-                timer(()->{if(System.currentTimeMillis()>=end)refresh.run();else if(events!=null&&away!=null)clock.setText(left(end-System.currentTimeMillis()));});
+                timer(()->{if(System.currentTimeMillis()>=end)refresh.run();else if(events!=null&&away!=null){
+                    clock.setText(left(end-System.currentTimeMillis()));
+                    if(owner.getAsBoolean()&&buttons.getChildCount()>0&&buttons.getChildAt(0) instanceof Button)
+                        ((Button)buttons.getChildAt(0)).setText(a.sharing365()?"Stop PK voice":"Share host mic with both rooms");
+                }});
             }));
         }));
     }

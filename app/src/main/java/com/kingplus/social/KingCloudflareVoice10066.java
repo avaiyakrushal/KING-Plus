@@ -122,6 +122,14 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                 while((n=input.read(bytes))!=-1)buffer.write(bytes,0,n);
                 script=buffer.toString("UTF-8");
             }
+            if(duo==null){
+                try(java.io.InputStream input=activity.getAssets().open("king_duo_voice.js")){
+                    java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
+                    byte[] bytes=new byte[4096];int n;
+                    while((n=input.read(bytes))!=-1)buffer.write(bytes,0,n);
+                    script="(function(){"+buffer.toString("UTF-8")+"\nglobalThis.pkFactory365=createKingDuo365;})();\n"+script;
+                }
+            }
             parent.addView(web,new FrameLayout.LayoutParams(2,2));
             web.loadDataWithBaseURL(ORIGIN,"<!doctype html><meta name=viewport content='width=device-width'>"+
                 "<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; script-src 'unsafe-inline'; media-src blob:\">"+
@@ -131,12 +139,14 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
     }
     private void evaluate(String script){if(web!=null&&!closed)web.evaluateJavascript(script,null);}
     @Override public void microphone(boolean allowed,int seat){
+        if(!allowed||this.seat!=seat)stopPK365();
         micAllowed=allowed;this.seat=seat;
         if(!allowed&&speaking.remove(uid))levelListener.onVoiceLevel(uid,0);
         if(ready&&active())evaluate("KingRtc.microphone("+allowed+","+seat+")");
     }
     @Override public void close(){
         if(closed)return;
+        stopPK365();
         String leavingHandle=handle;
         handle=null;
         // JS closes media locally before the view is destroyed. The broker also validates every operation.
@@ -159,6 +169,21 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
                     leaveHandler.postDelayed(()->leaveWithRetry(leavingHandle,attempt+1),LEAVE_RETRY_DELAYS_MS[attempt]);
             });
     }
+    private KingPK365 pk365;
+    boolean sharing365(){return pk365!=null;}
+    private void notice365(String text){if(active())android.widget.Toast.makeText(activity,text,android.widget.Toast.LENGTH_SHORT).show();}
+    void stopPK365(){
+        if(pk365==null)return;
+        KingPK365 old=pk365;pk365=null;old.close();notice365("PK voice off");
+    }
+    void share365(String rival,String peer,String round){
+        if(!active()||duo!=null||!ready||!connected||!micAllowed||peer.equals(uid)||!KingDocumentId10036.valid(peer)){
+            notice365("Connect your Party microphone first");return;
+        }
+        if(pk365!=null)return;
+        pk365=new KingPK365(room,uid,visit,rival,peer,round,this::evaluate,this::stopPK365);
+        pk365.start();notice365("Waiting for both hosts to share voice");
+    }
     private int effectTicket364;
     void effect364(int mode,int volume){
         if(!active()||!ready||!micAllowed||!connected||mode<0||mode>3||volume<0||volume>100)return;
@@ -167,6 +192,16 @@ final class KingCloudflareVoice10066 implements KingRoomVoice10066 {
         handler.postDelayed(()->{if(active()&&token==effectTicket364){effectTicket364++;android.widget.Toast.makeText(activity,"Voice effect not confirmed",android.widget.Toast.LENGTH_SHORT).show();}},8000);
     }
     private final class Bridge {
+        @JavascriptInterface public void pkSignal(String token,String key,String target,String box){
+            handler.post(()->{if(active()&&micAllowed&&pk365!=null&&pk365.token.equals(token))pk365.send(key,target,box);});
+        }
+        @JavascriptInterface public void pkState(String token,boolean on){
+            handler.post(()->{
+                if(pk365==null||!pk365.token.equals(token))return;
+                if(!on||!micAllowed){stopPK365();return;}
+                notice365("PK voice live • both rooms");
+            });
+        }
         @JavascriptInterface public void applied(int token,boolean ok){
             handler.post(()->{
                 if(!active()||token!=effectTicket364)return;

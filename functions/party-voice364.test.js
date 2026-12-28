@@ -12,7 +12,7 @@ function fixture(){
     createMediaStreamDestination(){return {stream:{getAudioTracks:()=>[{stop(){stops++}}]}}}
     createOscillator(){return {...node(),start(){osc++},stop(){osc--}}}
   }
-  const api=vm.runInNewContext(text.replace('return {start,reply,microphone,close,setEffect};',
+  const api=vm.runInNewContext(text.replace('return {start,reply,microphone,close,setEffect,startPK365,receivePK365,stopPK365};',
     'return {effect,mute,connect(){wanted=true;microphoneTrack=raw;sender=mock;}};')+'\nKingRtc',
     {AudioContext,MediaStream:class {},raw,mock:{async replaceTrack(t){track=t}}});
   return {api,raw,read:()=>({track,osc,closed,stops})};

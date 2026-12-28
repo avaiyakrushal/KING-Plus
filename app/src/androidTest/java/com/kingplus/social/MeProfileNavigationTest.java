@@ -1716,4 +1716,17 @@ public class MeProfileNavigationTest {
             assertEquals(result,KingRounds364.target("shared",n,size));
         }
     }
+    @Test public void pkConsentWindow365(){
+        assertEquals(180000L,KingPK365.remaining("ask","accept",1000L,1000L));
+        assertEquals(1L,KingPK365.remaining("accept","ask",1000L,180999L));
+        for(String action:new String[]{"cancel","surrender","reject","ask",""})
+            assertEquals(0L,KingPK365.remaining("ask",action,1000,1100));
+        assertEquals(0L,KingPK365.remaining("ask","accept",1000,181000));
+    }
+    @Test public void passTiming365(){
+        assertTrue(KingRounds364.validMove365("a","a",0,0,1000,1000,2000));
+        assertFalse(KingRounds364.validMove365("a","b",0,0,1100,1000,2000));
+        assertFalse(KingRounds364.validMove365("a","a",0,1,1100,1000,2000));
+        assertFalse(KingRounds364.validMove365("a","a",0,0,2000,1000,2000));
+    }
 }

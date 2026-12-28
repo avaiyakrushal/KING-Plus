@@ -7973,7 +7973,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(rounds364!=null)rounds364.close();
         KingPartyActionVisit187 visit=captureActionVisit187();
         rounds364=new KingRounds364(this,db,roomId,user.getUid(),()->activeActionVisit187(visit),
-            this::isModerator,this::isOwner,id364->openGiftShop(id364,0),()->{
+            this::isModerator,this::isOwner,()->{
                 Map<String,String> roster=new java.util.LinkedHashMap<>();
                 for(int seat=1;seat<=maxSeats;seat++){
                     String id=seatUids.get(seat);
@@ -7988,6 +7988,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     private void battle364(){
         if(!cloudRoom||!memberSeen){toast("Join a live Party first");return;}
         KingPartyActionVisit187 visit=captureActionVisit187();
+        if(sharing365()){new AlertDialog.Builder(this).setTitle("PK voice • both rooms").setItems(new String[]{"Stop sharing","View score"},(d,w)->{if(!activeActionVisit187(visit))return;if(w==0)stopPK365();else round364("pk");}).show();return;}
         String[] labels={"Rival room • Invitations & live score","Audio PK • Team battle","Room Battle • Host vs guests","Search public rooms"};
         new AlertDialog.Builder(this).setTitle("Audio PK & Room Battle").setItems(isOwner()?labels:java.util.Arrays.copyOf(labels,3),(dialog,which)->{
             if(!activeActionVisit187(visit))return;
@@ -7997,7 +7998,27 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             else pkChallengeSearch940();
         }).setNegativeButton("Close",null).show();
     }
+    boolean sharing365(){
+        return cloudflareVoice10066 instanceof KingCloudflareVoice10066&&((KingCloudflareVoice10066)cloudflareVoice10066).sharing365();
+    }
+    void stopPK365(){
+        if(cloudflareVoice10066 instanceof KingCloudflareVoice10066)((KingCloudflareVoice10066)cloudflareVoice10066).stopPK365();
+    }
+    void sharePK365(String rival,String peer,String round){
+        if(sharing365()){stopPK365();return;}
+        if(!isOwner()||!canTransmitMic9956()||!voiceConferenceConnected10065||!(cloudflareVoice10066 instanceof KingCloudflareVoice10066)){
+            toast("Take a seat and connect the Party mic first");return;
+        }
+        KingPartyActionVisit187 visit=captureActionVisit187();
+        KingCloudflareVoice10066 engine=(KingCloudflareVoice10066)cloudflareVoice10066;
+        new AlertDialog.Builder(this).setTitle("Share your mic with both rooms?")
+            .setMessage("Both hosts must agree. Everyone in both rooms can hear your voice. Other members’ microphones stay local. Hosts connect directly and may see each other’s network address. Use headphones. Mute to stop.")
+            .setPositiveButton("Share my mic",(dialog,which)->{
+                if(activeActionVisit187(visit)&&isOwner()&&engine==cloudflareVoice10066&&canTransmitMic9956())engine.share365(rival,peer,round);
+            }).setNegativeButton("Cancel",null).show();
+    }
     private void voice364(){
+        if(sharing365()){toast("Stop PK voice before changing effects");return;}
         if(!(cloudflareVoice10066 instanceof KingCloudflareVoice10066)||!canTransmitMic9956()||!voiceConferenceConnected10065){
             toast("Connect the Party microphone on a Cloudflare voice seat first");return;
         }
@@ -11065,7 +11086,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         if(!isOwner()||target==null)return;
         KingPartyActionVisit187 visit=captureActionVisit187();
         new AlertDialog.Builder(this).setTitle("Challenge "+str(target,"name","Party")+"?")
-            .setMessage("The other host can accept in Audio PK. Paid gifts in each public room count for three minutes. Voice stays in each room.")
+            .setMessage("The other host can accept in Audio PK. Paid gifts in each public room count for three minutes. Both hosts can opt in to share their microphones.")
             .setPositiveButton("Challenge",(d,w)->{if(activeActionVisit187(visit)&&isOwner())round364("invite/"+target.getId());})
             .setNegativeButton("Cancel",null).show();
     }
@@ -13000,6 +13021,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     @Override protected void onStop(){
+        stopPK365();
         if(previewSheet359!=null)previewSheet359.dismiss();
         stopSolo231();
         // Explicitly finishing a Party Activity must free its membership before

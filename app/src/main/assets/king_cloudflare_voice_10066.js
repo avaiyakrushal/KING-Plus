@@ -124,6 +124,68 @@ const KingRtc = (() => {
       timer=setInterval(()=>enqueue(sync),3000);
     });
   }
+  // Only the two consenting hosts exchange their unmixed local track. Room listeners
+  // receive a mix from their own host, never an incoming room feed sent back out.
+  let link365=null;
+  function stopPK365(token) {
+    const link=link365;
+    if(!link||token!==link.token)return;
+    link365=null;
+    clearTimeout(link.timeout);
+    link.duo.close();
+    if(link.out){link.out.enabled=false;link.out.stop();}
+    if(link.ctx)link.ctx.close().catch(()=>{});
+    if(!stopped&&wanted&&sender&&microphoneTrack&&sender.track===link.out)
+      sender.replaceTrack(link.local).catch(()=>{if(!stopped)mute();});
+    KingVoice.pkState(token,false);
+  }
+  async function mix365(link,remote){
+    if(link365!==link||!wanted||stopped)return;
+    const ctx=link.ctx=new AudioContext();
+    try {
+      await ctx.resume();
+      if(link365!==link||!wanted||ctx.state!=='running')throw Error('Stopped');
+      const dest=ctx.createMediaStreamDestination(),limiter=ctx.createDynamicsCompressor();
+      for(const track of [link.local,remote]){
+        const input=ctx.createMediaStreamSource(new MediaStream([track]));
+        input.connect(limiter);
+      }
+      limiter.connect(dest);
+      link.out=dest.stream.getAudioTracks()[0];
+      await sender.replaceTrack(link.out);
+      if(link365!==link||!wanted||stopped){link.out.stop();return;}
+      remote.onended=()=>stopPK365(link.token);
+      link.mixed=true;
+      if(link.connected)KingVoice.pkState(link.token,true);
+    } catch(e){stopPK365(link.token);}
+  }
+  function startPK365(token,peer,ms){
+    if(stopped||link365||!wanted||!published||!sender?.track||sender.track.readyState!=='live'||ms<=0){
+      KingVoice.pkState(token,false);return;
+    }
+    const link=link365={token,local:sender.track};
+    const bridge={
+      signal:(key,target,box)=>{if(link365===link)KingVoice.pkSignal(token,key,target,box);},
+      state:on=>{
+        if(link365!==link)return;
+        if(!on){stopPK365(token);return;}
+        link.connected=true;
+        if(link.mixed)KingVoice.pkState(token,true);
+      }
+    };
+    link.duo=globalThis.pkFactory365(bridge,{
+      source:()=>link365===link&&wanted&&!stopped?link.local.clone():null,
+      incoming:track=>mix365(link,track)
+    });
+    link.timeout=setTimeout(()=>stopPK365(token),Math.min(180000,ms));
+    link.duo.hear(true);
+    link.duo.start(localUid,peer,token);
+    link.duo.microphone(true);
+  }
+  function receivePK365(token,...args){
+    if(link365&&link365.token===token)link365.duo.receive(...args);
+  }
+
   let mixer=null;
   function releaseMixer(){
     const m=mixer;mixer=null;
@@ -133,7 +195,7 @@ const KingRtc = (() => {
     m.ctx.close().catch(()=>{});
   }
   async function effect(mode,volume){
-    if(!wanted||stopped||!sender||!microphoneTrack||!Number.isInteger(mode)||mode<0||mode>3||
+    if(link365||!wanted||stopped||!sender||!microphoneTrack||!Number.isInteger(mode)||mode<0||mode>3||
         !Number.isFinite(volume)||volume<0||volume>1)return false;
     const raw=microphoneTrack;
     if(mode===0&&volume===1){
@@ -176,9 +238,10 @@ const KingRtc = (() => {
       if(!stopped)KingVoice.applied(token,ok);
     });
   }
-  function mute(){releaseMixer();if(microphoneTrack){microphoneTrack.enabled=false;microphoneTrack.stop();microphoneTrack=null;}}
+  function mute(){if(link365)stopPK365(link365.token);releaseMixer();if(microphoneTrack){microphoneTrack.enabled=false;microphoneTrack.stop();microphoneTrack=null;}}
   function microphone(allowed,nextSeat){
     if(wanted===!!allowed&&seat===nextSeat)return;
+    if(link365)stopPK365(link365.token);
     wanted=!!allowed;seat=nextSeat;
     const generation=++micGeneration;
     if(!wanted)mute();
@@ -230,5 +293,5 @@ const KingRtc = (() => {
     pending.forEach(item=>{clearTimeout(item.timeout);item.reject(Error('Voice closed'));});pending.clear();
     // The Android bridge owns the server leave request and can retry after this WebView is destroyed.
   }
-  return {start,reply,microphone,close,setEffect};
+  return {start,reply,microphone,close,setEffect,startPK365,receivePK365,stopPK365};
 })();

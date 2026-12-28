@@ -1,6 +1,6 @@
 'use strict';
 // Each visit advertises a fresh public key. Only the selected peer can read the ICE/SDP.
-const KingRtc = (() => {
+function createKingDuo365(KingVoice,shared){
   let pc, pair, pub, remote, key, uid, peer, token, theirToken, audio, sender, track;
   let closed=false, wanted=false, generation=0, accepted=false, offered=false, audible=false;
   let queue=Promise.resolve(),meter,reading=false;
@@ -38,6 +38,11 @@ const KingRtc = (() => {
   function mute(){if(track){track.enabled=false;track.stop();track=null;}}
   async function capture(ticket){
     if(!sender||!wanted||track||ticket!==generation||closed)return;
+    if(shared){
+      const copy=shared.source();
+      if(!copy||closed||!wanted||ticket!==generation){if(copy)copy.stop();return;}
+      track=copy;await sender.replaceTrack(copy);return;
+    }
     let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{
       echoCancellation:true,autoGainControl:true,noiseSuppression:true}});}catch(error){if(closed||!wanted||ticket!==generation)return;throw error;}
     const t=stream.getAudioTracks()[0];
@@ -83,6 +88,7 @@ const KingRtc = (() => {
         };
         pc.ontrack=e=>{
           if(e.track.kind!=='audio'||audio)return;
+          if(shared)shared.incoming(e.track);
           audio=document.createElement('audio');audio.autoplay=true;audio.muted=!audible;
           audio.srcObject=new MediaStream([e.track]);document.body.appendChild(audio);audio.play().catch(fail);
         };
@@ -111,4 +117,5 @@ const KingRtc = (() => {
     if(audio){audio.pause();audio.srcObject=null;audio.remove();}
   }
   return {start,microphone,receive,hear,close};
-})();
+}
+const KingRtc=createKingDuo365(KingVoice);
