@@ -430,6 +430,8 @@ public class RoomGameActivity extends Activity {
             }
             return;
         }
+        boolean eventOnly363=PartyActivity.isPartyEvent363(requestedGame);
+        if(!eventOnly363){
         if("treasure".equals(type)&&"closed".equals(status)&&moderator){
             Button again=button("Treasure Hunt • Rematch");
             again.setOnClickListener(v->startRound("treasure"));controls.addView(again,new LinearLayout.LayoutParams(-1,dp(52)));
@@ -439,6 +441,7 @@ public class RoomGameActivity extends Activity {
         realBingo9980.setOnClickListener(v->openPartyBingo162());
         controls.addView(realBingo9980,new LinearLayout.LayoutParams(-1,dp(52)));
 
+        }
         Button ready=button("✅ Ready / Not Ready");ready.setOnClickListener(v->toggleReady750());controls.addView(ready,new LinearLayout.LayoutParams(-1,dp(50)));
         if(moderator&&"active".equals(status)){
             Button cancel9947=button("🚫 Cancel stuck round • no winner");
@@ -447,6 +450,7 @@ public class RoomGameActivity extends Activity {
             clp9947.setMargins(0,dp(6),0,dp(6));
             controls.addView(cancel9947,clp9947);
         }
+        if(!eventOnly363){
         Button ludo=button("🎲 Online Ludo • Party Room");ludo.setOnClickListener(v->openPartyLudo862());LinearLayout.LayoutParams ludoLp=new LinearLayout.LayoutParams(-1,dp(52));ludoLp.setMargins(0,dp(6),0,dp(4));controls.addView(ludo,ludoLp);
         Button carrom159=button("Carrom • Online Party Match");carrom159.setOnClickListener(v->openPartyCarrom162());controls.addView(carrom159,new LinearLayout.LayoutParams(-1,dp(52)));
         Button chess9917=button("♟ Live Chess • Two Party Players");
@@ -481,6 +485,7 @@ public class RoomGameActivity extends Activity {
             String[] n={"❌⭕ Tic Tac Toe","✊ RPS","🎲 Dice Duel","🔢 Pick Number","🪙 Coin Pick","🎡 Lucky Wheel","🎱 Live Bingo 5×5","🎰 Slot Clash","⚡ Reaction Tap","🃏 High / Low","🐑 Live Sheep Sprint","🦁 Crazy Zoo","🧠 Memory Duel","🁣 Domino Match","🐺 Werewolf","🕵 Spy Game","🎨 Draw & Guess","💎 Treasure Hunt"};String[] t={"ttt","rps","dice","number","coin","wheel","bingo","slot","reaction","highlow","sheep","zoo","memory","domino","werewolf","spy","draw","treasure"};
             for(int base=0;base<n.length;base+=3){LinearLayout row=new LinearLayout(this);for(int j=0;j<3&&base+j<n.length;j++){int i=base+j;final String gt=t[i];Button b=button(n[i]);KingTrim228.tile(b,i+8);b.setEnabled(!"active".equals(status));b.setOnClickListener(v->startRound(gt));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(76),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,lp);}controls.addView(row);}
             if(roundId>0&&!"active".equals(status)){LinearLayout rr=new LinearLayout(this);Button rem=button("↻ Rematch");rem.setOnClickListener(v->rematch750());rr.addView(rem,new LinearLayout.LayoutParams(0,dp(50),1));Button reset=button("Clear Ready");reset.setOnClickListener(v->clearReady750());LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(50),1);rp.setMargins(dp(6),0,0,0);rr.addView(reset,rp);controls.addView(rr);}
+        }
         }
         if(roundId>0&&"active".equals(status)){
             if("ttt".equals(type)){tttControls864();}

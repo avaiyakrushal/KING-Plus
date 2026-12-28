@@ -219,7 +219,19 @@ assert '"Room Battle","Vote"}' in plus_sheet
 assert plus_sheet.count('label->runPlayCenter(label)') == 1
 assert 'if("Vote".equals(label)){votePanel();return;}' in party
 assert 'if("Chess".equals(label)||"Ludo".equals(label)||"Carrom".equals(label)||"Diamond Hunt".equals(label)){openRoomGames740(label);return;}' in party
-assert 'new Intent(this,RoomGameActivity.class)' not in party
+# Only the four explicit room events can open the shared multiplayer activity.
+event_route=party.split('private void openRoomGames740(String requestedGame10100)',1)[1].split('private String partyLudoCode862',1)[0]
+assert party.count('new Intent(this,RoomGameActivity.class)') == 1
+assert 'if(isPartyEvent363(requestedGame10100)){' in event_route
+event_only=event_route.split('if(isPartyEvent363(requestedGame10100)){',1)[1].split('}',1)[0]
+assert 'new Intent(this,RoomGameActivity.class)' in event_only
+assert '.putExtra("requestedGame",requestedGame10100)' in event_only and '.putExtra("roomId",roomId)' in event_only
+allowed363=event_route.split('static boolean isPartyEvent363(String title){',1)[1].split('}',1)[0]
+assert ''.join(allowed363.split()) == 'return"SlotClash".equals(title)||"CrazyZoo".equals(title)||"LiveSheepSprint".equals(title)||"TreasureHunt".equals(title);'
+for name in ['chess','carrom','ludo','Diamond Hunt']:
+    assert '"'+name+'".equalsIgnoreCase(requestedGame10100)' in event_route.split('if(isPartyEvent363',1)[0]
+assert 'if(!eventOnly363)' in (java/'RoomGameActivity.java').read_text()
+assert '"Templates","Events","Games","Privileges"' in templates347
 assert 'new Intent(this,KingOnlineCarrom162Activity.class)' in party
 assert 'new Intent(this,OnlineLudoActivity.class)' in party
 assert 'new Intent(this,KingLiveChessActivity.class)' in party
