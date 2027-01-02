@@ -307,7 +307,7 @@ jobs:
 
 
   unsigned-release:
-    if: github.event_name == 'push' && endsWith(github.event.head_commit.message, '[offline-release]')
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[offline-release]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -329,19 +329,19 @@ jobs:
         with:
           name: Offline-release
           path: offline/
-          retention-days: 2
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: Unsigned-bundle
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 2
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: Source-archive
           path: KING-Plus-Source.zip
           compression-level: 0
-          retention-days: 2
+          retention-days: 14
 
   check-signing:
     if: github.event_name == 'push' && (endsWith(github.event.head_commit.message, '[signed-apk]') || contains(github.event.head_commit.message, '[private-sign]'))
