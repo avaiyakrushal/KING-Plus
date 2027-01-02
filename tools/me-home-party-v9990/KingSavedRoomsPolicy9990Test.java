@@ -12,6 +12,13 @@ public final class KingSavedRoomsPolicy9990Test {
   saved=KingSavedRoomsPolicy9990.change(saved,"room1","Music",300,true);
   ok(KingSavedRoomsPolicy9990.rows(saved,true).isEmpty(),"unfavorite");
   ok(KingSavedRoomsPolicy9990.rows(saved,false).size()==1,"unfavorite preserves recent");
+  saved=KingSavedRoomsPolicy9990.setFavorite(saved,"room1","Music",true);
+  saved=KingSavedRoomsPolicy9990.setFavorite(saved,"room1","Music",true);
+  ok(KingSavedRoomsPolicy9990.rows(saved,true).size()==1,"repeat explicit save stays favorited");
+  saved=KingSavedRoomsPolicy9990.setFavorite(saved,"room1","Music",false);
+  saved=KingSavedRoomsPolicy9990.setFavorite(saved,"room1","Music",false);
+  ok(KingSavedRoomsPolicy9990.rows(saved,true).isEmpty(),"repeat explicit removal stays removed");
+  ok(KingSavedRoomsPolicy9990.rows(saved,false).get(0).visited==200,"Home favorite preserves recency");
   for(int i=0;i<110;i++)saved=KingSavedRoomsPolicy9990.change(saved,"room"+i,"Room "+i,1000+i,false);
   ok(saved.size()==40,"recent bounded");
   ok(KingSavedRoomsPolicy9990.rows(saved,false).get(0).id.equals("room109"),"newest first");

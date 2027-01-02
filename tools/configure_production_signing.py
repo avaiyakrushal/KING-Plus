@@ -24,7 +24,7 @@ if 'signingConfigs.releaseUpload' not in gradle:
     gradle = gradle.replace('    defaultConfig {', block + '    defaultConfig {', 1)
 
 gradle = gradle.replace(
-    '        release {\n            signingConfig signingConfigs.debug',
+    '        release {\n            signingConfig null',
     '        release {\n            signingConfig signingConfigs.releaseUpload',
     1,
 )

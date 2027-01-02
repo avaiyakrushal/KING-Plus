@@ -1,0 +1,9 @@
+<resources>
+    <!-- Keep the underlying Party STARTED while the foreground game owns the screen.
+         Its normal onStop still revokes capture when the app goes to background. -->
+    <style name="PartyBoard255" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">#21152F</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

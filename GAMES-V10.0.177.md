@@ -1,0 +1,8 @@
+# V10.0.177 — final action recovery and honest series settlement
+Continues V10.0.176, without replacing assets or creating a new project.
+
+- Spy, Werewolf (including Night/Day) and Draw & Guess recover a lost final action response from the finished round's existing private view without modifying results. Replays from prior round IDs, cancelled rounds, outsiders and unplayed guesses remain blocked. No new scoring after completion.
+- Nine five-round mini games distinguish a zero-point draw, a tie for highest points, and an outright winner. The scoring itself is unchanged.
+- Local checks executed: 255/255 Node backend tests (four added), Java Ludo 40 complete simulated games, Domino 200 complete simulated games, 20 routes and 13 aliases, 8 feedback checks, 4 result formatter assertions, server/client dice vectors and production smoke check. All 129 asset files match the preceding archive byte for byte.
+- GitHub PR #181 still reports head 52d9d3ee302d54e47d6d653d77130e4ec72bf05e and successful run 48257760472 (#264); that run does not establish this version's APK status. Direct Git transport failed DNS. No push, Firebase deployment, Android build, emulator or physical two-device tests performed. This is not a production release.
+- Next release gate: safely reconcile this source snapshot with the existing branch work/king-bolohi-parity-start, run existing Android verification workflow including Firebase emulator tests, resolve any failures, deploy verified Firebase rules/functions to the authorized project, test all 20 games on two authenticated devices including rematch, disconnect/reconnect, sounds, animations and Party Room entry/exit. No production signing or backend deployment should occur from an unverified snapshot.

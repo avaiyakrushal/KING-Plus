@@ -1,0 +1,24 @@
+name: Verify Test Lab principal
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/testlab-principal.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Compare configured principal without printing credentials
+        run: |
+          python3 - <<'PY'
+          import json,os
+          with open(os.environ['GOOGLE_APPLICATION_CREDENTIALS']) as f:
+              account=json.load(f)['client_email']
+          print('Admin SDK account matches:', account=='firebase-adminsdk-fbsvc@king-plus-2f365.iam.gserviceaccount.com')
+          PY
+      - run: gcloud firebase test android models list --project king-plus-2f365 --filter="form=PHYSICAL" --limit=3 --quiet

@@ -23,11 +23,11 @@ const make=(db,linkStatus='PAID',opts={})=>{
   return createCashfreeRechargeService({db,provider,stamp:()=>1234,isBanned:async()=>false,enabled:true,mode:'sandbox'});
 };
 const setup=()=>{
-  const db=dbMock();db.docs.set('cashfree_recharge_catalog/king_coins_100',{active:true,currency:'INR',amountPaise:5000});return db;
+  const db=dbMock();db.docs.set('cashfree_recharge_catalog/king_coins_100',{active:true,currency:'INR',amountPaise:1000});return db;
 };
 test('catalog amounts cannot come from Android',async()=>{
   const db=setup(),s=make(db);const c=await s.catalog({uid:'alice'});
-  assert.equal(c.packs[0].amountPaise,5000);assert.equal(c.packs[0].diamonds,100);
+  assert.equal(c.packs[0].amountPaise,1000);assert.equal(c.packs[0].diamonds,100);
   assert.equal(validatePack('king_coins_100',{active:true,currency:'INR',amountPaise:0}),null);
   assert.equal(validatePack('king_coins_100',{active:true,currency:'INR',amountPaise:10.25}),null);
 });
@@ -51,7 +51,7 @@ test('verified full INR amount exact with paid, no partial',()=>{
 test('paid link credits wallet once, ties receipt to UID',async()=>{
   const db=setup(),s=make(db);
   const opened=await s.create({uid:'alice',productId:'king_coins_100',phone:'9876543210',amountPaise:100});
-  assert.equal(opened.amountPaise,5000);
+  assert.equal(opened.amountPaise,1000);
   assert.equal(db.docs.has('wallets/alice'),false);
   const result=await s.confirm({uid:'alice',orderId:opened.orderId});
   assert.equal(result.ok,true);assert.equal(result.diamonds,100);
@@ -88,7 +88,7 @@ test('gateway create timeout recovers same payment link and never double-creates
   const res=await s.create({uid:'alice',productId:'king_coins_100',phone:'9876543210'});
   assert.equal(provider.calls,1);
   assert.equal(db.docs.get('cashfree_recharge_orders/'+res.orderId).status,'pending');
-  assert.equal(res.amountPaise,5000);
+  assert.equal(res.amountPaise,1000);
 });
 
 test('gateway timeout with unknown ACK retains recoverable order for paid confirmation',async()=>{
@@ -323,4 +323,25 @@ test('resume cannot claim expiry when another worker credited order',async()=>{
   const stale=make(db,'EXPIRED',{link_amount_paid:0});
   const result=await stale.resume({uid:'alice',orderId:order.orderId});
   assert.equal(result.ok,true);assert.equal(result.status,'credited');
+});
+
+test('nine price pairs credit only once and reject stale merchant prices',async()=>{
+  const rates=require('./diamond-rates.json');
+  assert.deepEqual(Object.values(rates),[1000,5900,11900,79900,159900,399900,799900,1499900,3499900]);
+  for(const [productId,amountPaise] of Object.entries(rates)){
+    const db=dbMock(),service=make(db),uid='buyer';
+    const key='cashfree_recharge_catalog/'+productId;
+    const row={active:true,currency:'INR',amountPaise};
+    db.docs.set(key,{...row,amountPaise:amountPaise+1});
+    assert.equal((await service.catalog({uid})).packs.length,0);
+    await assert.rejects(()=>service.create({uid,productId,phone:'9876543210'}));
+    db.docs.set(key,row);
+    const order=await service.create({uid,productId,phone:'9876543210'});
+    assert.equal(order.amountPaise,amountPaise);
+    const diamonds=Number(productId.split('_').pop());
+    assert.equal(order.diamonds,diamonds);
+    await service.confirm({uid,orderId:order.orderId});
+    await service.confirm({uid,orderId:order.orderId});
+    assert.equal(db.docs.get('wallets/buyer').coins,diamonds);
+  }
 });

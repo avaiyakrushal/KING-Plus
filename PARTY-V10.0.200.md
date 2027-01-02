@@ -1,0 +1,3 @@
+# V10.0.200 — Voice and reaction recovery
+
+Invalidates stale voice configuration requests on listener rebind. Speaker tap can retry configuration and connect listen-only if the same active foreground visit remains valid; microphone consent stays separate. Synchronizes speaker indicator and cancels pending listen request on tap/room change. Local reaction is recorded only once the overlay can render. Adds regression checks. No new paid service; private rooms still require a configured private RTC service. Android build, real two-phone audio/gift verification, Firebase deployment and exact visual comparison remain pending.

@@ -44,9 +44,38 @@ public final class KingChessRules {
   }
   public static boolean inCheck(String b,char turn){return b!=null&&b.length()==64&&check(b.toCharArray(),turn=='w');}
   public static Result play(String board,char turn,String rights,int ep,int from,int to){
-    return move(board,turn,rights,ep,from,to,true);
+    return play(board,turn,rights,ep,from,to,'Q');
   }
-  private static Result move(String board,char turn,String rights,int ep,int from,int to,boolean finish){
+  public static Result play(String board,char turn,String rights,int ep,int from,int to,char promotion){
+    if("QRBN".indexOf(promotion)<0)throw new IllegalArgumentException("Invalid promotion");
+    return move(board,turn,rights,ep,from,to,true,promotion);
+  }
+  static boolean legal(String board,char turn,String rights,int ep,int from,int to){
+    try{move(board,turn,rights,ep,from,to,false,'Q');return true;}
+    catch(IllegalArgumentException bad){return false;}
+  }
+  static boolean dead(String b){
+    int knights=0,bishops=0,shade=-1;
+    for(int i=0;i<64;i++){
+      char p=Character.toLowerCase(b.charAt(i));
+      if(p=='k'||p=='.')continue;
+      if(p=='n'){knights++;continue;}
+      if(p!='b')return false;
+      int color=(row(i)+col(i))%2;
+      if(shade!=-1&&color!=shade)return false;
+      shade=color;bishops++;
+    }
+    return knights==0||(knights==1&&bishops==0);
+  }
+  static String key(String b,char side,String rights,int ep){
+    int usable=-1;
+    if(ep>=0)for(int delta:new int[]{-1,1}){
+      int src=ep+(side=='w'?8:-8)+delta;
+      if(src>=0&&src<64&&b.charAt(src)==(side=='w'?'P':'p')&&legal(b,side,rights,ep,src,ep))usable=ep;
+    }
+    return b+side+rights+"/"+usable;
+  }
+  private static Result move(String board,char turn,String rights,int ep,int from,int to,boolean finish,char promotion){
     if(board==null||board.length()!=64||from<0||from>=64||to<0||to>=64||turn!='w'&&turn!='b')
       throw new IllegalArgumentException("Invalid chess board or move");
     if(rights==null)rights="";
@@ -73,7 +102,7 @@ public final class KingChessRules {
     }else if(!shape(b,from,to,false))throw new IllegalArgumentException("Illegal piece move");
     b[from]='.';b[to]=p;
     if(passant)b[to-(w?-8:8)]='.';
-    if(kind=='p'&&row(to)==(w?0:7))b[to]=w?'Q':'q';
+    if(kind=='p'&&row(to)==(w?0:7))b[to]=w?promotion:Character.toLowerCase(promotion);
     if(check(b,w))throw new IllegalArgumentException("Your king would be in check");
     String r=rights;
     if(p=='K')r=r.replace("K","").replace("Q","");
@@ -85,13 +114,14 @@ public final class KingChessRules {
     int newEp=kind=='p'&&a==2?(from+to)/2:-1;char next=w?'b':'w';
     String status="active";
     if(finish&&!hasMove(new String(b),next,r,newEp))status=check(b,!w)?"checkmate":"stalemate";
+    else if(finish&&dead(new String(b)))status="dead position";
     return new Result(new String(b),r,newEp,next,status);
   }
   public static boolean hasMove(String b,char side,String rights,int ep){
     if(b==null||b.length()!=64)return false;
     for(int from=0;from<64;from++){
       char p=b.charAt(from);if(p=='.'||white(p)!=(side=='w'))continue;
-      for(int to=0;to<64;to++)try{move(b,side,rights,ep,from,to,false);return true;}catch(IllegalArgumentException ignored){}
+      for(int to=0;to<64;to++)try{move(b,side,rights,ep,from,to,false,'Q');return true;}catch(IllegalArgumentException ignored){}
     }return false;
   }
   public static int square(String s){

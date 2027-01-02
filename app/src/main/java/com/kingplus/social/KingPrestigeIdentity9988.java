@@ -5,7 +5,7 @@ package com.kingplus.social;
  */
 public final class KingPrestigeIdentity9988 {
  private KingPrestigeIdentity9988(){}
- public static boolean validVip(int value){return value>=0 && value<=50;}
+ public static boolean validVip(int value){return value>=0 && value<=30;}
  public static boolean validRecharge(long n){return n>=0&&n<=9_000_000_000_000L;}
  public static boolean validNoble(int value){return value>=0&&value<=10;}
  public static boolean allowedVerifiedPublic(int vip,int noble,long total){
@@ -15,10 +15,10 @@ public final class KingPrestigeIdentity9988 {
     return verified&&validVip(tier)?"Verified VIP "+tier:"VIP unavailable — not verified";
  }
  public static String nobleLabel(boolean verified,int noble){
-    return verified&&validNoble(noble)?"Verified Noble "+noble:"Noble preview only — no verified privilege";
+    return verified&&validNoble(noble)?"Verified SVIP "+noble:"SVIP unavailable — no verified privilege";
  }
  public static int noblePreviewForVip(int vip){
-    return validVip(vip)?Math.min(10,vip/5):0;
+    return validVip(vip)?Math.min(10,vip/3):0;
  }
  public static boolean canClientAwardPrestige(){return false;}
 }

@@ -1,0 +1,41 @@
+name: KING 247 scoped release
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: [.github/workflows/king247-rules.yml, tools/release247.cjs]
+permissions:
+  contents: read
+jobs:
+  release:
+    if: contains(github.event.head_commit.message, '[scoped247]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Prepare reviewed production changes
+        working-directory: functions
+        run: node ../tools/release247.cjs prepare
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix tests/firestore
+      - name: Exercise merged production rules locally
+        run: |
+          cp firestore.rules /tmp/source247.rules
+          cp /tmp/candidate247.rules firestore.rules
+          ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/scoped247.test.mjs"
+          mv /tmp/source247.rules firestore.rules
+      - name: Recheck live baseline and publish tested rules
+        working-directory: functions
+        run: node ../tools/release247.cjs apply
+      - name: Release only CP, style shop and cosmetic rewards
+        if: contains(github.event.head_commit.message, '[functions247]')
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:cp236,functions:cosmeticRewards237,functions:buyVipIdentity --non-interactive

@@ -39,6 +39,9 @@ public final class KingProfileVideos10087Activity extends Activity {
     private LinearLayout rows;
     private TextView status;
     private boolean uploading;
+    private int videoLimit=40;
+    private int listGeneration;
+    private final java.util.concurrent.ExecutorService mediaReader=java.util.concurrent.Executors.newSingleThreadExecutor();
 
     private int dp(int value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
     private TextView label(String value,int size,int color,boolean bold){
@@ -59,9 +62,18 @@ public final class KingProfileVideos10087Activity extends Activity {
         page.addView(label("Upload videos to your KING Plus profile. Signed-in devices can see this account's videos. Maximum 10 MB each.",13,0xffc9c3d4,false));
         Button add=new Button(this);add.setText("＋ Upload Video");add.setOnClickListener(v->pickVideo());page.addView(add);
         status=label("",13,0xffc9c3d4,false);page.addView(status);
-        rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);page.addView(rows,new LinearLayout.LayoutParams(-1,-2));
+        rows=new LinearLayout(this);rows.setOrientation(LinearLayout.VERTICAL);
+        android.widget.ScrollView list=new android.widget.ScrollView(this);
+        list.addView(rows);
+        page.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         Button done=new Button(this);done.setText("Back");done.setOnClickListener(v->finish());page.addView(done);
         setContentView(page);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(page,(view,insets)->{
+            androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                |androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left+dp(14),bars.top+dp(10),bars.right+dp(14),bars.bottom+dp(12));
+            return insets;
+        });
         if(ownerUid.isEmpty()){
             status.setText("Sign in to manage cloud profile videos.");
             add.setEnabled(false);
@@ -75,15 +87,17 @@ public final class KingProfileVideos10087Activity extends Activity {
         pickerUid=ownerUid;
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("video/*");intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(intent,PICK_VIDEO);
+        try{startActivityForResult(intent,PICK_VIDEO);}
+        catch(android.content.ActivityNotFoundException|SecurityException error){
+            pickerUid="";toast("A video picker is unavailable.");
+        }
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode!=PICK_VIDEO||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
-        try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
-        catch(Exception e){toast("Video permission was not granted");return;}
+        if(!"content".equals(uri.getScheme())){toast("Choose a video from the file picker");return;}
         FirebaseUser user=auth==null?null:auth.getCurrentUser();
         if(user==null||!ownerUid.equals(pickerUid)||!pickerUid.equals(user.getUid())){
             toast("Account changed. Choose the video again.");return;
@@ -107,12 +121,27 @@ public final class KingProfileVideos10087Activity extends Activity {
     private void upload(Uri uri,String uid){
         FirebaseUser user=auth==null?null:auth.getCurrentUser();
         if(user==null||!uid.equals(user.getUid())||db==null)return;
-        String mime=getContentResolver().getType(uri);
+        if(uploading)return;
+        uploading=true;
+        status.setText("Checking video…");
+        mediaReader.execute(()->{
+            String type;
+            try{type=getContentResolver().getType(uri);}catch(SecurityException e){type=null;}
+            final String mime=type;
+            long size=measureBytes(uri);
+            runOnUiThread(()->{
+                FirebaseUser current=auth.getCurrentUser();
+                if(isDestroyed()||isFinishing()||current==null||!uid.equals(current.getUid())){uploading=false;return;}
+                uploadChecked(uri,uid,mime,size);
+            });
+        });
+    }
+
+    private void uploadChecked(Uri uri,String uid,String mime,long size){
         if(mime==null||!mime.matches("video/[A-Za-z0-9.+-]+")){
-            toast("Choose a supported video file");return;
+            uploading=false;status.setText("Choose a supported video file.");return;
         }
-        long size=measureBytes(uri);
-        if(size<=0||size>MAX_BYTES){toast("Choose a video no larger than 10 MB");return;}
+        if(size<=0||size>MAX_BYTES){uploading=false;status.setText("Choose a readable video no larger than 10 MB.");return;}
         String id=UUID.randomUUID().toString();
         String path="chat_media/"+uid+"/profile_videos/"+id;
         StorageReference ref=FirebaseStorage.getInstance().getReference().child(path);
@@ -146,18 +175,26 @@ public final class KingProfileVideos10087Activity extends Activity {
 
     private void renderVideos(){
         if(videosListener!=null){videosListener.remove();videosListener=null;}
-        rows.removeAllViews();status.setText("Loading your account videos…");
+        final int generation=++listGeneration;
+        rows.removeAllViews();status.setOnClickListener(null);status.setText("Loading your account videos…");
         videosListener=db.collection("public_profiles").document(ownerUid).collection("videos")
-            .orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(40)
+            .orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(videoLimit+1)
             .addSnapshotListener((snapshot,error)->{
                 FirebaseUser user=auth==null?null:auth.getCurrentUser();
-                if(isFinishing()||isDestroyed()||user==null||!ownerUid.equals(user.getUid()))return;
+                if(generation!=listGeneration||isFinishing()||isDestroyed()||user==null||!ownerUid.equals(user.getUid()))return;
                 if(error!=null||snapshot==null){status.setText("Cloud videos unavailable • tap to retry");
                     status.setOnClickListener(v->renderVideos());return;}
                 rows.removeAllViews();
                 if(snapshot.isEmpty()){status.setText("No uploaded profile videos yet.");return;}
-                status.setText(snapshot.size()+" account videos • synced live");
-                for(DocumentSnapshot doc:snapshot.getDocuments())addVideo(doc);
+                status.setOnClickListener(null);
+                int shown=Math.min(videoLimit,snapshot.size());
+                status.setText(shown+" account videos");
+                for(int i=0;i<shown;i++)addVideo(snapshot.getDocuments().get(i));
+                if(snapshot.size()>shown){
+                    Button more=new Button(this);more.setText("Show more videos");
+                    more.setOnClickListener(v->{videoLimit+=40;renderVideos();});
+                    rows.addView(more);
+                }
             });
     }
 
@@ -176,7 +213,7 @@ public final class KingProfileVideos10087Activity extends Activity {
         delete.setOnClickListener(v->{
             FirebaseUser user=auth==null?null:auth.getCurrentUser();
             if(user==null||!ownerUid.equals(user.getUid())||!ownerUid.equals(uid)
-                ||!path.equals("chat_media/"+ownerUid+"/profile_videos/"+id))return;
+                ||!("chat_media/"+ownerUid+"/profile_videos/"+id).equals(path))return;
             new AlertDialog.Builder(this).setTitle("Delete this profile video?")
                 .setMessage("It will be removed from your account on all devices.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{
@@ -185,7 +222,14 @@ public final class KingProfileVideos10087Activity extends Activity {
                     delete.setEnabled(false);
                     FirebaseStorage.getInstance().getReference().child(path).delete()
                         .continueWithTask(task->{
-                            if(!task.isSuccessful()){Exception e=task.getException();if(e!=null)throw e;throw new IllegalStateException("Storage delete failed");}
+                            if(!task.isSuccessful()){
+                                Exception e=task.getException();
+                                if(!(e instanceof com.google.firebase.storage.StorageException)
+                                    ||((com.google.firebase.storage.StorageException)e).getErrorCode()!=com.google.firebase.storage.StorageException.ERROR_OBJECT_NOT_FOUND){
+                                    if(e!=null)throw e;
+                                    throw new IllegalStateException("Storage delete failed");
+                                }
+                            }
                             return doc.getReference().delete();
                         }).addOnFailureListener(e->{if(!isFinishing()&&!isDestroyed()&&delete.getParent()!=null){
                             delete.setEnabled(true);toast("Video could not be deleted");}});
@@ -195,6 +239,7 @@ public final class KingProfileVideos10087Activity extends Activity {
 
     @Override protected void onDestroy(){
         if(videosListener!=null){videosListener.remove();videosListener=null;}
+        mediaReader.shutdownNow();
         super.onDestroy();
     }
 }

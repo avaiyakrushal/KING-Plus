@@ -132,15 +132,16 @@ public final class KingCrashWatch958 {
                     ? "\nActual signal: "+KingExitPolicy978.signalLabel(relevant.getStatus()) : "")
                 + "\nOS status code: " + relevant.getStatus()
                 + "\nInstalled KING Plus version: " + installedVersion
-                + "\nCrash time: " + formatter.format(new java.util.Date(relevant.getTimestamp()))
-                + "\nCrash timestamp (ms): " + relevant.getTimestamp()
+                + "\nExit time: " + formatter.format(new java.util.Date(relevant.getTimestamp()))
+                + "\nExit timestamp (ms): " + relevant.getTimestamp()
                 + "\nProcess PID: " + relevant.getPid()
                 + "\nLast screen: " + lastStage
                 + "\nJava heap on last screen: " + lastHeap
-                + "\nPSS: " + relevant.getPss() + " KB"
+                + "\nPSS: " + (relevant.getPss()>0?relevant.getPss()+" KB":"Not sampled")
                 + "\nRSS: " + relevant.getRss() + " KB"
                 + "\nAPK installed: " + formatter.format(new java.util.Date(installedAt))
-                + "\nA native crash does not identify the responsible library on its own.";
+                + (relevant.getReason()==ApplicationExitInfo.REASON_CRASH_NATIVE
+                    ?"\nA native crash does not identify the responsible library on its own.":"");
             String desc = relevant.getDescription();
             if (desc != null && !desc.trim().isEmpty())
                 report += "\nOS detail: " + desc.substring(0, Math.min(220, desc.length()));

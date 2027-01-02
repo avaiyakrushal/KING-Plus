@@ -25,6 +25,11 @@ public final class KingVoiceAndGift10065Test {
    receipt.put("balance",invalid);check(!KingGiftReply10065.confirmed(receipt,"alice","r-1"));
   }
   receipt.put("balance",0d);check(KingGiftReply10065.confirmed(receipt,"alice","r-1"));
+  receipt.put("balance",null);check(!KingGiftReply10065.confirmed(receipt,"alice","r-1"));
+  receipt.put("unlimited",true);check(KingGiftReply10065.confirmed(receipt,"alice","r-1"));
+  check(!KingGiftReply10065.confirmed(receipt,"bob","r-1"));
+  receipt.remove("balance");check(!KingGiftReply10065.confirmed(receipt,"alice","r-1"));
+  receipt.put("balance",123L);check(!KingGiftReply10065.confirmed(receipt,"alice","r-1"));
   check(KingGiftReply10065.giftId("alice","r-1").equals("gift_1beff2b010aa7d651881c6d7581710d8f4d47795bd8ad3d21ecf4d05d7e7c2d4"));
   System.out.println("PASS voice event scope/lifecycle and exact gift response receipt validation");
  }

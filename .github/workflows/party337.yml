@@ -1,0 +1,33 @@
+name: Verify profile and sync VIP 337
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: ['.github/workflows/party337.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: king-plus-vip337
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - run: node --check functions/v3.js && node --test functions/verified-vip337.test.js functions/play-purchase-service.test.js functions/cashfree-recharge-service.test.js
+      - name: Copy current rules for read-only verification
+        run: node tools/check-party337.cjs
+      - name: Check member arrival, profile visibility and VIP writes
+        run: ./tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/party337.mjs"
+      - name: Publish only the two new VIP sync functions
+        run: tests/firestore/node_modules/.bin/firebase deploy --project king-plus-2f365 --only functions:syncMyVip337,functions:walletVip337 --non-interactive

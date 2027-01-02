@@ -1,0 +1,221 @@
+{
+  "width": 480,
+  "height": 144,
+  "frameCount": 20,
+  "frameDelayMs": 140,
+  "transparent": true,
+  "usernameOverlay": "dynamic",
+  "effects": [
+    {
+      "vip": 1,
+      "name": "Royal Purple Crown",
+      "filename": "01.gif.b64",
+      "bytes": 177401,
+      "animationSource": "generated animation"
+    },
+    {
+      "vip": 2,
+      "name": "Silver Ice Wings",
+      "filename": "02.gif.b64",
+      "bytes": 317781,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 3,
+      "name": "Fire Wings",
+      "filename": "03.gif.b64",
+      "bytes": 363643,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 4,
+      "name": "Pink Heart",
+      "filename": "04.gif.b64",
+      "bytes": 289926,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 5,
+      "name": "Golden Lion",
+      "filename": "05.gif.b64",
+      "bytes": 382403,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 6,
+      "name": "Blue Dolphin",
+      "filename": "06.gif.b64",
+      "bytes": 346637,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 7,
+      "name": "Angel Wings",
+      "filename": "07.gif.b64",
+      "bytes": 306689,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 8,
+      "name": "Purple Crystal",
+      "filename": "08.gif.b64",
+      "bytes": 337658,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 9,
+      "name": "Emerald Leaves",
+      "filename": "09.gif.b64",
+      "bytes": 320243,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 10,
+      "name": "Golden Wings",
+      "filename": "10.gif.b64",
+      "bytes": 365803,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 11,
+      "name": "Cosmic Stars",
+      "filename": "11.gif.b64",
+      "bytes": 341107,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 12,
+      "name": "Cherry Blossom",
+      "filename": "12.gif.b64",
+      "bytes": 149021,
+      "animationSource": "generated animation"
+    },
+    {
+      "vip": 13,
+      "name": "Crystal Phoenix",
+      "filename": "13.gif.b64",
+      "bytes": 318297,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 14,
+      "name": "Sports Car",
+      "filename": "14.gif.b64",
+      "bytes": 288979,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 15,
+      "name": "Royal Flying Horse",
+      "filename": "15.gif.b64",
+      "bytes": 338242,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 16,
+      "name": "Golden Dragon",
+      "filename": "16.gif.b64",
+      "bytes": 388502,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 17,
+      "name": "Blue Butterfly",
+      "filename": "17.gif.b64",
+      "bytes": 287243,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 18,
+      "name": "Ice Crystal",
+      "filename": "18.gif.b64",
+      "bytes": 293657,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 19,
+      "name": "Moonlight",
+      "filename": "19.gif.b64",
+      "bytes": 274134,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 20,
+      "name": "Luxury Yacht",
+      "filename": "20.gif.b64",
+      "bytes": 308319,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 21,
+      "name": "Helicopter",
+      "filename": "21.gif.b64",
+      "bytes": 178463,
+      "animationSource": "generated animation"
+    },
+    {
+      "vip": 22,
+      "name": "Royal Love",
+      "filename": "22.gif.b64",
+      "bytes": 348384,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 23,
+      "name": "Royal Palace",
+      "filename": "23.gif.b64",
+      "bytes": 396227,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 24,
+      "name": "Crystal Lotus",
+      "filename": "24.gif.b64",
+      "bytes": 343673,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 25,
+      "name": "Fireworks",
+      "filename": "25.gif.b64",
+      "bytes": 385439,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 26,
+      "name": "Diamond Rain",
+      "filename": "26.gif.b64",
+      "bytes": 302517,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 27,
+      "name": "Golden Flame",
+      "filename": "27.gif.b64",
+      "bytes": 349270,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 28,
+      "name": "Royal Phoenix",
+      "filename": "28.gif.b64",
+      "bytes": 348216,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 29,
+      "name": "Galaxy Universe",
+      "filename": "29.gif.b64",
+      "bytes": 303119,
+      "animationSource": "reference artwork with animated light sweep"
+    },
+    {
+      "vip": 30,
+      "name": "Supreme Royal Emperor",
+      "filename": "30.gif.b64",
+      "bytes": 457744,
+      "animationSource": "reference artwork with animated light sweep"
+    }
+  ],
+  "style": "Premium reference artwork"
+}

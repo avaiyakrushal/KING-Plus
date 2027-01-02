@@ -1,0 +1,141 @@
+name: KING Plus launch checks
+on:
+  push:
+    branches: [work/king-bolohi-parity-start]
+    paths: [.github/workflows/launch-checks.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  services:
+    if: github.ref == 'refs/heads/work/king-bolohi-parity-start'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Read only Firebase registration and voice availability
+        run: |
+          python3 -I - <<'PY'
+          import json, subprocess, urllib.request, urllib.error
+          token=subprocess.check_output(['gcloud','auth','print-access-token'],text=True).strip()
+          project='king-plus-2f365'
+          def get(host,path):
+              req=urllib.request.Request('https://'+host+'.googleapis.com/'+path,headers={'Authorization':'Bearer '+token})
+              try:
+                  with urllib.request.urlopen(req,timeout=25) as r: return json.load(r)
+              except urllib.error.HTTPError as e:
+                  print(host,'HTTP',e.code)
+                  problem=json.load(e).get('error',{})
+                  for info in problem.get('details',[]):
+                      if info.get('reason') in ('IAM_PERMISSION_DENIED','SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT'):
+                          print('Configuration check:',info['reason'],info.get('metadata',{}).get('permission',''))
+                  return {}
+          cfg=json.load(open('app/google-services.json'))
+          info=next(c['client_info'] for c in cfg['client'] if c['client_info']['android_client_info']['package_name']=='com.kingplus.social')
+          app=info['mobilesdk_app_id']
+          data=get('firebase','v1beta1/projects/'+project+'/androidApps/'+app+'/sha')
+          if 'certificates' in data:
+              registered={x['shaHash'].replace(':','').lower() for x in data['certificates']}
+              print('APK SHA1 registered:', '200e2f71517c5df4400a7fdfb35c59534e7e5fff' in registered)
+              print('APK SHA256 registered:', '7252744096b3f13612e2f534c2989eec7d0690c234fd2de41faec9f409510c6e' in registered)
+          import base64
+          fresh=get('firebase','v1beta1/projects/'+project+'/androidApps/'+app+'/config')
+          if 'configFileContents' in fresh:
+              clients=json.loads(base64.b64decode(fresh['configFileContents']))['client']
+              oauth=next(c for c in clients if c['client_info']['mobilesdk_app_id']==app).get('oauth_client',[])
+              print('Matching Android OAuth registration:',any(o.get('android_info',{}).get('certificate_hash','').lower()=='200e2f71517c5df4400a7fdfb35c59534e7e5fff' for o in oauth))
+              bundled=next(c for c in cfg['client'] if c['client_info']['mobilesdk_app_id']==app).get('oauth_client',[])
+              print('Current web client bundled:',any(o.get('client_type')==3 and o in bundled for o in oauth))
+          voice=get('cloudfunctions','v2/projects/'+project+'/locations/us-central1/functions/partyVoice')
+          for key in ['CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET']:
+              meta=get('secretmanager','v1/projects/'+project+'/secrets/'+key)
+              print(key,'metadata visible:',bool(meta.get('name')))
+          if voice:
+              sc=voice.get('serviceConfig',{})
+              print('partyVoice active:',voice.get('state')=='ACTIVE')
+              for key in ['CLOUDFLARE_VOICE_ENABLED','CLOUDFLARE_ZERO_COST_VERIFIED']:
+                  print(key,sc.get('environmentVariables',{}).get(key,'false').lower()=='true')
+              print('Voice credentials bound:',{'CLOUDFLARE_SFU_APP_ID','CLOUDFLARE_SFU_APP_SECRET'} <= {x['key'] for x in sc.get('secretEnvironmentVariables',[])})
+          if 'certificates' not in data or 'configFileContents' not in fresh: raise SystemExit('Incomplete Firebase verification')
+          if not voice: raise SystemExit('Voice service deployment metadata unavailable')
+          PY
+      - name: Read physical device catalog without starting a paid run
+        if: always()
+        run: gcloud firebase test android models list --project king-plus-2f365 --filter="form=PHYSICAL" --limit=3 --quiet
+  voice-probe:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[voice-probe340]')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Firebase Admin
+        run: npm ci --ignore-scripts --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+      - name: Verify voice with a temporary unprivileged account
+        working-directory: functions
+        run: |
+          node <<'JS'
+          const {initializeApp,cert}=require("firebase-admin/app");
+          const {getAuth}=require("firebase-admin/auth");
+          const fs=require('node:fs');
+          const creds=JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS));
+          if(creds.project_id!=='king-plus-2f365')throw Error('Wrong project');
+          const auth=getAuth(initializeApp({credential:cert(creds)}));
+          const uid='voiceQA_'+require('node:crypto').randomUUID().replaceAll('-','');
+          const key=require('../app/google-services.json').client.find(c=>c.client_info.android_client_info.package_name==='com.kingplus.social').api_key[0].current_key;
+          async function test(){
+            await auth.createUser({uid});
+            console.log('Temporary account created');
+            try{
+              const t=await auth.createCustomToken(uid);
+              const a=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,returnSecureToken:true}),signal:AbortSignal.timeout(20000)});
+              console.log('Temporary sign-in HTTP',a.status);
+              const user=await a.json();
+              if(!a.ok||!user.idToken)throw Error();
+              const verified=await auth.verifyIdToken(user.idToken);
+              if(verified.uid!==uid)throw Error();
+              console.log('Temporary user identity verified');
+              const r=await fetch('https://us-central1-king-plus-2f365.cloudfunctions.net/partyVoice',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.idToken},body:JSON.stringify({data:{action:'config'}}),signal:AbortSignal.timeout(45000)});
+              console.log('Voice HTTP',r.status);
+              if(r.status===404)console.error('::error::partyVoice unavailable at the Android client endpoint. Verify deployment in us-central1.');
+              if(!r.ok)throw Error();
+              const {result}=await r.json();
+              console.log('Voice enabled:',result.enabled===true);
+              console.log('Cloudflare provider:',result.provider==='cloudflare');
+              console.log('Provider flags pending:',String(result.message).includes('not activated'));
+              console.log('Provider credentials missing:',String(result.message).includes('credentials are missing'));
+              if(result.enabled!==true)process.exitCode=1;
+            }finally{
+              for(let n=0;n<3;n++){
+                try{await auth.deleteUser(uid);break}
+                catch(e){if(e.code==='auth/user-not-found')break;if(n===2)throw e}
+              }
+              await auth.getUser(uid).then(()=>{throw Error()},e=>{if(e.code!=='auth/user-not-found')throw e});
+              console.log('Account removal verified');
+            }
+          }
+          test().catch(e=>{console.error('Probe failed',String(e.code||'check failed').slice(0,55));process.exitCode=1});
+          JS
+  emulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions && npm ci --prefix tests/firestore
+      - run: |
+          for suite in cloudflare-voice-v10066 ludo-rules party-ludo-firestore carrom-party162 hunt312; do
+            tests/firestore/node_modules/.bin/firebase emulators:exec --only firestore --project demo-kingplus --config firebase-emulator.json "node tests/firestore/$suite.test.mjs"
+          done

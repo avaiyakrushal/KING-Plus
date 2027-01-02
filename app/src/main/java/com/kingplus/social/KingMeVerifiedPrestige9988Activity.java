@@ -14,11 +14,18 @@ import com.google.firebase.auth.FirebaseUser;
  * NO spend, no VIP/Noble grants, no paid entitlement from local activity.
  */
 public final class KingMeVerifiedPrestige9988Activity extends Activity {
+    private com.google.firebase.firestore.ListenerRegistration walletLive247;
+    @Override protected void onStop(){
+        if(walletLive247!=null)walletLive247.remove();
+        walletLive247=null;
+        super.onStop();
+    }
+
  private LinearLayout body;
  private FirebaseUser me;
  private int verifiedVip=0;
  private long rechargePoints=0;
- private boolean walletReady=false;
+ private boolean walletReady=false,ownerBadge335=false;
  private String message="Checking verified Wallet…";
  private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  private TextView text(String s,int z,int color){
@@ -27,19 +34,27 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  }
  private void button(String name,Runnable action){
   Button btn=new Button(this);btn.setAllCaps(false);btn.setText(name);
-  body.addView(btn,new LinearLayout.LayoutParams(-1,dp(55)));
+  btn.setMinHeight(dp(60));btn.setBackground(KingMeIcon349.card(dp(14),true));btn.setTextColor(Color.WHITE);
+  btn.setPadding(dp(12),dp(10),dp(12),dp(10));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+  lp.setMargins(0,dp(4),0,dp(4));body.addView(btn,lp);
   btn.setOnClickListener(v->action.run());
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);me=FirebaseAuth.getInstance().getCurrentUser();
-  render();refresh();
+  render();
+  if(me!=null)KingOwner335.watch(getWindow().getDecorView(),me.getUid(),verified->{
+    if(ownerBadge335!=verified){ownerBadge335=verified;render();}
+  });
  }
+ @Override protected void onStart(){super.onStart();refresh();}
  private void refresh(){
   final FirebaseUser now=FirebaseAuth.getInstance().getCurrentUser();
   if(now==null){walletReady=false;message="Sign in to see actual verified VIP.";render();return;}
   final String owner=now.getUid();
-  walletReady=false;message="Checking Wallet Server using your Firebase login…";render();
-  KingBackend976.fetchWallet(this,(wallet,error)->{
+  walletReady=false;message="Checking verified recharge…";render();
+  if(walletLive247!=null)walletLive247.remove();
+        walletLive247=KingBackend976.watchWallet(this,(wallet,error)->{
    FirebaseUser current=FirebaseAuth.getInstance().getCurrentUser();
    if(current==null||!owner.equals(current.getUid())||isFinishing()||isDestroyed())return;
    if(wallet!=null&&KingPrestigeIdentity9988.validVip(wallet.vipLevel)
@@ -56,35 +71,33 @@ public final class KingMeVerifiedPrestige9988Activity extends Activity {
  private void render(){
   ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff1d1731);
   body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-  body.setPadding(dp(14),dp(14),dp(14),dp(34));sc.addView(body);setContentView(sc);
-  TextView title=text("‹   KING Plus • Verified Prestige",23,0xffffdc80);
+  body.setPadding(dp(14),dp(14),dp(14),dp(34));sc.addView(body);
+  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sc,(view,insets)->{
+    androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()|androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+    view.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;
+  });setContentView(sc);
+  TextView title=text("‹   SVIP Center",23,0xffffdc80);
   title.setOnClickListener(v->finish());body.addView(title);
-  body.addView(text(message,14,0xffe0d7eb));
-  String vip=KingPrestigeIdentity9988.vipLabel(walletReady,verifiedVip);
+  body.addView(text(ownerBadge335?KingOwner335.LABEL:message,14,0xffe0d7eb));
+  String vip=ownerBadge335?"VIP 30":KingPrestigeIdentity9988.vipLabel(walletReady,verifiedVip);
   body.addView(text("💎  "+vip,20,Color.WHITE));
   if(walletReady)body.addView(text("Verified recharge total: "+rechargePoints+" points",14,0xffe5d8f2));
-  else body.addView(text("Your phone-local gifts and XP cannot be counted as paid VIP.",13,0xffffbb94));
-  int preview=walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
-  body.addView(text("♛  Noble tiers — PREVIEW ONLY",19,0xffffdc80));
-  body.addView(text("VIP-based suggested Noble tier: "+preview+"/10"+
-   "\nThis is NOT an active Noble benefit. A trusted Noble grant and production entitlement service are not configured.",
+  else if(!ownerBadge335)body.addView(text("Only verified recharges count toward VIP progress.",13,0xffffbb94));
+  int preview=ownerBadge335?10:walletReady?KingPrestigeIdentity9988.noblePreviewForVip(verifiedVip):0;
+  body.addView(text("♛  SVIP progression",19,0xffffdc80));
+  body.addView(text(ownerBadge335?"✦ SVIP 10 / 10  •  Owner":"Verified recharge-based SVIP tier: "+preview+"/10"+
+   "\nSVIP is calculated from verified VIP. Cosmetics are checked separately by the server.",
     14,Color.WHITE));
   for(int n=1;n<=10;n++){
-   int target=n*5;
-   body.addView(text("◇ Noble "+n+"  •  Tier preview at VIP "+target+
-      (walletReady&&verifiedVip>=target?"  •  eligibility only":"  •  not earned"),
-      13,0xffe2d9ee));
+   final int target=n*3;
+   button("SVIP "+n+" • "+KingTier249.royal[n]+"  ›\nVIP "+target+
+       (ownerBadge335?" • Included":walletReady&&verifiedVip>=target?" • Earned":" • Preview"),
+       ()->startActivity(new Intent(this,KingVipVisualActivity.class)
+           .putExtra("previewTier214",target).putExtra("svip249",true)));
   }
-  body.addView(text("🎭 Cosmetics and room privileges",18,0xffffdc80));
-  body.addView(text("Frames, entrances, VIP seats, paid gift unlocks and Noble special effects require a server-side verified entitlement. TEST level or Gift points do not activate them.",
-    13,Color.WHITE));
   button("↻ Refresh verified Wallet",this::refresh);
-  button("💎 Open original verified VIP tiers",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
-  button("💳 Verified Wallet Status",()->startActivity(new Intent(this,KingWallet976Activity.class)));
-  button("⭐ Activity Level (TEST only)",()->{
-   new android.app.AlertDialog.Builder(this).setTitle("Activity XP")
-      .setMessage("Local XP/Level reflects this phone's test activity and is NOT paid VIP or Noble. A production level service still needs server-side proof.")
-      .setPositiveButton("OK",null).show();
-  });
+  button("View VIP levels",()->startActivity(new Intent(this,KingVipVisualActivity.class)));
+  button("My Wallet",()->startActivity(new Intent(this,KingWalletVisualActivity.class)));
+  button("⭐ Activity level & check-in",()->startActivity(new Intent(this,KingDeepFlowActivity.class).putExtra("route","level_center")));
  }
 }

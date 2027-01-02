@@ -1,0 +1,57 @@
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -59,6 +59,28 @@
+             || (mode == 'family' && room.get('familyCode','') is string
+                 && room.get('familyCode','').size()>0 && familyMember(room.get('familyCode','')))
+             || (mode == 'follow' && followConnection9931(roomId)));
++    }
++    function hasPartyEmojiLevel(token) {
++      let xp = {'[live:100]':1300, '[live:101]':3800, '[live:102]':7500,
++        '[live:103]':15300, '[live:104]':22000, '[live:105]':34300,
++        '[live:106]':49300, '[live:107]':60800, '[live:108]':94800, '[live:109]':136300};
++      let checkin = /databases/$(database)/documents/king_daily_checkins/$(request.auth.uid);
++      return exists(checkin) && get(checkin).data.get('activityXp',0) >= xp[token];
++    }
++    function hasPartyEmojiVip(token) {
++      let required = {'[live:110]':500, '[live:111]':500, '[live:112]':1500,
++        '[live:113]':3500, '[live:114]':7000, '[live:115]':13000,
++        '[live:116]':22000, '[live:117]':36000, '[live:118]':56000, '[live:119]':10690000};
++      let wallet = /databases/$(database)/documents/wallets/$(request.auth.uid);
++      return exists(wallet) && get(wallet).data.get('rechargeDiamondsTotal',0) >= required[token];
++    }
++    function partyEmojiAllowed(token) {
++      return !token.matches('^\\[(live|sticker|king|ref):.*\\]$')
++        || token.matches('^\\[(live:(0|[1-9][0-9]?)|sticker:([0-5][0-9]|6[0-6])|ref:[0-5])\\]$')
++        || token.matches('^\\[live:(17[6-9]|18[0-7]|[23][0-9][0-9]|4[0-4][0-9]|45[0-3])\\]$')
++        || token.matches('^\\[king:(lion:[0-3]|dice:[1-6]|coin:[01]|666)\\]$')
++        || (token.matches('^\\[live:10[0-9]\\]$') && hasPartyEmojiLevel(token))
++        || (token.matches('^\\[live:11[0-9]\\]$') && hasPartyEmojiVip(token));
+     }
+     function roomMember(roomId) {
+       return signedIn()
+@@ -169,10 +191,12 @@
+         allow read: if roomAccess(roomId);
+         allow create: if roomAccess(roomId)
+           && roomMember(roomId)
++          && roomData(roomId).get('closed',false) != true
+           && request.resource.data.senderUid == request.auth.uid
+           && request.resource.data.text is string
+           && request.resource.data.text.size() > 0
+           && request.resource.data.text.size() <= 500
++          && partyEmojiAllowed(request.resource.data.text)
+           && (request.resource.data.get('type','') != 'gift'
+               || (request.resource.data.get('giftId','') == messageId
+                   && request.resource.data.get('giftValue',-1) == 0
+@@ -219,6 +243,12 @@
+           && request.resource.data.text is string
+           && request.resource.data.text.size() > 0
+           && request.resource.data.text.size() <= 300
++          && (request.resource.data.type != 'live_emoji'
++              || (roomMember(roomId) && roomData(roomId).get('closed',false) != true
++                  && request.resource.data.get('emoji','') == request.resource.data.text
++                  && request.resource.data.text.size() <= 200
++                  && request.resource.data.get('createdAt',null) == request.time
++                  && partyEmojiAllowed(request.resource.data.text)))
+           // Free gifting must target an actual live member, not any guessed UID.
+           && (request.resource.data.type != 'gift'
+               || (request.resource.data.get('freeGift',false) == true

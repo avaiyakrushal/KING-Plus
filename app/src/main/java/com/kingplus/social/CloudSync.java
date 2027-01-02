@@ -40,7 +40,9 @@ public final class CloudSync {
         profile.put("displayName", displayName);
         profile.put("uid", user.getUid());
         if (user.getEmail() != null) profile.put("email", user.getEmail());
-        if (user.getPhotoUrl() != null) profile.put("photoUrl", user.getPhotoUrl().toString());
+        String savedPhoto=prefs.getString("profile_photo_cloud","");
+        if(user.getUid().equals(prefs.getString("firebase_uid",""))&&KingProfileImages10068.isCloudPhoto195(savedPhoto))profile.put("photoUrl",savedPhoto);
+        else if (user.getPhotoUrl() != null) profile.put("photoUrl", user.getPhotoUrl().toString());
         profile.put("authProvider", "firebase");
         profile.put("bio", prefs.getString("bio", ""));
         profile.put("hometown", prefs.getString("hometown", ""));

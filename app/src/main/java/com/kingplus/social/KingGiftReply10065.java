@@ -17,7 +17,10 @@ public final class KingGiftReply10065 {
         if(!(raw instanceof Map)||uid==null||request==null)return false;
         Map<?,?> data=(Map<?,?>)raw;
         if(!Boolean.TRUE.equals(data.get("ok"))||!giftId(uid,request).equals(data.get("giftId")))return false;
-        Object value=data.get("balance");if(!(value instanceof Number))return false;
+        Object value=data.get("balance");
+        // Only a matching server receipt can confirm an unlimited-owner send.
+        if(Boolean.TRUE.equals(data.get("unlimited")))return data.containsKey("balance")&&value==null;
+        if(!(value instanceof Number))return false;
         double balance=((Number)value).doubleValue();
         return !Double.isNaN(balance)&&!Double.isInfinite(balance)&&balance>=0&&balance<=1000000000L&&balance==Math.floor(balance);
     }

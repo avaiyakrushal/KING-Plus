@@ -15,12 +15,12 @@ assert 'syncMyProgress700(after)' not in party
 assert 'm.put("xp",p.xp)' not in party
 assert 'Account Activity Level' in flow
 assert 'Account-synced level from verified Daily Check-ins only.' in flow
-assert 'Account Medals' in flow
-assert 'Only account-synced, server-confirmed Daily Check-in milestones appear here.' in flow
+assert 'boolean unlocked=medal.earned(claims,streak);' in flow
+assert 'db.collection("king_daily_checkins").document(uid).get(server)' in flow
 assert 'loadAccountProgress10095' in flow
 assert 'getHttpsCallable(\"getDailyCheckinStatus\")' in flow
 assert 'nextLevelXp' in flow
-assert 'Paid VIP cosmetics require verified server entitlement' in flow
+assert 'KingVipVisualActivity.class' in flow and 'KingMeVerifiedPrestige9988Activity.class' in flow
 assert 'Counts and records come from your signed-in account.' not in flow
 assert 'Account-scoped report receipts from the server' in flow
 

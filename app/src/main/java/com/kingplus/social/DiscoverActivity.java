@@ -69,6 +69,10 @@ public class DiscoverActivity extends Activity {
             chatScore=Math.max(0,in.getIntExtra("chatScore",0));
             eventScore=Math.max(0,in.getIntExtra("eventScore",0));
         }
+        String rank346=in==null?null:in.getStringExtra("rank346");
+        if("game".equals(rank346)){showRankingPage("Game ranking","gameScore");return;}
+        if("chat".equals(rank346)){showRankingPage("Chat ranking","chatScore");return;}
+        if("event".equals(rank346)){showRankingPage("Event ranking","eventScore");return;}
         publishStats();
         renderDiscover();
         if(!statsExplicit10024)loadDiscoverStats10030(me==null?null:me.getUid());
@@ -138,7 +142,7 @@ public class DiscoverActivity extends Activity {
         loadActivityRecommendations();
         sectionTitle("Game Master","More",()->showRankingPage("Game Master","gameScore"));
         loadTalentGrid("gameScore",false);
-        root.addView(bottomNav(),new LinearLayout.LayoutParams(-1,dp(72)));
+        root.addView(bottomNav(),new LinearLayout.LayoutParams(-1,-2));
         setSafe(root);
     }
 
@@ -151,9 +155,9 @@ public class DiscoverActivity extends Activity {
 
     private void addDiscoverEntrances940(){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        addDiscoverEntrance940(row,"🎤","Party","Live voice rooms",()->startActivity(new Intent(this,PartyActivity.class)));
-        addDiscoverEntrance940(row,"🎵","KTV","Sing & queue",()->startActivity(new Intent(this,PartyActivity.class)));
-        addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openRoot(this,1));
+        addDiscoverEntrance940(row,"🎤","Party","Live voice rooms",()->KingNav.openParty(this,new Intent(this,PartyActivity.class)));
+        addDiscoverEntrance940(row,"🎵","KTV","Sing & queue",()->KingNav.openParty(this,new Intent(this,PartyActivity.class)));
+        addDiscoverEntrance940(row,"🎮","Games","Games and multiplayer rooms",()->KingNav.openMainTab(this,1));
         addDiscoverEntrance940(row,"👑","Family","Family center",()->{Intent i=new Intent(this,CommunityHubActivity.class);i.putExtra("tab","Family");startActivity(i);});
         HorizontalScrollView strip=new HorizontalScrollView(this);strip.setHorizontalScrollBarEnabled(false);strip.setFillViewport(false);strip.addView(row);
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(112));rp.setMargins(0,dp(2),0,dp(8));content.addView(strip,rp);
@@ -184,7 +188,7 @@ public class DiscoverActivity extends Activity {
         if("Nearby".equals(activePeopleTab)&&nearbyCity10047().isEmpty()){
             TextView setup10048=emptyText("Set your Hometown in Me → Edit Profile to discover people nearby • tap to edit");
             setup10048.setOnClickListener(v->{if(!isFinishing()&&!isDestroyed())
-                KingNav.openRoot(this,4);});
+                KingNav.openRoot(this,5);});
             grid.addView(setup10048,new LinearLayout.LayoutParams(-1,dp(94)));
             return;
         }
@@ -399,6 +403,7 @@ public class DiscoverActivity extends Activity {
         String uid=p.getId(),name=nameOf(p);LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(5),dp(5),dp(5),dp(7));card.setBackground(KingRoyalTheme10021.card(this,16));
         android.widget.FrameLayout hero=new android.widget.FrameLayout(this);TextView fallback=tv(initial(name),40,Color.WHITE,true);fallback.setGravity(Gravity.CENTER);fallback.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffef9aa9,0xff7f5cf1}));hero.addView(fallback,new android.widget.FrameLayout.LayoutParams(-1,-1));String photo=p.getString("photoUrl");if(photo!=null&&!photo.trim().isEmpty()){android.widget.ImageView im=new android.widget.ImageView(this);im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);hero.addView(im,new android.widget.FrameLayout.LayoutParams(-1,-1));loadProfileImage940(im,fallback,photo);}card.addView(hero,new LinearLayout.LayoutParams(-1,dp(98)));
         TextView nm=tv(shortName(name),14,DARK,true);nm.setGravity(Gravity.CENTER_VERTICAL);nm.setSingleLine(true);card.addView(nm,new LinearLayout.LayoutParams(-1,dp(30)));TextView id=tv("KING ID "+issued10039(p),10,MUTED,false);card.addView(id,new LinearLayout.LayoutParams(-1,dp(22)));KingVipIdentityStyle.load(this,uid,nm,id);
+        TextView online344=tv("",11,DARK,true);online344.setGravity(Gravity.CENTER);online344.setBackground(bg(0xeeffffff,10));hero.addView(online344,new android.widget.FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END));KingPresence344.bind(online344,uid);
         TextView chat=tv("● Chat",12,0xff126d50,true);chat.setGravity(Gravity.CENTER);chat.setBackground(bg(0xffd9f7ea,12));chat.setOnClickListener(v->openDirectChat10022(uid,name));card.addView(chat,new LinearLayout.LayoutParams(-1,dp(32)));
         TextView follow=tv("＋ Follow",12,DARK,true);follow.setGravity(Gravity.CENTER);follow.setBackground(bg(YELLOW,10));card.addView(follow,new LinearLayout.LayoutParams(-1,dp(34)));bindFollow(uid,follow);
         card.setOnClickListener(v->openProfile(uid));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(246),1);cp.setMargins(dp(4),dp(4),dp(4),dp(4));row.addView(card,cp);
@@ -459,7 +464,7 @@ public class DiscoverActivity extends Activity {
     private TextView emptyText(String s){TextView t=tv(s,13,MUTED,false);t.setGravity(Gravity.CENTER);return t;}
 
     private void addSmallRankingRow(){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);TextView a=smallRankCard("🏆 Contribution Ranking");TextView b=smallRankCard("⭐ Charisma Ranking");a.setOnClickListener(v->showRankingPage("Game Master","gameScore"));b.setOnClickListener(v->showRankingPage("Chat Talent","chatScore"));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(2),0,dp(5),0);row.addView(a,p);p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(5),0,dp(2),0);row.addView(b,p);content.addView(row,new LinearLayout.LayoutParams(-1,dp(84)));
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);TextView a=smallRankCard("🏆 Game ranking");TextView b=smallRankCard("⭐ Chat ranking");a.setOnClickListener(v->showRankingPage("Game Master","gameScore"));b.setOnClickListener(v->showRankingPage("Chat Talent","chatScore"));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(2),0,dp(5),0);row.addView(a,p);p=new LinearLayout.LayoutParams(0,dp(76),1);p.setMargins(dp(5),0,dp(2),0);row.addView(b,p);content.addView(row,new LinearLayout.LayoutParams(-1,dp(84)));
     }
     private TextView smallRankCard(String s){TextView t=tv(s,13,DARK,true);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(14),0,dp(8),0);t.setBackground(KingRoyalTheme10021.card(this,14));return t;}
 
@@ -507,8 +512,8 @@ public class DiscoverActivity extends Activity {
     }
     private int activityColor(String c){int[] x={0xff8a5cf6,0xffef7d52,0xff3ba8e8,0xffe15d8f,0xff4bbd8a};return x[Math.abs(c.hashCode())%x.length];}
     private String activityEmoji(String c){if(c.toLowerCase(Locale.US).contains("music")||c.toLowerCase(Locale.US).contains("sing"))return "🎵";if(c.toLowerCase(Locale.US).contains("game"))return "🎮";if(c.toLowerCase(Locale.US).contains("event"))return "🎉";return "💬";}
-    private void openDirectRoom(DocumentSnapshot d){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);i.putExtra("directRoomId",d.getId());i.putExtra("directRoomName",safe(d.getString("name"),"Live Party"));i.putExtra("directOwnerUid",safe(d.getString("ownerUid"),""));i.putExtra("directOwnerName",safe(d.getString("ownerName"),"KING Host"));i.putExtra("directPrivate",Boolean.TRUE.equals(d.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(d.getBoolean("hasPassword")));startActivity(i);}
-    private void openActivityHall(){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);startActivity(i);}
+    private void openDirectRoom(DocumentSnapshot d){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);i.putExtra("directRoomId",d.getId());i.putExtra("directRoomName",safe(d.getString("name"),"Live Party"));i.putExtra("directOwnerUid",safe(d.getString("ownerUid"),""));i.putExtra("directOwnerName",safe(d.getString("ownerName"),"KING Host"));i.putExtra("directPrivate",Boolean.TRUE.equals(d.getBoolean("isPrivate")));i.putExtra("directPassword",Boolean.TRUE.equals(d.getBoolean("hasPassword")));KingNav.openParty(this,i);}
+    private void openActivityHall(){Intent i=new Intent(this,PartyActivity.class);i.putExtra("displayName",displayName);KingNav.openParty(this,i);}
 
     private void loadTalentGrid(String field,boolean chatMode){
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);content.addView(grid);
@@ -700,7 +705,7 @@ public class DiscoverActivity extends Activity {
     }
 
     private void showRankingPage(String title,String field){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfff7f7fa);LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);h.setPadding(dp(12),0,dp(12),0);TextView back=tv("‹",40,DARK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->renderDiscover());h.addView(back,new LinearLayout.LayoutParams(dp(52),dp(64)));h.addView(tv(title,27,DARK,true),new LinearLayout.LayoutParams(0,dp(64),1));root.addView(h);ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(8),dp(14),dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setSafe(root);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xfff7f7fa);LinearLayout h=new LinearLayout(this);h.setGravity(Gravity.CENTER_VERTICAL);h.setPadding(dp(12),0,dp(12),0);TextView back=tv("‹",40,DARK,false);back.setGravity(Gravity.CENTER);back.setOnClickListener(v->{if(getIntent()!=null&&getIntent().hasExtra("rank346"))finish();else renderDiscover();});h.addView(back,new LinearLayout.LayoutParams(dp(52),dp(64)));h.addView(tv(title,27,DARK,true),new LinearLayout.LayoutParams(0,dp(64),1));root.addView(h);ScrollView sv=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(14),dp(8),dp(14),dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setSafe(root);
         if(me==null||db==null){list.addView(emptyText("Sign in to view ranking"));return;}
         final String rankOwner10035=me.getUid();
         list.addView(emptyText("Loading verified KING rankings…"));
@@ -810,8 +815,7 @@ public class DiscoverActivity extends Activity {
     private String issued10039(DocumentSnapshot d){String x=KingPublicId9996.verified(d.getString("publicId"));return x==null?"Not issued":x;}
     private String followId(String a,String b){return a+"__"+b;}
 
-    private View bottomNav(){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setBackground(KingRoyalTheme10021.bottomNav(this));addNav(nav,"⌂\nParty",0);addNav(nav,"▣\nGame",1);addNav(nav,"◉\nDiscover",2);addNav(nav,"▢\nMessages",3);addNav(nav,"♙\nMe",4);return nav;}
-    private void addNav(LinearLayout nav,String label,int tab){TextView t=tv(label,11,tab==2?0xff111111:0xff8c8991,tab==2);t.setGravity(Gravity.CENTER);if(tab==2)t.setBackground(bg(0xffffec3a,28));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(64),1);p.setMargins(dp(5),dp(3),dp(5),dp(3));nav.addView(t,p);t.setOnClickListener(v->{if(tab!=2)KingNav.openRoot(this,tab);});}
+    private View bottomNav(){return KingNav.bottomArea(this,3,tab->{if(tab!=3)KingNav.openRoot(this,tab);});}
     @Override protected void onResume(){
         super.onResume();
         FirebaseUser current10024=FirebaseAuth.getInstance().getCurrentUser();

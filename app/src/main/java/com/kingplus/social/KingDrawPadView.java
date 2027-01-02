@@ -15,5 +15,5 @@ public class KingDrawPadView extends View {
     private float dp(int n){return n*getResources().getDisplayMetrics().density;}
     public void clear(){path.reset();invalidate();}
     @Override protected void onDraw(Canvas c){super.onDraw(c);c.drawPath(path,paint);}
-    @Override public boolean onTouchEvent(MotionEvent e){float x=e.getX(),y=e.getY();if(e.getAction()==MotionEvent.ACTION_DOWN){path.moveTo(x,y);invalidate();return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){path.lineTo(x,y);invalidate();return true;}return e.getAction()==MotionEvent.ACTION_UP||super.onTouchEvent(e);}
+    @Override public boolean onTouchEvent(MotionEvent e){if(!isEnabled())return false;float x=e.getX(),y=e.getY();if(e.getAction()==MotionEvent.ACTION_DOWN){path.moveTo(x,y);invalidate();return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){path.lineTo(x,y);invalidate();return true;}return e.getAction()==MotionEvent.ACTION_UP||super.onTouchEvent(e);}
 }

@@ -49,7 +49,9 @@ public final class KingGiftPurchase10064 {
         data.put("requestId",requestId);data.put("targetUid",target);
         data.put("giftName",gift+" x"+qty);data.put("cost",total);
         if(room!=null)data.put("roomId",room);
-        FirebaseFunctions.getInstance().getHttpsCallable(room==null?"sendGift":"sendRoomGift").call(data)
+        final boolean roomFilter=room!=null&&KingRoomGiftFilter.forGift(gift)!=null;
+        final String callable=room==null?"sendGift":roomFilter?"sendRoomFilterGift":"sendRoomGift";
+        FirebaseFunctions.getInstance().getHttpsCallable(callable).call(data)
             .addOnSuccessListener(result->{
                 ACTIVE.remove(uid);
                 Object raw=result.getData();
@@ -59,8 +61,10 @@ public final class KingGiftPurchase10064 {
                 if(current(screen,uid))done.onResult(ok,ok?"Gift confirmed • "+total+" Diamonds":"Gift not confirmed. Retry the same gift.");
             }).addOnFailureListener(error->{
                 ACTIVE.remove(uid);
+                boolean filterUnavailable=false;
                 if(error instanceof FirebaseFunctionsException){
                     FirebaseFunctionsException.Code code=((FirebaseFunctionsException)error).getCode();
+                    filterUnavailable=roomFilter&&code==FirebaseFunctionsException.Code.NOT_FOUND;
                     // These errors are returned before any transaction commit.
                     if(code==FirebaseFunctionsException.Code.INVALID_ARGUMENT||code==FirebaseFunctionsException.Code.PERMISSION_DENIED||
                        code==FirebaseFunctionsException.Code.FAILED_PRECONDITION||code==FirebaseFunctionsException.Code.UNAUTHENTICATED||
@@ -69,7 +73,8 @@ public final class KingGiftPurchase10064 {
                             journal.edit().remove(key).remove(key+"_payload").remove(key+"_label").commit();
                     }
                 }
-                if(current(screen,uid))done.onResult(false,"Gift confirmation: "+(error.getMessage()==null?"retry the same gift":error.getMessage()));
+                if(current(screen,uid))done.onResult(false,filterUnavailable?"Party filters are unavailable on this server.":
+                    "Gift confirmation: "+(error.getMessage()==null?"retry the same gift":error.getMessage()));
             });
     }
     private static boolean current(Activity screen,String uid){
