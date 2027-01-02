@@ -1062,12 +1062,28 @@ public class MeProfileNavigationTest {
             && ((android.widget.Switch)v).isChecked()==expected;
     }
 
+    // These fixtures switch accounts within a single emulator process. Stop the
+    // prior stream before writing the next account's initial public profile.
+    private static String freshProfileFixture367(FirebaseAuth auth) throws Exception {
+        if(!localProject())throw new IllegalStateException("Use only with emulators");
+        FirebaseFirestore db=FirebaseFirestore.getInstance();
+        Tasks.await(db.disableNetwork(),30,TimeUnit.SECONDS);
+        try{
+            com.google.firebase.auth.FirebaseUser account=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser();
+            assertNotNull(account);
+            assertNotNull(Tasks.await(account.getIdToken(false),30,TimeUnit.SECONDS).getToken());
+            return account.getUid();
+        }finally{
+            Tasks.await(db.enableNetwork(),30,TimeUnit.SECONDS);
+        }
+    }
+
     @Test public void mePreferencesSurviveReopenAndKeepOtherFields349() throws Exception {
         Assume.assumeTrue(localProject());
         FirebaseAuth auth=FirebaseAuth.getInstance();
         auth.signOut();
         try{
-            String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            String uid=freshProfileFixture367(auth);
             FirebaseFirestore db=FirebaseFirestore.getInstance();
             DocumentReference prefs=db.collection("king_me_preferences").document(uid);
             DocumentReference profile=db.collection("public_profiles").document(uid);
@@ -1400,12 +1416,12 @@ public class MeProfileNavigationTest {
         FirebaseFirestore db=FirebaseFirestore.getInstance();
         try{
             auth.signOut();
-            String peer=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            String peer=freshProfileFixture367(auth);
             HashMap<String,Object> data=new HashMap<>();
             data.put("uid",peer);data.put("displayName","Peer");data.put("publicId","483258");
             Tasks.await(db.collection("public_profiles").document(peer).set(data),30,TimeUnit.SECONDS);
             auth.signOut();
-            String own=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
+            String own=freshProfileFixture367(auth);
             data.put("uid",own);data.put("displayName","Sender");data.put("publicId","874529");
             DocumentReference profile=db.collection("public_profiles").document(own);
             Tasks.await(profile.set(data),30,TimeUnit.SECONDS);
