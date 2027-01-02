@@ -1062,20 +1062,25 @@ public class MeProfileNavigationTest {
             && ((android.widget.Switch)v).isChecked()==expected;
     }
 
-    // These fixtures switch accounts within a single emulator process. Stop the
-    // prior stream before writing the next account's initial public profile.
+    // Test data setup must commit under the intended identity before switching users.
+    // Use a server transaction rather than enqueueing an offline-capable write.
     private static String freshProfileFixture367(FirebaseAuth auth) throws Exception {
         if(!localProject())throw new IllegalStateException("Use only with emulators");
-        FirebaseFirestore db=FirebaseFirestore.getInstance();
-        Tasks.await(db.disableNetwork(),30,TimeUnit.SECONDS);
-        try{
-            com.google.firebase.auth.FirebaseUser account=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser();
-            assertNotNull(account);
-            assertNotNull(Tasks.await(account.getIdToken(false),30,TimeUnit.SECONDS).getToken());
-            return account.getUid();
-        }finally{
-            Tasks.await(db.enableNetwork(),30,TimeUnit.SECONDS);
-        }
+        com.google.firebase.auth.FirebaseUser account=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser();
+        assertNotNull(account);
+        assertNotNull(Tasks.await(account.getIdToken(false),30,TimeUnit.SECONDS).getToken());
+        return account.getUid();
+    }
+    private static void createFixtureProfile367(DocumentReference ref,HashMap<String,Object> fields) throws Exception {
+        if(!localProject())throw new IllegalStateException("Use only with emulators");
+        assertEquals(FirebaseAuth.getInstance().getCurrentUser().getUid(),ref.getId());
+        HashMap<String,Object> copy=new HashMap<>(fields);
+        Tasks.await(FirebaseFirestore.getInstance().runTransaction(tx->{
+            tx.set(ref,copy);
+            return true;
+        }),30,TimeUnit.SECONDS);
+        com.google.firebase.firestore.DocumentSnapshot saved=Tasks.await(ref.get(Source.SERVER),30,TimeUnit.SECONDS);
+        for(String field:copy.keySet())assertEquals(copy.get(field),saved.get(field));
     }
 
     @Test public void mePreferencesSurviveReopenAndKeepOtherFields349() throws Exception {
@@ -1089,7 +1094,7 @@ public class MeProfileNavigationTest {
             DocumentReference profile=db.collection("public_profiles").document(uid);
             HashMap<String,Object> base=new HashMap<>();
             base.put("uid",uid);base.put("displayName","Settings test");
-            Tasks.await(profile.set(base),30,TimeUnit.SECONDS);
+            createFixtureProfile367(profile,base);
             for(String page:new String[]{"privacy","notifications"}){
                 String[] keys=page.equals("privacy")?KingMePrivacyPolicy9984.PRIVACY:KingMePrivacyPolicy9984.NOTIFY;
                 Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingMePrivacy9984Activity.class).putExtra("page",page);
@@ -1419,12 +1424,12 @@ public class MeProfileNavigationTest {
             String peer=freshProfileFixture367(auth);
             HashMap<String,Object> data=new HashMap<>();
             data.put("uid",peer);data.put("displayName","Peer");data.put("publicId","483258");
-            Tasks.await(db.collection("public_profiles").document(peer).set(data),30,TimeUnit.SECONDS);
+            createFixtureProfile367(db.collection("public_profiles").document(peer),data);
             auth.signOut();
             String own=freshProfileFixture367(auth);
             data.put("uid",own);data.put("displayName","Sender");data.put("publicId","874529");
             DocumentReference profile=db.collection("public_profiles").document(own);
-            Tasks.await(profile.set(data),30,TimeUnit.SECONDS);
+            createFixtureProfile367(profile,data);
             Intent open=new Intent(ApplicationProvider.getApplicationContext(),SocialActivity.class)
                 .putExtra("initialSearch283","Find Peer on KING Plus • KING ID: 483258");
             DocumentReference edge=db.collection("follows").document(own+"__"+peer);
