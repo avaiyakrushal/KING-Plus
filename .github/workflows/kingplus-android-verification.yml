@@ -307,7 +307,7 @@ jobs:
 
 
   unsigned-release:
-    if: github.ref == 'refs/heads/work/king-bolohi-parity-start'
+    name: Verify unsigned release APK and AAB
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -329,13 +329,13 @@ jobs:
         with:
           name: Offline-release
           path: offline/
-          retention-days: 14
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Unsigned-bundle
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Source-archive
