@@ -106,10 +106,6 @@ public class MainActivity extends Activity {
     private boolean followingLoaded965,followersLoaded965;
 
     private GoogleSignInClient googleSignInClient;
-    private String phoneVerificationId;
-    private PhoneAuthProvider.ForceResendingToken phoneResendToken940;
-    private AlertDialog otpDialog940;
-    private boolean otpVerifyInFlight940;
     private boolean giftEffectsEnabled = true;
     private boolean muteAllSeats = false;
     private String selectedHomeCategory = "Hot";
@@ -403,8 +399,6 @@ public class MainActivity extends Activity {
         TextView hint=text("Choose how you'd like to sign in",12,0xffe1cfee,false);
         hint.setGravity(Gravity.CENTER);
         button("G  Continue with Google / Gmail",0xff2569db,this::googleLogin);
-        button("f  Facebook • setup required",0xff2452a8,
-              ()->socialProviderSetupRequired("Facebook"));
         button("📱  Continue with Mobile Number",0xffa72da7,this::mobileLogin);
         page=outer;
 
@@ -420,35 +414,29 @@ public class MainActivity extends Activity {
               }).show());
         outer.addView(terms,new LinearLayout.LayoutParams(-1,-2));
         TextView legal=new TextView(this);
-        legal.setText("Google sign-in ready • Mobile OTP and Facebook need secure provider setup.");
+        legal.setText("Use the same sign-in method to keep your profile and gifts.");
         legal.setTextColor(0xffc3b7de);legal.setTextSize(11);
         legal.setGravity(Gravity.CENTER);
         outer.addView(legal,new LinearLayout.LayoutParams(-1,-2));
     }
-    private void socialProviderSetupRequired(String provider) {
-        new AlertDialog.Builder(this).setTitle(provider + " sign-in")
-            .setMessage(provider + " login needs the provider App ID/secret and Firebase provider setup. No fake local login is used here.")
-            .setPositiveButton("OK", null).show();
-    }
     private void termsPrivacyPage() {
         screen = "terms";
-        base("Terms & Privacy", "KING Plus test build");
+        base("Terms & Privacy", "KING Plus community guidelines");
         text("Terms", 20, Color.WHITE, true);
         text("Use KING Plus respectfully. Do not post illegal, abusive, deceptive or harmful content. Test coins, gifts, ranks and rewards have no cash value.", 15, MUTED, false);
         text("Privacy", 20, Color.WHITE, true);
-        text("This test build stores local-mode chat and profile activity on this device. Firebase is used for enabled real-account cloud features.", 15, MUTED, false);
+        text("Your name, photo and room activity are visible to others. KING Plus uses Firebase for account, profile, message and transaction data. Microphone and camera access require your permission.", 15, MUTED, false);
+        text("Safety",18,Color.WHITE,true);
+        text("Child exploitation and abuse are prohibited. Hold a Party message to report it or block the sender. Use Me to request account deletion.",15,MUTED,false);
         button("Back to Login", PURPLE, this::login);
     }
     private void troubleLoginPage() {
         screen = "login_help";
         base("Trouble logging in?", "KING Plus sign-in help");
         text("Mobile OTP", 18, Color.WHITE, true);
-        text("Mobile OTP needs a configured low-cost Cloudflare Worker and approved SMS provider. It is not a free TEST OTP, and Firebase SMS/Blaze is not required.", 15, MUTED, false);
-        text("Google", 18, Color.WHITE, true);
-        text("Google error 10 means the APK signing SHA-1 is not registered for the Firebase/Google OAuth Android client.", 15, MUTED, false);
-        text("Facebook / WhatsApp OTP", 18, Color.WHITE, true);
-        text("Facebook needs Meta/Firebase provider setup. WhatsApp OTP needs an approved provider/backend.", 15, MUTED, false);
-        button("Run login diagnostics", CARD, this::authDiagnostics910);
+        text("Enter your Indian mobile number or include the international country code. Use the latest SMS code. Wait one minute before resending.",15,MUTED,false);
+        text("Google",18,Color.WHITE,true);
+        text("Choose the Google account you previously used for KING Plus. Check your connection and update Google Play services if sign-in fails.",15,MUTED,false);
         button("Back to Login", PURPLE, this::login);
     }
 
@@ -521,127 +509,125 @@ public class MainActivity extends Activity {
             restoreCanonicalGoogleProfile931(user, fallbackName, true);
         });
     }
-    private void mobileLogin() {
-        startActivity(new Intent(this,KingPhoneOtp975Activity.class));
+    AlertDialog phoneSheet367;
+    private long nextSms367;
+    private int smsGeneration367;
+    static String normalizePhone(String raw){
+        if(raw==null)return null;
+        String n=raw.replaceAll("[\\s()-]","");
+        if(n.matches("[6-9][0-9]{9}"))n="+91"+n;
+        if(n.startsWith("+91")&&!n.matches("[+]91[6-9][0-9]{9}"))return null;
+        return n.matches("[+][1-9][0-9]{7,14}")?n:null;
     }
-    private void showTestOtpDialog(String number) {
-        final EditText otp = new EditText(this);
-        otp.setHint("Test OTP: 123456");
-        otp.setSingleLine(true);
-        otp.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        new AlertDialog.Builder(this)
-            .setTitle("Verify • TEST MODE")
-            .setMessage("No SMS was sent. Use test OTP 123456 for " + number + ".")
-            .setView(otp)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Verify", (d,w) -> {
-                String code = otp.getText().toString().trim();
-                if (!"123456".equals(code)) {
-                    Toast.makeText(this, "Wrong test OTP. Use 123456", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                String shortNumber = number.length() > 4 ? "KING " + number.substring(number.length() - 4) : "KING User";
-                saveLocalSession(shortNumber, "Mobile Test");
-            }).show();
-    }
-    private String normalizePhone(String raw) {
-        if (raw == null) return null;
-        String n = raw.replaceAll("[\\s()-]", "");
-        if (n.matches("[0-9]{10}")) n = "+91" + n;
-        if (!n.matches("\\+[0-9]{10,15}")) return null;
-        return n;
-    }
-    private void sendRealOtp(String number) {
-        if (firebaseAuth == null || isFinishing() || isDestroyed()) {
-            showPhoneError("Firebase is unavailable. Check the app configuration and reopen the app.");
-            return;
+    private void mobileLogin(){
+        if(!ensureFirebaseReady()||isFinishing()||isDestroyed())return;
+        if(firebaseAuth.getCurrentUser()!=null){Toast.makeText(this,"Sign out before changing accounts",Toast.LENGTH_LONG).show();return;}
+        SharedPreferences config=getSharedPreferences("king_phone_otp_config",MODE_PRIVATE);
+        if(!config.getString("backend_url","").isEmpty()&&!config.getString("turnstile_site_key","").isEmpty()){
+            startActivity(new Intent(this,KingPhoneOtp975Activity.class));return;
         }
-        try {
-        PhoneAuthOptions options = PhoneAuthOptions.newBuilder(firebaseAuth)
-            .setPhoneNumber(number)
-            .setTimeout(60L, TimeUnit.SECONDS)
-            .setActivity(this)
-            .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                @Override public void onVerificationCompleted(PhoneAuthCredential credential) { signInWithPhoneCredential(credential, number); }
-                @Override public void onVerificationFailed(com.google.firebase.FirebaseException e) {
-                    showPhoneError(e.getLocalizedMessage());
-                }
-                @Override public void onCodeSent(String verificationId, PhoneAuthProvider.ForceResendingToken token) {
-                    phoneVerificationId = verificationId;
-                    phoneResendToken940 = token;
-                    Toast.makeText(MainActivity.this, "OTP sent", Toast.LENGTH_SHORT).show();
-                    if (!isFinishing() && !isDestroyed()) showOtpDialog(number);
-                }
-            }).build();
-        PhoneAuthProvider.verifyPhoneNumber(options);
-        } catch (RuntimeException e) {
-            showPhoneError(e.getLocalizedMessage());
+        if(phoneSheet367!=null&&phoneSheet367.isShowing())return;
+        new PhoneFlow367().open();
+    }
+    private final class PhoneFlow367 {
+        final EditText number=new EditText(MainActivity.this),code=new EditText(MainActivity.this);
+        final TextView status=new TextView(MainActivity.this);
+        final Button resend=new Button(MainActivity.this);
+        AlertDialog dialog;
+        Button submit;
+        int generation;
+        String phone,verification;
+        PhoneAuthProvider.ForceResendingToken token;
+        boolean sending,verifying;
+        boolean current(int ticket){
+            return ticket==smsGeneration367&&dialog==phoneSheet367&&dialog.isShowing()&&!isDestroyed()&&!isFinishing();
         }
-    }
-    private void showPhoneError(String reason) {
-        if (isFinishing() || isDestroyed()) return;
-        new AlertDialog.Builder(this).setTitle("Mobile OTP could not start")
-            .setMessage(reason == null || reason.trim().isEmpty() ? "Check Firebase Phone Authentication setup and try again." : reason)
-            .setPositiveButton("OK", null).show();
-    }
-    private void showOtpDialog(String number) {
-        if(otpDialog940!=null&&otpDialog940.isShowing())otpDialog940.dismiss();
-        final EditText otp = new EditText(this); otp.setHint("6-digit OTP"); otp.setSingleLine(true);otp.setMaxLines(1);
-        otp.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        otpDialog940=new AlertDialog.Builder(this).setTitle("Verify " + number).setMessage("Enter the 6-digit SMS OTP. You can resend if it does not arrive.")
-            .setView(otp).setNegativeButton("Cancel",(d,w)->{otpVerifyInFlight940=false;otpDialog940=null;})
-            .setNeutralButton("Resend OTP",null).setPositiveButton("Verify",null).create();
-        otpDialog940.setOnShowListener(x->{
-            Button verify=otpDialog940.getButton(AlertDialog.BUTTON_POSITIVE);
-            Button resend=otpDialog940.getButton(AlertDialog.BUTTON_NEUTRAL);
-            verify.setOnClickListener(v->{
-                if(otpVerifyInFlight940)return;
-                String code=otp.getText().toString().trim();
-                if(phoneVerificationId==null||!code.matches("[0-9]{6}")){otp.setError("Enter the 6-digit OTP");return;}
-                otpVerifyInFlight940=true;verify.setEnabled(false);verify.setText("Verifying…");
-                signInWithPhoneCredential(PhoneAuthProvider.getCredential(phoneVerificationId,code),number);
+        void open(){
+            LinearLayout fields=new LinearLayout(MainActivity.this);
+            fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(dp(22),dp(8),dp(22),0);
+            number.setInputType(InputType.TYPE_CLASS_PHONE);number.setHint("10 digits in India, or +country code");
+            number.setContentDescription("Mobile number");number.setTag("phone367");
+            code.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+            code.setSaveEnabled(false);code.setHint("6-digit SMS code");code.setTag("code367");
+            code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+            code.setVisibility(View.GONE);resend.setVisibility(View.GONE);resend.setAllCaps(false);
+            status.setText("Google will verify your number by SMS. Carrier charges may apply.");
+            status.setPadding(0,dp(8),0,dp(8));
+            fields.addView(number);fields.addView(code);fields.addView(status);fields.addView(resend);
+            dialog=new AlertDialog.Builder(MainActivity.this).setTitle("Mobile sign in").setView(fields)
+                .setPositiveButton("Send code",null).setNegativeButton("Cancel",null).create();
+            phoneSheet367=dialog;generation=++smsGeneration367;
+            dialog.setOnDismissListener(d->{if(phoneSheet367==dialog){++smsGeneration367;phoneSheet367=null;}});
+            dialog.show();submit=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            submit.setOnClickListener(v->{
+                if(sending||verifying)return;
+                if(verification==null){send(false);return;}
+                String digits=code.getText().toString();
+                if(!digits.matches("[0-9]{6}")){code.setError("Enter all 6 digits");return;}
+                signIn(PhoneAuthProvider.getCredential(verification,digits));
             });
-            resend.setOnClickListener(v->{if(!otpVerifyInFlight940)resendRealOtp940(number,resend);});
-        });
-        otpDialog940.setOnDismissListener(d->{if(otpDialog940!=null&&!otpVerifyInFlight940)otpDialog940=null;});
-        otpDialog940.show();
-    }
-    private void resendRealOtp940(String number,Button resend){
-        if(firebaseAuth==null||phoneResendToken940==null){Toast.makeText(this,"Resend is not ready yet",Toast.LENGTH_SHORT).show();return;}
-        resend.setEnabled(false);resend.setText("Sending…");
-        try{
-            PhoneAuthOptions options=PhoneAuthOptions.newBuilder(firebaseAuth).setPhoneNumber(number).setTimeout(60L,TimeUnit.SECONDS).setActivity(this)
-                .setForceResendingToken(phoneResendToken940)
-                .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks(){
-                    @Override public void onVerificationCompleted(PhoneAuthCredential credential){signInWithPhoneCredential(credential,number);}
-                    @Override public void onVerificationFailed(com.google.firebase.FirebaseException e){runOnUiThread(()->{resend.setEnabled(true);resend.setText("Resend OTP");showPhoneError(e.getLocalizedMessage());});}
-                    @Override public void onCodeSent(String verificationId,PhoneAuthProvider.ForceResendingToken token){phoneVerificationId=verificationId;phoneResendToken940=token;runOnUiThread(()->{resend.setEnabled(true);resend.setText("Resend OTP");Toast.makeText(MainActivity.this,"New OTP sent",Toast.LENGTH_SHORT).show();});}
-                }).build();
-            PhoneAuthProvider.verifyPhoneNumber(options);
-        }catch(RuntimeException e){resend.setEnabled(true);resend.setText("Resend OTP");showPhoneError(e.getLocalizedMessage());}
-    }
-    private void signInWithPhoneCredential(PhoneAuthCredential credential, String number) {
-        if(firebaseAuth==null){otpVerifyInFlight940=false;showPhoneError("Firebase Authentication is unavailable.");return;}
-        firebaseAuth.signInWithCredential(credential).addOnCompleteListener(this, task -> {
-            if (!task.isSuccessful()) {
-                otpVerifyInFlight940=false;
-                if(otpDialog940!=null&&otpDialog940.isShowing()){Button verify=otpDialog940.getButton(AlertDialog.BUTTON_POSITIVE);if(verify!=null){verify.setEnabled(true);verify.setText("Verify");}}
-                Toast.makeText(this, "OTP verification failed: " + (task.getException() == null ? "Invalid OTP" : task.getException().getMessage()), Toast.LENGTH_LONG).show();
-                return;
-            }
-            otpVerifyInFlight940=false;
-            if(otpDialog940!=null&&otpDialog940.isShowing())otpDialog940.dismiss();otpDialog940=null;
-            String shortNumber = number.length() > 4 ? "KING " + number.substring(number.length() - 4) : "KING User";
-            FirebaseUser phoneUser940=firebaseAuth.getCurrentUser();
-            if(phoneUser940!=null&&firestore!=null){
-                firestore.collection("public_profiles").document(phoneUser940.getUid()).get().addOnSuccessListener(doc->{
-                    if(!currentGoogleIdentity10045(phoneUser940))return;
-                    if(doc!=null&&doc.exists()){getPreferences(0).edit().putBoolean("profile_complete_"+phoneUser940.getUid(),true).apply();saveLocalSession(shortNumber,"Mobile");}
-                    else showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
-                }).addOnFailureListener(e->{if(currentGoogleIdentity10045(phoneUser940))saveLocalSession(shortNumber,"Mobile");});
-            }else if(phoneUser940!=null&&!getPreferences(0).getBoolean("profile_complete_"+phoneUser940.getUid(),false))showFirstProfileSetup940(phoneUser940,shortNumber,"",true);
-            else saveLocalSession(shortNumber,"Mobile");
-        });
+            resend.setOnClickListener(v->send(true));tick();
+        }
+        void tick(){
+            if(!current(generation))return;
+            long seconds=Math.max(0,(nextSms367-android.os.SystemClock.elapsedRealtime()+999)/1000);
+            resend.setEnabled(seconds==0&&!sending&&!verifying);
+            resend.setText(seconds==0?"Resend SMS":"Resend in "+seconds+" s");
+            submit.setEnabled(!sending&&!verifying&&(verification!=null||seconds==0));
+            submit.setText(verifying?"Verifying…":sending?"Sending…":verification!=null?"Verify":seconds>0?"Wait "+seconds+" s":"Send code");
+            status.removeCallbacks(ticker);status.postDelayed(ticker,500);
+        }
+        final Runnable ticker=this::tick;
+        void send(boolean again){
+            if(sending||verifying||android.os.SystemClock.elapsedRealtime()<nextSms367)return;
+            phone=normalizePhone(number.getText().toString());
+            if(phone==null){number.setError("Check the mobile number and country code");return;}
+            
+            number.setEnabled(false);sending=true;status.setText("Requesting verification…");
+            final int ticket=generation=++smsGeneration367;tick();
+            status.postDelayed(()->{if(current(ticket)&&sending&&!verifying)failed("Request timed out. Try again.");},75000);
+            try{
+                PhoneAuthOptions.Builder options=PhoneAuthOptions.newBuilder(firebaseAuth).setActivity(MainActivity.this)
+                    .setPhoneNumber(phone).setTimeout(60L,TimeUnit.SECONDS)
+                    .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks(){
+                        @Override public void onCodeSent(String id,PhoneAuthProvider.ForceResendingToken force){
+                            if(!current(ticket)||verifying)return;
+                            sending=false;verification=id;token=force;code.setText("");code.setVisibility(View.VISIBLE);
+                            resend.setVisibility(View.VISIBLE);nextSms367=android.os.SystemClock.elapsedRealtime()+60000;
+                            status.setText("Code sent to "+phone);code.requestFocus();tick();
+                        }
+                        @Override public void onVerificationCompleted(PhoneAuthCredential credential){
+                            if(current(ticket)&&!verifying)signIn(credential);
+                        }
+                        @Override public void onVerificationFailed(com.google.firebase.FirebaseException e){
+                            if(current(ticket)&&!verifying)failed(e instanceof com.google.firebase.FirebaseTooManyRequestsException?
+                                "Too many attempts. Please try later.":"SMS unavailable. Check your number or sign in with Google.");
+                        }
+                    });
+                if(again&&token!=null)options.setForceResendingToken(token);
+                PhoneAuthProvider.verifyPhoneNumber(options.build());
+            }catch(RuntimeException e){failed("SMS unavailable. Please retry or use Google.");}
+        }
+        void failed(String error){
+            generation=++smsGeneration367;sending=false;verifying=false;
+            number.setEnabled(verification==null);status.setText(error);tick();
+        }
+        void signIn(PhoneAuthCredential credential){
+            if(verifying||firebaseAuth.getCurrentUser()!=null)return;
+            int ticket=generation=++smsGeneration367;
+            sending=false;verifying=true;dialog.setCancelable(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+            status.setText("Verifying your number…");tick();
+            firebaseAuth.signInWithCredential(credential).addOnCompleteListener(task->{
+                if(!current(ticket))return;
+                dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                FirebaseUser signed=firebaseAuth.getCurrentUser();
+                if(!task.isSuccessful()||signed==null){
+                    failed("Could not verify. Check the code or request another SMS.");return;
+                }
+                dialog.dismiss();
+                restoreCanonicalGoogleProfile931(signed,"KING User",true);
+            });
+        }
     }
     private void showFirstProfileSetup940(FirebaseUser user,String suggestedName,String photoUrl,boolean navigateHome){
         if(user==null){if(navigateHome)home();return;}
@@ -666,7 +652,7 @@ public class MainActivity extends Activity {
 
         android.widget.Space flex940=new android.widget.Space(this);root.addView(flex940,new LinearLayout.LayoutParams(-1,0,1));
         TextView cont940=new TextView(this);cont940.setText("Continue");cont940.setTextSize(16);cont940.setTypeface(null,Typeface.BOLD);cont940.setTextColor(0xff171717);cont940.setGravity(Gravity.CENTER);cont940.setBackground(background(0xffffe500,10));
-        cont940.setOnClickListener(v->{if(!currentGoogleIdentity10045(user))return;String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)home();});
+        cont940.setOnClickListener(v->{if(!currentGoogleIdentity10045(user))return;String name=name940.getText().toString().trim();if(name.isEmpty()){name940.setError("Name required");return;}displayName=name;SharedPreferences.Editor ed=getPreferences(0).edit().putString("name",name).putString("gender",selectedGender940[0]).putString("firebase_uid",user.getUid()).putBoolean("profile_complete_"+user.getUid(),true);if(photoUrl!=null&&!photoUrl.trim().isEmpty())ed.putString("profile_photo_cloud",photoUrl.trim());ed.apply();syncPublicProfile();if(navigateHome)finishGoogleIdentity931(true,true);else home();});
         root.addView(cont940,new LinearLayout.LayoutParams(-1,dp(56)));setContentView(root);
     }
 
@@ -685,23 +671,6 @@ public class MainActivity extends Activity {
             StringBuilder out=new StringBuilder();for(String x:rows){if(out.length()>0)out.append("|||");out.append(x);}
             sec.edit().putString(historyKey,out.toString()).putLong("last_login_at",System.currentTimeMillis()).putString("last_provider",p).apply();
         }catch(Throwable e){KingStability.nonFatal(this,"login-history",e);}
-    }
-
-    private void saveLocalSession(String name, String provider) {
-        FirebaseUser current=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
-        SharedPreferences.Editor session=getPreferences(0).edit();
-        if(current!=null){
-            clearCrossAccountIdentity931(current.getUid());
-            session.putString("firebase_uid",current.getUid());
-        }
-        displayName=name;
-        session.putString("name",name).putString("login_provider",provider).apply();
-        recordLoginHistory940(provider);
-        if (CloudSync.isSignedIn()) {
-            PushNotifications.refreshToken();
-            restoreCloudCosmeticsThenSync();
-        }
-        home();
     }
 
     private void clearCrossAccountIdentity931(String uid){
@@ -759,10 +728,14 @@ public class MainActivity extends Activity {
                 KingStability.nonFatal(this,"canonical-profile-read",e);finishGoogleIdentity931(navigateHome,false);
             });
     }
+    private String identityProvider367(){
+        FirebaseUser signed=firebaseAuth==null?null:firebaseAuth.getCurrentUser();
+        return signed!=null&&signed.getPhoneNumber()!=null&&signed.getEmail()==null?"Mobile":"Google";
+    }
     private void applyCanonicalIdentity931(FirebaseUser user,String canonicalName,String canonicalPhoto,com.google.firebase.firestore.DocumentSnapshot doc){
         if(!currentGoogleIdentity10045(user))return;
         displayName=canonicalName==null||canonicalName.trim().isEmpty()?googleName931(user,null):canonicalName.trim();
-        SharedPreferences.Editor e=getPreferences(0).edit().putString("name",displayName).putString("login_provider","Google").putString("firebase_uid",user.getUid());
+        SharedPreferences.Editor e=getPreferences(0).edit().putString("name",displayName).putString("login_provider",identityProvider367()).putString("firebase_uid",user.getUid());
         if(user.getEmail()!=null)e.putString("google_email",user.getEmail());
         if(user.getPhotoUrl()!=null)e.putString("google_photo_url",user.getPhotoUrl().toString());
         if(canonicalPhoto!=null&&!canonicalPhoto.trim().isEmpty())e.putString("profile_photo_cloud",canonicalPhoto.trim());
@@ -775,6 +748,7 @@ public class MainActivity extends Activity {
             KingPublicStyle323.restore(this,doc);
         }
         e.apply();
+        if(doc==null||!doc.exists())return;
         try{
             com.google.firebase.auth.UserProfileChangeRequest.Builder b=new com.google.firebase.auth.UserProfileChangeRequest.Builder().setDisplayName(displayName);
             if(canonicalPhoto!=null&&canonicalPhoto.trim().startsWith("https://"))b.setPhotoUri(android.net.Uri.parse(canonicalPhoto.trim()));
@@ -782,10 +756,10 @@ public class MainActivity extends Activity {
         }catch(Exception ignored){}
     }
     private void finishGoogleIdentity931(boolean navigateHome,boolean cloudRestored){
-        recordLoginHistory940("Google");
+        if(navigateHome)recordLoginHistory940(identityProvider367());
         try{PushNotifications.refreshToken();}catch(Exception ignored){}
-        try{CloudSync.syncProfileAndTestWallet(this,getPreferences(0),displayName,coinBalance,giftCount,receivedGiftCount,(ok,message)->{});}catch(Exception ignored){}
-        if(navigateHome){Toast.makeText(this,cloudRestored?"Google login • KING profile restored":"Google login successful",Toast.LENGTH_SHORT).show();home();}
+        if(cloudRestored)try{CloudSync.syncProfileAndTestWallet(this,getPreferences(0),displayName,coinBalance,giftCount,receivedGiftCount,(ok,message)->{});}catch(Exception ignored){}
+        if(navigateHome){Toast.makeText(this,cloudRestored?"KING profile restored":"Signed in to KING Plus",Toast.LENGTH_SHORT).show();home();}
         else if("profile".equals(screen))profile();
     }
     private FrameLayout liveMeAvatar10067, editPhotoSlot10067;
@@ -3615,7 +3589,7 @@ public class MainActivity extends Activity {
             showMyCloudGallery9992(meCloudGalleryHost9993);
     }
     @Override protected void onPause() { ++visitorCountGeneration10007; ++visitorDialogGeneration10004; stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); super.onPause(); stopMic(); }
-    @Override protected void onDestroy() { clearPendingPhoto10157(); profileImages10067.shutdownNow(); meAvatarCache10156.evictAll(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
+    @Override protected void onDestroy() { ++smsGeneration367;if(phoneSheet367!=null)phoneSheet367.dismiss(); clearPendingPhoto10157(); profileImages10067.shutdownNow(); meAvatarCache10156.evictAll(); stopMeGallery9993(); stopProfileLikes10088(); stopWallet9989(); stopProfileFollowUpdates965(); stopMic(); super.onDestroy(); }
     private void notificationsCenter(){
         // The legacy Preferences-only list had dead "Opened" buttons and a
         // local read flag unrelated to actual Firebase notification items.

@@ -235,6 +235,52 @@ public class MeProfileNavigationTest {
         } finally { auth.signOut(); }
     }
 
+    @Test public void mobileAndStageValidation367(){
+        assertEquals("+919876543210",MainActivity.normalizePhone("98765 43210"));
+        assertEquals("+16505550111",MainActivity.normalizePhone("+1 (650) 555-0111"));
+        assertNull(MainActivity.normalizePhone("+91123"));
+        assertNull(MainActivity.normalizePhone("0987654321"));
+        assertEquals("Song",PartyActivity.songTitle367("","Host requested 🎵 Song"));
+        assertEquals("Title",PartyActivity.songTitle367(" Title ","Ignored"));
+        assertTrue(PartyActivity.validStageChange367(false,false,"","id",false));
+        assertFalse(PartyActivity.validStageChange367(false,true,"id","other",false));
+        assertFalse(PartyActivity.validStageChange367(false,false,"","id",true));
+        assertFalse(PartyActivity.validStageChange367(true,true,"id","old",false));
+        assertTrue(PartyActivity.validStageChange367(true,true,"id","id",false));
+    }
+    @Test public void phoneSignInFromWelcome367() throws Exception {
+        Assume.assumeTrue(localProject());
+        FirebaseAuth auth=FirebaseAuth.getInstance();
+        auth.signOut();
+        String phone="+16505550146";
+        auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(true);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            scenario.onActivity(a->{
+                assertTrue(match(a,"Continue with Mobile Number",View.FIND_VIEWS_WITH_TEXT).performClick());
+                View fields=a.phoneSheet367.findViewById(android.R.id.content);
+                ((EditText)fields.findViewWithTag("phone367")).setText(phone);
+                a.phoneSheet367.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            });
+            until(scenario,"SMS not sent",a->a.phoneSheet367!=null&&a.phoneSheet367.findViewById(android.R.id.content).findViewWithTag("code367").isShown());
+            String digits=null;
+            java.net.URL url=new java.net.URL("http://127.0.0.1:9099/emulator/v1/projects/demo-kingplus/verificationCodes");
+            try(java.util.Scanner input=new java.util.Scanner(url.openStream(),"UTF-8")){
+                org.json.JSONArray codes=new org.json.JSONObject(input.useDelimiter("\\A").next()).getJSONArray("verificationCodes");
+                for(int n=0;n<codes.length();n++){
+                    org.json.JSONObject entry=codes.getJSONObject(n);
+                    if(phone.equals(entry.optString("phoneNumber")))digits=entry.getString("code");
+                }
+            }
+            assertNotNull(digits);
+            final String code=digits;
+            scenario.onActivity(a->{
+                ((EditText)a.phoneSheet367.findViewById(android.R.id.content).findViewWithTag("code367")).setText(code);
+                a.phoneSheet367.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            });
+            until(scenario,"Phone account not restored",a->auth.getCurrentUser()!=null&&phone.equals(auth.getCurrentUser().getPhoneNumber())&&a.phoneSheet367==null);
+        }finally{auth.signOut();auth.getFirebaseAuthSettings().setAppVerificationDisabledForTesting(false);}
+    }
+
     @Test public void phoneVerificationLinksToExistingAccount() throws Exception {
         Assume.assumeTrue(localProject());
         FirebaseAuth auth=FirebaseAuth.getInstance();

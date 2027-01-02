@@ -847,6 +847,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void clearListeners() {
+        if(liveKtv367!=null)liveKtv367.close();
         if(previewSheet359!=null)previewSheet359.dismiss();
         if(inviteSheet359!=null)inviteSheet359.dismiss();
         sent359.clear();
@@ -7193,7 +7194,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if("Backpack".equals(label))backpackGiftDialog700();
         else if("Community".equals(label))openCommunityHub700("Search");
         else if("Relationship".equals(label))openCommunityHub700("Relationship");
-        else if("Audio PK".equals(label))audioPkPanel700();
+        else if("Audio PK".equals(label))battle364();
         else if("Loop Mic".equals(label))loopMicPanel700();
         else if("Room Games".equals(label))openRoomGames740();
         else if("Asset Pack".equals(label))startActivity(new Intent(this,AssetPackActivity.class));
@@ -9935,7 +9936,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         else if(x.contains("Find room user"))findRoomUserPanel();
         else if(x.contains("Notice center"))roomNoticePanel();
         else if(x.contains("Interactive Emoji"))showLiveEmojiPanelV530();
-        else if(x.contains("Audio PK"))pkBattle();
+        else if(x.contains("Audio PK"))battle364();
         else if(x.contains("PK Challenge"))pkChallengeSearch940();
         else if(x.contains("PK History"))pkHistory940();
         else if(x.contains("Gift Wall"))giftWall620();
@@ -9975,7 +9976,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
 
     private void openDeepFlow810(String route){Intent i=new Intent(this,KingDeepFlowActivity.class);i.putExtra("route",route);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
-    private void openParity870(String route){Intent i=new Intent(this,KingParityHubActivity.class);i.putExtra("route",route);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
+    private void openParity870(String route){if("ktv".equals(route)){ktvQueuePanel();return;}if("pk".equals(route)){battle364();return;}Intent i=new Intent(this,KingParityHubActivity.class);i.putExtra("route",route);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
     private void openEcosystem880(String route){Intent i=new Intent(this,KingEcosystemProActivity.class);i.putExtra("route",route);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
     private void openProductionTest920(){if(roomId==null||!cloudRoom){toast("Open a live Firebase Party Room first");return;}Intent i=new Intent(this,KingProductionTestActivity.class);i.putExtra("roomId",roomId);i.putExtra("roomName",roomName);startActivity(i);}
 
@@ -10091,64 +10092,177 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             });
     }
 
+    private Ktv367 liveKtv367;
+    static String songTitle367(String explicit,String message){
+        String title=explicit==null?"":explicit.trim();
+        if(title.isEmpty()&&message!=null){
+            String separator=" requested 🎵 ";
+            int pos=message.indexOf(separator);
+            title=(pos<0?message:message.substring(pos+separator.length())).trim();
+        }
+        return title.codePointCount(0,title.length())>100?title.substring(0,title.offsetByCodePoints(0,100)):title;
+    }
+    static boolean validStageChange367(boolean ending,boolean active,String current,String id,boolean completed){
+        return id!=null&&!id.isEmpty()&&(ending?active&&id.equals(current):!active&&!completed);
+    }
     private void ktvQueuePanel(){
-        if(!cloudRoom||db==null||roomId==null){karaokeDialog();return;}
-        LinearLayout loadingBox951=new LinearLayout(this);loadingBox951.setGravity(Gravity.CENTER_VERTICAL);loadingBox951.setPadding(dp(18),dp(12),dp(18),dp(12));
-        android.widget.ProgressBar loadingSpin951=new android.widget.ProgressBar(this);loadingBox951.addView(loadingSpin951,new LinearLayout.LayoutParams(dp(34),dp(34)));
-        TextView loadingText951=tv("Loading KTV stage and queue…",13,0xff55515f,true);loadingBox951.addView(loadingText951,new LinearLayout.LayoutParams(0,dp(52),1));
-        final AlertDialog loading951=new AlertDialog.Builder(this).setTitle("🎤 KTV").setView(loadingBox951).setCancelable(false).create();loading951.show();
-
-        DocumentReference ktv=db.collection("live_rooms").document(roomId).collection("room_settings").document("ktv");
-        ktv.get().addOnSuccessListener(state->db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(120).get().addOnSuccessListener(snap->{
-            if(loading951.isShowing())loading951.dismiss();
-            boolean active=Boolean.TRUE.equals(state.getBoolean("active"));String nowSong=str(state,"song","");String singer=str(state,"singerName","");
-            String currentRequest=str(state,"requestEventId","");Set<String> completedRequests951=new HashSet<>();Object completedRaw951=state.get("completedRequestIds");if(completedRaw951 instanceof List)for(Object x:(List<?>)completedRaw951)if(x!=null)completedRequests951.add(String.valueOf(x));
-            List<DocumentSnapshot> waiting951=new ArrayList<>();
-            for(DocumentSnapshot req:snap.getDocuments())if("song".equals(req.getString("type"))&&!req.getId().equals(currentRequest)&&!completedRequests951.contains(req.getId()))waiting951.add(req);
-
-            LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(10),dp(14),dp(12));root.setBackgroundColor(0xff17131f);
-            TextView live951=tv(active?"● LIVE KTV  •  "+waiting951.size()+" waiting":"○ KTV STAGE IDLE  •  "+waiting951.size()+" waiting",11,active?0xff65e6a6:0xffb9afc8,true);live951.setGravity(Gravity.CENTER);live951.setBackground(bg(active?0xff183c31:0xff282332,14));root.addView(live951,new LinearLayout.LayoutParams(-1,dp(36)));
-
-            LinearLayout stage=new LinearLayout(this);stage.setOrientation(LinearLayout.VERTICAL);stage.setGravity(Gravity.CENTER);stage.setPadding(dp(10),dp(8),dp(10),dp(8));stage.setBackground(bg(active?0xff452858:0xff24202c,18));
-            TextView mic=tv(active?"🎤":"🎙",36,Color.WHITE,false);mic.setGravity(Gravity.CENTER);stage.addView(mic,new LinearLayout.LayoutParams(-1,dp(50)));
-            TextView singerView=tv(active?singer:"KTV Stage",18,active?0xffffd75a:Color.WHITE,true);singerView.setGravity(Gravity.CENTER);stage.addView(singerView,new LinearLayout.LayoutParams(-1,dp(32)));
-            TextView songView=tv(active?(nowSong.isEmpty()?"Live performance":nowSong):"Request a song to enter the queue",12,MUTED,true);songView.setGravity(Gravity.CENTER);stage.addView(songView,new LinearLayout.LayoutParams(-1,dp(26)));
-            TextView stageState951=tv(active?"Mic ON • live inside Party room":"Waiting for the next singer",10,active?0xff7beab7:MUTED,true);stageState951.setGravity(Gravity.CENTER);stage.addView(stageState951,new LinearLayout.LayoutParams(-1,dp(22)));
-            LinearLayout.LayoutParams stageLp951=new LinearLayout.LayoutParams(-1,dp(138));stageLp951.setMargins(0,dp(7),0,0);root.addView(stage,stageLp951);
-
-            LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);actions.setPadding(0,dp(6),0,dp(6));
-            TextView request=tv("＋ Request Song",11,Color.WHITE,true);request.setGravity(Gravity.CENTER);request.setBackground(bg(0xff553979,12));request.setOnClickListener(v->karaokeDialog());LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(42),1);ap.setMargins(dp(3),0,dp(3),0);actions.addView(request,ap);
-            if(isModerator()){TextView control=tv(active?"⏹ End Singer":"🎛 Music",11,Color.WHITE,true);control.setGravity(Gravity.CENTER);control.setBackground(bg(0xff4a395c,12));control.setOnClickListener(v->{if(active){String finishedRequest951=str(state,"requestEventId","");String finishedSong951=str(state,"song","");String finishedSinger951=str(state,"singerName","Guest");Map<String,Object>end=new HashMap<>();end.put("active",false);end.put("endedAt",FieldValue.serverTimestamp());end.put("endedBy",user==null?"":user.getUid());end.put("requestEventId","");if(!finishedRequest951.isEmpty())end.put("completedRequestIds",FieldValue.arrayUnion(finishedRequest951));ktv.set(end,SetOptions.merge()).addOnSuccessListener(x->{addEvent("ktv_end",finishedSinger951+" finished KTV • "+finishedSong951);ktvQueuePanel();}).addOnFailureListener(e->toast("Could not end KTV: "+msg(e)));}else musicPanel();});actions.addView(control,new LinearLayout.LayoutParams(ap));}
-            TextView history951=tv("🕘 History",11,Color.WHITE,true);history951.setGravity(Gravity.CENTER);history951.setBackground(bg(0xff3e3550,12));history951.setOnClickListener(v->ktvHistory940());actions.addView(history951,new LinearLayout.LayoutParams(ap));
-            root.addView(actions,new LinearLayout.LayoutParams(-1,dp(54)));
-
-            TextView qTitle=tv("Song Request Queue  •  "+waiting951.size(),14,Color.WHITE,true);qTitle.setPadding(dp(2),dp(6),0,dp(5));root.addView(qTitle,new LinearLayout.LayoutParams(-1,dp(38)));
-            ScrollView scroll=new ScrollView(this);LinearLayout queue=new LinearLayout(this);queue.setOrientation(LinearLayout.VERTICAL);scroll.addView(queue);
-            int shown=0;
-            for(DocumentSnapshot req:waiting951){
-                String raw=str(req,"text","Song request");String requestedSong=raw;int mark=raw.indexOf(" requested 🎵 ");if(mark>=0)requestedSong=raw.substring(mark+" requested 🎵 ".length()).trim();
-                final String song=requestedSong;final DocumentSnapshot requestDoc=req;
-                LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(6),dp(8),dp(6));row.setBackground(bg(0xff24202e,12));
-                TextView icon=tv("🎵",22,Color.WHITE,false);icon.setGravity(Gravity.CENTER);row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(46)));
-                LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);TextView songText=tv(song,13,Color.WHITE,true);songText.setSingleLine(true);TextView userText=tv(str(req,"actorName","Guest"),10,MUTED,false);info.addView(songText,new LinearLayout.LayoutParams(-1,dp(24)));info.addView(userText,new LinearLayout.LayoutParams(-1,dp(18)));row.addView(info,new LinearLayout.LayoutParams(0,dp(46),1));
-                TextView next=tv(isModerator()?"START ›":"WAIT",10,isModerator()?0xffffd75a:MUTED,true);next.setGravity(Gravity.CENTER);row.addView(next,new LinearLayout.LayoutParams(dp(64),dp(46)));
-                row.setOnClickListener(v->{if(!isModerator()){toast("Host/co-host selects the next singer");return;}new AlertDialog.Builder(this).setTitle("Start KTV singer?").setMessage(str(requestDoc,"actorName","Guest")+" • "+song).setPositiveButton("Start",(d,w)->startKtvRequestVisual940(requestDoc,song,ktv)).setNegativeButton("Cancel",null).show();});
-                LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(60));rp.setMargins(0,dp(3),0,dp(3));queue.addView(row,rp);if(++shown>=20)break;
+        if(!cloudRoom||db==null||user==null||!memberSeen){toast("Join a live Party first");return;}
+        if(liveKtv367!=null)liveKtv367.close();
+        liveKtv367=new Ktv367();liveKtv367.open();
+    }
+    private final class Ktv367 {
+        final KingPartyActionVisit187 visit=captureActionVisit187();
+        final String uid=user.getUid(),session=presenceSession967;
+        final DocumentReference room=db.collection("live_rooms").document(roomId);
+        final DocumentReference stage=room.collection("room_settings").document("ktv");
+        final LinearLayout panel=column347(),list=column347();
+        final TextView summary=tv("Connecting to the stage…",16,0xffffda88,true);
+        final List<ListenerRegistration> listeners=new ArrayList<>();
+        DocumentSnapshot state;
+        List<DocumentSnapshot> songs;
+        int showCount=30;
+        AlertDialog dialog;
+        boolean busy,closed;
+        boolean visible(){return !closed&&liveKtv367==this&&activeActionVisit187(visit)&&dialog!=null&&dialog.isShowing();}
+        void close(){
+            if(closed)return;
+            closed=true;
+            for(ListenerRegistration l:listeners)l.remove();
+            listeners.clear();
+            if(dialog!=null)dialog.dismiss();
+            if(liveKtv367==this)liveKtv367=null;
+        }
+        TextView control(String label,Runnable action){
+            TextView b=tv(label,14,Color.WHITE,true);b.setGravity(Gravity.CENTER);
+            b.setBackground(bg(0xff403463,14));b.setMinHeight(dp(48));b.setPadding(dp(6),dp(7),dp(6),dp(7));
+            b.setOnClickListener(v->{if(visible()&&!busy&&v.isAttachedToWindow())action.run();});return b;
+        }
+        void row(String label,Runnable action){
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(7);
+            list.addView(control(label,action),lp);
+        }
+        void open(){
+            panel.setBackgroundColor(0xff161327);panel.setPadding(dp(13),dp(12),dp(13),dp(14));
+            summary.setGravity(Gravity.CENTER);summary.setPadding(0,dp(6),0,dp(14));panel.addView(summary);
+            LinearLayout bar=new LinearLayout(PartyActivity.this);
+            bar.addView(control("Request song",()->karaokeDialog()),new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);
+            bar.addView(control("Voice effects",()->voice364()),lp);
+            panel.addView(bar);panel.addView(list);
+            ScrollView sc=new ScrollView(PartyActivity.this);sc.addView(panel);
+            dialog=new AlertDialog.Builder(PartyActivity.this).setTitle("KTV Stage").setView(sc)
+                .setNegativeButton("Close",null).setNeutralButton("History",null).create();
+            dialog.setOnDismissListener(d->close());dialog.show();
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{if(visible())ktvHistory940();});
+            listeners.add(stage.addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(doc,error)->{
+                if(!visible())return;
+                state=error==null&&doc!=null&&!doc.getMetadata().isFromCache()&&!doc.getMetadata().hasPendingWrites()?doc:null;
+                render();
+            }));
+            listeners.add(room.collection("events").whereIn("type",java.util.Arrays.asList("song","ktv_request"))
+                .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(q,error)->{
+                    if(!visible())return;
+                    songs=error==null&&q!=null&&!q.getMetadata().isFromCache()?q.getDocuments():null;
+                    render();
+                }));
+        }
+        boolean completed(DocumentSnapshot doc,String id){
+            Object ids=doc.get("completedRequestIds");return ids instanceof List&&((List<?>)ids).contains(id);
+        }
+        void render(){
+            list.removeAllViews();
+            if(!blockListReady366||state==null||songs==null){summary.setText("Waiting for a live connection…");row("Reconnect",()->ktvQueuePanel());return;}
+            boolean active=Boolean.TRUE.equals(state.get("active"));
+            String current=str(state,"requestEventId","");
+            String singer=str(state,"singerUid","");
+            String title=str(state,"song","Live performance");
+            summary.setText(active?str(state,"singerName","Singer")+"\n"+title:"Ready for the next singer");
+            if(active&&uid.equals(singer)){
+                if(mySeat>0)row(micOn?"Mute my mic":"Turn on my mic",()->toggleMic());
+                else list.addView(tv("Take a seat to sing. Your mic stays off until you enable it.",13,Color.WHITE,false));
             }
-            if(shown==0){TextView empty=tv(active?"Queue empty • current singer is on stage":"No waiting song requests\\nTap Request Song to be first in queue",12,MUTED,true);empty.setGravity(Gravity.CENTER);queue.addView(empty,new LinearLayout.LayoutParams(-1,dp(86)));}
-            root.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(350),Math.max(dp(92),shown*dp(66)+dp(24)))));
-            AlertDialog dialog951=new AlertDialog.Builder(this).setTitle("🎤 KTV Stage").setView(root).setNeutralButton("Voice",(dlg,button)->voice364()).setPositiveButton("Refresh",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).create();
-            dialog951.setOnShowListener(v->{android.view.Window win=dialog951.getWindow();if(win!=null){int h=Math.min(dp(690),(int)(getResources().getDisplayMetrics().heightPixels*.82f));win.setLayout(-1,h);}});
-            dialog951.show();
-        }).addOnFailureListener(e->{if(loading951.isShowing())loading951.dismiss();new AlertDialog.Builder(this).setTitle("KTV unavailable").setMessage("Could not load the song queue.\\n\\n"+msg(e)).setPositiveButton("Retry",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).show();})).addOnFailureListener(e->{if(loading951.isShowing())loading951.dismiss();new AlertDialog.Builder(this).setTitle("KTV unavailable").setMessage("Could not load the KTV stage state.\\n\\n"+msg(e)).setPositiveButton("Retry",(d,w)->ktvQueuePanel()).setNegativeButton("Close",null).show();});
+            if(isModerator()){
+                if(active)row("End performance",()->confirm(current,true,title));
+                else row("Music player",()->musicPanel());
+            }
+            List<DocumentSnapshot> queue=new ArrayList<>();
+            for(DocumentSnapshot d:songs){
+                if(d.getMetadata().hasPendingWrites()||!(d.get("createdAt") instanceof com.google.firebase.Timestamp)
+                    ||current.equals(d.getId())||completed(state,d.getId())||hidden366(d))continue;
+                queue.add(d);
+            }
+            queue.sort((a,b)->{
+                int order=a.getTimestamp("createdAt").compareTo(b.getTimestamp("createdAt"));
+                return order!=0?order:a.getId().compareTo(b.getId());
+            });
+
+            TextView count=tv(queue.isEmpty()?"No requests yet":queue.size()+" waiting",14,0xffdccafa,true);
+            count.setPadding(0,dp(15),0,dp(5));list.addView(count);
+            int position=0;
+            for(DocumentSnapshot d:queue){
+                if(position>=showCount){row("More requests",()->{showCount+=30;render();});break;}
+                String name=str(d,"actorName","Guest"),song=songTitle367(str(d,"songName",""),str(d,"text",""));
+                String label=(++position)+".  "+song+"\n"+name;
+                row(label,()->{
+                    if(!isModerator()){toast("The host or co-host selects the singer");return;}
+                    if(active){toast("End the current performance first");return;}
+                    confirm(d.getId(),false,label);
+                });
+            }
+        }
+        void confirm(String id,boolean end,String label){
+            new AlertDialog.Builder(PartyActivity.this).setTitle(end?"End performance?":"Start performance?")
+                .setMessage(label).setNegativeButton("Cancel",null)
+                .setPositiveButton(end?"End":"Start",(d,w)->{if(visible()&&isModerator()&&!busy)change(id,end);}).show();
+        }
+        void change(String id,boolean end){
+            if(!KingDocumentId10036.valid(id))return;
+            busy=true;
+            String host=safeName();
+            DocumentReference event=room.collection("events").document();
+            db.runTransaction(tx->{
+                DocumentSnapshot member=tx.get(room.collection("members").document(uid));
+                DocumentSnapshot current=tx.get(stage);
+                if(!member.exists()||session==null||!session.equals(member.get("sessionId"))||
+                    !validStageChange367(end,Boolean.TRUE.equals(current.get("active")),str(current,"requestEventId",""),id,completed(current,id)))
+                    throw new IllegalStateException("Stage changed");
+                Map<String,Object> update=new HashMap<>(),history=new HashMap<>();
+                String song,singer;
+                if(end){
+                    song=str(current,"song","");singer=str(current,"singerName","Singer");
+                    update.put("completedRequestIds",FieldValue.arrayUnion(id));
+                    update.put("endedAt",FieldValue.serverTimestamp());update.put("endedBy",uid);
+                }else{
+                    DocumentSnapshot request=tx.get(room.collection("events").document(id));
+                    if(!"song".equals(request.get("type"))&&!"ktv_request".equals(request.get("type")))throw new IllegalStateException();
+                    String actor=str(request,"actorUid","");
+                    if(!KingDocumentId10036.valid(actor)||!tx.get(room.collection("members").document(actor)).exists())
+                        throw new IllegalStateException("Singer left");
+                    singer=str(request,"actorName","Guest");song=songTitle367(str(request,"songName",""),str(request,"text",""));
+                    update.put("song",song);update.put("singerName",singer);update.put("singerUid",actor);
+                    update.put("startedAt",FieldValue.serverTimestamp());update.put("startedBy",uid);
+                }
+                update.put("requestEventId",end?"":id);update.put("active",!end);
+                history.put("type",end?"ktv_end":"ktv_start");history.put("actorUid",uid);history.put("actorName",host);
+                history.put("text",singer+(end?" finished ":" started ")+song);history.put("createdAt",FieldValue.serverTimestamp());
+                tx.set(stage,update,SetOptions.merge());tx.set(event,history);return true;
+            }).addOnCompleteListener(task->{
+                busy=false;if(visible()&&!task.isSuccessful())toast("Stage unchanged. Check the singer is still here and retry.");
+            });
+        }
     }
     private void ktvHistory940(){
         if(!cloudRoom||db==null||roomId==null){toast("Open a live Party room first");return;}
-        db.collection("live_rooms").document(roomId).collection("events").orderBy("createdAt",Query.Direction.DESCENDING).limit(180).get().addOnSuccessListener(snap->{
+        final KingPartyActionVisit187 historyVisit=captureActionVisit187();
+        db.collection("live_rooms").document(roomId).collection("events").whereIn("type",java.util.Arrays.asList("ktv_start","ktv_end")).get().addOnSuccessListener(snap->{
+            if(!activeActionVisit187(historyVisit))return;
             List<String> rows=new ArrayList<>();
-            for(DocumentSnapshot d:snap.getDocuments()){
-                String type=d.getString("type");if(!"ktv_start".equals(type)&&!"ktv_end".equals(type))continue;
-                String text=d.getString("text");if(text==null||text.trim().isEmpty())continue;
+            List<DocumentSnapshot> history=new ArrayList<>();
+            for(DocumentSnapshot entry:snap.getDocuments())if(entry.get("createdAt") instanceof com.google.firebase.Timestamp&&!hidden366(entry))history.add(entry);
+            history.sort((a,b)->b.getTimestamp("createdAt").compareTo(a.getTimestamp("createdAt")));
+            for(DocumentSnapshot d:history){
+                String type=str(d,"type","");if(!"ktv_start".equals(type)&&!"ktv_end".equals(type))continue;
+                String text=str(d,"text","");if(text.trim().isEmpty())continue;
                 com.google.firebase.Timestamp at=d.getTimestamp("createdAt");String when=at==null?"":new java.text.SimpleDateFormat("dd MMM • HH:mm",java.util.Locale.US).format(at.toDate());
                 rows.add(("ktv_start".equals(type)?"🎤 START  ":"🏁 END  ")+(when.isEmpty()?"":when+"  •  ")+text);if(rows.size()>=40)break;
             }
@@ -10156,12 +10270,6 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             new AlertDialog.Builder(this).setTitle("🎤 KTV History").setItems(rows.toArray(new String[0]),null).setNegativeButton("Close",null).show();
         }).addOnFailureListener(e->toast("KTV history unavailable: "+msg(e)));
     }
-
-    private void startKtvRequestVisual940(DocumentSnapshot req,String song,DocumentReference ktv){
-        Map<String,Object>stage=new HashMap<>();stage.put("active",true);stage.put("song",song);stage.put("singerUid",str(req,"actorUid",""));stage.put("singerName",str(req,"actorName","Guest"));stage.put("requestEventId",req.getId());stage.put("startedAt",FieldValue.serverTimestamp());stage.put("startedBy",user==null?"":user.getUid());
-        ktv.set(stage,SetOptions.merge()).addOnSuccessListener(v->{addEvent("ktv_start",safeName()+" put "+str(req,"actorName","Guest")+" on KTV stage • "+song);ktvQueuePanel();}).addOnFailureListener(e->toast("KTV stage failed: "+msg(e)));
-    }
-
 
     private void radioMicPanel(){
         if(!cloudRoom||db==null||user==null){
@@ -10335,7 +10443,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             List<String> rows=new ArrayList<>();
             for(DocumentSnapshot d:snap.getDocuments()){
                 if(!"notice".equals(d.getString("type")))continue;
-                String text=d.getString("text");if(text==null||text.trim().isEmpty())continue;
+                String text=str(d,"text","");if(text.trim().isEmpty())continue;
                 com.google.firebase.Timestamp at=d.getTimestamp("createdAt");String when=at==null?"":new java.text.SimpleDateFormat("dd MMM • HH:mm",java.util.Locale.US).format(at.toDate());
                 rows.add((when.isEmpty()?"":when+"  •  ")+text);if(rows.size()>=30)break;
             }
@@ -11911,8 +12019,8 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
     }
     private boolean songRequestPending216;
     private void requestSong(String song){
-        if(song==null||song.trim().isEmpty())return;
-        final String title=song.trim().substring(0,Math.min(100,song.trim().length()));
+        if(song==null||song.trim().isEmpty()){toast("Enter a song title");return;}
+        final String title=songTitle367(song,"");
         if(!cloudRoom||db==null||user==null||!memberSeen||!KingNetwork.online(this)){
             toast("Join a live Party online to request a song");return;
         }
@@ -11925,7 +12033,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
         final Map<String,Object> data=new HashMap<>();
         String message=safeName()+" requested 🎵 "+title;
         data.put("actorUid",actor);data.put("actorName",safeName());
-        data.put("type","song");data.put("text",message.substring(0,Math.min(300,message.length())));
+        data.put("type","song");data.put("songName",title);data.put("text",message.substring(0,Math.min(300,message.length())));
         data.put("createdAt",FieldValue.serverTimestamp());
         songRequestPending216=true;
         db.runTransaction(tx->{
@@ -12372,6 +12480,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
             if(!unique||!serverMic9956||mySeat!=consentSeat9956)revokeMicConsent9956();
             micOn=unique&&KingPartyMicConsent9956.canTransmit(localMicConsent9956,cloudRoom,
                 roomId,consentRoom9956,mySeat,consentSeat9956,expectedUid982,seatUids.get(mySeat),serverMic9956,muteAll,isModerator());
+            if(liveKtv367!=null&&liveKtv367.visible())liveKtv367.render();
             setInlineAudioMuted940(!canTransmitMic9956());pruneChatWatches199();rebuildSeats();refreshPeopleCounts();if(micLabel!=null){refreshMicControl();}continueMic219();maybeOpenSeat344();});
         // Reuses seatLocksListener for both views; no duplicate Firestore subscription.
         membersListener=room.collection("members").addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,e)->{if(!activeRoomCallback982(expectedRoom982,expectedUid982,visit982,binding982)||snap==null||e!=null)return;
@@ -12422,7 +12531,7 @@ public class PartyActivity extends androidx.fragment.app.FragmentActivity implem
                     String target=str(block,"targetUid","");
                     if(!target.isEmpty())hiddenSenders366.add(target);
                 }
-                blockListReady366=true;timeline252();
+                blockListReady366=true;timeline252();if(liveKtv367!=null&&liveKtv367.visible())liveKtv367.render();
             });
         messagesListener=room.collection("messages").orderBy("createdAt",Query.Direction.ASCENDING).limitToLast(120)
             .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE,(snap,error)->{
