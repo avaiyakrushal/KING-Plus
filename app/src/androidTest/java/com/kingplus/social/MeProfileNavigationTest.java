@@ -77,7 +77,7 @@ public class MeProfileNavigationTest {
             initial.put("displayName","Profile Owner");
             initial.put("bio","Before");
             initial.put("hometown","Old Town");
-            Tasks.await(profile.set(initial),30,TimeUnit.SECONDS);
+            createFixtureProfile367(profile,initial);
             Intent me=new Intent(ApplicationProvider.getApplicationContext(),MainActivity.class).putExtra("openTab",4);
             try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(me)){
                 scenario.onActivity(activity->assertTrue(match(activity,"Edit profile",View.FIND_VIEWS_WITH_TEXT).performClick()));
@@ -1071,7 +1071,7 @@ public class MeProfileNavigationTest {
         assertNotNull(Tasks.await(account.getIdToken(false),30,TimeUnit.SECONDS).getToken());
         return account.getUid();
     }
-    private static void createFixtureProfile367(DocumentReference ref,HashMap<String,Object> fields) throws Exception {
+    private static void createFixtureProfile367(DocumentReference ref,java.util.Map<String,Object> fields) throws Exception {
         if(!localProject())throw new IllegalStateException("Use only with emulators");
         assertEquals(FirebaseAuth.getInstance().getCurrentUser().getUid(),ref.getId());
         HashMap<String,Object> copy=new HashMap<>(fields);
@@ -1201,7 +1201,7 @@ public class MeProfileNavigationTest {
             HashMap<String,Object> data=new HashMap<>();
             data.put("uid",uid);data.put("displayName","Me Navigation");data.put("bio","Before");
             DocumentReference ref=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
-            Tasks.await(ref.set(data),30,TimeUnit.SECONDS);
+            createFixtureProfile367(ref,data);
             Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
             try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
                 scenario.onActivity(a->{
@@ -1265,7 +1265,7 @@ public class MeProfileNavigationTest {
         try{
             String uid=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
             DocumentReference ref=FirebaseFirestore.getInstance().collection("public_profiles").document(uid);
-            Tasks.await(ref.set(java.util.Collections.singletonMap("uid",uid)),30,TimeUnit.SECONDS);
+            createFixtureProfile367(ref,java.util.Collections.singletonMap("uid",uid));
             Intent open=new Intent(ApplicationProvider.getApplicationContext(),KingDeepFlowActivity.class).putExtra("route","profile_menu");
             try(ActivityScenario<KingDeepFlowActivity> scenario=ActivityScenario.launch(open)){
                 scenario.onActivity(a->{
@@ -1362,7 +1362,7 @@ public class MeProfileNavigationTest {
             FirebaseFirestore db=FirebaseFirestore.getInstance();
             HashMap<String,Object> profile=new HashMap<>();
             profile.put("uid",uid);profile.put("displayName","Test writer");
-            Tasks.await(db.collection("public_profiles").document(uid).set(profile),30,TimeUnit.SECONDS);
+            createFixtureProfile367(db.collection("public_profiles").document(uid),profile);
             Intent open=new Intent(ApplicationProvider.getApplicationContext(),MainActivity.class).putExtra("openTab",4);
             String text="A saved Moment "+uid;
             try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(open)){
@@ -1552,14 +1552,15 @@ public class MeProfileNavigationTest {
             auth.signOut();
             String owner=Tasks.await(auth.createUserWithEmailAndPassword(login,secret),30,TimeUnit.SECONDS).getUser().getUid();
             HashMap<String,Object> profile=new HashMap<>();profile.put("uid",owner);profile.put("displayName","Host");
-            Tasks.await(db.collection("public_profiles").document(owner).set(profile),45,TimeUnit.SECONDS);
+            createFixtureProfile367(db.collection("public_profiles").document(owner),profile);
             auth.signOut();
             String peer=Tasks.await(auth.signInAnonymously(),30,TimeUnit.SECONDS).getUser().getUid();
             profile.put("uid",peer);profile.put("displayName","Visitor 356");
-            Tasks.await(db.collection("public_profiles").document(peer).set(profile),45,TimeUnit.SECONDS);
+            createFixtureProfile367(db.collection("public_profiles").document(peer),profile);
             HashMap<String,Object> visit=new HashMap<>();visit.put("uid",peer);visit.put("name","Earlier name");
             visit.put("visitedAt",com.google.firebase.firestore.FieldValue.serverTimestamp());
-            Tasks.await(db.collection("public_profiles").document(owner).collection("visitors").document(peer).set(visit),45,TimeUnit.SECONDS);
+            DocumentReference visitor=db.collection("public_profiles").document(owner).collection("visitors").document(peer);
+            Tasks.await(db.runTransaction(tx->{tx.set(visitor,visit);return true;}),45,TimeUnit.SECONDS);
             auth.signOut();Tasks.await(auth.signInWithEmailAndPassword(login,secret),30,TimeUnit.SECONDS);
             Intent page=new Intent(ApplicationProvider.getApplicationContext(),CommunityHubActivity.class).putExtra("tab","Visitors");
             try(ActivityScenario<CommunityHubActivity> scenario=ActivityScenario.launch(page)){
