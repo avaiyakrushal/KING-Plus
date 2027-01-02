@@ -24,6 +24,7 @@ final class KingRounds364 {
     private LinearLayout box;
     private int epoch;
     private String round="";
+    private int scoreGeneration366;
     private String mode364="pk";
     private long start,end;
     private Map<String,String> players=new LinkedHashMap<>();
@@ -84,7 +85,7 @@ final class KingRounds364 {
             if(err!=null||doc==null){header("Room access unavailable");return;}
             if(doc.getMetadata().isFromCache()||doc.getMetadata().hasPendingWrites())return;
             while(watches.size()>1)watches.remove(watches.size()-1).remove();
-            pulse=null;busy=false;events=null;away=null;
+            scoreGeneration366++;pulse=null;busy=false;events=null;away=null;
             round=s(doc.get("round"));start=ms(doc.get("start"));end=start+num(doc.get("seconds"))*1000;
             long stopped=ms(doc.get("stop"));if(stopped>0)end=Math.min(end,stopped);
             players.clear();Object raw=doc.get("players");
@@ -94,7 +95,7 @@ final class KingRounds364 {
             String id=round;
             header("Loading live results…");
             watchEvents(room,false,id,()->render(mode,s(doc.get("metric"))));
-            timer(()->{clock.setText(System.currentTimeMillis()<end?"Live  "+left(end-System.currentTimeMillis()):"Final result");
+            timer(()->{if(events==null)return;clock.setText(System.currentTimeMillis()<end?"Live  "+left(end-System.currentTimeMillis()):"Final result");
                 if(System.currentTimeMillis()>=end&&events!=null)render(mode,s(doc.get("metric")));});
         }));
     }
@@ -126,12 +127,13 @@ final class KingRounds364 {
     }
     private void watchEvents(DocumentReference source,boolean rival,String id,Runnable redraw){
         int e=epoch;
+        final int generation=scoreGeneration366;
         boolean scored="vote".equals(mode364)||"pk".equals(mode364);
         Query q=scored?source.collection("events").whereGreaterThanOrEqualTo("createdAt",new Date(start))
             .whereLessThan("createdAt",new Date(end)).orderBy("createdAt").limit(3001)
             :source.collection("events").whereEqualTo("round",id).limit(3001);
         watches.add(q.addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{
-            if(!ok(e)||!id.equals(round))return;
+            if(!ok(e)||generation!=scoreGeneration366||!id.equals(round))return;
             if(error!=null||snap==null||snap.getMetadata().isFromCache()||snap.size()>3000){
                 header(error!=null?"Room scores unavailable":snap!=null&&snap.size()>3000?"Round exceeds 3,000 events":"Waiting for server");
                 if(rival)away=null;else events=null;return;
@@ -147,7 +149,9 @@ final class KingRounds364 {
                 int cmp=Long.compare(ms(one.get("createdAt")),ms(two.get("createdAt")));
                 return cmp==0?one.getId().compareTo(two.getId()):cmp;
             });
-            if(rival)away=rows;else events=rows;redraw.run();
+            if(rival)away=rows;else events=rows;
+            if(!"pk".equals(mode364))clock.setText(System.currentTimeMillis()<end?"Live  "+left(end-System.currentTimeMillis()):"Final result");
+            redraw.run();
         }));
     }
     static long points(boolean diamond,long value,long qty,boolean free){
@@ -221,6 +225,9 @@ final class KingRounds364 {
         if(!active)startButtons(mode);
         else if(moderator.getAsBoolean())action("End round",()->updateRound(mode,null,true));
     }
+    void seatsChanged366(){
+        if(ok(epoch)&&events!=null&&"bomb".equals(mode364)&&System.currentTimeMillis()<end)render("bomb","");
+    }
     private void send(String choice,int turn){
         if(System.currentTimeMillis()>=end||busy||events==null)return;
         int e=epoch;busy=true;
@@ -236,7 +243,7 @@ final class KingRounds364 {
         }).addOnSuccessListener(v->{if(ok(e)&&round.equals(expected))busy=false;}).addOnFailureListener(x->failed(e));
     }
     private void bomb(boolean active){
-        if(players.size()<2)return;
+        if(players.size()<2){board.setText("Not enough players");return;}
         List<String> ids=new ArrayList<>(players.keySet());Collections.sort(ids);
         String holder=ids.get(Math.floorMod(round.hashCode(),ids.size()));int turn=0;
         for(DocumentSnapshot d:events){
@@ -246,9 +253,10 @@ final class KingRounds364 {
         }
         board.setText((active?"Holding the bomb\n":"Time up • bomb landed on\n")+players.get(holder)+"\n"+turn+" passes");
         if(!active||!uid.equals(holder))return;
+        if(!seats.get().containsKey(uid)){board.append("\nTake your seat to pass");return;}
         final int step=turn;
         for(String id:ids)if(!id.equals(uid))action("Pass to "+players.get(id),()->{
-            if(seats.get().containsKey(id))send(id,step);else note("This player left their seat");
+            if(seats.get().containsKey(uid)&&seats.get().containsKey(id))send(id,step);else note("This player left their seat");
         });
     }
     static int target(String id,int turn,int count){return Math.floorMod((id+"-"+turn).hashCode()^Integer.rotateLeft(id.hashCode(),turn%31),count);}
@@ -301,7 +309,9 @@ final class KingRounds364 {
                 if(!incoming||!"ask".equals(them.get("pkAction364"))||!locked(them)||locked(me))throw new IllegalStateException();
             }else if("cancel".equals(command)){
                 if(!mine||!"ask".equals(me.get("pkAction364"))||(incoming&&"accept".equals(them.get("pkAction364"))))throw new IllegalStateException();
-            }else if(!mine||!incoming||!"surrender".equals(command)||!locked(me)||!locked(them))throw new IllegalStateException();
+            }else if(!mine||!incoming||!"surrender".equals(command)||
+                !battleActive366(s(me.get("pkAction364")),s(them.get("pkAction364")),
+                    Math.max(ms(me.get("pkStart364")),ms(them.get("pkStart364"))),System.currentTimeMillis()))throw new IllegalStateException();
             Map<String,Object> patch=new HashMap<>();
             patch.put("pkAction364",command);patch.put("pkTarget364",rival);patch.put("pkId364",id);
             patch.put("pkAt364",FieldValue.serverTimestamp());
@@ -312,7 +322,12 @@ final class KingRounds364 {
     void challengeRoom(String rival){
         open("Audio PK");header("Sending challenge…");change(rival,UUID.randomUUID().toString(),"ask");
     }
+    static boolean battleActive366(String mine,String peer,long start,long now){
+        return start>0&&now>=start&&now-start<180000L&&
+            (("accept".equals(mine)&&"ask".equals(peer))||("ask".equals(mine)&&"accept".equals(peer)));
+    }
     void pk(){
+        mode364="pk";
         open("Audio PK • Rival room");int e=epoch;
         watches.add(room.addSnapshotListener(MetadataChanges.INCLUDE,(me,err)->{
             if(!ok(e))return;
@@ -320,7 +335,7 @@ final class KingRounds364 {
             if(me.getMetadata().isFromCache()||me.getMetadata().hasPendingWrites())return;
             if(!available(me)){header("PK is available in public rooms");return;}
             while(watches.size()>1)watches.remove(watches.size()-1).remove();
-            pulse=null;events=null;away=null;
+            scoreGeneration366++;pulse=null;events=null;away=null;
             String rival=s(me.get("pkTarget364")),id=s(me.get("pkId364"));
             if(id.isEmpty()||!KingDocumentId10036.valid(rival)||"cancel".equals(me.get("pkAction364"))||"reject".equals(me.get("pkAction364"))){
                 inbox(e,"reject".equals(me.get("pkAction364"))?id:"");return;
@@ -328,10 +343,14 @@ final class KingRounds364 {
             DocumentReference peer=db.collection("live_rooms").document(rival);
             watches.add(peer.addSnapshotListener(MetadataChanges.INCLUDE,(them,error)->{
                 if(!ok(e))return;
-                if(error!=null||them==null){header("Opponent unavailable");return;}
+                if(error!=null||them==null){
+                    scoreGeneration366++;pulse=null;events=null;away=null;
+                    while(watches.size()>2)watches.remove(watches.size()-1).remove();
+                    header("Opponent unavailable");return;
+                }
                 if(them.getMetadata().isFromCache()||them.getMetadata().hasPendingWrites())return;
                 while(watches.size()>2)watches.remove(watches.size()-1).remove();
-                pulse=null;
+                scoreGeneration366++;pulse=null;events=null;away=null;
                 if(!available(them)){header("Opponent room closed");if(owner.getAsBoolean())action("Clear",()->clearPK(id));return;}
                 boolean pair=id.equals(them.get("pkId364"))&&room.getId().equals(them.get("pkTarget364"));
                 String status=s(me.get("pkAction364")),reply=pair?s(them.get("pkAction364")):"";

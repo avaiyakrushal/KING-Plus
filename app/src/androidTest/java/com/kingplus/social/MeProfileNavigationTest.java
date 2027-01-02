@@ -1701,6 +1701,17 @@ public class MeProfileNavigationTest {
         }
         assertFalse(PartyActivity.isPartyEvent363(null));
     }
+    @Test public void partyModerationAndBattle366(){
+        String reason=PartyActivity.reason366("Spam","room1","msg1","  details  ");
+        assertEquals("Spam | room room1 | message msg1 | details",reason);
+        String longReason=PartyActivity.reason366("Spam","room1",null,new String(new char[300]).replace((char)0,'a'));
+        assertEquals(240,longReason.length());
+        assertTrue(KingRounds364.battleActive366("ask","accept",300000,479999));
+        assertTrue(KingRounds364.battleActive366("accept","ask",300000,300000));
+        assertFalse(KingRounds364.battleActive366("accept","ask",300000,480000));
+        assertFalse(KingRounds364.battleActive366("ask","ask",300000,310000));
+        assertFalse(KingRounds364.battleActive366("surrender","accept",300000,310000));
+    }
     @Test public void paidVoteAndPartyCounters364(){
         assertEquals(0L,KingRounds364.points(true,25,1,true));
         assertEquals(0L,KingRounds364.points(false,0,2,false));
